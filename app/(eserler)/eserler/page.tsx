@@ -1,0 +1,169 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useSession } from 'next-auth/react';
+
+interface Book {
+  id: string;
+  name: string;
+  image: string | null;
+  content: string | null;
+  content_info: string | null;
+  content_summary: string | null;
+  content_section: string | null;
+  content_critism: string | null;
+  content_edb: string | null;
+  book_type: string | null;
+  book_date: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  lastUpdateUser: {
+    userId: string;
+    userName: string;
+  } | null;
+  isPublished: boolean;
+  views: number;
+  artistId: string;
+  artist: {
+    id: string;
+    name: string;
+  };
+}
+
+type SortOption = 'popular' | 'a-z' | 'z-a' | 'newest';
+
+export default function BooksPage() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortOption>('a-z');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    const fetchBooks = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(`/api/book`);
+        
+        if (!response.ok) {
+          throw new Error('Kitaplar yüklenirken bir hata oluştu');
+        }
+        
+        const data = await response.json();
+        setBooks(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Bir hata oluştu');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBooks();
+  }, []);
+
+  // Filtreleme ve sıralama işlemi
+  const getFilteredAndSortedBooks = () => {
+    // Önce arama terimine göre filtrele
+    const filtered = books.filter(book => 
+      book.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (book.artist?.name && book.artist.name.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
+    
+    // Sonra seçilen kritere göre sırala
+    switch (sortBy) {
+      case 'popular':
+        return [...filtered].sort((a, b) => (b.views || 0) - (a.views || 0));
+      case 'a-z':
+        return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
+      case 'z-a':
+        return [...filtered].sort((a, b) => b.name.localeCompare(a.name));
+      case 'newest':
+        return [...filtered].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      default:
+        return filtered;
+    }
+  };
+
+  const sortedBooks = getFilteredAndSortedBooks();
+
+  return (
+    <div className="pb-24">
+      <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+        <h4 className="text-4xl font-semibold text-white text-center mb-4">Kitaplar</h4>
+        <div className='w-full flex flex-col gap-8'>
+            <div className='flex flex-col md:flex-row gap-4'>
+              <div className='bg-neutral-900 p-3 rounded-3xl flex-1'>
+                <input
+                  type="text"
+                  placeholder="Kitap veya yazar ara..."
+                  className="w-full p-3 g-transparent rounded-xl text-white"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              
+              <div className='bg-neutral-900 p-3 rounded-3xl'>
+                <select 
+                  className="p-3 bg-white/5 rounded-xl text-white w-full md:w-48"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                >
+                  <option value="a-z" className="bg-neutral-800">Filtre Seç</option>
+                  <option value="popular" className="bg-neutral-800">En çok görüntülenen</option>
+                  <option value="newest" className="bg-neutral-800">En yeni</option>
+                  <option value="a-z" className="bg-neutral-800">A'dan Z'ye</option>
+                  <option value="z-a" className="bg-neutral-800">Z'den A'ya</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+                {loading ? (
+                    <div className="flex justify-center items-center h-64">
+                      <div className="loader">Yükleniyor...</div>
+                    </div>
+                ) : error ? (
+                    <div className="bg-red-500/10 text-red-600 px-6 py-3 rounded-xl">
+                      {error}
+                    </div>
+                ) : sortedBooks.length === 0 ? (
+                    <div className="text-center py-10">
+                      <p className="text-neutral-500">Kitap bulunamadı.</p>
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                      {sortedBooks.map((book) => (
+                        <Link href={`/eser/${book.id}`} key={book.id}>
+                          <li className="bg-neutral-900 p-3 max-sm:w-full rounded-3xl flex flex-col">
+                            <div className="relative h-[400px] md:h-[300px] lg:h-[400px] w-full">
+                              {book.image ? (
+                                <Image
+                                  src={book.image}
+                                  alt={book.name}
+                                  fill
+                                  className="bg-white/5 max-sm:w-full relative rounded-xl object-cover"
+                                />
+                              ) : (
+                                <div className="h-full w-full flex items-center justify-center bg-neutral-800 rounded-xl">
+                                  <p className="text-neutral-400">Görsel Yok</p>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="px-1">
+                              <h3 className="mt-4 mb-1 text-white font-medium text-xl">{book.name}</h3>
+                              <p className="text-base text-justify text-neutral-400">{book.artist.name}</p>
+                            </div>
+                          </li>
+                        </Link>
+                      ))}
+                    </div>
+                )}
+            </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,229 @@
+"use client"
+
+import * as React from "react"
+import Link from "next/link"
+import Image from "next/image";
+import { signIn, signOut } from "next-auth/react";
+
+import { cn } from "@/lib/utils"
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  navigationMenuTriggerStyle,
+} from "@/components/ui/navigation-menu"
+
+import edebi from "@/public/edebiharitam.png"
+
+const discover: { title: string; href: string; description: string }[] = [
+    {
+        title: "Sanatçılar",
+        href: "/sanatcilar",
+        description:
+        "Favori sanatçıları takip edin ve yeni sanatçılar keşfedin.",
+    },
+    {
+        title: "Eserler",
+        href: "/eserler",
+        description:
+        "Favori eserlerinizi takip edin ve yeni eserler keşfedin.",
+    },
+    {
+        title: "Koleksiyonlar",
+        href: "/koleksiyonlar",
+        description:
+        "Yeni koleksiyonlar oluşturun ve koleksiyonları keşfedin.",
+    },
+    {
+        title: "Harita",
+        href: "/harita",
+        description: "Edebiyatın İstanbul'daki izlerini keşfedin.",
+    }
+]
+
+const institutional: { title: string; href: string; description: string }[] = [
+    {
+      title: "Hakkımızda",
+      href: "/hakkimizda",
+      description:
+        "Karmaşadan Uzak, Potansiyele Yakın!",
+    },
+    {
+      title: "Gizlilik Politikası",
+      href: "/gizlilik-politikasi",
+      description:
+        "Gizliliğiniz bizim için esastır.",
+    },
+    {
+      title: "Misyonumuz",
+      href: "/misyonumuz",
+      description: "İstanbul'un edebiyatını keşfedin, yeni seslerle buluşun.",
+    },
+    {
+      title: "Vizyonumuz",
+      href: "/vizyonumuz",
+      description: "İstanbul’un hikâyelerini keşfedin, edebiyatın geleceğini inşa edin.",
+    }
+]
+
+const another: { title: string; href: string; description: string }[] = [
+    {
+      title: "Topluluk",
+      href: "/topluluk",
+      description: "Topluluğa katılın ve edebiyatseverlerle tanışın.",
+    },
+    {
+      title: "Kullanıcılar",
+      href: "/kullanicilar",
+      description: "Kullanıcıları inceleyin.",
+    },
+    {
+      title: "Güncellemeler",
+      href: "/güncellemeler",
+      description: "Güncellemeleri inceleyin.",
+    },
+    {
+      title: "Haberler",
+      href: "/haberler",
+      description: "Edebiyat dünyasındaki gelişmeleri takip edin.",
+    },
+    {
+      title: "Edebi Asistan",
+      href: "/edebi-asistan",
+      description: "Edebiyat asistanınızla tanışın.",
+    }
+]
+
+export default function Navbar({ session }: { session: any }) {
+    return (
+        <div className="mx-auto items-center hidden lg:flex justify-center max-w-[98.6rem] w-full pr-10 pl-10 pt-10 pb-30">
+            <div className="relative w-full flex items-center justify-between">
+                <Link href="/">
+                  <Image src={edebi} alt="Edebi Haritam" width={40} className="flex justify-start rounded-xl" />
+                </Link>
+
+                <NavigationMenu className="hidden lg:flex items-center justify-center">
+                    <NavigationMenuList>
+                        <NavigationMenuItem>
+                        <NavigationMenuTrigger>Araştırmaya Başla</NavigationMenuTrigger>
+                        <NavigationMenuContent>
+                            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
+                            {discover.map((discover) => (
+                                <ListItem
+                                key={discover.title}
+                                title={discover.title}
+                                href={discover.href}
+                                >
+                                {discover.description}
+                                </ListItem>
+                            ))}
+                            </ul>
+                        </NavigationMenuContent>
+                        </NavigationMenuItem>
+                        <NavigationMenuItem>
+                        <NavigationMenuTrigger>Bizi Yakından Tanı</NavigationMenuTrigger>
+                        <NavigationMenuContent>
+                            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
+                            {institutional.map((institutional) => (
+                                <ListItem
+                                key={institutional.title}
+                                title={institutional.title}
+                                href={institutional.href}
+                                >
+                                {institutional.description}
+                                </ListItem>
+                            ))}
+                            </ul>
+                        </NavigationMenuContent>
+                        </NavigationMenuItem>
+                        <NavigationMenuItem>
+                        <NavigationMenuTrigger>Diğer</NavigationMenuTrigger>
+                        <NavigationMenuContent>
+                            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
+                            {another.map((another) => (
+                                <ListItem
+                                key={another.title}
+                                title={another.title}
+                                href={another.href}
+                                >
+                                {another.description}
+                                </ListItem>
+                            ))}
+                            </ul>
+                        </NavigationMenuContent>
+                        </NavigationMenuItem>
+                        <NavigationMenuItem>
+                        <Link href="/iletisim" legacyBehavior passHref>
+                            <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                            İletişim
+                            </NavigationMenuLink>
+                        </Link>
+                        </NavigationMenuItem>
+                    </NavigationMenuList>
+                </NavigationMenu>
+
+                <div className="flex justify-end">
+                    {session?.user?.image ? (
+                        <div className="flex gap-3 items-center">
+
+                            <Image
+                            src={session.user.image}
+                            alt="Profil Resmi"
+                            width={40}
+                            height={40}
+                            className="rounded-full"
+                            />
+
+                            <button
+                                onClick={() => signOut()} 
+                                className="px-4 py-2 bg-blue-600 font-medium text-white rounded-full hover:bg-blue-600 transition"
+                            >
+                                Çıkış yap
+                            </button>
+                        </div>
+                        ) : (
+                        <div className="flex gap-3 items-center">
+                      
+
+                            <button
+                                onClick={() => signIn("google")} 
+                                className="px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-600 transition"
+                            >
+                                Giriş yap
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    )
+}
+
+const ListItem = React.forwardRef<
+  React.ElementRef<"a">,
+  React.ComponentPropsWithoutRef<"a">
+>(({ className, title, children, ...props }, ref) => {
+  return (
+    <li>
+      <NavigationMenuLink asChild>
+        <a
+          ref={ref}
+          className={cn(
+            "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors",
+            className
+          )}
+          {...props}
+        >
+          <div className="text-sm text-white font-semibold leading-none">{title}</div>
+          <p className="line-clamp-2 text-sm text-gray-500 leading-snug">
+            {children}
+          </p>
+        </a>
+      </NavigationMenuLink>
+    </li>
+  )
+})
+ListItem.displayName = "ListItem"

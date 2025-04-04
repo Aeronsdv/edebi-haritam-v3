@@ -1,0 +1,91 @@
+
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+
+// Tüm rotaları getir
+export async function GET() {
+  try {
+    const routes = await prisma.route.findMany({
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+          },
+        },
+        markers: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+    
+    return NextResponse.json(routes);
+  } catch (error) {
+    console.error('Rotalar alınırken hata oluştu:', error);
+    return NextResponse.json(
+      { message: 'Rotalar alınırken bir hata oluştu.' },
+      { status: 500 }
+    );
+  }
+}
+
+// Yeni rota oluştur
+export async function POST(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session || !session.user) {
+      return NextResponse.json(
+        { message: 'Yetkilendirme hatası' },
+        { status: 401 }
+      );
+    }
+    
+    const data = await request.json();
+    
+    // Gerekli alanların kontrolü
+    if (!data.title || !data.markerIds || !Array.isArray(data.markerIds) || data.markerIds.length < 2) {
+      return NextResponse.json(
+        { message: 'Geçerli bir başlık ve en az 2 işaretçi gereklidir.' },
+        { status: 400 }
+      );
+    }
+    
+    // Kullanıcı ID'sini session'dan al
+    const userId = (session.user as { id?: string }).id;
+    
+    if (!userId) {
+      return NextResponse.json(
+        { message: 'Geçersiz kullanıcı oturumu' },
+        { status: 401 }
+      );
+    }
+    
+    // Önce rota oluştur
+    const route = await prisma.route.create({
+      data: {
+        title: data.title,
+        description: data.description || '',
+        userId: userId,
+        markers: {
+          connect: data.markerIds.map((id: string) => ({ id })),
+        },
+      },
+      include: {
+        markers: true,
+      },
+    });
+    
+    return NextResponse.json(route, { status: 201 });
+  } catch (error) {
+    console.error('Rota oluşturulurken hata oluştu:', error);
+    return NextResponse.json(
+      { message: 'Rota oluşturulurken bir hata oluştu.' },
+      { status: 500 }
+    );
+  }
+}
