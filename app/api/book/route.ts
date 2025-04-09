@@ -61,13 +61,13 @@ export async function POST(req: NextRequest) {
     if (user.userStats.length > 0) {
       await prisma.userStat.update({
         where: { id: user.id },
-        data: { eser_duz: { increment: 1 } }
+        data: { score: { increment: 10 } }
       });
     } else {
       await prisma.userStat.create({
         data: {
           id: user.id,
-          eser_duz: 1
+          score: 10
         }
       });
     }

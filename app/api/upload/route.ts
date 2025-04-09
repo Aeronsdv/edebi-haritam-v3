@@ -4,6 +4,7 @@ import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
+import { prisma } from '@/lib/prisma';
 
 // Klasör oluşturma fonksiyonu
 async function ensureDirectoryExists(dirPath: string) {
@@ -19,9 +20,15 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const image = formData.get('image') as File;
+    const entityId = formData.get('entityId') as string;
+    const entityType = formData.get('entityType') as string;
+    const purpose = formData.get('purpose') as string;
 
-    if (!image) {
-      return NextResponse.json({ success: false, error: 'Dosya yüklenmedi' }, { status: 400 });
+    if (!image || !entityId || !entityType || !purpose) {
+      return NextResponse.json({ 
+        success: false, 
+        error: 'Eksik bilgi: resim, entityId, entityType ve purpose gerekli' 
+      }, { status: 400 });
     }
 
     // Dosya boyutunu kontrol et (örn: 5MB)
@@ -53,11 +60,25 @@ export async function POST(request: Request) {
     
     // Dosyayı kaydet
     await writeFile(path.join(uploadDir, uniqueFileName), buffer);
-    
-    // URL'yi döndür
+      // URL'yi oluştur
     const imageUrl = `/uploads/${uniqueFileName}`;
 
-    return NextResponse.json({ success: true, url: imageUrl });
+    // Prisma ile resim bilgilerini kaydet
+    const savedImage = await prisma.image.create({
+      data: {
+        url: imageUrl,
+        fileName: uniqueFileName,
+        entityId,
+        entityType,
+        purpose
+      }
+    });
+
+    return NextResponse.json({ 
+      success: true, 
+      url: imageUrl,
+      image: savedImage 
+    });
   } catch (error) {
     console.error('Resim yükleme hatası:', error);
     return NextResponse.json({ success: false, error: 'Sunucu hatası: ' + (error as Error).message }, { status: 500 });

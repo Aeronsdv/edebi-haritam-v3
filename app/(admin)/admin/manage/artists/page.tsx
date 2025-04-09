@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 interface Artist {
   id: string;
@@ -20,6 +22,14 @@ interface Book {
   artistId: string;
 }
 
+interface Image {
+  id: string;
+  url: string;
+  fileName: string;
+  purpose: string;
+  createdAt: string;
+}
+
 const ArtistList = () => {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -27,6 +37,7 @@ const ArtistList = () => {
   const [sort, setSort] = useState<string>('name-asc'); // 'name-asc', 'name-desc', 'date-asc', 'date-desc'
   const [selectAll, setSelectAll] = useState<boolean>(false);
   const [isDeleteLoading, setIsDeleteLoading] = useState<boolean>(false);
+  const [images, setImages] = useState<Record<string, Image[]>>({});
   const router = useRouter();
 
   useEffect(() => {
@@ -52,6 +63,7 @@ const ArtistList = () => {
 
     fetchArtists();
   }, []);
+
 
   // Filtreleme işlemi
   const filteredArtists = artists.filter(artist => {

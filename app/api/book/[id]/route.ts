@@ -86,13 +86,13 @@ export async function PUT(
     if (user.userStats.length > 0) {
       await prisma.userStat.update({
         where: { id: user.id },
-        data: { eser_duz: { increment: 1 } }
+        data: { score: { increment: 5 } }
       });
     } else {
       await prisma.userStat.create({
         data: {
           id: user.id,
-          eser_duz: 1
+          score: 5
         }
       });
     }
@@ -115,9 +115,14 @@ export async function DELETE(
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });
     }
 
+    const data = await prisma.book.findUnique({
+      where: { id: params.id }
+    });
+
     // Admin kontrolü
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email || '' }
+      where: { email: session.user.email || '' },
+      include: { userStats: true }
     });
 
     if (!user || !user.isAdmin) {
@@ -128,6 +133,21 @@ export async function DELETE(
     await prisma.book.delete({
       where: { id: params.id }
     });
+
+    // UserStat güncelleyelim
+    if (user.userStats.length > 0) {
+      await prisma.userStat.update({
+        where: { id: data?.lastUpdateUser?.userId },
+        data: { score: { decrement: 10 } }
+      });
+    } else {
+      await prisma.userStat.create({
+        data: {
+          id: data?.lastUpdateUser?.userId,
+          score: -10
+        }
+      });
+    }
 
     return NextResponse.json({ message: 'Kitap başarıyla silindi' });
   } catch (error) {

@@ -20,6 +20,14 @@ interface Book {
   selected?: boolean;
 }
 
+interface Image {
+  id: string;
+  url: string;
+  fileName: string;
+  purpose: string;
+  createdAt: string;
+}
+
 const BookList = () => {
   const [books, setBooks] = useState<Book[]>([]);
   const [displayedBooks, setDisplayedBooks] = useState<Book[]>([]);
@@ -32,6 +40,7 @@ const BookList = () => {
   const [isDeleteLoading, setIsDeleteLoading] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
+  const [images, setImages] = useState<Record<string, Image[]>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const ITEMS_PER_PAGE = 10;
   const router = useRouter();
@@ -355,7 +364,6 @@ const BookList = () => {
                 <li className="p-4 text-center">Hiç eser bulunamadı.</li>
               )}
             </ul>
-            
           </div>
         </div>
       </section>

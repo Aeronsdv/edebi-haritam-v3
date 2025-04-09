@@ -55,16 +55,23 @@ export default function AddBookPage() {
       [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }));
   };
-
   // Resim yükleme fonksiyonu
   const uploadImage = async (file: File) => {
     if (!file) return;
+
+    if (!form.id) {
+      setUploadError('Lütfen önce eser ID\'sini girin veya oluşturun');
+      return;
+    }
     
     setUploading(true);
     setUploadError(null);
     
     const formData = new FormData();
     formData.append('image', file);
+    formData.append('entityId', form.id || 'temp-' + Date.now());
+    formData.append('entityType', 'book');
+    formData.append('purpose', 'cover');
     
     try {
       const response = await fetch('/api/upload', {

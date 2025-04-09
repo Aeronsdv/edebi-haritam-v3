@@ -96,11 +96,18 @@ export default function AddArtistPage() {
   const uploadImage = async (file, isGallery = false) => {
     if (!file) return;
     
+    if (!form.id) {
+      setUploadError('Lütfen önce yazar ID\'sini girin veya oluşturun');
+      return;
+    }
+
     setUploading(true);
     setUploadError(null);
-    
-    const formData = new FormData();
+      const formData = new FormData();
     formData.append('image', file);
+    formData.append('entityId', form.id || 'temp-' + Date.now()); // If no ID yet, create temporary
+    formData.append('entityType', 'artist');
+    formData.append('purpose', isGallery ? 'gallery' : 'profile');
     
     try {
       const response = await fetch('/api/upload', {
