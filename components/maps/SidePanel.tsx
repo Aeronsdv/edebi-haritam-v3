@@ -170,7 +170,7 @@ export default function SidePanel({
               )}
             </div>
           ) : (
-            <p className="text-gray-500 italic">Henüz popüler rota bulunmuyor.</p>
+            <p className="text-neutral-500">Henüz popüler rota bulunmuyor.</p>
           )}
         </div>
       </div>
