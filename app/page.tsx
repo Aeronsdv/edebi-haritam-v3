@@ -49,19 +49,19 @@ export default async function Home() {
               <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-auto" src="https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg" width={293} height={165} />
               <h3 className="mt-5 mb-1 text-white font-medium text-xl">Adil Erdem Bayazıt</h3>
               <p className="text-base text-justify text-neutral-500">Adil Erdem Bayazıt, 1939 yılında dünyaya geldi. İlk ve orta öğrenimini...</p>
-              <a title="adil erdem" href={`/sanatçı/Adil_Erdem_Bayazıt`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
+              <a title="adil erdem" href={`/sanatci/adil_erdem_bayazit`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
             </span>
             <span className="pop2 wow bg-neutral-900 p-3 rounded-3xl flex flex-col justify-between card max-lg:flex-[0_0_47.49%] lg:flex-[0_0_32%] shadow-sm mb-3 max-sm:hidden">
               <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-auto" src="https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg" width={293} height={165}  />
               <h3 className="mt-5 mb-1 text-white font-medium text-xl">Ahmet Ümit</h3>
               <p className="text-base text-justify text-neutral-500">Ahmet Ümit Türk şair ve yazar. 30 Eylül 1960’ta Gaziantep’te doğdu...</p>
-              <a title="ahmet ümit" href={`/sanatçı/Ahmet_Ümit`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
+              <a title="ahmet ümit" href={`/sanatci/ahmet_umit`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
             </span>
             <span className="pop3 wow bg-neutral-900 p-3 max-md:hidden rounded-3xl flex-col justify-between card max-md:flex-[0_0_47.49%] lg:flex-[0_0_32%] shadow-sm mb-3 hidden lg:flex">
               <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-auto" src="https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg" width={293} height={165}  />
               <h3 className="mt-5 mb-1 text-white font-medium text-xl">Ahmet Hamdi T.</h3>
               <p className="text-base text-justify text-neutral-500">Ahmet Hamdi Tanpınar, Türk şair, romancı, deneme yazarı...</p>
-              <a title="ahmet hamdi" href={`/sanatçı/Ahmet_Hamdi_Tanpınar`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
+              <a title="ahmet hamdi" href={`/sanatci/ahmet_hamdi_tanpinar`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
             </span>
           </div>
 
@@ -75,7 +75,7 @@ export default async function Home() {
               </div>
               <p className="px-1 text-base mb-3 text-justify text-neutral-400">Sistemimiz, yapay zeka desteğiyle kullanıcı deneyimini en üst seviyeye çıkarıyor. Gelişmiş algoritmalarımız sayesinde içerikler yalnızca bilgi sunmakla kalmıyor, aynı zamanda kişiselleştirilmiş ve etkileşimli hale geliyor. Akıllı öneri sistemi, ilgi alanlarınıza göre en uygun içerikleri seçerken, yapay zeka destekli sesli asistanımız araştırmalarınızı kolaylaştırıyor ve anlık yanıtlar sunuyor. Ayrıca, metin özetleme ve anahtar noktaları çıkarma gibi özelliklerle bilgiye hızlı ve verimli bir şekilde ulaşmanızı sağlıyor.</p>
               <div className="px-1 flex items-center">
-                <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatçı/ai/Adil_Erdem_Bayazıt">Hemen Dene</a>
+                <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/ai/adil_erdem_bayazit">Hemen Dene</a>
                 <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
               </div>
             </span>
@@ -90,7 +90,7 @@ export default async function Home() {
                 </div>
                 <p className="px-1 text-base mb-3 text-justify text-neutral-400">Sistemimiz, üç dili destekleyerek geniş ufuklara yelken açıyor. İçeriklerimiz, bu üç ana dil sayesinde büyük bir kitleye hitap etmekle kalmıyor, aynı zamanda yabancılara da Türk edebiyatının imgelerini ve detaylarını tanıtıyor.</p>
                 <div className="px-1 flex items-center">
-                  <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatçı/ai/Adil_Erdem_Bayazıt">Hemen Dene</a>
+                  <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</a>
                   <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
                 </div>
               </span>
@@ -103,7 +103,7 @@ export default async function Home() {
                 </div>
                 <p className="px-1 text-base mb-3 text-justify text-neutral-400">Çok amaçlı olarak programladığımız sesli okuma asistanı, dışarıda kulaklığınızı takarak araştırma yapmanıza, dinleyerek yazmanıza gibi işlevlerde size yardımcı oluyor. Sizin hangi durumda olduğunuza bağlı olarak araştırmanızı kolaylaştırıyor.</p>
                 <div className="px-1 flex items-center">
-                  <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatçı/ai/Adil_Erdem_Bayazıt">Hemen Dene</a>
+                  <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</a>
                   <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
                 </div>
               </span>
@@ -150,7 +150,7 @@ export default async function Home() {
               <div className="bg-neutral-900 p-3 px-4 rounded-3xl">
                 <p className="text-justify">260'dan fazla eser koleksiyonu ile Edebî Haritam her zaman akademik araştırmalara yardımcı olmaktadır. Eserler, farklı dönemlerden ve türlerden gelerek geniş bir perspektif sunmaktadır. Bu eserler, edebi çalışmalar yaparken derinlemesine inceleme imkanı sağlamakla kalmıyor çeşitli temalar etrafında zengin bir analiz yapılmasına da olanak tanıyor.</p>
                 <div className="flex items-center mt-4 -mx-1">
-                  <a className="bg-white/5 text-white rounded-xl py-3 w-full text-center font-semibold hover:bg-transparent transition-all" href="/sanatçı/ai/Adil_Erdem_Bayazıt">Eserleri İncele</a>
+                  <a className="bg-white/5 text-white rounded-xl py-3 w-full text-center font-semibold hover:bg-transparent transition-all" href="/eserler">Eserleri İncele</a>
                 </div>
               </div>
 

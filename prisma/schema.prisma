@@ -34,6 +34,9 @@ model User {
   sessions      Session[]
   userStats     UserStat[]
   routes        Route[]
+  routeViews    RouteView[]
+  collections   Collection[]
+  collectionViews CollectionView[]
 }
 
 model Account {
@@ -133,6 +136,61 @@ model Route {
   markers     Marker[]    @relation("RouteToMarkers")
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
+  views       Int         @default(0)
+  routeViews  RouteView[]
+}
 
-  views           Int      @default(0)
+model RouteView {
+  id        String   @id @default(cuid())
+  routeId   String
+  userId    String
+  viewedAt  DateTime @default(now())
+  route     Route    @relation(fields: [routeId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([routeId, userId, viewedAt])
+}
+
+model Collection {
+  id          String           @id @default(cuid())
+  name        String
+  description String?
+  userId      String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  views       Int              @default(0)
+  user        User             @relation(fields: [userId], references: [id])
+  items       CollectionItem[]
+  viewedBy    CollectionView[]
+
+  @@index([views])
+}
+
+model CollectionItem {
+  id           String     @id @default(cuid())
+  collectionId String
+  itemId       String
+  itemType     ItemType
+  note         String?
+  createdAt    DateTime   @default(now())
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, itemId, itemType])
+}
+
+model CollectionView {
+  id           String     @id @default(cuid())
+  collectionId String
+  userId       String
+  viewedAt     DateTime   @default(now())
+  collection   Collection @relation(fields: [collectionId], references: [id])
+  user         User       @relation(fields: [userId], references: [id])
+
+  @@unique([collectionId, userId])
+  @@index([viewedAt])
+}
+
+enum ItemType {
+  BOOK
+  ARTIST
 }

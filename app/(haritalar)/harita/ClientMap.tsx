@@ -139,29 +139,25 @@ export default function ClientMap() {
     
     // Seçilen rotanın görüntülenme sayısını arttır
     if (route) {
-      // İstemci tarafında hemen güncelle (UI için)
-      setRoutes(prev => 
-        prev.map(r => 
-          r.id === routeId 
-            ? { ...r, views: r.views + 1 } 
-            : r
-        ).sort((a, b) => b.views - a.views) // Tekrar sırala
-      );
-      
-      // API çağrısı yaparak veritabanında da güncelle
       try {
         const response = await fetch(`/api/routes/${routeId}/increment-views`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          }
         });
         
-        if (!response.ok) {
-          console.error('Görüntülenme sayısı güncellenirken hata oluştu');
+        const data = await response.json();
+        
+        // Sadece başarılı durumda ve yeni görüntüleme eklendiyse UI'ı güncelle
+        if (response.ok && !data.message) {
+          setRoutes(prev => 
+            prev.map(r => 
+              r.id === routeId 
+                ? { ...r, views: r.views + 1 } 
+                : r
+            ).sort((a, b) => b.views - a.views) // Tekrar sırala
+          );
         }
       } catch (error) {
-        console.error('API çağrısı yapılırken hata oluştu:', error);
+        console.error('Görüntülenme sayısı güncellenirken hata oluştu:', error);
       }
     }
   };

@@ -1,4 +1,3 @@
-// app/markers/create/page.tsx
 "use client";
 
 import { useState } from 'react';
@@ -16,6 +15,29 @@ interface MarkerFormData {
   image?: string;
 }
 
+const categoryIcons = {
+  [MarkerCategory.LIVING_PLACE]: L.icon({
+    iconUrl: '/icons/home.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.BURIAL_PLACE]: L.icon({
+    iconUrl: '/icons/tombstone.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.WORKING_PLACE]: L.icon({
+    iconUrl: '/icons/briefcase.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
+    iconUrl: '/icons/student.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.EDUCATION_GIVEN]: L.icon({
+    iconUrl: '/icons/teacher.svg',
+    iconSize: [30, 30],
+  }),
+};
+
 export default function CreateMarkerPage() {
   const router = useRouter();
   const [formData, setFormData] = useState<MarkerFormData>({
@@ -26,6 +48,8 @@ export default function CreateMarkerPage() {
     category: MarkerCategory.LIVING_PLACE,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [route, setRoute] = useState(true);
+
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -44,7 +68,10 @@ export default function CreateMarkerPage() {
     });
 
     return formData.lat && formData.lng ? (
-      <Marker position={[formData.lat, formData.lng]} />
+      <Marker 
+        position={[formData.lat, formData.lng]} 
+        icon={categoryIcons[formData.category]}
+      />
     ) : null;
   };
 
@@ -62,7 +89,18 @@ export default function CreateMarkerPage() {
       });
 
       if (response.ok) {
-        router.push('/');
+        if (route) {
+          router.refresh();
+          setFormData({
+            title: '',
+            description: '',
+            lat: 39.9334,
+            lng: 32.8597,
+            category: MarkerCategory.LIVING_PLACE,
+          });
+        } else {
+          router.push('/harita');
+        }
       } else {
         const error = await response.json();
         alert(`Hata: ${error.message}`);
@@ -202,6 +240,13 @@ export default function CreateMarkerPage() {
             className="px-4 py-2 bg-blue-500 text-white rounded disabled:bg-blue-300"
           >
             {isSubmitting ? 'Kaydediliyor...' : 'Kaydet'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setRoute(!route)}
+            className="px-4 py-2 bg-green-500 text-white rounded disabled:bg-green-300"
+          >
+            {route ? 'Yeniden oluşturmayı kapat' : 'Yeniden oluşturmayı aç'}
           </button>
         </div>
       </form>

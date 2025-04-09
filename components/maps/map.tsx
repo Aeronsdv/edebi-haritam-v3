@@ -12,23 +12,23 @@ import { MarkerCategory } from '@prisma/client';
 const categoryIcons = {
   [MarkerCategory.LIVING_PLACE]: L.icon({
     iconUrl: '/icons/home.svg',
-    iconSize: [35, 35],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.BURIAL_PLACE]: L.icon({
     iconUrl: '/icons/tombstone.svg',
-    iconSize: [35, 35],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.WORKING_PLACE]: L.icon({
     iconUrl: '/icons/briefcase.svg',
-    iconSize: [35, 35],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
     iconUrl: '/icons/student.svg',
-    iconSize: [35, 35],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.EDUCATION_GIVEN]: L.icon({
     iconUrl: '/icons/teacher.svg',
-    iconSize: [35, 35],
+    iconSize: [30, 30],
   }),
 };
 

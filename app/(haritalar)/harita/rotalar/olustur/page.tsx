@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
@@ -28,23 +28,23 @@ interface RouteFormData {
 const categoryIcons = {
   [MarkerCategory.LIVING_PLACE]: L.icon({
     iconUrl: '/icons/home.svg',
-    iconSize: [25, 25],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.BURIAL_PLACE]: L.icon({
     iconUrl: '/icons/tombstone.svg',
-    iconSize: [25, 25],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.WORKING_PLACE]: L.icon({
     iconUrl: '/icons/briefcase.svg',
-    iconSize: [25, 25],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
     iconUrl: '/icons/student.svg',
-    iconSize: [25, 25],
+    iconSize: [30, 30],
   }),
   [MarkerCategory.EDUCATION_GIVEN]: L.icon({
     iconUrl: '/icons/teacher.svg',
-    iconSize: [25, 25],
+    iconSize: [30, 30],
   }),
 };
 
@@ -127,66 +127,98 @@ export default function CreateRoutePage() {
       setIsSubmitting(false);
     }
   };
-
+function MapBounds({ markers }: { markers: Marker[] }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (markers && markers.length > 0) {
+      const bounds = L.latLngBounds(markers.map(marker => [marker.lat, marker.lng]));
+      map.fitBounds(bounds, { padding: [50, 50] });
+    }
+  }, [markers, map]);
+  
+  return null;
+}
   // Rota çizgisi için pozisyonları oluştur
   const polylinePositions = selectedMarkers.map(marker => [marker.lat, marker.lng]);
 
   return (
     <div className="container mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold mb-6">Yeni Rota Oluştur</h1>
+      <h1 className="text-4xl font-semibold text-white text-center mb-4">Rota Oluştur</h1>
       
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="title" className="block text-sm font-medium text-gray-700">Rota Başlığı</label>
-              <input
-                type="text"
-                id="title"
-                name="title"
-                required
-                value={formData.title}
-                onChange={handleInputChange}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
-              />
+      <form onSubmit={handleSubmit} className="space-y-6 bg-neutral-900 p-3 rounded-3xl">
+          <div className='flex justify-between items-start gap-6 max-md:flex-col'>
+            <div className='flex flex-1/4 flex-col gap-6 max-md:w-full'>
+              <div>
+                <label htmlFor="title" className="block text-base font-medium ">
+                  Rota Başlığı
+                  <span className="text-sm text-neutral-500 ml-2">
+                    ({20 - (formData.title?.length || 0)} karakter kaldı)
+                  </span>
+                </label>
+                <input
+                  type="text"
+                  id="title"
+                  name="title"
+                  required
+                  value={formData.title}
+                  onChange={(e) => {
+                    if (e.target.value.length <= 20) {
+                      handleInputChange(e);
+                    }
+                  }}
+                  maxLength={20}
+                  className="mt-2 block w-full rounded-xl border-neutral-800 shadow-sm p-2 border-2"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="description" className="block text-base font-medium">
+                  Rota Açıklaması
+                  <span className="text-sm text-neutral-500 ml-2">
+                    ({200 - (formData.description?.length || 0)} karakter kaldı)
+                  </span>
+                </label>
+                <textarea
+                  id="description"
+                  name="description"
+                  rows={9}
+                  value={formData.description}
+                  onChange={(e) => {
+                    if (e.target.value.length <= 200) {
+                      handleInputChange(e);
+                    }
+                  }}
+                  maxLength={200}
+                  className="mt-2 block w-full rounded-xl border-neutral-800 shadow-sm p-2 border-2"
+                />
+              </div> 
             </div>
-            
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700">Rota Açıklaması</label>
-              <textarea
-                id="description"
-                name="description"
-                rows={4}
-                value={formData.description || ''}
-                onChange={handleInputChange}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border"
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Rotanıza İşaretçi Ekleyin</label>
-              <div className="max-h-96 overflow-y-auto border rounded-md p-2">
+
+            <div className='flex flex-col flex-3/4'>
+              <label className="block text-base font-medium mb-2">Rotanıza İşaretçi Ekleyin</label>
+              <div className="max-h-96 flex flex-wrap gap-2 overflow-y-auto border-2 border-neutral-800 rounded-xl p-2">
                 {markers.length > 0 ? (
                   markers.map((marker) => (
                     <div
                       key={marker.id}
-                      className={`p-2 mb-2 rounded cursor-pointer flex items-center ${
+                      className={`p-2 flex-1/3 rounded cursor-pointer flex items-center ${
                         selectedMarkers.some(m => m.id === marker.id)
-                          ? 'bg-blue-100 border border-blue-300'
-                          : 'bg-gray-50 border border-gray-200'
+                          ? 'bg-blue-500'
+                          : 'bg-neutral-800'
                       }`}
                       onClick={() => toggleMarkerSelection(marker)}
-                    >
-                      <div className="w-6 h-6 mr-2">
+                    >                      
+                      <div className="w-10 h-10 mr-2">
                         <img 
-                          src={`/icons/${marker.category.toLowerCase().replace('_', '-')}.svg`} 
+                          src={categoryIcons[marker.category].options.iconUrl}
                           alt={marker.category} 
                           className="w-full h-full"
                         />
                       </div>
                       <div className="flex-1">
                         <div className="font-medium">{marker.title}</div>
-                        <div className="text-xs text-gray-500 truncate">{marker.description}</div>
+                        <div className="text-sm text-neutral-500 truncate">{marker.description}</div>
                       </div>
                       <div className="w-6 text-blue-500">
                         {selectedMarkers.some(m => m.id === marker.id) && (
@@ -198,75 +230,78 @@ export default function CreateRoutePage() {
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-4 text-gray-500">Henüz işaretçi bulunmuyor.</div>
+                  <div className="text-center py-4 text-neutral-500">Henüz işaretçi bulunmuyor.</div>
                 )}
               </div>
 
               <div className="mt-2 flex items-center">
                 <div className="w-4 h-4 bg-blue-500 rounded-full mr-2"></div>
-                <span className="text-sm text-gray-600">Seçilen işaretçiler ({selectedMarkers.length})</span>
+                <span className="text-sm text-neutral-600">Seçilen işaretçiler ({selectedMarkers.length})</span>
               </div>
             </div>
           </div>
-          
-          <div className="h-96 md:h-auto">
-            <div className="text-sm font-medium text-gray-700 mb-1">Rota Önizleme</div>
-            <MapContainer
-              center={[39.9334, 32.8597]}
-              zoom={6}
-              style={{ height: "100%", minHeight: "400px", width: "100%" }}
-            >
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-              
-              {selectedMarkers.map((marker, index) => (
-                <Marker
-                  key={marker.id}
-                  position={[marker.lat, marker.lng]}
-                  icon={categoryIcons[marker.category]}
-                >
-                  <Popup>
-                    <div>
-                      <span className="inline-block bg-blue-500 text-white text-xs px-2 py-1 rounded-full mr-2">
-                        {index + 1}
-                      </span>
-                      <strong>{marker.title}</strong>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
-              
-              {selectedMarkers.length > 1 && (
-                <Polyline 
-                  positions={polylinePositions as [number, number][]} 
-                  color="blue" 
-                  weight={3} 
-                  opacity={0.7} 
-                  dashArray="5, 10"
+
+          <div className="flex w-full">
+            <div className="h-screen w-full md:h-auto">
+              <div className="text-base font-medium mb-2">Rota Önizleme</div>
+              <MapContainer
+                center={[41.15, 29]}
+                zoom={10}
+                style={{ height: "100%", minHeight: "600px",  width: "100%", borderRadius: "12px" }}
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-              )}
-            </MapContainer>
+                
+                <MapBounds markers={selectedMarkers} />
+                
+                {selectedMarkers.map((marker, index) => (
+                  <Marker
+                    key={marker.id}
+                    position={[marker.lat, marker.lng]}
+                    icon={categoryIcons[marker.category]}
+                  >
+                    <Popup>
+                      <div>
+                        <span className="inline-block bg-blue-500 text-white text-xs px-2 py-1 rounded-full mr-2">
+                          {index + 1}
+                        </span>
+                        <strong>{marker.title}</strong>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+                
+                {selectedMarkers.length > 1 && (
+                  <Polyline 
+                    positions={polylinePositions as [number, number][]} 
+                    color="blue" 
+                    weight={3} 
+                    opacity={0.7} 
+                    dashArray="5, 10"
+                  />
+                )}
+              </MapContainer>
+            </div>
           </div>
-        </div>
-        
-        <div className="flex justify-end space-x-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="px-4 py-2 bg-gray-300 text-gray-800 rounded"
-          >
-            İptal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting || selectedMarkers.length < 2}
-            className="px-4 py-2 bg-blue-500 text-white rounded disabled:bg-blue-300"
-          >
-            {isSubmitting ? 'Kaydediliyor...' : 'Rotayı Kaydet'}
-          </button>
-        </div>
+
+          <div className="flex justify-end space-x-4 pt-6">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="px-4 py-3 font-medium bg-white text-neutral-900 rounded-xl"
+            >
+              İptal
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || selectedMarkers.length < 2}
+              className="px-4 py-3 bg-blue-500 font-medium text-white rounded-xl disabled:bg-blue-500/15"
+            >
+              {isSubmitting ? 'Kaydediliyor...' : 'Rotayı Kaydet'}
+            </button>
+          </div>
       </form>
     </div>
   );
