@@ -186,7 +186,7 @@ model CollectionView {
   collection   Collection @relation(fields: [collectionId], references: [id])
   user         User       @relation(fields: [userId], references: [id])
 
-  @@unique([collectionId, userId])
+  @@unique([collectionId, userId, viewedAt])
   @@index([viewedAt])
 }
 
