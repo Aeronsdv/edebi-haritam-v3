@@ -204,13 +204,13 @@ const ArtistList = () => {
         <div className='bg-neutral-900 p-3 px-4 rounded-3xl w-full'>
           <div className="mb-4 flex gap-4 items-center">
             {/* Hepsini Seç Checkbox */}
-            <div className="flex items-center">
+            <div className="flex items-center space-x-3 bg-neutral-800 p-2 rounded-xl">
               <input
                 type="checkbox"
                 id="selectAll"
                 checked={selectAll}
                 onChange={handleSelectAll}
-                className="w-5 h-5 mr-2 cursor-pointer"
+                className="w-5.5 h-5.5 cursor-pointer appearance-none bg-transparent checked:bg-blue-600 checked:rounded-sm border-0 focus:ring-0 focus:outline-none"
               />
             </div>
             
@@ -243,14 +243,17 @@ const ArtistList = () => {
               {sortedArtists.length > 0 ? (
                 sortedArtists.map((artist) => (
                   <li key={artist.id} className='flex items-center justify-between w-full p-4 border-t border-white/10'>
-                    <div className="flex items-center">
-                      <input
-                        type="checkbox"
-                        id={`artist-${artist.id}`}
-                        checked={artist.selected || false}
-                        onChange={() => handleSelectArtist(artist.id)}
-                        className="w-5 h-5 mr-4 cursor-pointer"
-                      />
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center bg-white/5 p-2 rounded-xl">
+                        <input
+                          type="checkbox"
+                          id={`artist-${artist.id}`}
+                          checked={artist.selected || false}
+                          onChange={() => handleSelectArtist(artist.id)}
+                          className="w-5.5 h-5.5 cursor-pointer appearance-none bg-transparent checked:bg-blue-600 checked:rounded-sm border-0 focus:ring-0 focus:outline-none"
+                        />
+                      </div>
+                     
                       <div>
                         <h3 className='text-xl font-semibold'>{artist.name}</h3>
                         <p className='text-neutral-400'>{new Date(artist.createdAt).toLocaleString()}</p>

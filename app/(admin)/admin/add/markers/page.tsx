@@ -43,8 +43,8 @@ export default function CreateMarkerPage() {
   const [formData, setFormData] = useState<MarkerFormData>({
     title: '',
     description: '',
-    lat: 39.9334,
-    lng: 32.8597,
+    lat: 41.1,
+    lng: 29,
     category: MarkerCategory.LIVING_PLACE,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -94,8 +94,8 @@ export default function CreateMarkerPage() {
           setFormData({
             title: '',
             description: '',
-            lat: 39.9334,
-            lng: 32.8597,
+            lat: 41.1,
+            lng: 29,
             category: MarkerCategory.LIVING_PLACE,
           });
         } else {
@@ -214,7 +214,7 @@ export default function CreateMarkerPage() {
             <div className="text-sm font-medium text-gray-700 mb-1">Konum Seçimi</div>
             <MapContainer
               center={[formData.lat, formData.lng]}
-              zoom={6}
+              zoom={10}
               style={{ height: "100%", minHeight: "400px", width: "100%" }}
             >
               <TileLayer
