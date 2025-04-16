@@ -1,8 +1,12 @@
-import { Clock, User } from "lucide-react";
+import { AlignJustify, Clock, User } from "lucide-react";
 import instagram from "@/public/social/instagram.png"
 import youtube from "@/public/social/youtube.png"
 import tiktok from "@/public/social/tiktok.png"
 import facebook from "@/public/social/facebook.png"
+import naime from "@/public/crew/naime.jpg"
+import ahmet from "@/public/crew/ahmet.jpg"
+import talha from "@/public/crew/talha.jpg"
+import berat from "@/public/crew/berat.jpg"
 import Image from "next/image";
 
 export default async function About() {
@@ -13,7 +17,7 @@ export default async function About() {
             <div className="aboutbg rounded-3xl flex flex-wrap items-center w-full relative justify-between border-3 border-neutral-900">
                 <div className=" py-20 max-md:pb-10 px-3 flex-col flex-[0_0_52%] max-md:flex-[0_0_100%] relative">
                     <h3 className="font-semibold text-3xl mb-1 max-md:text-center">Karmaşadan Uzak, Potansiyele Yakın!</h3>
-                    <p className=" text-neutral-500  max-md:text-center">Bizler sizleri karmaşık bir çok dikkat dağıtıcı içeriklerden arındırarak araştırma potansiyelinizi en üst seviyeye taşımak için platformumuzu geliştirmeye devam ediyoruz.</p>
+                    <p className=" text-neutral-400  max-md:text-center">Bizler sizleri karmaşık bir çok dikkat dağıtıcı içeriklerden arındırarak araştırma potansiyelinizi en üst seviyeye taşımak için platformumuzu geliştirmeye devam ediyoruz.</p>
                     
                 </div>
                 <div className="flex-[0_0_48%] max-md:flex-[0_0_100%] gap-3 flex relative items-center justify-end -translate-x-3">
@@ -40,31 +44,31 @@ export default async function About() {
             <div className="mb-4">
                 <div className="list-none flex max-md:flex-wrap max-md:gap-4 justify-between mt-4">
                     <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
-                        <div className="mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover"></div>
+                        <Image alt="naime" src={naime} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className="font-medium">Naime Polat</h4>
-                            <span className=" text-neutral-500">Proje Sahibi</span>
+                            <span className=" text-neutral-400">Proje Sahibi</span>
                         </div>
                     </li>
                     <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
-                        <div className="mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover"></div>
+                        <Image alt="ahmet" src={ahmet} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className=" font-medium">Ahmet Emin Gündoğdu</h4>
-                            <span className=" text-neutral-500">Geliştirici</span>
+                            <span className=" text-neutral-400">Geliştirici</span>
                         </div>
                     </li>
                     <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
-                        <div className="mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover"></div>
+                        <Image alt="berat" src={berat} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className=" font-medium">Berat Yasin Kalafat</h4>
-                            <span className=" text-neutral-500">Veri Yöneticisi</span>
+                            <span className=" text-neutral-400">Veri Yöneticisi</span>
                         </div>
                     </li>
                     <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
-                        <div className="mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover"></div>
+                        <Image alt="talha" src={talha} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className=" font-medium">Talha Mert</h4>
-                            <span className=" text-neutral-500">Sponsor</span>
+                            <span className=" text-neutral-400">Sponsor</span>
                         </div>
                     </li>
                 </div>
@@ -86,6 +90,38 @@ export default async function About() {
                     </p>
                 </div>
             </div>
+
+            <h3 className="mb-4 mt-8 font-semibold text-3xl ml-2">Videolar</h3>
+            <section className="flex gap-4 flex-wrap justify-start w-full">
+                 <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
+                    <div className="flex items-center justify-between w-full">
+                        <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Yeni Edebi Haritam V3 🎉</h4>
+                        <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">4 <AlignJustify /></span>
+                    </div>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/coming-soon" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                </div>
+                <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
+                    <div className="flex items-center justify-between w-full">
+                        <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Yeni Edebi Haritam V2 😎</h4>
+                        <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">3 <AlignJustify /></span>
+                    </div>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/gIQN2XB9AiI" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                </div>
+                <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
+                    <div className="flex items-center justify-between w-full">
+                        <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Tanıtım Filmi 📹</h4>
+                        <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">2 <AlignJustify /></span>
+                    </div>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/ymWWfknJPeU" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                </div>
+                <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
+                    <div className="flex items-center justify-between w-full">
+                        <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Piyasaya Giriş 💪</h4>
+                        <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">1 <AlignJustify /></span>
+                    </div>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/_1IMGEO1-nY" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                </div>
+            </section>
 
             <h3 className="mb-4 mt-8 font-semibold text-3xl ml-2">Sosyal Medya</h3>
             <section className="flex gap-4 flex-wrap justify-start">

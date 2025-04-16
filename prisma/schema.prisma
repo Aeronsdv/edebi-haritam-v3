@@ -30,6 +30,7 @@ model User {
   userStats     UserStat[]
   routes        Route[]
   routeViews    RouteView[]
+  createdAt     DateTime  @default(now())
 }
 
 model Account {

@@ -128,7 +128,7 @@ export default function ArtistsPage() {
                     </div>
                 ) : sortedArtists.length === 0 ? (
                     <div className="text-center py-10">
-                      <p className="text-neutral-500">Sanatçı bulunamadı.</p>
+                      <p className="text-neutral-400">Sanatçı bulunamadı.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -156,12 +156,12 @@ export default function ArtistsPage() {
                               
                               <div className='flex justify-between items-center'>
                                 {artist.books && artist.books.length >= 0 && (
-                                  <p className="text-sm text-neutral-500">
+                                  <p className="text-sm text-neutral-400">
                                     {artist.books.length} kitap
                                   </p>
                                 )}
 
-                                <div className="flex items-center gap-1 text-sm text-neutral-500">
+                                <div className="flex items-center gap-1 text-sm text-neutral-400">
                                   <Eye size={16} />
                                   {artist.views || 0}
                                 </div>

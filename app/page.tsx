@@ -22,7 +22,7 @@ export default async function Home() {
               <h1 className="2xl:text-6xl max-2xl:text-5xl max-md:text-4xl max-sm:text-2xl max-2xl:text-center mb-4 font-bold text-white text-start">
                 İstanbul Edebiyatçılar Haritası
               </h1>
-              <p className="text-start text-lg max-md:text-base max-sm:text-sm text-neutral-500 max-2xl:max-w-[50rem] max-md:max-w-[40rem] max-sm:max-w-[25rem] max-2xl:text-center">
+              <p className="text-start text-lg max-md:text-base max-sm:text-sm text-neutral-300 max-2xl:max-w-[50rem] max-md:max-w-[40rem] max-sm:max-w-[25rem] max-2xl:text-center">
               İstanbul'un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.
               </p>
               <div className="w-full text-center hidden max-2xl:block mt-6">
@@ -46,21 +46,27 @@ export default async function Home() {
 
           <div className="flex flex-wrap max-sm:flex-col w-full justify-between">
             <span className="pop1 wow bg-neutral-900 p-3 rounded-3xl flex flex-col justify-between card max-lg:flex-[0_0_47.49%] lg:flex-[0_0_32%] shadow-sm mb-3">
-              <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-auto" src="https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg" width={293} height={165} />
-              <h3 className="mt-5 mb-1 text-white font-medium text-xl">Adil Erdem Bayazıt</h3>
-              <p className="text-base text-justify text-neutral-500">Adil Erdem Bayazıt, 1939 yılında dünyaya geldi. İlk ve orta öğrenimini...</p>
+              <div>
+                <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-full" src="https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg" width={293} height={165} />
+                <h3 className="mt-5 mb-1 text-white font-medium text-xl">Adil Erdem Bayazıt</h3>
+                <p className="text-base text-justify text-neutral-400">Adil Erdem Bayazıt, 1939 yılında dünyaya geldi. İlk ve orta öğrenimini...</p>
+              </div>
               <a title="adil erdem" href={`/sanatci/adil_erdem_bayazit`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
             </span>
             <span className="pop2 wow bg-neutral-900 p-3 rounded-3xl flex flex-col justify-between card max-lg:flex-[0_0_47.49%] lg:flex-[0_0_32%] shadow-sm mb-3 max-sm:hidden">
-              <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-auto" src="https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg" width={293} height={165}  />
-              <h3 className="mt-5 mb-1 text-white font-medium text-xl">Ahmet Ümit</h3>
-              <p className="text-base text-justify text-neutral-500">Ahmet Ümit Türk şair ve yazar. 30 Eylül 1960’ta Gaziantep’te doğdu...</p>
+              <div>
+                <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-full" src="https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg" width={293} height={165}  />
+                <h3 className="mt-5 mb-1 text-white font-medium text-xl">Ahmet Ümit</h3>
+                <p className="text-base text-justify text-neutral-400">Ahmet Ümit Türk şair ve yazar. 30 Eylül 1960’ta Gaziantep’te doğdu...</p>
+              </div>
               <a title="ahmet ümit" href={`/sanatci/ahmet_umit`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
             </span>
             <span className="pop3 wow bg-neutral-900 p-3 max-md:hidden rounded-3xl flex-col justify-between card max-md:flex-[0_0_47.49%] lg:flex-[0_0_32%] shadow-sm mb-3 hidden lg:flex">
-              <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-auto" src="https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg" width={293} height={165}  />
-              <h3 className="mt-5 mb-1 text-white font-medium text-xl">Ahmet Hamdi T.</h3>
-              <p className="text-base text-justify text-neutral-500">Ahmet Hamdi Tanpınar, Türk şair, romancı, deneme yazarı...</p>
+              <div>
+                <Image alt="images" className="rounded-xl max-md:rounded-2xl !w-full" src="https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg" width={293} height={165}  />
+                <h3 className="mt-5 mb-1 text-white font-medium text-xl">Ahmet Hamdi T.</h3>
+                <p className="text-base text-justify text-neutral-400">Ahmet Hamdi Tanpınar, Türk şair, romancı, deneme yazarı...</p>
+              </div>
               <a title="ahmet hamdi" href={`/sanatci/ahmet_hamdi_tanpinar`} className="mt-4 text-lg hover:bg-transparent hover:border-transparent bg-white/5 text-white text-center py-2 rounded-xl font-semibold w-full transition-all">Daha fazla</a>
             </span>
           </div>
@@ -125,7 +131,7 @@ export default async function Home() {
                 <span className="bg-white/5 w-[282px] h-[350px] max-sm:w-full relative rounded-xl"></span>
                 <div className="px-1">
                   <h3 className="mt-4 mb-1 text-white font-medium text-xl">Sebeb Ey</h3>
-                  <p className="text-base text-justify text-neutral-500">Adil Erdem Bayazıt</p>
+                  <p className="text-base text-justify text-neutral-400">Adil Erdem Bayazıt</p>
                 </div>
               </li>
 
@@ -133,7 +139,7 @@ export default async function Home() {
                 <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
                 <div className="px-1">
                   <h3 className="mt-4 mb-1 text-white font-medium text-xl">Sokağın Zulası</h3>
-                  <p className="text-base text-justify text-neutral-500">Ahmet Ümit</p>
+                  <p className="text-base text-justify text-neutral-400">Ahmet Ümit</p>
                 </div>
               </li>
 
@@ -141,7 +147,7 @@ export default async function Home() {
                 <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
                 <div className="px-1">
                   <h3 className="mt-4 mb-1 text-white font-medium text-xl">Huzur</h3>
-                  <p className="text-base text-justify text-neutral-500">Ahmet Hamdi Tanpınar</p>
+                  <p className="text-base text-justify text-neutral-400">Ahmet Hamdi Tanpınar</p>
                 </div>
               </li> 
             </ul>

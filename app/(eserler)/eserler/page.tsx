@@ -130,7 +130,7 @@ export default function BooksPage() {
                     </div>
                 ) : sortedBooks.length === 0 ? (
                     <div className="text-center py-10">
-                      <p className="text-neutral-500">Kitap bulunamadı.</p>
+                      <p className="text-neutral-400">Kitap bulunamadı.</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
