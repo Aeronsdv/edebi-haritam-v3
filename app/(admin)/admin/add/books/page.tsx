@@ -118,7 +118,7 @@ export default function AddBookPage() {
     setError(null);
   
     try {
-      const res = await fetch("/api/book", {
+      const res = await fetch("/api/admin/book/add", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),

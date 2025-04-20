@@ -1,14 +1,46 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, FormEvent, ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Trash2 } from "lucide-react";
 import BackButton from "@/components/BackButton";
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
+import 'leaflet-defaulticon-compatibility';
+import L from 'leaflet';
+import { MarkerCategory } from '@prisma/client';
+import { it } from "node:test";
+
+interface MapLocation {
+  lat: number;
+  lng: number;
+  category: MarkerCategory;
+}
+
+interface SourceItem {
+  source: string;
+  source_des: string;
+}
+
+interface FormData {
+  id: string;
+  name: string;
+  image: string;
+  gallery: string[];
+  content_tr: string;
+  content_en: string;
+  content_edb: string;
+  content_edb_en: string;
+  map: MapLocation[];
+  source: SourceItem[];
+  isPublished: boolean;
+}
 
 export default function AddArtistPage() {
   const router = useRouter();
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<FormData>({
     id: "",
     name: "",
     image: "",
@@ -21,44 +53,19 @@ export default function AddArtistPage() {
     source: [],
     isPublished: false,
   });
+
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [galleryInput, setGalleryInput] = useState("");
-  const [sourceInput, setSourceInput] = useState({ source: "", source_des: "" });
-  const [mapInput, setMapInput] = useState({ map: "", map_des: "", map_des_en: "" });
-  
-  // Resim yükleme ile ilgili state'ler
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState(null);
-  const fileInputRef = useRef(null);
-  const galleryFileInputRef = useRef(null);
+  const [sourceInput, setSourceInput] = useState<SourceItem>({ source: "", source_des: "" });  
+  const [mapInput, setMapInput] = useState<MapLocation>({ lat: 0, lng: 0, category: MarkerCategory.LIVING_PLACE });
+  const [selectedLocation, setSelectedLocation] = useState<{lat: number, lng: number} | null>(null);
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value, type } = e.target;
     setForm((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
-
-  const handleRemoveGalleryItem = (index) => {
-    setForm((prev) => ({
-      ...prev,
-      gallery: prev.gallery.filter((_, i) => i !== index),
-    }));
-  };
-
-  const handleRemoveSourceItem = (index) => {
-    setForm((prev) => ({
-      ...prev,
-      source: prev.source.filter((_, i) => i !== index),
-    }));
-  };
-
-  const handleRemoveMapItem = (index) => {
-    setForm((prev) => ({
-      ...prev,
-      map: prev.map.filter((_, i) => i !== index),
+      [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }));
   };
 
@@ -69,6 +76,24 @@ export default function AddArtistPage() {
         gallery: [...prev.gallery, galleryInput],
       }));
       setGalleryInput("");
+    }
+  };
+  const handleAddMapItem = () => {
+    if (selectedLocation) {
+      if (form.map.length < 3) {
+        const newLocation: MapLocation = {
+          lat: selectedLocation.lat,
+          lng: selectedLocation.lng,
+          category: mapInput.category
+        };
+        
+        setForm((prev) => ({
+          ...prev,
+          map: [...prev.map, newLocation],
+        }));
+        setMapInput({ lat: 0, lng: 0, category: MarkerCategory.LIVING_PLACE });
+        setSelectedLocation(null);
+      }
     }
   };
 
@@ -82,18 +107,53 @@ export default function AddArtistPage() {
     }
   };
 
-  const handleAddMapItem = () => {
-    if (mapInput.map.trim() !== "" && mapInput.map_des.trim() !== "") {
-      setForm((prev) => ({
-        ...prev,
-        map: [...prev.map, mapInput],
-      }));
-      setMapInput({ map: "", map_des: "", map_des_en: "" });
-    }
+  function LocationMarker() {
+    const map = useMapEvents({
+      click(e) {
+        if (form.map.length < 3) {
+          const { lat, lng } = e.latlng;
+          setSelectedLocation({ lat, lng });
+          setMapInput(prev => ({ ...prev, lat, lng }));
+        }
+      }
+    });
+
+    return selectedLocation ? (
+      <Marker position={selectedLocation}>
+        <Popup>Seçilen Konum</Popup>
+      </Marker>
+    ) : null;
+  }
+
+  const handleRemoveGalleryItem = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      gallery: prev.gallery.filter((_, i) => i !== index),
+    }));
   };
 
+  const handleRemoveSourceItem = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      source: prev.source.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleRemoveMapItem = (index: number) => {
+    setForm((prev) => ({
+      ...prev,
+      map: prev.map.filter((_, i) => i !== index),
+    }));
+  };
+
+  // Resim yükleme ile ilgili state'ler
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const galleryFileInputRef = useRef<HTMLInputElement>(null);
+
   // Resim yükleme fonksiyonu
-  const uploadImage = async (file, isGallery = false) => {
+  const uploadImage = async (file: File, isGallery = false) => {
     if (!file) return;
     
     if (!form.id) {
@@ -103,9 +163,9 @@ export default function AddArtistPage() {
 
     setUploading(true);
     setUploadError(null);
-      const formData = new FormData();
+    const formData = new FormData();
     formData.append('image', file);
-    formData.append('entityId', form.id || 'temp-' + Date.now()); // If no ID yet, create temporary
+    formData.append('entityId', form.id || 'temp-' + Date.now());
     formData.append('entityType', 'artist');
     formData.append('purpose', isGallery ? 'gallery' : 'profile');
     
@@ -124,10 +184,8 @@ export default function AddArtistPage() {
       
       if (data.success) {
         if (isGallery) {
-          // Galeri için resim yükleme
           setGalleryInput(data.url);
         } else {
-          // Ana resim için yükleme
           setForm(prev => ({
             ...prev,
             image: data.url
@@ -138,8 +196,9 @@ export default function AddArtistPage() {
         setUploadError(data.error || 'Resim yükleme başarısız oldu');
         return null;
       }
-    } catch (err) {
-      setUploadError(err.message || 'Resim yükleme sırasında bir hata oluştu');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Resim yükleme sırasında bir hata oluştu';
+      setUploadError(errorMessage);
       return null;
     } finally {
       setUploading(false);
@@ -147,20 +206,20 @@ export default function AddArtistPage() {
   };
 
   // Resim seçme işleyicisi
-  const handleFileChange = async (e, isGallery = false) => {
-    const file = e.target.files[0];
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>, isGallery = false) => {
+    const file = e.target.files?.[0];
     if (file) {
       await uploadImage(file, isGallery);
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
   
     try {
-      const res = await fetch("/api/artist", {
+      const res = await fetch("/api/admin/artist/add", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -172,19 +231,20 @@ export default function AddArtistPage() {
       }
       
       router.push("/admin/manage/artists");
-    } catch (err) {
-      setError(err.message);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Sanatçı eklenirken hata oluştu";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
   };
-  
+
   // ID alanını otomatik olarak oluşturma
   const generateIdFromName = () => {
     if (form.name.trim() === "") return;
     
     // Türkçe karakterleri değiştir
-    const replacements = {
+    const replacements: Record<string, string> = {
       'ı': 'i', 'ğ': 'g', 'ü': 'u', 'ş': 's', 'ö': 'o', 'ç': 'c',
       'İ': 'i', 'Ğ': 'g', 'Ü': 'u', 'Ş': 's', 'Ö': 'o', 'Ç': 'c'
     };
@@ -193,7 +253,7 @@ export default function AddArtistPage() {
     
     // Türkçe karakterleri değiştir
     Object.keys(replacements).forEach(char => {
-      id = id.replaceAll(char, replacements[char]);
+      id = id.replaceAll(char, replacements[char as keyof typeof replacements]);
     });
     
     // Boşlukları alt çizgi ile değiştir ve özel karakterleri kaldır
@@ -339,6 +399,7 @@ export default function AddArtistPage() {
                   </div>
                 </div>
               ))}
+
             </div>
           )}
         </div>
@@ -372,21 +433,58 @@ export default function AddArtistPage() {
             ))}
           </ul>
         </div>
-
         <div className="flex flex-col justify-between mb-4">
-          <div className="flex gap-4">
-            <input type="text" placeholder="Harita Link" value={mapInput.map} onChange={(e) => setMapInput({ ...mapInput, map: e.target.value })} className="w-full p-2 border-2 border-white/5 rounded-xl" />
-            <input type="text" placeholder="Açıklama" value={mapInput.map_des} onChange={(e) => setMapInput({ ...mapInput, map_des: e.target.value })} className="w-full p-2 border-2 border-white/5 rounded-xl" />
-            <input type="text" placeholder="Açıklama EN" value={mapInput.map_des_en} onChange={(e) => setMapInput({ ...mapInput, map_des_en: e.target.value })} className="w-full p-2 border-2 border-white/5 rounded-xl" />
-            <button type="button" onClick={handleAddMapItem} className="py-2 px-4 rounded-xl bg-white/5 text-white hover:bg-green-600 transition-all">Ekle</button>
+          <div className="w-full h-[400px] mb-4 rounded-xl overflow-hidden border-2 border-white/5">
+            <MapContainer
+              center={[41.1, 29]}
+              zoom={10}
+              className="w-full h-full"
+            >
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <LocationMarker />
+              {form.map.map((item, index) => (
+                <Marker key={index} position={[item.lat, item.lng]}>
+                  <Popup>
+                    <div>
+                      <p>{form.name} {item.category}</p>
+                    </div>
+                  </Popup>
+                </Marker>
+              ))}
+            </MapContainer>
+          </div>          <div className="flex gap-4">
+            <select
+              value={mapInput.category}
+              onChange={(e) => setMapInput({ ...mapInput, category: e.target.value as MarkerCategory })}
+              className="w-full p-2 border-2 border-white/5 rounded-xl bg-transparent"
+            >
+              <option className="bg-neutral-900" value={MarkerCategory.LIVING_PLACE}>Yaşadığı Yer</option>
+              <option className="bg-neutral-900" value={MarkerCategory.BURIAL_PLACE}>Mezar Yeri</option>
+              <option className="bg-neutral-900" value={MarkerCategory.WORKING_PLACE}>Çalıştığı Yer</option>
+              <option className="bg-neutral-900" value={MarkerCategory.EDUCATION_RECEIVED}>Eğitim Aldığı Yer</option>
+              <option className="bg-neutral-900" value={MarkerCategory.EDUCATION_GIVEN}>Eğitim Verdiği Yer</option>
+            </select>
+            <button
+              type="button"
+              onClick={handleAddMapItem}
+              className="py-2 px-4 rounded-xl bg-white/5 text-white hover:bg-green-600 transition-all"
+              disabled={!selectedLocation || form.map.length >= 3}
+            >
+              {form.map.length >= 3 ? 'Maksimum 3 Konum' : 'Ekle'}
+            </button>
           </div>
           <ul className="mt-2">
             {form.map.map((item, index) => (
               <li key={index} className="mt-2 pb-2 border-b-2 border-white/5 flex items-center justify-between">
-                <span>{item.map} - {item.map_des} - {item.map_des_en}</span>
-                <button 
-                  type="button" 
-                  onClick={() => handleRemoveMapItem(index)} 
+                <span>
+                  {item.lat.toFixed(4)}, {item.lng.toFixed(4)} - {item.category}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveMapItem(index)}
                   className="text-red-500 hover:text-red-700 p-2.5 font-medium bg-red-500/10 rounded-xl"
                 >
                   <Trash2 />
@@ -395,7 +493,6 @@ export default function AddArtistPage() {
             ))}
           </ul>
         </div>
-
         <label className="flex items-center space-x-2">
           <input type="checkbox" name="isPublished" checked={form.isPublished} onChange={handleChange} />
           <span>Yayınla</span>

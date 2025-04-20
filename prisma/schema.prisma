@@ -16,13 +16,13 @@ model UserStat {
 }
 
 model User {
-  id            String     @id @default(cuid())
+  id            String           @id @default(cuid())
   name          String?
-  email         String?    @unique
+  email         String?          @unique
   emailVerified DateTime?
   image         String?
-  isAdmin       Boolean    @default(false)
-  isBanned      Boolean    @default(false)
+  isAdmin       Boolean          @default(false)
+  isBanned      Boolean          @default(false)
   bio           String?
   banner        String?
   accounts      Account[]
@@ -30,7 +30,10 @@ model User {
   userStats     UserStat[]
   routes        Route[]
   routeViews    RouteView[]
-  createdAt     DateTime  @default(now())
+  createdAt     DateTime         @default(now())
+  
+  artistEdits   ArtistEdit[]
+  bookEdits     BookEdit[]
 }
 
 model Account {
@@ -60,7 +63,7 @@ model Session {
 }
 
 model Artist {
-  id             String   @id
+  id             String       @id
   name           String
   image          String?
   gallery        Json?
@@ -70,16 +73,43 @@ model Artist {
   content_edb_en String?
   map            Json?
   source         Json?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
   lastUpdateUser Json?
-  isPublished    Boolean  @default(false)
-  views          Int      @default(0)
+  isPublished    Boolean      @default(false)
+  views          Int          @default(0)
   books          Book[]
+  
+  edits          ArtistEdit[]
+}
+
+model ArtistEdit {
+  id             String       @id @default(cuid())
+  artistId       String
+  userId         String
+  name           String
+  image          String?
+  gallery        Json?
+  content_tr     String?
+  content_en     String?
+  content_edb    String?
+  content_edb_en String?
+  map            Json?
+  source         Json?
+  createdAt      DateTime     @default(now())
+  
+  status         EditStatus   @default(PENDING)
+  userNotes      String?      // Kullanıcı notları
+  reviewedBy     String?      // Admin kullanıcı ID'si
+  reviewedAt     DateTime?
+  reviewNotes    String?      // Admin notları
+  
+  artist         Artist       @relation(fields: [artistId], references: [id])
+  user           User         @relation(fields: [userId], references: [id])
 }
 
 model Book {
-  id              String   @id
+  id              String     @id
   name            String
   image           String?
   content         String?
@@ -90,27 +120,61 @@ model Book {
   content_edb     String?
   book_type       String?
   book_date       String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
   lastUpdateUser  Json?
-  isPublished     Boolean  @default(false)
-  views           Int      @default(0)
-
+  isPublished     Boolean    @default(false)
+  views           Int        @default(0)
+  
   artistId        String
-  artist          Artist   @relation(fields: [artistId], references: [id])
+  artist          Artist     @relation(fields: [artistId], references: [id])
+  
+  edits           BookEdit[]
+}
+
+model BookEdit {
+  id              String     @id @default(cuid())
+  bookId          String
+  userId          String
+  name            String
+  image           String?
+  content         String?
+  content_info    String?
+  content_summary String?
+  content_section String?
+  content_critism String?
+  content_edb     String?
+  book_type       String?
+  book_date       String?
+  createdAt       DateTime   @default(now())
+  
+  status          EditStatus @default(PENDING)
+  userNotes       String?      // Kullanıcı notları
+  reviewedBy      String?    // Admin kullanıcı ID'si
+  reviewedAt      DateTime?
+  reviewNotes     String?    // Admin notları
+  
+  book            Book       @relation(fields: [bookId], references: [id])
+  user            User       @relation(fields: [userId], references: [id])
+}
+
+enum EditStatus {
+  PENDING    // Beklemede
+  APPROVED   // Onaylandı
+  REJECTED   // Reddedildi
 }
 
 model Marker {
-  id          String      @id @default(cuid())
+  id          String         @id @default(cuid())
   title       String
   description String
   lat         Float
   lng         Float
   category    MarkerCategory
   image       String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  routes      Route[]     @relation("RouteToMarkers")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  routes      Route[]        @relation("RouteToMarkers")
 }
 
 enum MarkerCategory {

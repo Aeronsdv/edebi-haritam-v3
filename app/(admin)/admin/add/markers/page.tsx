@@ -80,7 +80,7 @@ export default function CreateMarkerPage() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/markers', {
+      const response = await fetch('/api/admin/markers/add', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

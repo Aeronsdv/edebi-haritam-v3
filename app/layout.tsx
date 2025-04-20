@@ -4,7 +4,7 @@ import SessionProviderWrapper from "@/components/SessionProviderWrapper";
 
 import { Montserrat } from "next/font/google";
 import "./globals.css";
-import  Navbar  from "@/components/navbar";
+import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 
 const font = Montserrat({ subsets: ["latin"] });

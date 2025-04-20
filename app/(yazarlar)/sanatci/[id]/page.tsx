@@ -6,6 +6,87 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Brain, Clock, Eye, Pencil, UserPen, VolumeX, Volume2, Languages } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { MarkerCategory } from '@prisma/client';
+import L from 'leaflet';
+import { useMap } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+import 'leaflet-defaulticon-compatibility';
+import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
+
+// Dynamic imports for map components
+const MapContainer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.MapContainer),
+  { ssr: false }
+);
+
+const TileLayer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.TileLayer),
+  { ssr: false }
+);
+
+const Marker = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Marker),
+  { ssr: false }
+);
+
+const Popup = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Popup),
+  { ssr: false }
+);
+
+// Map bounds helper component
+function MapBounds({ markers }: { markers: MapLocation[] }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (markers.length > 0) {
+      const bounds = L.latLngBounds(markers.map(marker => [marker.lat, marker.lng]));
+      map.fitBounds(bounds);
+    }
+  }, [markers, map]);
+
+  return null;
+}
+
+// Kategori simgeleri
+const getCategoryIcon = (category: MarkerCategory) => {
+  const iconSize: [number, number] = [25, 25];
+  
+  const iconMap: Record<MarkerCategory, L.Icon> = {
+    [MarkerCategory.LIVING_PLACE]: L.icon({
+      iconUrl: '/icons/home.svg',
+      iconSize: iconSize,
+    }),
+    [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
+      iconUrl: '/icons/student.svg',
+      iconSize: iconSize,
+    }),
+    [MarkerCategory.WORKING_PLACE]: L.icon({
+      iconUrl: '/icons/briefcase.svg',
+      iconSize: iconSize,
+    }),
+    [MarkerCategory.EDUCATION_GIVEN]: L.icon({
+      iconUrl: '/icons/teacher.svg',
+      iconSize: iconSize,
+    }),
+    [MarkerCategory.BURIAL_PLACE]: L.icon({
+      iconUrl: '/icons/tombstone.svg',
+      iconSize: iconSize,
+    }),
+  };
+
+  return iconMap[category] || iconMap[MarkerCategory.LIVING_PLACE];
+};
+
+interface MapLocation {
+  lat: number;
+  lng: number;
+  title: string;
+  description: string;
+  date?: string;
+  category: MarkerCategory;
+}
 
 interface Artist {
   id: string;
@@ -16,7 +97,7 @@ interface Artist {
   content_en: string;
   content_edb: string;
   content_edb_en: string;
-  map: string;
+  map: MapLocation[];
   source: Array<{source: string; source_des?: string}> | string;
   isPublished: boolean;
   lastUpdateUser: {
@@ -24,10 +105,14 @@ interface Artist {
     userName: string;
   };
   books?: Book[];
+  updatedAt: string;
+  views: number;
 }
 
 interface Book {
   id: string;
+  name: string;
+  image?: string;
   title: string;
   artistId: string;
 }
@@ -321,69 +406,61 @@ export default function ArtistDetailPage() {
             
             <h1 className="text-2xl font-bold mb-4 text-center pb-4">{artist.name}</h1>
           </div>
-          
-          {artist.map && (
+            {artist.map && (
             <div className="mb-9 relative">
               {showTurkish ? (
-                <h2 className="text-2xl font-semibold mb-2 text-center">Haritalar</h2>
+                <h2 className="text-2xl font-semibold mb-2 text-center">Konumlar</h2>
               ) : (
-                <h2 className="text-2xl font-semibold mb-2 text-center">Maps</h2>
+                <h2 className="text-2xl font-semibold mb-2 text-center">Locations</h2>
               )}
               
-              {/* Harita iframe */}
-
-              {Array.isArray(artist.map) ? (
-                <div className="space-y-4">
+              {/* Harita iframe */}              
+              <div className="rounded-3xl overflow-hidden">
+                <MapContainer
+                  center={[41.1, 29]} // Türkiye merkezi
+                  zoom={10}
+                  className="w-full h-64"
+                >
                   
-                  {artist.map.map((mapItem, index) => (
-                    <div key={index} className="rounded-3xl overflow-hidden transition-all duration-300 hover:shadow-lg group relative">
-
-                      {showTurkish ? (
-                        <div className="absolute bottom-3 left-3 bg-neutral-900 bg-opacity-50 font-medium text-white px-3 py-1.5 text-sm rounded-xl">
-                          {mapItem.map_des || `Harita ${index + 1}`}
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  
+                  {Array.isArray(artist.map) && artist.map.map((mapItem, index) => (
+                    <Marker 
+                      key={index} 
+                      position={[mapItem.lat, mapItem.lng]}
+                      icon={getCategoryIcon(mapItem.category)}
+                    >
+                      <Popup>
+                        <div>
+                          {showTurkish ? (
+                            <div>
+                              {mapItem.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
+                              {mapItem.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
+                              {mapItem.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
+                              {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
+                              {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
+                            </div>
+                          ) : (
+                            <div>
+                              {mapItem.category === MarkerCategory.LIVING_PLACE && "Living Place"}
+                              {mapItem.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
+                              {mapItem.category === MarkerCategory.WORKING_PLACE && "Working Place"}
+                              {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
+                              {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        <div className="absolute bottom-3 left-3 bg-neutral-900 bg-opacity-50 font-medium text-white px-3 py-1.5 text-sm rounded-xl">
-                          {mapItem.map_des_en || `Map ${index + 1}`}
-                        </div>
-                      )}
-
-                      <div className="w-full h-32 group-hover:h-64 transition-all duration-300">
-                        <iframe 
-                          src={mapItem.map} 
-                          width="100%" 
-                          height="100%" 
-                          style={{border: 0}}
-                          allowFullScreen={false} 
-                          loading="lazy" 
-                          referrerPolicy="no-referrer-when-downgrade"
-                          title={mapItem.map_des || `Harita ${index + 1}`}
-                        />
-                      </div>
-                    </div>
+                      </Popup>
+                    </Marker>
                   ))}
-                </div>
-              ) : (
-                <div className="border rounded-3xl overflow-hidden relative">
-                  {/* Tek harita olduğunda başlık */}
-                  <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-3 py-1 text-sm rounded-md">
-                    {artist.map_des || "Konum"}
-                  </div>
-                  {/* Harita iframe */}
-                  <div className="w-full h-32 hover:h-64 transition-all duration-300">
-                    <iframe 
-                      src={artist.map} 
-                      width="100%" 
-                      height="100%" 
-                      style={{border: 0}} 
-                      allowFullScreen={false} 
-                      loading="lazy" 
-                      referrerPolicy="no-referrer-when-downgrade"
-                      title={artist.map_des || "Konum"}
-                    />
-                  </div>
-                </div>
-              )}
+                  {Array.isArray(artist.map) && artist.map.length > 0 && (
+                    <MapBounds markers={artist.map} />
+                  )}
+                </MapContainer>
+              </div>
             </div>
           )}
 
@@ -412,6 +489,7 @@ export default function ArtistDetailPage() {
                       )}
                     </li>
                   ))}
+
                 </ul>
               ) : (
                 <p>{String(artist.source)}</p>
@@ -609,65 +687,54 @@ export default function ArtistDetailPage() {
         {artist.map && (
             <div className="mb-9 relative hidden max-lg:block">
               {showTurkish ? (
-                <h2 className="text-2xl font-bold mb-4">Haritalar</h2>
+                <h2 className="text-2xl font-bold mb-4">Konumlar</h2>
               ) : (
-                <h2 className="text-2xl font-bold mb-4">Maps</h2>
+                <h2 className="text-2xl font-bold mb-4">Locations</h2>
               )}
               
-              {/* Harita iframe */}
+              <div className="rounded-3xl overflow-hidden">
+                <MapContainer
+                  center={[39.9334, 32.8597]}
+                  zoom={10}
+                  className="w-full h-[400px]"
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  {Array.isArray(artist.map) && artist.map.map((mapItem, index) => (
+                    <Marker 
+                      key={index} 
+                      position={[mapItem.lat, mapItem.lng]}
+                      icon={getCategoryIcon(mapItem.category)}
 
-              {Array.isArray(artist.map) ? (
-                <div className="space-y-6 4hidden max-lg:block">
-                  
-                  {artist.map.map((mapItem, index) => (
-                    <div key={index} className="rounded-3xl overflow-hidden transition-all duration-300 hover:shadow-lg group relative">
-
-                      {showTurkish ? (
-                        <div className="absolute bottom-3 left-3 bg-neutral-900 bg-opacity-50 font-medium text-white px-3 py-1.5 text-sm rounded-xl">
-                          {mapItem.map_des || `Harita ${index + 1}`}
-                        </div>
-                      ) : (
-                        <div className="absolute bottom-3 left-3 bg-neutral-900 bg-opacity-50 font-medium text-white px-3 py-1.5 text-sm rounded-xl">
-                          {mapItem.map_des_en || `Map ${index + 1}`}
-                        </div>
-                      )}
-
-                      <div className="w-full h-32 group-hover:h-64 transition-all duration-300">
-                        <iframe 
-                          src={mapItem.map} 
-                          width="100%" 
-                          height="100%" 
-                          style={{border: 0}}
-                          allowFullScreen={false} 
-                          loading="lazy" 
-                          referrerPolicy="no-referrer-when-downgrade"
-                          title={mapItem.map_des || `Harita ${index + 1}`}
-                        />
-                      </div>
-                    </div>
+                    >
+                      <Popup>
+                        {showTurkish ? (
+                          <>
+                            {mapItem.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
+                            {mapItem.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
+                            {mapItem.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
+                            {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
+                            {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
+                          </>
+                        ) : (
+                          <>
+                            {mapItem.category === MarkerCategory.LIVING_PLACE && "Living Place"}
+                            {mapItem.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
+                            {mapItem.category === MarkerCategory.WORKING_PLACE && "Working Place"}
+                            {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
+                            {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
+                          </>
+                        )}
+                      </Popup>
+                    </Marker>
                   ))}
-                </div>
-              ) : ( 
-                <div className="border rounded-3xl overflow-hidden relative">
-                  {/* Tek harita olduğunda başlık */}
-                  <div className="absolute bottom-2 left-2 bg-black bg-opacity-50 text-white px-3 py-1 text-sm rounded-md">
-                    {artist.map_des || "Konum"}
-                  </div>
-                  {/* Harita iframe */}
-                  <div className="w-full h-32 hover:h-64 transition-all duration-300">
-                    <iframe 
-                      src={artist.map} 
-                      width="100%" 
-                      height="100%" 
-                      style={{border: 0}} 
-                      allowFullScreen={false} 
-                      loading="lazy" 
-                      referrerPolicy="no-referrer-when-downgrade"
-                      title={artist.map_des || "Konum"}
-                    />
-                  </div>
-                </div>
-              )}
+                  {Array.isArray(artist.map) && artist.map.length > 0 && (
+                    <MapBounds markers={artist.map} />
+                  )}
+                </MapContainer>
+              </div>
             </div>
           )}
 
@@ -718,6 +785,7 @@ export default function ArtistDetailPage() {
                       )}
                     </li>
                   ))}
+
                 </ul>
               ) : (
                 <p>{String(artist.source)}</p>

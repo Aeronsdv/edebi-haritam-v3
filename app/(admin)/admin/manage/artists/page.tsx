@@ -146,7 +146,7 @@ const ArtistList = () => {
       try {
         // Seçili her bir sanatçı için DELETE isteği gönder
         const deletePromises = selectedIds.map(id => 
-          fetch(`/api/artist/${id}`, {
+          fetch(`/api/admin/artist/${id}/delete`, {
             method: 'DELETE',
           }).then(response => {
             if (!response.ok) {
@@ -264,7 +264,7 @@ const ArtistList = () => {
                       {!artist.isPublished && (
                         <span className="text-red-500 font-semibold text-sm mr-4">Yayında Değil</span>
                       )}
-                      <Link href={`/admin/edit/books/${artist.id}`} className='bg-blue-600 px-4 py-2 rounded-xl font-medium'>
+                      <Link href={`/admin/edit/artists/${artist.id}`} className='bg-blue-600 px-4 py-2 rounded-xl font-medium'>
                         Düzenle
                       </Link>
                     </div>

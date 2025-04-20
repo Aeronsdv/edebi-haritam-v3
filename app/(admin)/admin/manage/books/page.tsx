@@ -221,7 +221,7 @@ const BookList = () => {
       try {
         // Seçili her bir eser için DELETE isteği gönder
         const deletePromises = selectedIds.map(id => 
-          fetch(`/api/book/${id}`, {
+          fetch(`/api/admin/book/${id}/delete`, {
             method: 'DELETE',
           }).then(response => {
             if (!response.ok) {
