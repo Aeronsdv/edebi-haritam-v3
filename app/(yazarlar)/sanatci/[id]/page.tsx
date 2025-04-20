@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -121,12 +121,15 @@ export default function ArtistDetailPage() {
   const [artist, setArtist] = useState<Artist | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showTurkish, setShowTurkish] = useState(true);
+  const [showTurkish, setShowTurkish] = useState(true);  
   const [isReadingAbout, setIsReadingAbout] = useState(false);
   const [isReadingLiterary, setIsReadingLiterary] = useState(false);
   const [currentSentence, setCurrentSentence] = useState<string>('');
   const [parsedContentAbout, setParsedContentAbout] = useState<string>('');
   const [parsedContentLiterary, setParsedContentLiterary] = useState<string>('');
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const { data: session } = useSession();
   const params = useParams();
   const router = useRouter();
@@ -356,6 +359,107 @@ export default function ArtistDetailPage() {
     }
   };
 
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setEditError(null);
+    
+    const formData = new FormData(e.currentTarget);
+    
+    try {
+      const response = await fetch(`/api/artist/${artistId}/edit`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Düzenleme işlemi başarısız oldu");
+      }
+
+      // Show success message
+      alert("Değişiklikler başarıyla gönderildi!");
+      setIsEditing(false); // Close edit mode
+      
+      // Refresh artist data
+      const updatedArtist = await fetch(`/api/artist/${artistId}`).then(res => res.json());
+      setArtist(updatedArtist);
+
+    } catch (error) {
+      console.error("Hata:", error);
+      setEditError("Bir hata oluştu. Lütfen tekrar deneyin.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  // Edit form component
+  const EditForm = () => (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label className="block text-2xl font-bold mb-2">Hakkında (Türkçe)</label>
+        <textarea 
+          name="content_tr" 
+          defaultValue={artist?.content_tr || ""}
+          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+        />
+      </div>
+      <div>
+        <label className="block text-2xl font-bold mb-2">Hakkında (İngilizce)</label>
+        <textarea 
+          name="content_en" 
+          defaultValue={artist?.content_en || ""}
+          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+        />
+      </div>
+      <div>
+        <label className="block text-2xl font-bold mb-2">Edebi Kişiliği (Türkçe)</label>
+        <textarea 
+          name="content_edb" 
+          defaultValue={artist?.content_edb || ""}
+          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+        />
+      </div>
+      <div>
+        <label className="block text-2xl font-bold mb-2">Edebi Kişiliği (İngilizce)</label>
+        <textarea 
+          name="content_edb_en" 
+          defaultValue={artist?.content_edb_en || ""}
+          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+        />
+      </div>
+      <div>
+        <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
+        <textarea 
+          name="userNotes" 
+          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-24 text-neutral-200" 
+          placeholder="Yaptığınız değişiklikler hakkında notlar..."
+        />
+      </div>
+      <div className="flex justify-end gap-4">
+        <button 
+          type="button"
+          onClick={() => setIsEditing(false)}
+          className="bg-neutral-800 text-white px-4 py-3 font-medium rounded-xl hover:bg-neutral-600"
+          disabled={isSubmitting}
+        >
+          İptal
+        </button>
+        <button 
+          type="submit"
+          className="bg-blue-500 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-600"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+        </button>
+      </div>
+      {editError && (
+        <div className="mt-4 p-3 bg-red-500/15 text-red-500 rounded-xl">
+          {editError}
+        </div>
+      )}
+    </form>
+  );
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8 flex justify-center items-center h-64">
@@ -527,12 +631,23 @@ export default function ArtistDetailPage() {
           </div>
         </div>    
 
-        <div className="lg:w-2/3 ">
+        {/* MAİN */}
+        <div className="lg:w-2/3 ">          
           <div className='flex justify-between items-center mb-6 bg-neutral-900 rounded-3xl p-3'>  
             {showTurkish ? (
-              <Link href={`/duzenle/sanatci/${artist.id}`} className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center"><Pencil size={18} /> Düzenle</Link>
+              <button 
+                onClick={() => setIsEditing(!isEditing)} 
+                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:bg-white/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+              >
+                <Pencil size={18} /> {isEditing ? 'İptal' : 'Düzenle'}
+              </button>
             ) : (
-              <Link href={`/duzenle/sanatci/${artist.id}`} className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center"><Pencil size={18} /> Edit</Link>
+              <button 
+                onClick={() => setIsEditing(!isEditing)} 
+                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:bg-white/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+              >
+                <Pencil size={18} /> {isEditing ? 'Close Edit' : 'Edit'}
+              </button>
             )}
             {showTurkish ? (
               <button onClick={() => setShowTurkish(false)} className="bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Languages size={18} /> English</button>
@@ -546,7 +661,11 @@ export default function ArtistDetailPage() {
             )}
           </div>
 
-          {showTurkish ? (
+          {isEditing ? (
+            <div className="mb-8">
+              <EditForm />
+            </div>
+          ) : showTurkish ? (
             <div className="mb-8 ">
               <div className='flex justify-between items-center mb-4'>
                 <h2 className="text-2xl font-bold">Hakkında</h2>
@@ -567,7 +686,6 @@ export default function ArtistDetailPage() {
                 className="text-justify text-neutral-200 max-w-none" 
                 dangerouslySetInnerHTML={{ __html: parsedContentAbout || artist.content_tr }} 
               />
-              
             </div>
           ) : (
             <div className="mb-8 ">
@@ -592,8 +710,7 @@ export default function ArtistDetailPage() {
               />
             </div>
           )}
-          
-          {showTurkish ? (
+            {!isEditing && (showTurkish ? (
             <div className="mb-8 ">
               <div className='flex justify-between items-center mb-4'>
                 <h2 className="text-2xl font-bold">Edebi Kişiliği</h2>
@@ -629,7 +746,7 @@ export default function ArtistDetailPage() {
                 dangerouslySetInnerHTML={{ __html: parsedContentLiterary || artist.content_edb_en }} 
               />
             </div>
-          )}
+          ))}
           
           {artist.books && artist.books.length > 0 && (
             <div className="mb-8">

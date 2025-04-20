@@ -88,14 +88,10 @@ model ArtistEdit {
   artistId       String
   userId         String
   name           String
-  image          String?
-  gallery        Json?
   content_tr     String?
   content_en     String?
   content_edb    String?
   content_edb_en String?
-  map            Json?
-  source         Json?
   createdAt      DateTime     @default(now())
   
   status         EditStatus   @default(PENDING)
@@ -137,7 +133,6 @@ model BookEdit {
   bookId          String
   userId          String
   name            String
-  image           String?
   content         String?
   content_info    String?
   content_summary String?
