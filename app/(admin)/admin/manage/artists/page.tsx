@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import BackButton from '@/components/BackButton';
 
 interface Artist {
   id: string;
@@ -182,7 +183,10 @@ const ArtistList = () => {
     <div className="pb-24">
       <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
         <div className="flex justify-between items-center w-full">
-          <h4 className='text-4xl font-semibold mx-4'>Sanatçılar</h4>
+          <div className='flex items-center'>
+            <BackButton />
+            <h4 className='text-4xl font-semibold mx-4'>Sanatçılar</h4>
+          </div>
           <div className="flex gap-4">
             {selectedCount > 0 && (
               <button 

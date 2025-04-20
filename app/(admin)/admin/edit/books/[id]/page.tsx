@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 export default function KitapDuzenle() {
   const router = useRouter();
   const params = useParams();
+  const bookId = params.id as string; // ID'yi string olarak belirtiyoruz
   const [book, setBook] = useState<Book | null>(null);
-  const [formData, setFormData] = useState({
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');  const [formData, setFormData] = useState({
     name: "",
     image: "",
     content: "",
@@ -20,15 +22,63 @@ export default function KitapDuzenle() {
     content_edb: "",
     book_type: "",
     book_date: "",
-    userNotes: "",
+    isPublished: false,
   });
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageFile(file);
+      // Geçici URL oluştur ve formData'ya ekle
+      const imageUrl = URL.createObjectURL(file);
+      setFormData(prev => ({ ...prev, image: imageUrl }));
+    }
+  };
+
+  const uploadImage = async () => {
+    if (!imageFile) return;
+
+    setUploadStatus('uploading');
+    const formData = new FormData();
+    formData.append('image', imageFile);
+    formData.append('entityId', bookId); // bookId kullanıyoruz
+    formData.append('entityType', 'book');
+    formData.append('purpose', 'cover');
+
+    try {
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error('Yükleme başarısız');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        setFormData(prev => ({ ...prev, image: data.url }));
+        setUploadStatus('success');
+      } else {
+        throw new Error(data.error);
+      }
+    } catch (error) {
+      console.error('Resim yükleme hatası:', error);
+      setUploadStatus('error');
+    }
+  };
+
+  useEffect(() => {
+    if (imageFile) {
+      uploadImage();
+    }
+  }, [imageFile]);
 
   useEffect(() => {
     const fetchBook = async () => {
       const response = await fetch(`/api/book/${params.id}`);
       const data = await response.json();
-      setBook(data);
-      setFormData({
+      setBook(data);      setFormData({
         name: data.name || "",
         image: data.image || "",
         content: data.content || "",
@@ -40,6 +90,7 @@ export default function KitapDuzenle() {
         book_type: data.book_type || "",
         book_date: data.book_date || "",
         userNotes: "",
+        isPublished: data.isPublished || false,
       });
     };
     fetchBook();
@@ -67,16 +118,92 @@ export default function KitapDuzenle() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* Sol Panel - Kitap Görseli ve Temel Bilgiler */}
-        <div className="md:w-1/3 sticky top-8 self-start">
-          <div className='bg-neutral-900 rounded-3xl'>
-            <div className="relative h-[500px] w-full mb-4">
+      <h1 className="text-4xl font-semibold mb-8 text-center">
+        {formData.name ? `${formData.name} Düzenleniyor` : 'Kitap Düzenleniyor'}
+      </h1>
+      <form onSubmit={handleSubmit}>
+        <div className="flex flex-col lg:flex-row gap-8">
+          <div className="md:w-1/3 sticky top-8 self-start hidden lg:block">
+            <div className='bg-neutral-900 rounded-3xl'>
+              <div className="relative h-[500px] w-full mb-4">
+                {formData.image ? (
+                  <>
+                    <img
+                      src={formData.image}
+                      alt={formData.name}
+                      className="rounded-3xl rounded-b-none object-top object-cover h-full w-full"
+                    />
+                    <div className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center rounded-3xl rounded-b-none">
+                      <label className="cursor-pointer bg-neutral-900/80 hover:bg-neutral-900 px-4 py-2 rounded-xl text-sm">
+                        Resmi Değiştir
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageChange}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  </>
+                ) : (
+                  <label className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl rounded-b-none cursor-pointer hover:bg-white/10 transition-colors">
+                    <div className="text-center">
+                      <div className="mb-2">Görsel Yükle</div>
+                      <div className="text-sm text-neutral-400">JPG, PNG veya GIF (max 5MB)</div>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+                {uploadStatus === 'uploading' && (
+                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-3xl rounded-b-none">
+                    <div className="text-center">Yükleniyor...</div>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            <div className="mb-6 mt-6">
+              <div className="bg-neutral-900 rounded-3xl p-4">
+                <h2 className="text-xl font-semibold mb-4">Kitap Bilgileri</h2>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-neutral-400">Tür:</span>
+                    <input
+                      type="text"
+                      value={formData.book_type}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, book_type: e.target.value})}
+                      className="w-1/2 p-2 bg-neutral-800 rounded text-right border-none"
+                      placeholder="Kitap Türü"
+                    />
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-neutral-400">Yayın Tarihi:</span>
+                    <input
+                      type="text"
+                      value={formData.book_date}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, book_date: e.target.value})}
+                      className="w-1/2 p-2 bg-neutral-800 rounded text-right border-none"
+                      placeholder="Yayın Tarihi"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* MOBİL VERSİYON HEADER */}
+          <div className="lg:hidden max-lg:mt-20">
+            <div className="relative h-[500px] w-full">
               {formData.image ? (
                 <img
                   src={formData.image}
                   alt={formData.name}
-                  className="rounded-3xl rounded-b-none object-top object-cover h-full w-full"
+                  className="object-cover object-top rounded-3xl rounded-b-none h-full w-full"
                 />
               ) : (
                 <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl rounded-b-none">
@@ -84,61 +211,65 @@ export default function KitapDuzenle() {
                 </div>
               )}
             </div>
-            <input
-              type="text"
-              value={formData.image}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, image: e.target.value})}
-              className="w-full p-2 bg-neutral-800 border-none rounded-none text-sm"
-              placeholder="Kapak Görseli URL"
-            />
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, name: e.target.value})}
-              className="text-2xl font-bold mb-4 text-center pb-4 w-full bg-transparent border-none"
-              placeholder="Kitap Adı"
-            />
-          </div>
-          
-          <div className="mb-6 mt-6">
-            <div className="bg-neutral-900 rounded-3xl p-4">
-              <h2 className="text-xl font-semibold mb-4">Kitap Bilgileri</h2>
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-neutral-400">Tür:</span>
-                  <input
-                    type="text"
-                    value={formData.book_type}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, book_type: e.target.value})}
-                    className="w-1/2 p-2 bg-neutral-800 rounded text-right border-none"
-                    placeholder="Kitap Türü"
-                  />
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-neutral-400">Yayın Tarihi:</span>
-                  <input
-                    type="text"
-                    value={formData.book_date}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, book_date: e.target.value})}
-                    className="w-1/2 p-2 bg-neutral-800 rounded text-right border-none"
-                    placeholder="Yayın Tarihi"
-                  />
-                </div>
-              </div>
+            <div className="flex justify-between items-center bg-neutral-900 rounded-3xl rounded-t-none p-3">
+              <input
+                type="text"
+                value={formData.name}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, name: e.target.value})}
+                className="text-2xl w-full font-bold text-center bg-transparent border-none"
+                placeholder="Kitap Adı"
+              />
             </div>
           </div>
-        </div>
 
-        {/* Sağ Panel - Form İçeriği */}
-        <div className="lg:w-2/3">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className='flex justify-between items-center mb-6 bg-neutral-900 rounded-3xl p-3'>
-              <Button type="submit" className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold">
-                Değişiklikleri Kaydet
-              </Button>
+          {/* Sağ Panel - Form İçeriği */}
+          <div className="lg:w-2/3">            <div className='flex justify-between items-center mb-6 bg-neutral-900 rounded-3xl p-3'>
+              <div className="flex items-center gap-4">
+                <Button type="submit" className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold">
+                  Değişiklikleri Kaydet
+                </Button>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.isPublished}
+                    onChange={(e) => setFormData({...formData, isPublished: e.target.checked})}
+                    className="w-5 h-5 rounded-lg accent-green-500"
+                  />
+                  <span>Yayında</span>
+                </label>
+              </div>
               <Button type="button" variant="outline" onClick={() => router.back()} className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold">
                 İptal
               </Button>
+            </div>
+
+            {/* Mobil kitap bilgileri */}
+            <div className="lg:hidden mb-6">
+              <div className="bg-neutral-900 rounded-3xl p-4">
+                <h2 className="text-xl font-semibold mb-4">Kitap Bilgileri</h2>
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <span className="text-neutral-400">Tür:</span>
+                    <input
+                      type="text"
+                      value={formData.book_type}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, book_type: e.target.value})}
+                      className="w-1/2 p-2 bg-neutral-800 rounded text-right border-none"
+                      placeholder="Kitap Türü"
+                    />
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-neutral-400">Yayın Tarihi:</span>
+                    <input
+                      type="text"
+                      value={formData.book_date}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, book_date: e.target.value})}
+                      className="w-1/2 p-2 bg-neutral-800 rounded text-right border-none"
+                      placeholder="Yayın Tarihi"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-8">
@@ -201,20 +332,10 @@ export default function KitapDuzenle() {
                   placeholder="Kitabın edebi değeri..."
                 />
               </div>
-
-              <div className="bg-neutral-900 rounded-3xl p-6">
-                <h2 className="text-2xl font-bold mb-4">Düzenleme Notları</h2>
-                <textarea
-                  value={formData.userNotes}
-                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({...formData, userNotes: e.target.value})}
-                  className="w-full p-4 bg-neutral-800 rounded-xl border-none min-h-[100px] text-neutral-200"
-                  placeholder="Yaptığınız değişiklikleri açıklayın..."
-                />
-              </div>
             </div>
-          </form>
+          </div>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

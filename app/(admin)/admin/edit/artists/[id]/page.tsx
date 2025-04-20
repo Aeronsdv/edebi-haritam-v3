@@ -1,11 +1,68 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Brain, Clock, Eye, Save, X, Languages, ImageIcon } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import L from 'leaflet';
+import { MarkerCategory } from '@prisma/client';
+import 'leaflet/dist/leaflet.css';
+import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
+import 'leaflet-defaulticon-compatibility';
+import { useMap } from 'react-leaflet';
+
+const MapContainer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.MapContainer),
+  { ssr: false }
+);
+
+const TileLayer = dynamic(
+  () => import('react-leaflet').then((mod) => mod.TileLayer),
+  { ssr: false }
+);
+
+const Marker = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Marker),
+  { ssr: false }
+);
+
+const Popup = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Popup),
+  { ssr: false }
+);
+
+// Kategori simgeleri
+const categoryIcons = {
+  [MarkerCategory.LIVING_PLACE]: L.icon({
+    iconUrl: '/icons/home.svg',
+    iconSize: [25, 25],
+  }),
+  [MarkerCategory.BURIAL_PLACE]: L.icon({
+    iconUrl: '/icons/tombstone.svg',
+    iconSize: [25, 25],
+  }),
+  [MarkerCategory.WORKING_PLACE]: L.icon({
+    iconUrl: '/icons/briefcase.svg',
+    iconSize: [25, 25],
+  }),
+  [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
+    iconUrl: '/icons/student.svg',
+    iconSize: [25, 25],
+  }),
+  [MarkerCategory.EDUCATION_GIVEN]: L.icon({
+    iconUrl: '/icons/teacher.svg',
+    iconSize: [25, 25],
+  }),
+};
+
+interface MapLocation {
+  lat: number;
+  lng: number;
+  category: MarkerCategory;
+}
 
 interface Artist {
   id: string;
@@ -16,7 +73,7 @@ interface Artist {
   content_en: string;
   content_edb: string;
   content_edb_en: string;
-  map: string;
+  map: MapLocation[];
   source: Array<{source: string; source_des?: string}> | string;
   isPublished: boolean;
   lastUpdateUser: {
@@ -32,6 +89,20 @@ interface Book {
   artistId: string;
 }
 
+// Map bounds helper component
+function MapBounds({ markers }: { markers: MapLocation[] }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (markers.length > 0) {
+      const bounds = L.latLngBounds(markers.map(marker => [marker.lat, marker.lng]));
+      map.fitBounds(bounds);
+    }
+  }, [markers, map]);
+
+  return null;
+}
+
 export default function ArtistEditPage() {
   const [artist, setArtist] = useState<Artist | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,7 +112,6 @@ export default function ArtistEditPage() {
   const params = useParams();
   const router = useRouter();
   const artistId = params.id as string;
-
   const [formData, setFormData] = useState({
     name: '',
     image: '',
@@ -52,8 +122,77 @@ export default function ArtistEditPage() {
     map: '',
     gallery: [] as string[],
     source: [] as Array<{source: string; source_des?: string}>,
-    userNotes: '',
+    isPublished: false,
   });
+
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const galleryFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Resim yükleme fonksiyonu
+  const uploadImage = async (file: File, isGallery = false) => {
+    if (!file) return;
+    
+    if (!artist?.id) {
+      setUploadError('Sanatçı ID\'si bulunamadı');
+      return;
+    }
+
+    setUploading(true);
+    setUploadError(null);
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('entityId', artist.id);
+    formData.append('entityType', 'artist');
+    formData.append('purpose', isGallery ? 'gallery' : 'profile');
+    
+    try {
+      const response = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Sunucu hatası');
+      }
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        if (isGallery) {
+          setFormData(prev => ({
+            ...prev,
+            gallery: [...prev.gallery, data.url]
+          }));
+        } else {
+          setFormData(prev => ({
+            ...prev,
+            image: data.url
+          }));
+        }
+        return data.url;
+      } else {
+        setUploadError(data.error || 'Resim yükleme başarısız oldu');
+        return null;
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Resim yükleme sırasında bir hata oluştu';
+      setUploadError(errorMessage);
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Resim seçme işleyicisi
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>, isGallery = false) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await uploadImage(file, isGallery);
+    }
+  };
 
   useEffect(() => {
     const fetchArtist = async () => {
@@ -66,8 +205,7 @@ export default function ArtistEditPage() {
         }
         
         const data = await response.json();
-        setArtist(data);
-        setFormData({
+        setArtist(data);        setFormData({
           name: data.name || '',
           image: data.image || '',
           content_tr: data.content_tr || '',
@@ -78,6 +216,7 @@ export default function ArtistEditPage() {
           gallery: data.gallery || [],
           source: Array.isArray(data.source) ? data.source : [],
           userNotes: '',
+          isPublished: data.isPublished || false,
         });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Bir hata oluştu');
@@ -139,6 +278,9 @@ export default function ArtistEditPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      <h1 className="text-4xl font-semibold mb-8 text-center">
+        {formData.name ? `${formData.name} Düzenleniyor` : 'Sanatçı Düzenleniyor'}
+      </h1>
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="lg:w-1/3">
           <div className="bg-neutral-900 rounded-3xl p-4 mb-6">
@@ -148,22 +290,40 @@ export default function ArtistEditPage() {
                   src={formData.image}
                   alt={formData.name}
                   fill
-                  className="object-cover rounded-3xl"
+                  className="object-cover rounded-xl"
                 />
               ) : (
-                <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl">
+                <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-xl">
                   <ImageIcon size={48} className="text-gray-500" />
                 </div>
               )}
             </div>
-            
-            <input
-              type="text"
-              value={formData.image}
-              onChange={(e) => setFormData({...formData, image: e.target.value})}
-              placeholder="Resim URL'si"
-              className="w-full p-3 bg-white/5 rounded-xl text-white mb-4"
-            />
+              <div className="flex gap-2 mb-4">
+              <input
+                type="text"
+                value={formData.image}
+                onChange={(e) => setFormData({...formData, image: e.target.value})}
+                placeholder="Resim URL'si"
+                className="flex-1 p-3 bg-white/5 rounded-xl text-white"
+              />
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={(e) => handleFileChange(e, false)}
+                accept="image/*"
+                className="hidden"
+              />
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="px-4 py-2 bg-blue-500/15 text-blue-500 rounded-xl hover:bg-blue-500/25 transition-colors"
+                disabled={uploading}
+              >
+                {uploading ? 'Yükleniyor...' : 'Yükle'}
+              </button>
+            </div>
+            {uploadError && (
+              <p className="text-red-500 text-sm mb-4">{uploadError}</p>
+            )}
             
             <input
               type="text"
@@ -172,30 +332,35 @@ export default function ArtistEditPage() {
               placeholder="Sanatçı Adı"
               className="w-full p-3 bg-white/5 rounded-xl text-white text-xl font-bold text-center"
             />
-          </div>
-
-          <div className="bg-neutral-900 rounded-3xl p-4 mb-6">
+          </div>          <div className="bg-neutral-900 rounded-3xl p-4 mb-6">
             <h2 className="text-xl font-semibold mb-4">Harita</h2>
-            <input
-              type="text"
-              value={formData.map}
-              onChange={(e) => setFormData({...formData, map: e.target.value})}
-              placeholder="Harita URL'si"
-              className="w-full p-3 bg-white/5 rounded-xl text-white mb-4"
-            />
-            {formData.map && (
-              <div className="w-full h-32 rounded-xl overflow-hidden">
-                <iframe
-                  src={formData.map}
-                  width="100%"
-                  height="100%"
-                  style={{border: 0}}
-                  allowFullScreen={false}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
+            <div className="w-full h-[400px] rounded-xl overflow-hidden">
+              <MapContainer
+                center={[41.1, 29]}
+                zoom={10}
+                style={{ height: "100%", width: "100%" }}
+                className="rounded-xl"
+              >
+                <TileLayer
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-              </div>
-            )}
+                {artist.map && artist.map.map((location, index) => (
+                  <Marker
+                    key={index}
+                    position={[location.lat, location.lng]}
+                    icon={categoryIcons[location.category]}
+                  >
+                    <Popup>
+                      <div>
+                        <p>{artist.name} {location.category}</p>
+                      </div>
+                    </Popup>
+                  </Marker>
+                ))}
+                <MapBounds markers={artist.map || []} />
+              </MapContainer>
+            </div>
           </div>
 
           <div className="bg-neutral-900 rounded-3xl p-4">
@@ -249,12 +414,24 @@ export default function ArtistEditPage() {
 
         <div className="lg:w-2/3">
           <div className="flex justify-between items-center mb-6 bg-neutral-900 rounded-3xl p-3">
-            <button
-              onClick={handleSubmit}
-              className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center text-green-500"
-            >
-              <Save size={18} /> Kaydet
-            </button>
+            <div className="flex gap-4 items-center">
+              <button
+                onClick={handleSubmit}
+                className="hover:bg-green-500/15 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center text-green-500"
+              >
+                <Save size={18} /> Kaydet
+              </button>
+
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={formData.isPublished}
+                  onChange={(e) => setFormData({...formData, isPublished: e.target.checked})}
+                  className="w-5 h-5 rounded-lg accent-green-500"
+                />
+                <span>Yayında</span>
+              </label>
+            </div>
             
             <button
               onClick={() => setShowTurkish(!showTurkish)}
@@ -262,13 +439,6 @@ export default function ArtistEditPage() {
             >
               <Languages size={18} /> {showTurkish ? 'English' : 'Türkçe'}
             </button>
-            
-            <Link
-              href="/ai"
-              className="ai hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"
-            >
-              <Brain size={18} /> AI
-            </Link>
           </div>
 
           {showTurkish ? (
@@ -340,37 +510,45 @@ export default function ArtistEditPage() {
                     <X size={18} />
                   </button>
                 </div>
-              ))}
-              <div className="h-64 w-full bg-neutral-900 rounded-3xl flex items-center justify-center">
-                <input
-                  type="text"
-                  placeholder="Resim URL'si ekle"
-                  className="w-3/4 p-3 bg-white/5 rounded-xl text-white"
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter') {
-                      const input = e.target as HTMLInputElement;
-                      if (input.value.trim()) {
-                        setFormData({
-                          ...formData,
-                          gallery: [...formData.gallery, input.value.trim()]
-                        });
-                        input.value = '';
+              ))}              <div className="h-64 w-full bg-neutral-900 rounded-3xl flex flex-col items-center justify-center gap-4 p-4">
+                <div className="flex gap-2 w-full">
+                  <input
+                    type="text"
+                    placeholder="Resim URL'si ekle"
+                    className="flex-1 p-3 bg-white/5 rounded-xl text-white"
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        const input = e.target as HTMLInputElement;
+                        if (input.value.trim()) {
+                          setFormData({
+                            ...formData,
+                            gallery: [...formData.gallery, input.value.trim()]
+                          });
+                          input.value = '';
+                        }
                       }
-                    }
-                  }}
-                />
+                    }}
+                  />
+                  <input
+                    type="file"
+                    ref={galleryFileInputRef}
+                    onChange={(e) => handleFileChange(e, true)}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                  <button
+                    onClick={() => galleryFileInputRef.current?.click()}
+                    className="px-4 py-2 bg-blue-500/15 text-blue-500 rounded-xl hover:bg-blue-500/25 transition-colors"
+                    disabled={uploading}
+                  >
+                    {uploading ? 'Yükleniyor...' : 'Resim Yükle'}
+                  </button>
+                </div>
+                {uploadError && (
+                  <p className="text-red-500 text-sm">{uploadError}</p>
+                )}
               </div>
             </div>
-          </div>
-
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold mb-4">Düzenleme Notları</h2>
-            <textarea
-              value={formData.userNotes}
-              onChange={(e) => setFormData({...formData, userNotes: e.target.value})}
-              className="w-full p-4 bg-neutral-900 rounded-3xl text-white"
-              placeholder="Yaptığınız değişiklikleri açıklayın..."
-            />
           </div>
         </div>
       </div>
