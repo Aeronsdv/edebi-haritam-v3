@@ -195,9 +195,9 @@ export default function BookDetailPage() {
         <div className="lg:w-2/3 ">
           <div className='flex justify-between items-center mb-6 bg-neutral-900 rounded-3xl p-3'>  
             {showTurkish ? (
-              <Link href={`/duzenle/kitap/${book.id}`} className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center"><Pencil size={18} /> Düzenle</Link>
+              <Link href={`/eser/duzenle/${book.id}`} className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center"><Pencil size={18} /> Düzenle</Link>
             ) : (
-              <Link href={`/duzenle/kitap/${book.id}`} className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center"><Pencil size={18} /> Edit</Link>
+              <Link href={`/eser/duzenle/${book.id}`} className="hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center"><Pencil size={18} /> Edit</Link>
             )}
             {showTurkish ? (
               <button onClick={() => setShowTurkish(false)} className="bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Eye size={18} /> English</button>
