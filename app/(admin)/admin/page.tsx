@@ -6,6 +6,9 @@ export default async function Admin() {
   const users = await prisma.user.findMany();
   const artists = await prisma.artist.findMany();
   const books = await prisma.book.findMany();
+  const artistEdits = await prisma.artistEdit.findMany();
+  const bookEdits = await prisma.bookEdit.findMany();
+
 
   return (
     <div className="pb-24">
@@ -29,7 +32,7 @@ export default async function Admin() {
                     <p>{artists.length}/100</p>
                   </div>
                 </div>
-                <a href="/admin//manage/artists" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Düzenle</a>
+                <a href="/admin/manage/artists" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Düzenle</a>
               </span>
 
               {/* Eserler */}
@@ -43,7 +46,7 @@ export default async function Admin() {
                     <p>{books.length}</p>
                   </div>
                 </div>
-                <a href="/admin//manage/books" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Düzenle</a>
+                <a href="/admin/manage/books" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Düzenle</a>
               </span>
             </div>
           </div>
@@ -63,10 +66,10 @@ export default async function Admin() {
                   </div>
                   <div>
                     <p className="font-medium">Sanatçı İçerikleri</p>
-                    <p>0</p>
+                    <p>{artistEdits.length}</p>
                   </div>
                 </div>
-                <a className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</a>
+                <a href="/admin/manage/edits/artist" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</a>
               </span>
 
               {/* Eser İçerikleri */}
@@ -77,10 +80,10 @@ export default async function Admin() {
                   </div>
                   <div>
                     <p className="font-medium">Eser İçeriklleri</p>
-                    <p>0</p>
+                    <p>{bookEdits.length}</p>
                   </div>
                 </div>
-                <a className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</a>
+                <a href="/admin/manage/edits/book" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</a>
               </span>
             </div>
           </div>

@@ -35,26 +35,47 @@ const Popup = dynamic(
 );
 
 // Kategori simgeleri
+const getIconPath = (category: MarkerCategory) => {
+  switch (category) {
+    case MarkerCategory.LIVING_PLACE: return '/icons/home.svg';
+    case MarkerCategory.BURIAL_PLACE: return '/icons/tombstone.svg';
+    case MarkerCategory.WORKING_PLACE: return '/icons/briefcase.svg';
+    case MarkerCategory.EDUCATION_RECEIVED: return '/icons/student.svg';
+    case MarkerCategory.EDUCATION_GIVEN: return '/icons/teacher.svg';
+    default: return '/icons/home.svg';
+  }
+};
+
 const categoryIcons = {
   [MarkerCategory.LIVING_PLACE]: L.icon({
-    iconUrl: '/icons/home.svg',
-    iconSize: [25, 25],
+    iconUrl: getIconPath(MarkerCategory.LIVING_PLACE),
+    iconSize: [30, 30],
+    iconAnchor: [15, 30],
+    popupAnchor: [0, -30]
   }),
   [MarkerCategory.BURIAL_PLACE]: L.icon({
-    iconUrl: '/icons/tombstone.svg',
-    iconSize: [25, 25],
+    iconUrl: getIconPath(MarkerCategory.BURIAL_PLACE),
+    iconSize: [30, 30],
+    iconAnchor: [15, 30],
+    popupAnchor: [0, -30]
   }),
   [MarkerCategory.WORKING_PLACE]: L.icon({
-    iconUrl: '/icons/briefcase.svg',
-    iconSize: [25, 25],
+    iconUrl: getIconPath(MarkerCategory.WORKING_PLACE),
+    iconSize: [30, 30],
+    iconAnchor: [15, 30],
+    popupAnchor: [0, -30]
   }),
   [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
-    iconUrl: '/icons/student.svg',
-    iconSize: [25, 25],
+    iconUrl: getIconPath(MarkerCategory.EDUCATION_RECEIVED),
+    iconSize: [30, 30],
+    iconAnchor: [15, 30],
+    popupAnchor: [0, -30]
   }),
   [MarkerCategory.EDUCATION_GIVEN]: L.icon({
-    iconUrl: '/icons/teacher.svg',
-    iconSize: [25, 25],
+    iconUrl: getIconPath(MarkerCategory.EDUCATION_GIVEN),
+    iconSize: [30, 30],
+    iconAnchor: [15, 30],
+    popupAnchor: [0, -30]
   }),
 };
 
@@ -103,6 +124,20 @@ function MapBounds({ markers }: { markers: MapLocation[] }) {
   return null;
 }
 
+// Map click handler component
+function MapClickHandler({ onMapClick }: { onMapClick: (e: L.LeafletMouseEvent) => void }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    map.on('click', onMapClick);
+    return () => {
+      map.off('click', onMapClick);
+    };
+  }, [map, onMapClick]);
+
+  return null;
+}
+
 export default function ArtistEditPage() {
   const [artist, setArtist] = useState<Artist | null>(null);
   const [loading, setLoading] = useState(true);
@@ -111,19 +146,31 @@ export default function ArtistEditPage() {
   const { data: session } = useSession();
   const params = useParams();
   const router = useRouter();
-  const artistId = params.id as string;
-  const [formData, setFormData] = useState({
+  const artistId = params.id as string;  const [formData, setFormData] = useState({
     name: '',
     image: '',
     content_tr: '',
     content_en: '',
     content_edb: '',
     content_edb_en: '',
-    map: '',
+    map: [] as MapLocation[],
     gallery: [] as string[],
     source: [] as Array<{source: string; source_des?: string}>,
     isPublished: false,
   });
+
+  const [selectedCategory, setSelectedCategory] = useState<MarkerCategory | null>(null);
+
+  const getCategoryDisplayName = (category: MarkerCategory): string => {
+    switch(category) {
+      case MarkerCategory.LIVING_PLACE: return 'Yaşadığı Yer';
+      case MarkerCategory.BURIAL_PLACE: return 'Defnedildiği Yer';
+      case MarkerCategory.WORKING_PLACE: return 'Çalıştığı Yer';
+      case MarkerCategory.EDUCATION_RECEIVED: return 'Eğitim Aldığı Yer';
+      case MarkerCategory.EDUCATION_GIVEN: return 'Eğitim Verdiği Yer';
+      default: return category;
+    }
+  };
 
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -205,17 +252,16 @@ export default function ArtistEditPage() {
         }
         
         const data = await response.json();
-        setArtist(data);        setFormData({
+        setArtist(data);          setFormData({
           name: data.name || '',
           image: data.image || '',
           content_tr: data.content_tr || '',
           content_en: data.content_en || '',
           content_edb: data.content_edb || '',
           content_edb_en: data.content_edb_en || '',
-          map: data.map || '',
+          map: data.map || [],
           gallery: data.gallery || [],
           source: Array.isArray(data.source) ? data.source : [],
-          userNotes: '',
           isPublished: data.isPublished || false,
         });
       } catch (err) {
@@ -334,32 +380,95 @@ export default function ArtistEditPage() {
             />
           </div>          <div className="bg-neutral-900 rounded-3xl p-4 mb-6">
             <h2 className="text-xl font-semibold mb-4">Harita</h2>
-            <div className="w-full h-[400px] rounded-xl overflow-hidden">
-              <MapContainer
-                center={[41.1, 29]}
-                zoom={10}
-                style={{ height: "100%", width: "100%" }}
-                className="rounded-xl"
-              >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                {artist.map && artist.map.map((location, index) => (
-                  <Marker
-                    key={index}
-                    position={[location.lat, location.lng]}
-                    icon={categoryIcons[location.category]}
-                  >
-                    <Popup>
-                      <div>
-                        <p>{artist.name} {location.category}</p>
-                      </div>
-                    </Popup>
-                  </Marker>
+            <div className="flex flex-col gap-4">
+              <div className="space-y-4">
+                {formData.map?.map((location, index) => (
+                  <div key={index} className="flex items-center gap-2 bg-white/5 p-3 rounded-xl">                    <img 
+                      src={getIconPath(location.category)}
+                      alt={location.category}
+                      className="w-6 h-6"
+                    />
+                    <span className="flex-1">
+                      <span className="font-medium">{getCategoryDisplayName(location.category)}</span>
+                      <span className="text-sm text-neutral-500 ml-2">
+                        ({location.lat.toFixed(4)}, {location.lng.toFixed(4)})
+                      </span>
+                    </span>
+                    <button
+                      onClick={() => {
+                        const newMap = formData.map?.filter((_, i) => i !== index);
+                        setFormData({...formData, map: newMap});
+                      }}
+                      className="p-2 text-red-500 hover:bg-red-500/15 rounded-lg"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
                 ))}
-                <MapBounds markers={artist.map || []} />
-              </MapContainer>
+              </div>
+
+              <div className="w-full h-[400px] rounded-xl overflow-hidden">
+                <MapContainer
+                  center={[41.1, 29]}
+                  zoom={10}
+                  style={{ height: "100%", width: "100%" }}
+                  className="rounded-xl"
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  {formData.map?.map((location, index) => (
+                    <Marker
+                      key={index}
+                      position={[location.lat, location.lng]}
+                      icon={categoryIcons[location.category]}
+                    >
+                      <Popup>
+                        <div>
+                          <p>{formData.name} - {getCategoryDisplayName(location.category)}</p>
+                          <p className="text-sm text-neutral-500">
+                            {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
+                          </p>
+                        </div>
+                      </Popup>
+                    </Marker>
+                  ))}
+                  <MapClickHandler 
+                    onMapClick={(e) => {
+                      if (selectedCategory) {
+                        const { lat, lng } = e.latlng;
+                        setFormData({
+                          ...formData,
+                          map: [...(formData.map || []), { lat, lng, category: selectedCategory }]
+                        });
+                        setSelectedCategory(null);
+                      }
+                    }} 
+                  />
+                  <MapBounds markers={formData.map || []} />
+                </MapContainer>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {Object.values(MarkerCategory).map((category) => (
+                  <button
+                    key={category}
+                    onClick={() => setSelectedCategory(category)}
+                    className={`p-3 rounded-xl flex items-center gap-2 ${
+                      selectedCategory === category 
+                        ? 'bg-blue-500 text-white' 
+                        : 'bg-white/5 hover:bg-white/10'
+                    }`}
+                  >                    <img 
+                      src={getIconPath(category)}
+                      alt={category}
+                      className="w-5 h-5"
+                    />
+                    <span className="text-sm">{getCategoryDisplayName(category)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
