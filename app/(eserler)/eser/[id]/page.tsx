@@ -223,7 +223,7 @@ export default function BookDetailPage() {
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sidebar */}
         <div className={`md:w-1/3 sticky top-8 self-start hidden lg:block ${isEditing ? 'max-w-[250px]' : ''}`}>
-          <div className='bg-neutral-900 rounded-3xl'>
+          <div className='bg-white/5 rounded-3xl'>
             <div className="relative h-[500px] w-full mb-4">
               {book.image ? (
                 <Image
@@ -243,7 +243,7 @@ export default function BookDetailPage() {
           </div>
           
           <div className="mb-6 mt-6">
-            <div className="bg-neutral-900 rounded-3xl p-4">
+            <div className="bg-white/5 rounded-3xl p-4">
               {showTurkish ? (
                 <h2 className="text-xl font-semibold mb-4">Kitap Bilgileri</h2>
               ) : (
@@ -308,14 +308,14 @@ export default function BookDetailPage() {
               </div>
             )}
           </div>
-          <div className="flex justify-between items-center bg-neutral-900 rounded-3xl rounded-t-none p-3">          
+          <div className="flex justify-between items-center bg-white/5 rounded-3xl rounded-t-none p-3">          
             <h1 className="text-2xl w-full font-bold my-2 text-center">{book.name}</h1>
           </div>
         </div>
                 
         {/* Main Content */}
         <div className="lg:w-2/3">
-          <div className='flex justify-between items-center mb-6 bg-neutral-900 rounded-3xl p-3'>           
+          <div className='flex justify-between items-center mb-6 bg-white/5 rounded-3xl p-3'>           
             {showTurkish ? (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
@@ -352,7 +352,7 @@ export default function BookDetailPage() {
             <>            
               {/* Mobile book info and content sections */}
               <div className="lg:hidden mb-6">
-                <div className="bg-neutral-900 rounded-3xl p-4">
+                <div className="bg-white/5 rounded-3xl p-4">
                   {showTurkish ? (
                     <h2 className="text-xl font-semibold mb-4">Kitap Bilgileri</h2>
                   ) : (

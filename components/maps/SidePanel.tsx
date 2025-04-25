@@ -68,12 +68,12 @@ export default function SidePanel({
 
   return (
     <div className="w-80 h-full overflow-y-auto">
-      <div className='bg-neutral-900 rounded-3xl p-4 shadow-lg'>
+      <div className='bg-white/5 rounded-3xl p-4 shadow-lg'>
         <h2 className="text-xl font-bold mb-4">Filtreler</h2>
         
         {/* Arama Formu */}
         <form onSubmit={handleSearchSubmit} className="mb-4">
-          <div className="flex items-center border-2 border-neutral-800 rounded-xl overflow-hidden">
+          <div className="flex items-center border-2 border-white/5 rounded-xl overflow-hidden">
             <input
               type="text"
               placeholder="Yer veya rota ara..."
@@ -106,7 +106,7 @@ export default function SidePanel({
         </div>
       </div>
             
-      <div className="bg-neutral-900 rounded-3xl p-4 mt-6 shadow-lg">
+      <div className="bg-white/5 rounded-3xl p-4 mt-6 shadow-lg">
         <h2 className="text-xl font-bold mb-4">Rotalar</h2>
         {/* Seçilen Rota Detayları */}
         {selectedRoute && (

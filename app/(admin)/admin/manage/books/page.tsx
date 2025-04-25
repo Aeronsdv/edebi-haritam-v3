@@ -253,7 +253,7 @@ const BookList = () => {
 
   return (
     <div className="pb-24">
-      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
+      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5">
         <div className="flex justify-between items-center w-full">
           <div className='flex items-center'>
             <BackButton />

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
 async function updateEdit(formData: FormData) {
@@ -34,37 +34,19 @@ async function updateEdit(formData: FormData) {
       content_edb_en
     }
   })
+
   // Update user's score
   const pointsToAdd = status === 'APPROVED' ? score : Math.floor(score / 5)
-  await prisma.userStat.upsert({
+  await prisma.userStat.update({
     where: { id: edit.userId },
-    create: {
-      id: edit.userId,
-      score: pointsToAdd,
-    },
-    update: {
+    data: {
       score: {
         increment: pointsToAdd
       }
     }
   })
 
-  // If approved, update the artist content
-  if (status === 'APPROVED') {
-    await prisma.artist.update({
-      where: { id: edit.artistId },
-      data: {
-        name,
-        content_tr,
-        content_en,
-        content_edb,
-        content_edb_en,
-      }
-    })
-  }
-
   revalidatePath('/admin/manage/edits/artist')
-  redirect('/admin/manage/edits/artist')
 }
 
 async function ArtistEditReviewPage({ params }: { params: { id: string } }) {
@@ -192,12 +174,14 @@ async function ArtistEditReviewPage({ params }: { params: { id: string } }) {
               />
             </div>
 
-            <button
-              type="submit"
-              className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-            >
-              Kaydet
-            </button>
+            {edit.status === "PENDING" && (
+              <button
+                type="submit"
+                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
+              >
+                Kaydet
+              </button>
+            )}
           </div>
         </form>
       </div>

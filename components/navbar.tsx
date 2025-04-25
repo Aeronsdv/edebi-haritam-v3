@@ -218,7 +218,7 @@ const ListItem = React.forwardRef<
           {...props}
         >
           <div className="text-sm text-white font-semibold leading-none">{title}</div>
-          <p className="line-clamp-2 text-sm text-gray-500 leading-snug">
+          <p className="line-clamp-2 text-sm text-neutral-400 leading-snug">
             {children}
           </p>
         </a>

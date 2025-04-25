@@ -146,7 +146,7 @@ function MapBounds({ markers }: { markers: Marker[] }) {
     <div className="container mx-auto py-8 px-4">
       <h1 className="text-4xl font-semibold text-white text-center mb-4">Rota Oluştur</h1>
       
-      <form onSubmit={handleSubmit} className="space-y-6 bg-neutral-900 p-3 rounded-3xl">
+      <form onSubmit={handleSubmit} className="space-y-6 bg-white/5 p-3 rounded-3xl">
           <div className='flex justify-between items-start gap-6 max-md:flex-col'>
             <div className='flex flex-1/4 flex-col gap-6 max-md:w-full'>
               <div>

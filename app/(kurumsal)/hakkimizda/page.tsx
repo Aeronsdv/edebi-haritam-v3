@@ -14,7 +14,7 @@ export default async function About() {
   return (
     <div className="pb-24">
         <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-2.5 max-sm:pr-2.5">
-            <div className="aboutbg rounded-3xl flex flex-wrap items-center w-full relative justify-between border-3 border-neutral-900">
+            <div className="aboutbg rounded-3xl flex flex-wrap items-center w-full relative justify-between border-3 border-white/5">
                 <div className=" py-20 max-md:pb-10 px-3 flex-col flex-[0_0_52%] max-md:flex-[0_0_100%] relative">
                     <h3 className="font-semibold text-3xl mb-1 max-md:text-center">Karmaşadan Uzak, Potansiyele Yakın!</h3>
                     <p className=" text-neutral-400  max-md:text-center">Bizler sizleri karmaşık bir çok dikkat dağıtıcı içeriklerden arındırarak araştırma potansiyelinizi en üst seviyeye taşımak için platformumuzu geliştirmeye devam ediyoruz.</p>
@@ -43,28 +43,28 @@ export default async function About() {
 
             <div className="mb-4">
                 <div className="list-none flex max-md:flex-wrap max-md:gap-4 justify-between mt-4">
-                    <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
+                    <li className="bg-white/5 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
                         <Image alt="naime" src={naime} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className="font-medium">Naime Polat</h4>
                             <span className=" text-neutral-400">Proje Sahibi</span>
                         </div>
                     </li>
-                    <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
+                    <li className="bg-white/5 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
                         <Image alt="ahmet" src={ahmet} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className=" font-medium">Ahmet Emin Gündoğdu</h4>
                             <span className=" text-neutral-400">Geliştirici</span>
                         </div>
                     </li>
-                    <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
+                    <li className="bg-white/5 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
                         <Image alt="berat" src={berat} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className=" font-medium">Berat Yasin Kalafat</h4>
                             <span className=" text-neutral-400">Veri Yöneticisi</span>
                         </div>
                     </li>
-                    <li className="bg-neutral-900 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
+                    <li className="bg-white/5 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
                         <Image alt="talha" src={talha} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
                         <div className="flex flex-col">
                             <h4 className=" font-medium">Talha Mert</h4>
@@ -76,7 +76,7 @@ export default async function About() {
             
             <h3 className="mb-4 mt-8 font-semibold text-3xl ml-2">Görevimiz</h3>
             <div>
-                <div className="bg-neutral-900 rounded-3xl px-4 py-3">
+                <div className="bg-white/5 rounded-3xl px-4 py-3">
                     <p className="text-justify">
                         İstanbul Edebiyatçılar Haritası olarak, amacımız İstanbul’un kültürel zenginliğini ve tarihini edebiyatla harmanlayarak okurlarımıza sunmaktır. İstanbul'un dört bir yanında yetişen yerel yazarları bir araya getirerek, bu eşsiz şehrin sokaklarını, meydanlarını ve gizemli köşelerini edebiyatın gözüyle aydınlatmayı hedefliyoruz. Yazarlarımızın duyarlı kalemlerinden çıkan hikayeler aracılığıyla, okurlarımızı İstanbul'un farklı renklerini ve dokularını keşfetmeye davet ediyoruz.
                     </p>
@@ -125,19 +125,19 @@ export default async function About() {
 
             <h3 className="mb-4 mt-8 font-semibold text-3xl ml-2">Sosyal Medya</h3>
             <section className="flex gap-4 flex-wrap justify-start">
-                <a href="https://instagram.com/edebiharitam/" className="flex bg-neutral-900 rounded-[20px] items-center p-2 pr-3">
+                <a href="https://instagram.com/edebiharitam/" className="flex bg-white/5 rounded-[20px] items-center p-2 pr-3">
                     <Image src={instagram} width="35" className="rounded-xl" alt="instagram" />
                     <p className="font-medium ml-2">İnstagram</p>
                 </a>
-                <a href="https://www.tiktok.com/@edebiharitam" className="flex bg-neutral-900 rounded-[20px] items-center p-2 pr-3">
+                <a href="https://www.tiktok.com/@edebiharitam" className="flex bg-white/5 rounded-[20px] items-center p-2 pr-3">
                     <Image src={tiktok} width="35" className="rounded-xl" alt="tiktok" />
                     <p className="font-medium ml-2">TikTok</p>
                 </a>
-                <a href="https://www.youtube.com/@edebiharitam" className="flex bg-neutral-900 rounded-[20px] items-center p-2 pr-3">
+                <a href="https://www.youtube.com/@edebiharitam" className="flex bg-white/5 rounded-[20px] items-center p-2 pr-3">
                     <Image src={youtube} width="35" className="rounded-xl" alt="youtube" />
                     <p className="font-medium ml-2">YouTube</p>
                 </a>
-                <a href="https://www.facebook.com/profile.php?id=61555017608780" className="flex bg-neutral-900 rounded-[20px] items-center p-2 pr-3">
+                <a href="https://www.facebook.com/profile.php?id=61555017608780" className="flex bg-white/5 rounded-[20px] items-center p-2 pr-3">
                     <Image src={facebook} width="35" className="rounded-xl" alt="facebook" />
                     <p className="font-medium ml-2">Facebook</p>
                 </a>

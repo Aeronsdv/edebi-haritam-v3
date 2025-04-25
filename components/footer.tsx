@@ -11,7 +11,7 @@ const Footer = () => {
                         <p className="text-2xl font-semibold">Edebi Haritam</p>
                     </div>
 
-                    <p className="text-neutral-300 break-words max-sm:text-justify">İstanbul Edebiyatçılar Haritası, İstanbul'un kültürel zenginliğini edebiyatla keşfeder, yerel yazarları bir araya getirir ve genç yeteneklere yaratıcı bir platform sunar. Edebiyatseverleri, şehrin hikayelerini birlikte keşfetmeye davet eder.</p>
+                    <p className="text-neutral-400 break-words max-sm:text-justify">İstanbul Edebiyatçılar Haritası, İstanbul'un kültürel zenginliğini edebiyatla keşfeder, yerel yazarları bir araya getirir ve genç yeteneklere yaratıcı bir platform sunar. Edebiyatseverleri, şehrin hikayelerini birlikte keşfetmeye davet eder.</p>
                 </div>
                 
                 <div className="items-start justify-between gap-4 w-[40%] hidden xl:flex">

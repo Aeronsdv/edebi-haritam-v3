@@ -514,7 +514,7 @@ export default function ArtistEditPage() {
                 ...formData,
                 source: [...formData.source, { source: '' }]
               })}
-              className="w-full p-3 bg-blue-500/15 text-blue-500 rounded-xl"
+              className="w-full p-3 bg-blue-500/15 text-blue-500 rounded-xl mt-2"
             >
               + Yeni Kaynak Ekle
             </button>

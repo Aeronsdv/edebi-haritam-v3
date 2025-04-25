@@ -243,34 +243,14 @@ async function BookEditReviewPage({ params }: { params: { id: string } }) {
               />
             </div>
 
-            <div className="flex space-x-4">
+             {edit.status === "PENDING" && (
               <button
                 type="submit"
                 className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-                onClick={(e) => {
-                  const form = e.currentTarget.form;
-                  if (form) {
-                    const statusSelect = form.querySelector('[name="status"]') as HTMLSelectElement;
-                    statusSelect.value = 'APPROVED';
-                  }
-                }}
               >
-                Kaydet ve Onayla
+                Kaydet
               </button>
-              <button
-                type="submit"
-                className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
-                onClick={(e) => {
-                  const form = e.currentTarget.form;
-                  if (form) {
-                    const statusSelect = form.querySelector('[name="status"]') as HTMLSelectElement;
-                    statusSelect.value = 'REJECTED';
-                  }
-                }}
-              >
-                Reddet
-              </button>
-            </div>
+            )}
           </div>
         </form>
       </div>

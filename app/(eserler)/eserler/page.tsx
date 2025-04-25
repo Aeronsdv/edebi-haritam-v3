@@ -94,7 +94,7 @@ export default function BooksPage() {
         <h4 className="text-4xl font-semibold text-white text-center mb-4">Kitaplar</h4>
         <div className='w-full flex flex-col gap-8'>
             <div className='flex flex-col md:flex-row gap-4'>
-              <div className='bg-neutral-900 p-3 rounded-3xl flex-1'>
+              <div className='bg-white/5 p-3 rounded-3xl flex-1'>
                 <input
                   type="text"
                   placeholder="Kitap veya yazar ara..."
@@ -104,7 +104,7 @@ export default function BooksPage() {
                 />
               </div>
               
-              <div className='bg-neutral-900 p-3 rounded-3xl'>
+              <div className='bg-white/5 p-3 rounded-3xl'>
                 <select 
                   className="p-3 bg-white/5 rounded-xl text-white w-full md:w-48"
                   value={sortBy}
@@ -136,7 +136,7 @@ export default function BooksPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                       {sortedBooks.map((book) => (
                         <Link href={`/eser/${book.id}`} key={book.id}>
-                          <li className="bg-neutral-900 p-3 max-sm:w-full rounded-3xl flex flex-col">
+                          <li className="bg-white/5 border-2 border-white/5 p-3 max-sm:w-full rounded-3xl flex flex-col">
                             <div className="relative h-[400px] md:h-[300px] lg:h-[400px] w-full">
                               {book.image ? (
                                 <Image

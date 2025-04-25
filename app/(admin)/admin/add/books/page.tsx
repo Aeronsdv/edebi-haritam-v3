@@ -161,7 +161,7 @@ export default function AddBookPage() {
   };
   
   return (
-    <div className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 pb-24">
+    <div className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5 pb-24">
       <div className='flex items-center mb-4'>
         <BackButton />
         <h4 className='text-4xl font-semibold mx-4'>Eser Ekle</h4>

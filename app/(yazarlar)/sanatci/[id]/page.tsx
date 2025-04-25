@@ -492,7 +492,7 @@ export default function ArtistDetailPage() {
     <div className="container mx-auto px-4 py-8 ">
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="md:w-1/3 sticky top-8 self-start hidden lg:block">
-          <div className='bg-neutral-900 rounded-3xl'>
+          <div className='bg-white/5 rounded-3xl'>
             <div className="relative h-64 w-full mb-4">
               {artist.image ? (
                 <Image
@@ -626,14 +626,14 @@ export default function ArtistDetailPage() {
               </div>
             )}
           </div>
-          <div className="flex justify-between items-center bg-neutral-900 rounded-3xl rounded-t-none p-3">          
+          <div className="flex justify-between items-center bg-white/5 rounded-3xl rounded-t-none p-3">          
             <h1 className="text-2xl w-full font-bold my-2 text-center">{artist.name}</h1>
           </div>
         </div>    
 
         {/* MAİN */}
         <div className="lg:w-2/3 ">          
-          <div className='flex justify-between items-center mb-6 bg-neutral-900 rounded-3xl p-3'>  
+          <div className='flex justify-between items-center mb-6 bg-white/5 rounded-3xl p-3'>  
             {showTurkish ? (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
@@ -759,7 +759,7 @@ export default function ArtistDetailPage() {
               <ul className="hidden flex-wrap gap-6 justify-between 2xl:flex">
                 {artist.books.slice(0, 3).map(book => (
                   <Link key={book.id} href={`/eser/${book.id}`}>
-                    <li className="bg-neutral-900 p-3 rounded-3xl flex flex-col">
+                    <li className="bg-white/5 p-3 rounded-3xl flex flex-col">
                       {book.image ? (
                         <img src={book.image} className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></img>
                       ) : (
@@ -777,7 +777,7 @@ export default function ArtistDetailPage() {
               <ul className="hidden flex-wrap gap-6 justify-between max-2xl:flex">
                 {artist.books.slice(0, 2).map(book => (
                   <Link key={book.id} href={`/eser/${book.id}`} className='max-sm:w-full'>
-                    <li className="bg-neutral-900 p-3 rounded-3xl flex flex-col max-sm:w-full">
+                    <li className="bg-white/5 p-3 rounded-3xl flex flex-col max-sm:w-full">
                       {book.image ? (
                         <img src={book.image} className="bg-white/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl"></img>
                       ) : (
