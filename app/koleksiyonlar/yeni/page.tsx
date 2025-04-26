@@ -49,7 +49,7 @@ export default async function NewCollectionPage() {
         </div>
 
         <form action={createCollection} className="space-y-4">
-          <div className="space-y-2">
+          <div className="space-y-2 flex flex-col">
             <label htmlFor="title" className="text-sm font-medium">
               Başlık
             </label>
@@ -58,10 +58,12 @@ export default async function NewCollectionPage() {
               name="title"
               placeholder="Koleksiyon başlığı"
               required
+              maxLength={25}
+              className="bg-white/5 border-white/5 text-neutral-400"
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 flex flex-col">
             <label htmlFor="description" className="text-sm font-medium">
               Açıklama
             </label>
@@ -70,10 +72,13 @@ export default async function NewCollectionPage() {
               name="description"
               placeholder="Koleksiyon hakkında kısa bir açıklama"
               rows={4}
+              maxLength={200}
+              required
+              className="bg-white/5 border-white/5 text-neutral-400"
             />
           </div>
 
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="w-full bg-blue-500">
             Koleksiyon Oluştur
           </Button>
         </form>

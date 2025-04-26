@@ -33,42 +33,50 @@ export default async function CollectionsPage() {
   });
 
   return (
-    <div className="container mx-auto p-4">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Koleksiyonlarım</h1>
-        <Button asChild>
-          <Link href="/koleksiyonlar/yeni">Yeni Koleksiyon</Link>
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {collections.map((collection) => (
-          <Card key={collection.id}>
-            <CardHeader>
-              <CardTitle>{collection.title}</CardTitle>
-              <CardDescription>{collection.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex gap-4 text-sm text-muted-foreground">
-                <span>{collection._count.routes} Rota</span>
-                <span>{collection._count.artists} Sanatçı</span>
-                <span>{collection._count.books} Eser</span>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button asChild variant="outline" className="w-full">
-                <Link href={`/koleksiyonlar/${collection.id}`}>Görüntüle</Link>
-              </Button>
-            </CardFooter>
-          </Card>
-        ))}
-
-        {collections.length === 0 && (
-          <div className="col-span-full text-center py-10 text-muted-foreground">
-            Henüz koleksiyon oluşturmadınız.
+    <div className="pb-24">
+      <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+        <h4 className="text-4xl font-semibold text-white text-center mb-4">Koleksiyonlarım</h4>
+        <div className="flex justify-between items-center w-full mb-6">
+          <div>
+            {collections.length === 0 ? (
+              <p className="text-neutral-400">Henüz koleksiyon oluşturmadınız.</p>
+            ) : (
+              <p className="text-neutral-400">Toplam {collections.length} koleksiyon</p>
+            )}
           </div>
-        )}
-      </div>
+          <div className="flex gap-2">
+            <Button asChild>
+              <Link href="/koleksiyonlar/kesfet" className="bg-neutral-900 hover:bg-neutral-800 rounded-xl">Tüm Koleksiyonlar</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/koleksiyonlar/yeni" className="bg-blue-600 rounded-xl">Yeni Koleksiyon</Link>
+            </Button> 
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+          {collections.map((collection) => (
+            <Card key={collection.id} className="bg-white/5 border-white/5">
+              <CardHeader>
+                <CardTitle>{collection.title}</CardTitle>
+                <CardDescription>{collection.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex gap-4 text-sm text-neutral-400">
+                  <span>{collection._count.routes} Rota</span>
+                  <span>{collection._count.artists} Sanatçı</span>
+                  <span>{collection._count.books} Eser</span>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button asChild variant="outline" className="w-full font-medium bg-blue-500/15 text-blue-500 border-0 hover:bg-white/5 hover:text-white">
+                  <Link href={`/koleksiyonlar/${collection.id}`}>Görüntüle</Link>
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

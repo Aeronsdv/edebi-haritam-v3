@@ -165,3 +165,15 @@
   background-image: url("https://uca5801826abe6af15955f7ba062.previews.dropboxusercontent.com/p/thumb/ACdeoO3I-aoZT5AmLpG_9zKMeYFNoVf2xuCQkJXHIsCC2y-Q5fV-MzMUScMZgCUUju4Wp2mzYnQ546zrra3Iul4kMPRDh1MNXSOEWSxgWzcsHNkLKqvMQYoO-OGqktZkLhGeHFWYcDEQbDvp4_-KBbh5dBD2S6ZTUxeYJMRnW-i56UK72xu_sKRL3OvUZgMel8XoKCGZF3wOs5jajMtcia5gI1YJicaT8p8LDt--fdYuoSRGA1Euue74PCgC3hkDqmXui9tMVabsPdXKEP47El6l3Atlg7WR4IuVLJM1PKhdwddGBdMJsIm8i5lh1gHR4MIJmdnJmfesxTcIB6kbxXYhYUq_W0_FMr9cw6FCFSIDog/p.png");
 
 } 
+
+.new:hover .new-content {
+  padding-left: 322px!important;
+}
+
+.new:hover .new-image {
+  left: 25px!important;
+}
+
+.new:hover{
+  margin-left: 0!important;
+}

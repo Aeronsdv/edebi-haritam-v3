@@ -1,0 +1,110 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from '@/lib/auth';
+
+export async function GET(
+    req: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user || !session.user.email) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    try {
+        const news = await prisma.news.findUnique({
+            where: { id: params.id },
+            include: {
+                author: {
+                    select: {
+                        name: true,
+                        email: true,
+                    },
+                },
+            },
+        });
+
+        if (!news) {
+            return NextResponse.json({ error: "News not found" }, { status: 404 });
+        }
+
+        return NextResponse.json(news);
+    } catch (error) {
+        console.error("Error fetching news:", error);
+        return NextResponse.json(
+            { error: "Failed to fetch news" },
+            { status: 500 }
+        );
+    }
+}
+
+export async function PATCH(
+    req: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user || !session.user.email) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+    });
+
+    if (!user?.isAdmin) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const data = await req.json();
+
+    try {
+        const news = await prisma.news.update({
+            where: { id: params.id },
+            data,
+        });
+
+        return NextResponse.json(news);
+    } catch (error) {
+        console.error("Error updating news:", error);
+        return NextResponse.json(
+            { error: "Failed to update news" },
+            { status: 500 }
+        );
+    }
+}
+
+export async function DELETE(
+    req: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user || !session.user.email) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+        where: { email: session.user.email },
+    });
+
+    if (!user?.isAdmin) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    try {
+        await prisma.news.delete({
+            where: { id: params.id },
+        });
+
+        return NextResponse.json({ success: true });
+    } catch (error) {
+        console.error("Error deleting news:", error);
+        return NextResponse.json(
+            { error: "Failed to delete news" },
+            { status: 500 }
+        );
+    }
+}
