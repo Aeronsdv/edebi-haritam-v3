@@ -1,11 +1,30 @@
 import { prisma } from "@/lib/prisma";
 import { Book, Ellipsis, User, Users } from "lucide-react";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await getServerSession(authOptions);
+
+  // Check if user is authenticated
+  if (!session?.user?.email) {
+    redirect("/");
+  }
+
+  // Check if user has admin rights
+  const user = await prisma.user.findUnique({
+    where: { email: session.user.email },
+  });
+
+  if (!user?.isAdmin) {
+    redirect("/");
+  }
+
   const users = await prisma.user.findMany();
   const artists = await prisma.artist.findMany();
   const books = await prisma.book.findMany();

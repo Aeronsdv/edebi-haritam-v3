@@ -146,7 +146,7 @@ export default function BooksPage() {
                                   className="bg-white/5 max-sm:w-full relative rounded-xl object-cover"
                                 />
                               ) : (
-                                <div className="h-full w-full flex items-center justify-center bg-neutral-800 rounded-xl">
+                                <div className="h-full w-full flex items-center justify-center bg-white/5 rounded-xl">
                                   <p className="text-neutral-400">Görsel Yok</p>
                                 </div>
                               )}

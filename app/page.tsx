@@ -1,13 +1,13 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+"use client"
+
 import * as React from "react"
 import { PencilLine, Brain, ChevronRight, Languages, Volume1, Book, Eye } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import hero from "@/public/hero.svg";
+import { motion } from 'framer-motion';
 
-export default async function Home() {
-  const session = await getServerSession(authOptions);
+export default function Home() {
 
   return (
     <>
@@ -15,166 +15,239 @@ export default async function Home() {
         <section id="hero" className="flex mx-auto items-center justify-center max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
           <div className="w-full flex flex-col 2xl:flex-row justify-between items-center gap-24 max-lg:gap-0">
             <div className="w-max">
-              <span className="flex text-center items-center gap-3 mb-8 text-neutral-300 max-2xl:justify-center max-2xl:w-full max-2xl:mb-6">
-                <h5 className="bg-blue-600 text-sm font-medium text-white px-3 py-1.5 rounded-full">Neler Yeni</h5>
-                <p className="text-sm">Yeni V3 şimdi yayında!</p>
-              </span>
-              <h1 className="2xl:text-6xl max-2xl:text-5xl max-md:text-4xl max-sm:text-2xl max-2xl:text-center mb-4 font-bold text-white text-start">
-                İstanbul Edebiyatçılar Haritası
-              </h1>
-              <p className="text-start text-lg max-md:text-base max-sm:text-sm text-neutral-300 max-2xl:max-w-[50rem] max-md:max-w-[40rem] max-sm:max-w-[25rem] max-2xl:text-center">
-              İstanbul'un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.
-              </p>
-              <div className="w-full text-center hidden max-2xl:block mt-6">
-                <a href="#artist" className="bg-white/5 px-6 py-3 font-medium rounded-3xl">Araştırmaya Başla</a>
-              </div>
+              <motion.div
+                initial={{ opacity: 0, y: -25}}
+                animate={{ opacity: 1, y: 0}}
+                transition={{ duration: 1.5, delay: 1.4 }}
+              >
+                <span className="flex text-center items-center gap-3 mb-8 text-neutral-300 max-2xl:justify-center max-2xl:w-full max-2xl:mb-6">
+                  <h5 className="bg-blue-600 text-sm font-medium text-white px-3 py-1.5 rounded-full">Neler Yeni</h5>
+                  <p className="text-sm">Yeni V3 şimdi yayında!</p>
+                </span>
+                <h1 className="2xl:text-6xl max-2xl:text-5xl max-md:text-4xl max-sm:text-2xl max-2xl:text-center mb-4 font-bold text-white text-start">
+                  İstanbul Edebiyatçılar Haritası
+                </h1>
+              </motion.div>
+              
+              <motion.div
+                initial={{ opacity: 0, y: 25}}
+                animate={{ opacity: 1, y: 0}}
+                transition={{ duration: 1.5, delay: 1.4 }}
+              >
+                <p className="text-start text-lg max-md:text-base max-sm:text-sm text-neutral-300 max-2xl:max-w-[50rem] max-md:max-w-[40rem] max-sm:max-w-[25rem] max-2xl:text-center">
+                İstanbul'un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.
+                </p>
+              
+                <div className="w-full text-center hidden max-2xl:block mt-6">
+                  <a href="#artist" className="bg-white/5 px-6 py-3 font-medium rounded-3xl">Araştırmaya Başla</a>
+                </div>
+              </motion.div>
             </div>
             
-            <div className="flex">
-              <Image src={hero} alt="hero" className="relative hidden 2xl:block hero h-[10%] w-min" />
-            </div>
+            <motion.div
+              initial={{ opacity: 0, x: 25}}
+              animate={{ opacity: 1, x: 0}}
+              transition={{ duration: 1.5, delay: 1.4 }}
+            >
+              <div className="flex">
+                <Image src={hero} alt="hero" className="relative hidden 2xl:block hero h-[10%] w-min" />
+              </div>
+            </motion.div>
+            
           </div>
         </section>
 
         <section id="artist" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-blue-600">
-              <PencilLine color="white" size={25} />    
+          <motion.div
+            initial={{ opacity: 0, y: 5}}
+            animate={{ opacity: 1, y: 0}}
+            transition={{ duration: 1.5, delay: 1.8 }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-2xl bg-blue-600">
+                <PencilLine color="white" size={25} />    
+              </div>
+              <h1 className="text-3xl text-white font-semibold">Sanatçılar</h1>
             </div>
-            <h1 className="text-3xl text-white font-semibold">Sanatçılar</h1>
-          </div>
+          </motion.div>
+          
 
           <div className="grid grid-cols-3 gap-6 w-full max-lg:grid-cols-2 max-md:grid-cols-1">
-            <Link href="/sanatci/adil_erdem_bayazit" className="w-full">
-              <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                <div className="relative h-48 w-full">
-                  <Image 
-                    src="https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg"
-                    alt="Adil Erdem Bayazıt"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="p-4 mt-2">
-                  <h2 className="text-xl font-semibold mb-2">Adil Erdem Bayazıt</h2>
-                  <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
-                    Adil Erdem Bayazıt, 1939 yılında dünyaya geldi. İlk ve orta öğrenimini...
-                  </p>
-                  
-                  <div className='flex justify-between items-center'>
-                    <p className="text-sm text-neutral-400">
-                      3 kitap
+            <motion.div
+              initial={{ opacity: 0, y: -20}}
+              animate={{ opacity: 1, y: 0}}
+              transition={{ duration: 1.5, delay: 1.8 }}
+            >
+              <Link href="/sanatci/adil_erdem_bayazit" className="w-full">
+                <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
+                  <div className="relative h-48 w-full">
+                    <Image 
+                      src="https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg"
+                      alt="Adil Erdem Bayazıt"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="p-4 mt-2">
+                    <h2 className="text-xl font-semibold mb-2">Adil Erdem Bayazıt</h2>
+                    <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
+                      Adil Erdem Bayazıt, 1939 yılında dünyaya geldi. İlk ve orta öğrenimini...
                     </p>
-                    <div className="flex items-center gap-1 text-sm text-neutral-400">
-                      <Eye size={16} />
-                      0
+                    
+                    <div className='flex justify-between items-center'>
+                      <p className="text-sm text-neutral-400">
+                        3 kitap
+                      </p>
+                      <div className="flex items-center gap-1 text-sm text-neutral-400">
+                        <Eye size={16} />
+                        0
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </Link>
-
-            <Link href="/sanatci/ahmet_umit" className="w-full">
-              <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                <div className="relative h-48 w-full">
-                  <Image 
-                    src="https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg"
-                    alt="Ahmet Ümit"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="p-4 mt-2">
-                  <h2 className="text-xl font-semibold mb-2">Ahmet Ümit</h2>
-                  <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
-                    Ahmet Ümit Türk şair ve yazar. 30 Eylül 1960'ta Gaziantep'te doğdu...
-                  </p>
-                  
-                  <div className='flex justify-between items-center'>
-                    <p className="text-sm text-neutral-400">
-                      5 kitap
+              </Link>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, y: -20}}
+              animate={{ opacity: 1, y: 0}}
+              transition={{ duration: 1.5, delay: 2 }}
+            >
+              <Link href="/sanatci/ahmet_umit" className="w-full">
+                <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
+                  <div className="relative h-48 w-full">
+                    <Image 
+                      src="https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg"
+                      alt="Ahmet Ümit"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="p-4 mt-2">
+                    <h2 className="text-xl font-semibold mb-2">Ahmet Ümit</h2>
+                    <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
+                      Ahmet Ümit Türk şair ve yazar. 30 Eylül 1960'ta Gaziantep'te doğdu...
                     </p>
-                    <div className="flex items-center gap-1 text-sm text-neutral-400">
-                      <Eye size={16} />
-                      0
+                    
+                    <div className='flex justify-between items-center'>
+                      <p className="text-sm text-neutral-400">
+                        5 kitap
+                      </p>
+                      <div className="flex items-center gap-1 text-sm text-neutral-400">
+                        <Eye size={16} />
+                        0
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </Link>
-
-            <Link href="/sanatci/ahmet_hamdi_tanpinar" className="w-full">
-              <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                <div className="relative h-48 w-full">
-                  <Image 
-                    src="https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg"
-                    alt="Ahmet Hamdi Tanpınar"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="p-4 mt-2">
-                  <h2 className="text-xl font-semibold mb-2">Ahmet Hamdi T.</h2>
-                  <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
-                    Ahmet Hamdi Tanpınar, Türk şair, romancı, deneme yazarı...
-                  </p>
-                  
-                  <div className='flex justify-between items-center'>
-                    <p className="text-sm text-neutral-400">
-                      4 kitap
+              </Link>
+            </motion.div>
+            
+            <motion.div
+              initial={{ opacity: 0, y: -20}}
+              animate={{ opacity: 1, y: 0}}
+              transition={{ duration: 1.5, delay: 2.2 }}
+            >
+              <Link href="/sanatci/ahmet_hamdi_tanpinar" className="w-full">
+                <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
+                  <div className="relative h-48 w-full">
+                    <Image 
+                      src="https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg"
+                      alt="Ahmet Hamdi Tanpınar"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="p-4 mt-2">
+                    <h2 className="text-xl font-semibold mb-2">Ahmet Hamdi T.</h2>
+                    <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
+                      Ahmet Hamdi Tanpınar, Türk şair, romancı, deneme yazarı...
                     </p>
-                    <div className="flex items-center gap-1 text-sm text-neutral-400">
-                      <Eye size={16} />
-                      0
+                    
+                    <div className='flex justify-between items-center'>
+                      <p className="text-sm text-neutral-400">
+                        4 kitap
+                      </p>
+                      <div className="flex items-center gap-1 text-sm text-neutral-400">
+                        <Eye size={16} />
+                        0
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+            </motion.div>
+            
           </div>
 
           <div className="flex flex-wrap justify-center gap-6">
-            <span className="border-3 border-white/5 rounded-3xl p-3">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="bg-white/5 p-2 rounded-xl">
-                  <Brain size={22} />
-                </div>
-                <h4 className="text-lg font-medium">Yapay Zeka Desteği</h4>
+            <motion.div
+              initial={{ opacity: 0}}
+              animate={{ opacity: 1}}
+              transition={{ duration: 1.5, delay: 2 }}
+            >
+              <div className="flex flex-wrap justify-center gap-6">
+                <span className="border-3 border-white/5 rounded-3xl p-3">
+                  <div className="flex items-center gap-2 mb-3">
+                    <div className="bg-white/5 p-2 rounded-xl">
+                      <Brain size={22} />
+                    </div>
+                    <h4 className="text-lg font-medium">Yapay Zeka Desteği</h4>
+                  </div>
+                  <p className="px-1 text-base mb-3 text-justify text-neutral-400">Sistemimiz, yapay zeka desteğiyle kullanıcı deneyimini en üst seviyeye çıkarıyor. Gelişmiş algoritmalarımız sayesinde içerikler yalnızca bilgi sunmakla kalmıyor, aynı zamanda kişiselleştirilmiş ve etkileşimli hale geliyor. Akıllı öneri sistemi, ilgi alanlarınıza göre en uygun içerikleri seçerken, yapay zeka destekli sesli asistanımız araştırmalarınızı kolaylaştırıyor ve anlık yanıtlar sunuyor. Ayrıca, metin özetleme ve anahtar noktaları çıkarma gibi özelliklerle bilgiye hızlı ve verimli bir şekilde ulaşmanızı sağlıyor.</p>
+                  <div className="px-1 flex items-center">
+                    <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/ai/adil_erdem_bayazit">Hemen Dene</a>
+                    <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
+                  </div>
+                </span>
               </div>
-              <p className="px-1 text-base mb-3 text-justify text-neutral-400">Sistemimiz, yapay zeka desteğiyle kullanıcı deneyimini en üst seviyeye çıkarıyor. Gelişmiş algoritmalarımız sayesinde içerikler yalnızca bilgi sunmakla kalmıyor, aynı zamanda kişiselleştirilmiş ve etkileşimli hale geliyor. Akıllı öneri sistemi, ilgi alanlarınıza göre en uygun içerikleri seçerken, yapay zeka destekli sesli asistanımız araştırmalarınızı kolaylaştırıyor ve anlık yanıtlar sunuyor. Ayrıca, metin özetleme ve anahtar noktaları çıkarma gibi özelliklerle bilgiye hızlı ve verimli bir şekilde ulaşmanızı sağlıyor.</p>
-              <div className="px-1 flex items-center">
-                <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/ai/adil_erdem_bayazit">Hemen Dene</a>
-                <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
-              </div>
-            </span>
-
+            </motion.div>
+            
+          
             <div className="flex justify-between max-sm:flex-col gap-6">
-              <span className="border-3 border-white/5 rounded-3xl p-3">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="bg-white/5 p-2 rounded-xl">
-                    <Languages size={22} />
-                  </div>
-                  <h4 className="text-lg font-medium">Dil Desteği</h4>
+              <motion.div
+                initial={{ opacity: 0}}
+                animate={{ opacity: 1}}
+                transition={{ duration: 1.5, delay: 2.2 }}
+              >
+                <div className="flex justify-between max-sm:flex-col gap-6">
+                  <span className="border-3 border-white/5 rounded-3xl p-3">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="bg-white/5 p-2 rounded-xl">
+                        <Languages size={22} />
+                      </div>
+                      <h4 className="text-lg font-medium">Dil Desteği</h4>
+                    </div>
+                    <p className="px-1 text-base mb-3 text-justify text-neutral-400">Sistemimiz, üç dili destekleyerek geniş ufuklara yelken açıyor. İçeriklerimiz, bu üç ana dil sayesinde büyük bir kitleye hitap etmekle kalmıyor, aynı zamanda yabancılara da Türk edebiyatının imgelerini ve detaylarını tanıtıyor.</p>
+                    <div className="px-1 flex items-center">
+                      <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</a>
+                      <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
+                    </div>
+                  </span>
                 </div>
-                <p className="px-1 text-base mb-3 text-justify text-neutral-400">Sistemimiz, üç dili destekleyerek geniş ufuklara yelken açıyor. İçeriklerimiz, bu üç ana dil sayesinde büyük bir kitleye hitap etmekle kalmıyor, aynı zamanda yabancılara da Türk edebiyatının imgelerini ve detaylarını tanıtıyor.</p>
-                <div className="px-1 flex items-center">
-                  <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</a>
-                  <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
+              </motion.div>
+              
+              <motion.div
+                initial={{ opacity: 0}}
+                animate={{ opacity: 1}}
+                transition={{ duration: 1.5, delay: 2.2 }}
+              >
+                <div className="flex justify-between max-sm:flex-col gap-6">
+                  <span className="border-3 border-white/5 rounded-3xl p-3">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="bg-white/5 p-2 rounded-xl">
+                        <Volume1 size={22} />
+                      </div>
+                      <h4 className="text-lg font-medium">Sesli Okuma Asistanı</h4>
+                    </div>
+                    <p className="px-1 text-base mb-3 text-justify text-neutral-400">Çok amaçlı olarak programladığımız sesli okuma asistanı, dışarıda kulaklığınızı takarak araştırma yapmanıza, dinleyerek yazmanıza gibi işlevlerde size yardımcı oluyor. Sizin hangi durumda olduğunuza bağlı olarak araştırmanızı kolaylaştırıyor.</p>
+                    <div className="px-1 flex items-center">
+                      <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</a>
+                      <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
+                    </div>
+                  </span>
                 </div>
-              </span>
-              <span className="border-3 border-white/5 rounded-3xl p-3">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="bg-white/5 p-2 rounded-xl">
-                    <Volume1 size={22} />
-                  </div>
-                  <h4 className="text-lg font-medium">Sesli Okuma Asistanı</h4>
-                </div>
-                <p className="px-1 text-base mb-3 text-justify text-neutral-400">Çok amaçlı olarak programladığımız sesli okuma asistanı, dışarıda kulaklığınızı takarak araştırma yapmanıza, dinleyerek yazmanıza gibi işlevlerde size yardımcı oluyor. Sizin hangi durumda olduğunuza bağlı olarak araştırmanızı kolaylaştırıyor.</p>
-                <div className="px-1 flex items-center">
-                  <a className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</a>
-                  <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
-                </div>
-              </span>
+              </motion.div>
             </div>
           </div>
         </section>

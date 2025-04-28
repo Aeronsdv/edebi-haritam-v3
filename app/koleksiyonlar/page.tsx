@@ -4,17 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export default async function CollectionsPage() {
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    return (
-      <div className="container mx-auto p-4">
-        <h1 className="text-2xl font-bold mb-4">Koleksiyonlar</h1>
-        <p>Bu sayfayı görüntülemek için giriş yapmanız gerekmektedir.</p>
-      </div>
-    );
+      redirect("/koleksiyonlar/kesfet");
   }
 
   const collections = await prisma.collection.findMany({
@@ -70,7 +66,7 @@ export default async function CollectionsPage() {
               </CardContent>
               <CardFooter>
                 <Button asChild variant="outline" className="w-full font-medium bg-blue-500/15 text-blue-500 border-0 hover:bg-white/5 hover:text-white">
-                  <Link href={`/koleksiyonlar/${collection.id}`}>Görüntüle</Link>
+                  <Link href={`/koleksiyonlar/${collection.id}/duzenle`}>Görüntüle</Link>
                 </Button>
               </CardFooter>
             </Card>

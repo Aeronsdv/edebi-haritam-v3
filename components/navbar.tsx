@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/navigation-menu"
 
 import edebi from "@/public/edebiharitam.png"
+import { motion } from 'framer-motion';
 
 const discover: { title: string; href: string; description: string }[] = [
     {
@@ -101,14 +102,27 @@ export default function Navbar({ session }: { session: any }) {
     return (
         <div className="mx-auto items-center hidden lg:flex justify-center max-w-[98.6rem] w-full pr-10 pl-10 pt-10 pb-30">
             <div className="relative w-full flex items-center justify-between">
-                <Link href="/">
-                  <Image src={edebi} alt="Edebi Haritam" width={40} className="flex justify-start rounded-xl" />
-                </Link>
+                <motion.div
+                  initial={{ opacity: 0, filter: "blur(22px)" }}
+                  animate={{ opacity: 1, filter: "blur(0px)"}}
+                  transition={{ duration: 1.5, delay: 0.5 }}
+                >
+                  <Link href="/">
+                    <Image src={edebi} alt="Edebi Haritam" width={40} className="flex justify-start rounded-xl" />
+                  </Link>
+                </motion.div>
+                
 
                 <NavigationMenu className="hidden lg:flex items-center justify-center">
                     <NavigationMenuList>
                         <NavigationMenuItem>
-                        <NavigationMenuTrigger>Araştırmaya Başla</NavigationMenuTrigger>
+                           <motion.div
+                              initial={{ opacity: 0, y: -25}}
+                              animate={{ opacity: 1, y: 0}}
+                              transition={{ duration: 1.5, delay: 1 }}
+                            >
+                              <NavigationMenuTrigger>Araştırmaya Başla</NavigationMenuTrigger>
+                            </motion.div>
                         <NavigationMenuContent>
                             <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
                             {discover.map((discover) => (
@@ -124,7 +138,13 @@ export default function Navbar({ session }: { session: any }) {
                         </NavigationMenuContent>
                         </NavigationMenuItem>
                         <NavigationMenuItem>
-                        <NavigationMenuTrigger>Bizi Yakından Tanı</NavigationMenuTrigger>
+                            <motion.div
+                              initial={{ opacity: 0, y: -25}}
+                              animate={{ opacity: 1, y: 0}}
+                              transition={{ duration: 1.5, delay: 1.2 }}
+                            >
+                              <NavigationMenuTrigger>Bizi Yakından Tanı</NavigationMenuTrigger>
+                            </motion.div>
                         <NavigationMenuContent>
                             <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
                             {institutional.map((institutional) => (
@@ -140,7 +160,13 @@ export default function Navbar({ session }: { session: any }) {
                         </NavigationMenuContent>
                         </NavigationMenuItem>
                         <NavigationMenuItem>
-                        <NavigationMenuTrigger>Diğer</NavigationMenuTrigger>
+                            <motion.div
+                              initial={{ opacity: 0, y: -25}}
+                              animate={{ opacity: 1, y: 0}}
+                              transition={{ duration: 1.5, delay: 1.4 }}
+                            >
+                              <NavigationMenuTrigger>Diğer</NavigationMenuTrigger>
+                            </motion.div>
                         <NavigationMenuContent>
                             <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
                             {another.map((another) => (
@@ -156,16 +182,27 @@ export default function Navbar({ session }: { session: any }) {
                         </NavigationMenuContent>
                         </NavigationMenuItem>
                         <NavigationMenuItem>
-                        <Link href="/iletisim" legacyBehavior passHref>
-                            <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                            İletişim
-                            </NavigationMenuLink>
-                        </Link>
+                          <motion.div
+                            initial={{ opacity: 0, y: -25}}
+                            animate={{ opacity: 1, y: 0}}
+                            transition={{ duration: 1.5, delay: 1.6 }}
+                          >
+                            <Link href="/iletisim" legacyBehavior passHref>
+                              <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                                İletişim
+                              </NavigationMenuLink>
+                            </Link>
+                          </motion.div>
                         </NavigationMenuItem>
                     </NavigationMenuList>
                 </NavigationMenu>
-
-                <div className="flex justify-end">
+                
+                <motion.div
+                  initial={{ opacity: 0, filter: "blur(22px)" }}
+                  animate={{ opacity: 1, filter: "blur(0px)"}}
+                  transition={{ duration: 1.5, delay: 0.5 }}
+                >
+                  <div className="flex justify-end">
                     {session?.user?.image ? (
                         <div className="flex gap-3 items-center">
 
@@ -196,7 +233,9 @@ export default function Navbar({ session }: { session: any }) {
                             </button>
                         </div>
                     )}
-                </div>
+                  </div>
+                </motion.div>            
+                
             </div>
         </div>
     )

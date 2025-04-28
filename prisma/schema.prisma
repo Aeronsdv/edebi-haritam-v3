@@ -30,11 +30,13 @@ model User {
   userStats     UserStat[]
   routes        Route[]
   routeViews    RouteView[]
+  collections   Collection[]
+  collectionViews CollectionView[]
   createdAt     DateTime         @default(now())
   
   artistEdits   ArtistEdit[]
   bookEdits     BookEdit[]
-  collections   Collection[]
+  
   news          News[]          // Add this line for News relation
 }
 
@@ -227,12 +229,27 @@ model Collection {
   userId      String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  views       Int      @default(0)
 
   // Relations
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   routes      Route[]
   artists     Artist[]
   books       Book[]
+  collectionViews CollectionView[]
+}
+
+model CollectionView {
+  id        String   @id @default(cuid())
+  userId    String
+  collectionId String
+  viewedAt  DateTime @default(now())
+
+  // Relations
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, collectionId, viewedAt])
 }
 
 model News {
@@ -249,3 +266,4 @@ model News {
   author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
   authorId    String
 }
+
