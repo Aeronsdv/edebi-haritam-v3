@@ -54,7 +54,7 @@ async function addRoute(formData: FormData) {
     }
   });
 
-  redirect(`/koleksiyonlar/${collectionId}`);
+  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
 }
 
 async function addArtist(formData: FormData) {
@@ -77,7 +77,7 @@ async function addArtist(formData: FormData) {
     }
   });
 
-  redirect(`/koleksiyonlar/${collectionId}`);
+  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
 }
 
 async function addBook(formData: FormData) {
@@ -100,7 +100,7 @@ async function addBook(formData: FormData) {
     }
   });
 
-  redirect(`/koleksiyonlar/${collectionId}`);
+  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
 }
 
 async function removeRoute(formData: FormData) {
@@ -123,7 +123,7 @@ async function removeRoute(formData: FormData) {
     }
   });
 
-  redirect(`/koleksiyonlar/${collectionId}`);
+  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
 }
 
 async function removeArtist(formData: FormData) {
@@ -146,7 +146,7 @@ async function removeArtist(formData: FormData) {
     }
   });
 
-  redirect(`/koleksiyonlar/${collectionId}`);
+  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
 }
 
 async function removeBook(formData: FormData) {
@@ -169,7 +169,7 @@ async function removeBook(formData: FormData) {
     }
   });
 
-  redirect(`/koleksiyonlar/${collectionId}`);
+  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
 }
 
 async function deleteCollection(formData: FormData) {
