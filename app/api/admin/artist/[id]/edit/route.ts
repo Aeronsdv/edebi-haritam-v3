@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
+import { getServerSession } from 'next-auth/next';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
 
 // Artist güncelleme
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
+    const { id } = await context.params;
+    
+    if (!session?.user?.email) {
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });
     }
 
@@ -18,7 +20,7 @@ export async function PUT(
 
     // User bilgilerini alalım
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email || '' },
+      where: { email: session.user.email },
       include: { userStats: true }
     });
 
@@ -28,7 +30,7 @@ export async function PUT(
 
     // Artist güncelleyelim
     const artist = await prisma.artist.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         name,
         image,

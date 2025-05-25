@@ -1,14 +1,16 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { NextResponse } from "next/server";
 import { authOptions } from '@/lib/auth';
 
 export async function POST(
-  request: Request,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  context: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
+    const { id } = await context.params;
+
     if (!session?.user?.email) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
@@ -36,7 +38,7 @@ export async function POST(
     const book_date = formData.get('book_date') as string;
 
     const edit = await prisma.bookEdit.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: { user: true }
     });
 
@@ -45,7 +47,7 @@ export async function POST(
     }
 
     await prisma.bookEdit.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         status,
         reviewNotes,

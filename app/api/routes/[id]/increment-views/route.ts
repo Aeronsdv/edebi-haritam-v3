@@ -1,15 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getServerSession } from 'next-auth';
+import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 
 export async function POST(
-  request: Request,
-  { params }: { params: { id: string } }
+  request: NextRequest,
+  context: { params: { id: string } }
 ) {
-  const id = params.id;
-
   try {
+    const { id } = await context.params;
+    
     // Get the current user from session
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
@@ -57,7 +57,7 @@ export async function POST(
     }
 
     // Create view record and increment count in a transaction
-    const [routeView, updatedRoute] = await prisma.$transaction([
+    const [, updatedRoute] = await prisma.$transaction([
       prisma.routeView.create({
         data: {
           routeId: id,

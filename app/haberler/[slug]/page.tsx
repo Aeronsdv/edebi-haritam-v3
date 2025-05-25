@@ -11,8 +11,10 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const { slug } = await params;
+    
     const news = await prisma.news.findUnique({
-        where: { slug: params.slug }
+        where: { slug }
     });
 
     if (!news) {
@@ -53,7 +55,8 @@ async function getNews(slug: string) {
 }
 
 export default async function NewsPage({ params }: Props) {
-    const news = await getNews(params.slug);
+    const { slug } = await params;
+    const news = await getNews(slug);
 
     return (
         <article className="container mx-auto px-4 py-8 max-w-4xl">

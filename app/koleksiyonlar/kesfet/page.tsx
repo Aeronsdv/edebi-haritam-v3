@@ -68,9 +68,25 @@ export default function PopularCollections() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {collections.map((collection) => (
                     <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id}>
-                        <Card className="hover:shadow-lg transition-shadow duration-300 h-full">
+                        <Card className="bg-white/5 hover:scale-105 transition-all h-full rounded-3xl border-2 border-white/5">
                             <div className="p-6">
-                                <div className="flex items-center mb-4">
+                                <h2 className="text-2xl font-semibold text-white mb-2">{collection.title}</h2>               
+                                
+                                {collection.description && (
+                                    <p className="text-neutral-400 mb-4 line-clamp-2">
+                                        {collection.description}
+                                    </p>
+                                )}
+                                
+                                <div className="flex justify-between text-sm text-neutral-400">
+                                    <div className="flex justify-between w-full gap-4">
+                                        <span><strong className="text-blue-500 font-normal">{collection._count.routes}</strong> Rota</span>
+                                        <span><strong className="text-blue-500 font-normal">{collection._count.artists}</strong> Sanatçı</span>
+                                        <span><strong className="text-blue-500 font-normal">{collection._count.books}</strong> Eser</span>
+                                    </div>
+                                </div>
+
+                                <div className="flex items-center mt-6">
                                     {collection.user.image && (
                                         <Image 
                                             src={collection.user.image} 
@@ -81,26 +97,11 @@ export default function PopularCollections() {
                                         />
                                     )}
                                     <div>
-                                        <h2 className="text-xl font-semibold">{collection.title}</h2>
-                                        <p className="text-sm text-gray-500">
-                                            {collection.user.name || "Anonim Kullanıcı"}
+                                        <h2 className="text-base text-white font-semibold">{collection.user.name || "Anonim Kullanıcı"}</h2>
+                                        <p className="text-sm text-neutral-400">
+                                            {collection.views} görüntülenme
                                         </p>
                                     </div>
-                                </div>
-                                
-                                {collection.description && (
-                                    <p className="text-gray-600 mb-4 line-clamp-2">
-                                        {collection.description}
-                                    </p>
-                                )}
-                                
-                                <div className="flex justify-between text-sm text-gray-500">
-                                    <div className="flex gap-4">
-                                        <span>{collection._count.routes} Rota</span>
-                                        <span>{collection._count.artists} Sanatçı</span>
-                                        <span>{collection._count.books} Eser</span>
-                                    </div>
-                                    <span>{collection.views} görüntülenme</span>
                                 </div>
                             </div>
                         </Card>

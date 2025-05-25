@@ -7,7 +7,7 @@ export default async function About() {
             <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] pr-10 pl-10 max-sm:pl-2.5 max-sm:pr-2.5">
             <h4 className="text-4xl font-semibold text-white text-center mb-6">Misyonumuz</h4>
             <p className="text-justify">
-                Sitemiz, İstanbul'un dört bir yanında
+                Sitemiz, İstanbul&#39;un dört bir yanında
                 yetişen yazarları bir araya getirerek,
                 şehrin kültürel çeşitliliğini ve tarihini
                 edebiyatla harmanlamayı
@@ -15,12 +15,12 @@ export default async function About() {
                 destekleyerek, onların kaleminden
                 doğan hikayeleri okurlarımızla
                 buluşturuyoruz. Misyonumuz,
-                İstanbul'un sokaklarını, meydanlarını
+                İstanbul&#39;un sokaklarını, meydanlarını
                 ve gizemli köşelerini edebiyatın
                 gözüyle aydınlatarak, bu eşsiz şehrin
                 edebi zenginliklerini keşfetmeye
                 davet etmektir. Edebiyatseverleri,
-                İstanbul'un tarihini ve kültürünü daha
+                İstanbul&#39;un tarihini ve kültürünü daha
                 derinlemesine anlamaya çağırıyoruz.
             </p>
             <br/>
@@ -30,7 +30,7 @@ export default async function About() {
                 keşfetmeye ve onlara bir platform
                 sağlamaya odaklanmaktadır.
                 Yaratıcılığa saygı duyarak,
-                İstanbul'un edebiyat sahnesine
+                İstanbul&#39;un edebiyat sahnesine
                 katkıda bulunmayı amaçlıyoruz. Bu
                 doğrultuda, şehri sokak sokak
                 gezerek edebiyata ve sanatçılarına
@@ -41,12 +41,12 @@ export default async function About() {
             <br/>
             <p className="text-justify">
                 Birinci elden tanıklık ettiğimiz
-                İstanbul'un çeşitli yönlerini,
+                İstanbul&#39;un çeşitli yönlerini,
                 yazarların duyarlı kaleminden
                 okurlarımıza sunarak, şehrin farklı
                 renklerini ve dokularını
                 hissettirmeyi amaçlıyoruz.
-                Misyonumuz, İstanbul'u sadece
+                Misyonumuz, İstanbul&#39;u sadece
                 fiziksel bir mekan olarak değil,
                 aynı zamanda zengin kültürel
                 bağlamı ve hikayeleriyle bir bütün
@@ -60,9 +60,9 @@ export default async function About() {
                 edebiyatla buluşan herkesi bir
                 topluluk olarak görmek ve bu
                 topluluğun bir parçası olarak
-                İstanbul'un zengin edebi mirasını
+                İstanbul&#39;un zengin edebi mirasını
                 keşfetmek için bir araya gelmek
-                istiyoruz. İstanbul'un edebiyat
+                istiyoruz. İstanbul&#39;un edebiyat
                 yolculuğuna katılmaya hazır olan
                 herkesi, kelimelerle örülü bu
                 büyülü serüvene davet ediyoruz.

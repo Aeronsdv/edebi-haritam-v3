@@ -3,9 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
-import Link from 'next/link';
-import { useSession } from 'next-auth/react';
-import { Brain, Clock, Eye, Save, X, Languages, ImageIcon } from 'lucide-react';
+import { Save, X, Languages, ImageIcon } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
@@ -143,7 +141,6 @@ export default function ArtistEditPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showTurkish, setShowTurkish] = useState(true);
-  const { data: session } = useSession();
   const params = useParams();
   const router = useRouter();
   const artistId = params.id as string;  const [formData, setFormData] = useState({
@@ -383,10 +380,13 @@ export default function ArtistEditPage() {
             <div className="flex flex-col gap-4">
               <div className="space-y-4">
                 {formData.map?.map((location, index) => (
-                  <div key={index} className="flex items-center gap-2 bg-white/5 p-3 rounded-xl">                    <img 
+                  <div key={index} className="flex items-center gap-2 bg-white/5 p-3 rounded-xl">                    
+                    <Image
                       src={getIconPath(location.category)}
                       alt={location.category}
                       className="w-6 h-6"
+                      width={24}
+                      height={24}
                     />
                     <span className="flex-1">
                       <span className="font-medium">{getCategoryDisplayName(location.category)}</span>
@@ -460,10 +460,13 @@ export default function ArtistEditPage() {
                         ? 'bg-blue-500 text-white' 
                         : 'bg-white/5 hover:bg-white/10'
                     }`}
-                  >                    <img 
+                  >
+                    <Image
                       src={getIconPath(category)}
                       alt={category}
                       className="w-5 h-5"
+                      width={20}
+                      height={20}
                     />
                     <span className="text-sm">{getCategoryDisplayName(category)}</span>
                   </button>

@@ -3,6 +3,7 @@ import { Book, Ellipsis, User, Users } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 
 export default async function AdminLayout({
   children,
@@ -96,7 +97,7 @@ export default async function AdminLayout({
                       <p>{artistEdits.length}</p>
                     </div>
                   </div>
-                  <a href="/admin/manage/edits/artist" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</a>
+                  <Link href="/admin/manage/edits/artist" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</Link>
                 </span>
 
                 {/* Eser İçerikleri */}
@@ -110,7 +111,7 @@ export default async function AdminLayout({
                       <p>{bookEdits.length}</p>
                     </div>
                   </div>
-                  <a href="/admin/manage/edits/book" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</a>
+                  <Link href="/admin/manage/edits/book" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">İncele</Link>
                 </span>
               </div>
             </div>

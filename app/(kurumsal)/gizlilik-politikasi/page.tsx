@@ -25,15 +25,15 @@ export default async function About() {
                 <br/><br/>
                 <strong>5. Kullanıcı Hakları</strong><br/>
                 - Kullanıcılarımız, herkese açık profillerinde sergilenen herhangi bir bilgiyi gizleme talebinde bulunabilirler.<br/>
-                - Ayrıca, Google Analytics'in veri toplamasını engellemek için <span className="text-blue-500">Google Analytics Opt-out Browser Add-on</span> kullanabilirsiniz.    
+                - Ayrıca, Google Analytics&#39;in veri toplamasını engellemek için <span className="text-blue-500">Google Analytics Opt-out Browser Add-on</span> kullanabilirsiniz.    
                 <br/><br/>
                 <strong>6. Veri Güvenliği</strong><br/>
                 - Verileriniz, erişimi sınırlı, yüksek güvenlikli bir veri merkezinde korunmaktadır.<br/>
-                - Google AdSense ve Google Analytics tarafından toplanan veriler, Google'ın veri güvenliği politikalarına tabidir.
+                - Google AdSense ve Google Analytics tarafından toplanan veriler, Google&#39;ın veri güvenliği politikalarına tabidir.
                 <br/><br/>
                 <strong>7. Çerez Politikası</strong><br/>
                 - Çerezler, yalnızca kullanıcı girişlerinin ve yetkilendirme uygulamalarının doğrulanması amacıyla kullanılmaktadır.<br/>
-                - Google AdSense çerezleri, sitemizdeki reklamların kişiselleştirilmesi amacıyla kullanılır. Kişiselleştirilmiş reklamları devre dışı bırakmak için <a href="https://myadcenter.google.com/kids?sasb=true&ref=ad-settings" className="text-blue-500">Google'ın Reklam Ayarları</a> sayfasını ziyaret edebilirsiniz.
+                - Google AdSense çerezleri, sitemizdeki reklamların kişiselleştirilmesi amacıyla kullanılır. Kişiselleştirilmiş reklamları devre dışı bırakmak için <a href="https://myadcenter.google.com/kids?sasb=true&ref=ad-settings" className="text-blue-500">Google&#39;ın Reklam Ayarları</a> sayfasını ziyaret edebilirsiniz.
                 <br/><br/>
                 <strong>8. Gizlilik Politikası Değişiklikleri</strong><br/>
                 - Gizlilik politikamızda değişiklik yapılması durumunda, giriş yapmış kullanıcılarımıza e-posta yoluyla bildirimde bulunacağız. Giriş yapmayan kullanıcılarımızın bu sayfayı düzenli olarak kontrol etmelerini öneririz.    <br/><br/>

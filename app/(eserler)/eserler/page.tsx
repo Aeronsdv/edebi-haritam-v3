@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useSession } from 'next-auth/react';
 
 interface Book {
   id: string;
@@ -113,8 +112,8 @@ export default function BooksPage() {
                   <option value="a-z" className="bg-neutral-800">Filtre Seç</option>
                   <option value="popular" className="bg-neutral-800">En çok görüntülenen</option>
                   <option value="newest" className="bg-neutral-800">En yeni</option>
-                  <option value="a-z" className="bg-neutral-800">A'dan Z'ye</option>
-                  <option value="z-a" className="bg-neutral-800">Z'den A'ya</option>
+                  <option value="a-z" className="bg-neutral-800">A&#39;dan Z&#39;ye</option>
+                  <option value="z-a" className="bg-neutral-800">Z&#39;den A&#39;ya</option>
                 </select>
               </div>
             </div>

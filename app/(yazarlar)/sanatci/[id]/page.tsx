@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, FormEvent } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -124,7 +124,7 @@ export default function ArtistDetailPage() {
   const [showTurkish, setShowTurkish] = useState(true);  
   const [isReadingAbout, setIsReadingAbout] = useState(false);
   const [isReadingLiterary, setIsReadingLiterary] = useState(false);
-  const [currentSentence, setCurrentSentence] = useState<string>('');
+  const [, setCurrentSentence] = useState<string>('');
   const [parsedContentAbout, setParsedContentAbout] = useState<string>('');
   const [parsedContentLiterary, setParsedContentLiterary] = useState<string>('');
   const [isEditing, setIsEditing] = useState(false);
@@ -132,7 +132,6 @@ export default function ArtistDetailPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const { data: session } = useSession();
   const params = useParams();
-  const router = useRouter();
   const artistId = params.id as string;
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const aboutContentRef = useRef<HTMLDivElement>(null);
@@ -291,7 +290,6 @@ export default function ArtistDetailPage() {
       }
     }
   };
-
   // Dil değiştiğinde konuşmayı durdur
   useEffect(() => {
     window.speechSynthesis.cancel();
@@ -303,7 +301,7 @@ export default function ArtistDetailPage() {
       setParsedContentAbout(showTurkish ? artist.content_tr : artist.content_en);
       setParsedContentLiterary(showTurkish ? artist.content_edb : artist.content_edb_en);
     }
-  }, [showTurkish]);
+  }, [showTurkish, artist]);
 
   // İçerik yüklendiğinde parsedContent'i ayarla
   useEffect(() => {
@@ -336,28 +334,6 @@ export default function ArtistDetailPage() {
       fetchArtist();
     }
   }, [artistId]);
-
-  const handlePublishToggle = async () => {
-    if (!artist) return;
-    
-    try {
-      const response = await fetch(`/api/artists/${artistId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ isPublished: !artist.isPublished }),
-      });
-      
-      if (!response.ok) {
-        throw new Error('Yayınlama durumu değiştirilirken bir hata oluştu');
-      }
-      
-      setArtist(prev => prev ? { ...prev, isPublished: !prev.isPublished } : null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Bir hata oluştu');
-    }
-  };
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -761,7 +737,7 @@ export default function ArtistDetailPage() {
                   <Link key={book.id} href={`/eser/${book.id}`}>
                     <li className="bg-white/5 p-3 rounded-3xl flex flex-col">
                       {book.image ? (
-                        <img src={book.image} className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></img>
+                        <Image width={150} height={250} src={book.image} className="bg-white/5 w-[282px] h-[350px] relative rounded-xl" alt={book.name}></Image>
                       ) : (
                         <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
                       )}
@@ -779,7 +755,7 @@ export default function ArtistDetailPage() {
                   <Link key={book.id} href={`/eser/${book.id}`} className='max-sm:w-full'>
                     <li className="bg-white/5 p-3 rounded-3xl flex flex-col max-sm:w-full">
                       {book.image ? (
-                        <img src={book.image} className="bg-white/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl"></img>
+                        <Image width={150} height={250} src={book.image} className="bg-white/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl" alt={book.name}></Image>
                       ) : (
                         <span className="bg-white/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl"></span>
                       )}

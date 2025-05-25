@@ -4,11 +4,13 @@ import { prisma } from '@/lib/prisma';
 // Tek bir kitap getirme
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
+    const { id } = await context.params;
+    
     const book = await prisma.book.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: { artist: true }
     });
 

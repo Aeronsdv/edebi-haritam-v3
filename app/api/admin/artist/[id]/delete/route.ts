@@ -1,26 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
+import { getServerSession } from 'next-auth/next';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
 
 // Artist silme
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user) {
+    const { id } = await context.params;
+
+    if (!session?.user?.email) {
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });
     }
 
     const data = await prisma.artist.findUnique({
-      where: { id: params.id }
+      where: { id }
     });
 
     // Admin kontrolü
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email || '' },
+      where: { email: session.user.email },
       include: { userStats: true }
     });
 
@@ -30,12 +32,12 @@ export async function DELETE(
 
     // İlişkili kitapları önce sil
     await prisma.book.deleteMany({
-      where: { artistId: params.id }
+      where: { artistId: id }
     });
 
     // Sanatçıyı sil
     await prisma.artist.delete({
-      where: { id: params.id }
+      where: { id }
     });
 
     // UserStat güncelleyelim

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, FormEvent } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -138,58 +138,58 @@ export default function BookDetailPage() {
   const EditForm = () => (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium mb-2">Bölüm İçeriği</label>
+        <label className="block text-2xl font-bold mb-2">Bölüm İçeriği</label>
         <textarea 
           name="content_section" 
           defaultValue={book.content_section || ""}
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-xl h-32 bg-neutral-800 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
         />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Eleştiri İçeriği</label>
+        <label className="block text-2xl font-bold mb-2">Eleştiri İçeriği</label>
         <textarea 
           name="content_critism" 
           defaultValue={book.content_critism || ""}
-          className="w-full p-2 border rounded h-32 bg-neutral-800 text-white" 
+          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
         />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Edebi İçerik</label>
+        <label className="block text-2xl font-bold mb-2">Edebi İçerik</label>
         <textarea 
           name="content_edb" 
           defaultValue={book.content_edb || ""}
-          className="w-full p-2 border rounded h-32 bg-neutral-800 text-white" 
+          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
         />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">İçerik</label>
+        <label className="block text-2xl font-bold mb-2">İçerik</label>
         <textarea 
           name="content" 
           defaultValue={book.content || ""}
-          className="w-full p-2 border rounded h-32 bg-neutral-800 text-white" 
+          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
         />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Bilgi</label>
+        <label className="block text-2xl font-bold mb-2">Bilgi</label>
         <textarea 
           name="content_info" 
           defaultValue={book.content_info || ""}
-          className="w-full p-2 border rounded h-32 bg-neutral-800 text-white" 
+          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
         />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Özet</label>
+        <label className="block text-2xl font-bold mb-2">Özet</label>
         <textarea 
           name="content_summary" 
           defaultValue={book.content_summary || ""}
-          className="w-full p-2 border rounded h-32 bg-neutral-800 text-white" 
+          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
         />
       </div>
       <div>
-        <label className="block text-sm font-medium mb-1">Kullanıcı Notları</label>
+        <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
         <textarea 
           name="userNotes" 
-          className="w-full p-2 border rounded h-24 bg-neutral-800 text-white" 
+          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-24 text-neutral-200" 
           placeholder="Yaptığınız değişiklikler hakkında notlar..."
         />
       </div>
@@ -197,14 +197,14 @@ export default function BookDetailPage() {
         <button 
           type="button"
           onClick={() => setIsEditing(false)}
-          className="bg-neutral-700 text-white px-4 py-2 rounded hover:bg-neutral-600"
+          className="bg-neutral-800 text-white px-4 py-3 font-medium rounded-xl hover:bg-neutral-600"
           disabled={isSubmitting}
         >
           İptal
         </button>
         <button 
           type="submit"
-          className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+          className="bg-blue-500 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-600"
           disabled={isSubmitting}
         >
           {isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}

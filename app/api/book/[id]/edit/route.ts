@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   const session = await getServerSession(authOptions);
+  const { id } = await context.params;
 
-  if (!session?.user || typeof session.user.id !== 'string') {
+  if (!session?.user?.id) {
     return new NextResponse("Unauthorized", { status: 401 });
-  }const formData = await request.formData();
+  }
+  
+  const formData = await request.formData();
   const content = formData.get("content") as string;
   const content_info = formData.get("content_info") as string;
   const content_summary = formData.get("content_summary") as string;
@@ -24,7 +27,7 @@ export async function POST(
 
   try {
     const book = await prisma.book.findUnique({
-      where: { id: params.id },
+      where: { id },
       select: { name: true }
     });
 
@@ -34,9 +37,9 @@ export async function POST(
 
     const bookEdit = await prisma.bookEdit.create({
       data: {
-        bookId: params.id,
+        bookId: id,
         userId: session.user.id,
-        name: book.name, // Use existing name
+        name: book.name,
         content,
         content_info,
         content_summary,

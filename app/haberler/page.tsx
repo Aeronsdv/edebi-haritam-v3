@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import Image from "next/image";
 import { Clock } from "lucide-react";
@@ -35,7 +35,7 @@ export default async function NewsPage() {
                 {news.map((item) => (
                     <Link key={item.id} href={`/haberler/${item.slug}`}>
                         <div className="relative">
-                            <Card className="ml-22 bg-white/5 border-0 transform transition-all ease-in-out hover:shadow-xl overflow-visible new">
+                            <Card className="ml-22 bg-white/5 border-2 border-white/5 transform transition-all ease-in-out hover:shadow-xl overflow-visible new">
                                 <div className="flex flex-row items-center relative">
                                     {item.image && (
                                         <div className="absolute -left-22 w-[275px] h-[150px] z-10 new-image transition-all ease-in-out">

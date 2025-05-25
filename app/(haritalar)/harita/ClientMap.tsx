@@ -79,7 +79,7 @@ export default function ClientMap() {
 
     fetchMarkers();
     fetchRoutes();
-  }, []);
+  }, [markers]);
 
   // Marker verisi geldiğinde, rotaları zenginleştir
   useEffect(() => {
@@ -98,7 +98,7 @@ export default function ClientMap() {
       
       setRoutes(enrichedRoutes);
     }
-  }, [markers]);
+  }, [markers, routes]);
 
   // Filtreleme yapıldığında işaretçileri güncelle
   useEffect(() => {

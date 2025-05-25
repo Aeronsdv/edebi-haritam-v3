@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useSession } from 'next-auth/react';
 import { Eye } from 'lucide-react';
 
 interface Artist {
@@ -38,10 +37,9 @@ export default function ArtistsPage() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'all' | 'published'>('published');
+  const [filter, ] = useState<'all' | 'published'>('published');
   const [sortBy, setSortBy] = useState<SortOption>('a-z');
   const [searchTerm, setSearchTerm] = useState('');
-  const { data: session } = useSession();
 
   useEffect(() => {
     const fetchArtists = async () => {
@@ -111,8 +109,8 @@ export default function ArtistsPage() {
                 >
                   <option value="a-z" className="bg-neutral-800">Filtre Seç</option>
                   <option value="popular" className="bg-neutral-800">En çok görüntülenen</option>
-                  <option value="a-z" className="bg-neutral-800">A'dan Z'ye</option>
-                  <option value="z-a" className="bg-neutral-800">Z'den A'ya</option>
+                  <option value="a-z" className="bg-neutral-800">A&#39;dan Z&#39;ye</option>
+                  <option value="z-a" className="bg-neutral-800">Z&#39;den A&#39;ya</option>
                 </select>
               </div>
             </div>

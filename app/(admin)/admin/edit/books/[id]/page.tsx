@@ -1,9 +1,10 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Book } from "@prisma/client";
 import { Button } from "@/components/ui/button";
+import Image from "next/image";
 
 export default function KitapDuzenle() {
   const router = useRouter();
@@ -34,14 +35,13 @@ export default function KitapDuzenle() {
       setFormData(prev => ({ ...prev, image: imageUrl }));
     }
   };
-
-  const uploadImage = async () => {
+  const uploadImage = useCallback(async () => {
     if (!imageFile) return;
 
     setUploadStatus('uploading');
     const formData = new FormData();
     formData.append('image', imageFile);
-    formData.append('entityId', bookId); // bookId kullanıyoruz
+    formData.append('entityId', bookId);
     formData.append('entityType', 'book');
     formData.append('purpose', 'cover');
 
@@ -66,13 +66,13 @@ export default function KitapDuzenle() {
       console.error('Resim yükleme hatası:', error);
       setUploadStatus('error');
     }
-  };
+  }, [imageFile, bookId]);
 
   useEffect(() => {
     if (imageFile) {
       uploadImage();
     }
-  }, [imageFile]);
+  }, [imageFile, uploadImage]);
 
   useEffect(() => {
     const fetchBook = async () => {
@@ -128,10 +128,12 @@ export default function KitapDuzenle() {
               <div className="relative h-[500px] w-full mb-4">
                 {formData.image ? (
                   <>
-                    <img
+                    <Image
                       src={formData.image}
                       alt={formData.name}
                       className="rounded-3xl rounded-b-none object-top object-cover h-full w-full"
+                      width={500}
+                      height={500}
                     />
                     <div className="absolute inset-0 bg-black/50 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center rounded-3xl rounded-b-none">
                       <label className="cursor-pointer bg-neutral-900/80 hover:bg-neutral-900 px-4 py-2 rounded-xl text-sm">
@@ -200,10 +202,12 @@ export default function KitapDuzenle() {
           <div className="lg:hidden max-lg:mt-20">
             <div className="relative h-[500px] w-full">
               {formData.image ? (
-                <img
+                <Image
                   src={formData.image}
                   alt={formData.name}
                   className="object-cover object-top rounded-3xl rounded-b-none h-full w-full"
+                  width={500}
+                  height={500}
                 />
               ) : (
                 <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl rounded-b-none">

@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import Image from "next/image";
 import { signIn, signOut } from "next-auth/react";
+import { Session } from "next-auth";
 
 import { cn } from "@/lib/utils"
 import {
@@ -98,7 +99,7 @@ const another: { title: string; href: string; description: string }[] = [
     }
 ]
 
-export default function Navbar({ session }: { session: any }) {
+export default function Navbar({ session }: { session: Session | null }) {
     return (
         <div className="mx-auto items-center hidden lg:flex justify-center max-w-[98.6rem] w-full pr-10 pl-10 pt-10 pb-30">
             <div className="relative w-full flex items-center justify-between">

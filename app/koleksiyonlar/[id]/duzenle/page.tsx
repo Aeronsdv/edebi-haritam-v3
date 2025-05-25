@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import BackButton from "@/components/BackButton";
-import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -211,9 +210,11 @@ export default async function CollectionPage({
     redirect("/koleksiyonlar");
   }
 
+  const { id } = await params;
+
   const collection = await prisma.collection.findUnique({
     where: {
-      id: params.id,
+      id,
       userId: session.user.id
     },
     include: {
@@ -306,6 +307,7 @@ export default async function CollectionPage({
                         name="title"
                         defaultValue={collection.title}
                         required
+                        maxLength={30}
                         className="bg-white/5 text-neutral-400"
                       />
                     </div>
@@ -319,6 +321,7 @@ export default async function CollectionPage({
                         name="description"
                         defaultValue={collection.description || ""}
                         rows={4}
+                        maxLength={300}
                         className="bg-white/5 text-neutral-400"
                       />
                     </div>

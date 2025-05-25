@@ -19,9 +19,6 @@ export default async function RootLayout({
   
   return (
     <html lang="tr">
-      <head>
-      <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
-      </head>
       <body className={`bg-linear-[120deg,#06070c,#090a0f] ${font.className}`}>
         <BackSpark />
         <SessionProviderWrapper>

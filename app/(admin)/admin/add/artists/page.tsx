@@ -9,9 +9,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaf
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
 import 'leaflet-defaulticon-compatibility';
-import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
-import { it } from "node:test";
 
 interface MapLocation {
   lat: number;
@@ -108,7 +106,7 @@ export default function AddArtistPage() {
   };
 
   function LocationMarker() {
-    const map = useMapEvents({
+    useMapEvents({
       click(e) {
         if (form.map.length < 3) {
           const { lat, lng } = e.latlng;

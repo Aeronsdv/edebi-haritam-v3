@@ -1,21 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
+import { getServerSession } from 'next-auth/next';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
 
 // Kitap silme
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
+    const { id } = await context.params;
+
     if (!session || !session.user) {
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });
     }
 
     const data = await prisma.book.findUnique({
-      where: { id: params.id }
+      where: { id }
     });
 
     // Admin kontrolü
@@ -30,7 +32,7 @@ export async function DELETE(
 
     // Kitabı sil
     await prisma.book.delete({
-      where: { id: params.id }
+      where: { id }
     });
 
     // UserStat güncelleyelim

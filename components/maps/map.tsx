@@ -7,6 +7,7 @@ import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility
 import 'leaflet-defaulticon-compatibility';
 import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
+import Image from 'next/image';
 
 // Kategori simgelerini tanımlayalım
 const categoryIcons = {
@@ -71,7 +72,7 @@ function MapBounds({ markers }: { markers: Marker[] }) {
 }
 
 export default function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) {
-  const [selectedMarker, setSelectedMarker] = useState<Marker | null>(null);
+  const [, setSelectedMarker] = useState<Marker | null>(null);
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-full">Harita yükleniyor...</div>;
@@ -112,11 +113,13 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
                 <h3 className="text-lg font-bold">{marker.title}</h3>
                 <p>{marker.description}</p>
                 {marker.image && (
-                  <img 
+                  <Image 
                     src={marker.image} 
                     alt={marker.title} 
                     className="mt-2 max-w-full h-auto rounded"
                     style={{ maxHeight: "150px" }}
+                    width={150}
+                    height={150}
                   />
                 )}
                 <button

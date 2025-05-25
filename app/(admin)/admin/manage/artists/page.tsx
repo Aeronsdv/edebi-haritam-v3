@@ -3,8 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import BackButton from '@/components/BackButton';
 
 interface Artist {
@@ -23,13 +21,6 @@ interface Book {
   artistId: string;
 }
 
-interface Image {
-  id: string;
-  url: string;
-  fileName: string;
-  purpose: string;
-  createdAt: string;
-}
 
 const ArtistList = () => {
   const [artists, setArtists] = useState<Artist[]>([]);
@@ -38,7 +29,6 @@ const ArtistList = () => {
   const [sort, setSort] = useState<string>('name-asc'); // 'name-asc', 'name-desc', 'date-asc', 'date-desc'
   const [selectAll, setSelectAll] = useState<boolean>(false);
   const [isDeleteLoading, setIsDeleteLoading] = useState<boolean>(false);
-  const [images, setImages] = useState<Record<string, Image[]>>({});
   const router = useRouter();
 
   useEffect(() => {
@@ -235,8 +225,8 @@ const ArtistList = () => {
               onChange={handleSortChange}
               className="bg-neutral-800 text-white p-2 rounded-lg"
             >
-              <option value="name-asc">A'dan Z'ye</option>
-              <option value="name-desc">Z'den A'ya</option>
+              <option value="name-asc">A&#39;dan Z&#39;ye</option>
+              <option value="name-desc">Z&#39;den A&#39;ya</option>
               <option value="date-asc">Tarihe Göre (Eski Önce)</option>
               <option value="date-desc">Tarihe Göre (Yeni Önce)</option>
             </select>

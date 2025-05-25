@@ -10,7 +10,7 @@ import { prisma } from '@/lib/prisma';
 async function ensureDirectoryExists(dirPath: string) {
   try {
     await fs.promises.access(dirPath);
-  } catch (error) {
+  } catch {
     // Klasör yoksa oluştur
     await mkdir(dirPath, { recursive: true });
   }

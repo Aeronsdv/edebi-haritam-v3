@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json(collections);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json(collection);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

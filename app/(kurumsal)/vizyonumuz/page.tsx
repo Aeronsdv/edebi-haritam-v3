@@ -9,7 +9,7 @@ export default async function About() {
             <p className="text-justify">
                     İstanbul Edebiyatçılar Haritası,
                     zengin kültürel mirasıyla dikkat çeken
-                    İstanbul'un edebiyatla buluştuğu bir
+                    İstanbul&#39;un edebiyatla buluştuğu bir
                     buluşma noktası olarak öne çıkmayı
                     amaçlamaktadır. Vizyonumuz, bu
                     büyülü şehrin sokaklarını, tarihini ve
@@ -18,15 +18,15 @@ export default async function About() {
                     deneyimi okurlarımıza aktarmaktır.
                 </p>
                 <br/>
-                <h3 className="text-xl mb-2"><strong>İstanbul'un Derinliklerine Yolculuk:</strong>
+                <h3 className="text-xl mb-2"><strong>İstanbul&#39;un Derinliklerine Yolculuk:</strong>
                 </h3>
                 <p className="text-neutral-300 text-justify">
-                    İstanbul'un tarihini, mimarisini ve
+                    İstanbul&#39;un tarihini, mimarisini ve
                     gizemini kucaklayarak, edebiyatın
                     sihirli dünyasında bu şehrin
                     geçmişine ve şimdiki anına ışık
                     tutmayı hedefliyoruz. Yazıların
-                    aracılığıyla İstanbul'un derinliklerine
+                    aracılığıyla İstanbul&#39;un derinliklerine
                     bir yolculuk sunarak, okurlarımızı bu
                     benzersiz şehrin büyüsüne kapılmaya
                     davet ediyoruz.
@@ -46,7 +46,7 @@ export default async function About() {
                 <p className="text-neutral-300 text-justify">
                     Edebiyatımıza damga vuran
                     edebiyatçılarımızın yapay zekayı
-                    da kullanarak İstanbul'un değişik
+                    da kullanarak İstanbul&#39;un değişik
                     mekanlarına sinmiş kokusunu
                     koklamayı hedefliyoruz.
                     Yaratıcılığı teşvik eden bir ortam
@@ -54,7 +54,7 @@ export default async function About() {
                     konuşturup yeni edebiyat
                     dünyasına katkıda bulunmaya
                     odaklanıyoruz. Bu doğrultuda,
-                    İstanbul'un gelecekteki edebi
+                    İstanbul&#39;un gelecekteki edebi
                     mirasına sahip çıkmayı
                     amaçlıyoruz.
                 </p>
@@ -67,7 +67,7 @@ export default async function About() {
                     paylaşmaya teşvik ediyoruz.
                     Okurlarımızla etkileşim halinde
                     olmayı, onların geri bildirimlerini
-                    değerlendirmeyi ve İstanbul'un
+                    değerlendirmeyi ve İstanbul&#39;un
                     edebi hazinelerini birlikte
                     keşfetmeyi önemsiyoruz.
                 </p>

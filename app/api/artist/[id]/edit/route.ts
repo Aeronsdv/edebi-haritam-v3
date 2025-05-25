@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   const session = await getServerSession(authOptions);
+  const { id } = await context.params;
 
-  if (!session?.user) {
+  if (!session?.user?.id) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
+
   const formData = await request.formData();
   const content_tr = formData.get("content_tr") as string;
   const content_en = formData.get("content_en") as string;
@@ -19,9 +21,10 @@ export async function POST(
   const content_edb_en = formData.get("content_edb_en") as string;
   const userNotes = formData.get("userNotes") as string;
 
-  try {    const artist = await prisma.artist.findUnique({
-      where: { id: params.id },
-      select: { name: true }
+  try {
+    const artist = await prisma.artist.findUnique({
+      where: { id },
+      select: { name: true },
     });
 
     if (!artist) {
@@ -30,9 +33,9 @@ export async function POST(
 
     const artistEdit = await prisma.artistEdit.create({
       data: {
-        artistId: params.id,
+        artistId: id,
         userId: session.user.id,
-        name: artist.name, // Use existing name
+        name: artist.name,
         content_tr,
         content_en,
         content_edb,

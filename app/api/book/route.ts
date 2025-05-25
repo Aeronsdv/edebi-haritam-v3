@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 
 // Tüm kitapları getirme
 export async function GET(req: NextRequest) {
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
     const isPublished = searchParams.get('isPublished');
     const artistId = searchParams.get('artistId');
     
-    const where: any = {};
+    const where: Prisma.BookWhereInput = {};
     
     if (isPublished === 'true') {
       where.isPublished = true;

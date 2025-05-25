@@ -50,8 +50,10 @@ async function updateEdit(formData: FormData) {
 }
 
 async function ArtistEditReviewPage({ params }: { params: { id: string } }) {
+  const { id } = await params;
+  
   const edit = await prisma.artistEdit.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       artist: true,
       user: true,
@@ -143,7 +145,6 @@ async function ArtistEditReviewPage({ params }: { params: { id: string } }) {
                 className="w-full bg-neutral-800 p-2 border-2 border-neutral-800 rounded-xl"
                 defaultValue={edit.status}
               >
-                <option value="PENDING">Beklemede</option>
                 <option value="APPROVED">Onayla</option>
                 <option value="REJECTED">Reddet</option>
               </select>

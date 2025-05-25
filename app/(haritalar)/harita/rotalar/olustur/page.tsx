@@ -7,6 +7,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
+import Image from 'next/image';
 
 interface Marker {
   id: string;
@@ -153,7 +154,7 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                 <label htmlFor="title" className="block text-base font-medium ">
                   Rota Başlığı
                   <span className="text-sm text-neutral-500 ml-2">
-                    ({20 - (formData.title?.length || 0)} karakter kaldı)
+                    ({30 - (formData.title?.length || 0)} karakter kaldı)
                   </span>
                 </label>
                 <input
@@ -163,11 +164,11 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                   required
                   value={formData.title}
                   onChange={(e) => {
-                    if (e.target.value.length <= 20) {
+                    if (e.target.value.length <= 30) {
                       handleInputChange(e);
                     }
                   }}
-                  maxLength={20}
+                  maxLength={30}
                   className="mt-2 block w-full rounded-xl border-neutral-800 shadow-sm p-2 border-2"
                 />
               </div>
@@ -176,7 +177,7 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                 <label htmlFor="description" className="block text-base font-medium">
                   Rota Açıklaması
                   <span className="text-sm text-neutral-500 ml-2">
-                    ({200 - (formData.description?.length || 0)} karakter kaldı)
+                    ({300 - (formData.description?.length || 0)} karakter kaldı)
                   </span>
                 </label>
                 <textarea
@@ -185,11 +186,11 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                   rows={9}
                   value={formData.description}
                   onChange={(e) => {
-                    if (e.target.value.length <= 200) {
+                    if (e.target.value.length <= 300) {
                       handleInputChange(e);
                     }
                   }}
-                  maxLength={200}
+                  maxLength={300}
                   className="mt-2 block w-full rounded-xl border-neutral-800 shadow-sm p-2 border-2"
                 />
               </div> 
@@ -210,10 +211,12 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                       onClick={() => toggleMarkerSelection(marker)}
                     >                      
                       <div className="w-10 h-10 mr-2">
-                        <img 
+                        <Image
                           src={categoryIcons[marker.category].options.iconUrl}
                           alt={marker.category} 
                           className="w-full h-full"
+                          width={40}
+                          height={40}
                         />
                       </div>
                       <div className="flex-1">

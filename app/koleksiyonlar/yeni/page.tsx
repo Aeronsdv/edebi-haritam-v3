@@ -58,7 +58,7 @@ export default async function NewCollectionPage() {
               name="title"
               placeholder="Koleksiyon başlığı"
               required
-              maxLength={25}
+              maxLength={3}
               className="bg-white/5 border-white/5 text-neutral-400"
             />
           </div>
@@ -72,7 +72,7 @@ export default async function NewCollectionPage() {
               name="description"
               placeholder="Koleksiyon hakkında kısa bir açıklama"
               rows={4}
-              maxLength={200}
+              maxLength={300}
               required
               className="bg-white/5 border-white/5 text-neutral-400"
             />

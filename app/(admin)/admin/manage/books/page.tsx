@@ -20,13 +20,6 @@ interface Book {
   selected?: boolean;
 }
 
-interface Image {
-  id: string;
-  url: string;
-  fileName: string;
-  purpose: string;
-  createdAt: string;
-}
 
 const BookList = () => {
   const [books, setBooks] = useState<Book[]>([]);
@@ -40,7 +33,6 @@ const BookList = () => {
   const [isDeleteLoading, setIsDeleteLoading] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const [hasMore, setHasMore] = useState<boolean>(true);
-  const [images, setImages] = useState<Record<string, Image[]>>({});
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const ITEMS_PER_PAGE = 10;
   const router = useRouter();
@@ -103,7 +95,7 @@ const BookList = () => {
         return 0;
     }
   });
-
+  
   // Lazy loading için kitapları sayfalama
   useEffect(() => {
     // Filtre veya sıralama değiştiğinde sayfayı sıfırla
@@ -111,7 +103,7 @@ const BookList = () => {
     const initialItems = sortedBooks.slice(0, ITEMS_PER_PAGE);
     setDisplayedBooks(initialItems);
     setHasMore(sortedBooks.length > ITEMS_PER_PAGE);
-  }, [filter, sort, artistFilter, books]);
+  }, [filter, sort, artistFilter, books, sortedBooks, ITEMS_PER_PAGE]);
 
   // Daha fazla öğe yükleme
   const loadMoreItems = useCallback(() => {
@@ -320,8 +312,8 @@ const BookList = () => {
               onChange={handleSortChange}
               className="bg-neutral-800 text-white p-2 rounded-lg"
             >
-              <option value="name-asc">A'dan Z'ye</option>
-              <option value="name-desc">Z'den A'ya</option>
+              <option value="name-asc">A&#39;dan Z&#39;ye</option>
+              <option value="name-desc">Z&#39;den A&#39;ya</option>
               <option value="date-asc">Tarihe Göre (Eski Önce)</option>
               <option value="date-desc">Tarihe Göre (Yeni Önce)</option>
             </select>

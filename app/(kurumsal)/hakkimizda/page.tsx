@@ -23,15 +23,15 @@ export default async function About() {
                 <div className="flex-[0_0_48%] max-md:flex-[0_0_100%] gap-3 flex relative items-center justify-end -translate-x-3">
                     <div className="w-44">
                         <div className="relative">
-                            <img className="object-cover aspect-[5/6] rounded-xl" src="https://images.unsplash.com/photo-1485217988980-11786ced9454?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&h=528&q=80" alt=""/>
+                            <Image width={200} height={200} className="object-cover aspect-[5/6] rounded-xl" src="https://images.unsplash.com/photo-1485217988980-11786ced9454?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&h=528&q=80" alt=""/>
                         </div>
                     </div>
                     <div className="w-44 flex gap-3 flex-col py-3">
                         <div className="relative">
-                            <img className="object-cover aspect-[5/6] rounded-xl" src="https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&h=528&q=80" alt=""/>
+                            <Image width={200} height={200} className="object-cover aspect-[5/6] rounded-xl" src="https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&h=528&q=80" alt=""/>
                         </div>
                         <div className="relative">
-                            <img className="object-cover aspect-[5/6] rounded-xl" src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&crop=focalpoint&fp-x=.4&w=396&h=528&q=80" alt=""/>
+                            <Image width={200} height={200} className="object-cover aspect-[5/6] rounded-xl" src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&crop=focalpoint&fp-x=.4&w=396&h=528&q=80" alt=""/>
                         </div>
                     </div>
                 </div>
@@ -41,7 +41,7 @@ export default async function About() {
                 </div>
             </div>
 
-            <div className="mb-4">
+            <div className="mb-24">
                 <div className="list-none flex max-md:flex-wrap max-md:gap-4 justify-between mt-4">
                     <li className="bg-white/5 p-3 pr-4 rounded-3xl flex items-center max-md:flex-[0_0_100%]">
                         <Image alt="naime" src={naime} className={`mr-2 h-[50px] w-[50px] bg-left bg-no-repeat rounded-full bg-cover`}/>
@@ -75,32 +75,32 @@ export default async function About() {
             </div>
             
             <h3 className="mb-4 mt-8 font-semibold text-3xl ml-2">Görevimiz</h3>
-            <div>
+            <div className="mb-24">
                 <div className="bg-white/5 rounded-3xl px-4 py-3">
                     <p className="text-justify">
-                        İstanbul Edebiyatçılar Haritası olarak, amacımız İstanbul’un kültürel zenginliğini ve tarihini edebiyatla harmanlayarak okurlarımıza sunmaktır. İstanbul'un dört bir yanında yetişen yerel yazarları bir araya getirerek, bu eşsiz şehrin sokaklarını, meydanlarını ve gizemli köşelerini edebiyatın gözüyle aydınlatmayı hedefliyoruz. Yazarlarımızın duyarlı kalemlerinden çıkan hikayeler aracılığıyla, okurlarımızı İstanbul'un farklı renklerini ve dokularını keşfetmeye davet ediyoruz.
+                        İstanbul Edebiyatçılar Haritası olarak, amacımız İstanbul’un kültürel zenginliğini ve tarihini edebiyatla harmanlayarak okurlarımıza sunmaktır. İstanbul&#39;un dört bir yanında yetişen yerel yazarları bir araya getirerek, bu eşsiz şehrin sokaklarını, meydanlarını ve gizemli köşelerini edebiyatın gözüyle aydınlatmayı hedefliyoruz. Yazarlarımızın duyarlı kalemlerinden çıkan hikayeler aracılığıyla, okurlarımızı İstanbul&#39;un farklı renklerini ve dokularını keşfetmeye davet ediyoruz.
                     </p>
                     <br></br>
                     <p className="text-justify">
-                        Edebiyatın birleştirici gücüne inanarak, farklı kültürlerden gelen yazarları ortak bir dilde buluşturmayı amaçlıyoruz. Genç ve yeni sesleri destekleyerek, onlara yaratıcı bir platform sağlıyoruz. Bu sayede, İstanbul'un edebiyat sahnesine katkıda bulunarak, şehrin geçmişini ve geleceğini edebiyatın derinlikli perspektifiyle keşfetmeyi hedefliyoruz. Yaratıcılığı teşvik eden bir ortam yaratarak, sanatçılara ilham verip yeni edebiyat dünyasına katkıda bulunmayı amaçlıyoruz.
+                        Edebiyatın birleştirici gücüne inanarak, farklı kültürlerden gelen yazarları ortak bir dilde buluşturmayı amaçlıyoruz. Genç ve yeni sesleri destekleyerek, onlara yaratıcı bir platform sağlıyoruz. Bu sayede, İstanbul&#39;un edebiyat sahnesine katkıda bulunarak, şehrin geçmişini ve geleceğini edebiyatın derinlikli perspektifiyle keşfetmeyi hedefliyoruz. Yaratıcılığı teşvik eden bir ortam yaratarak, sanatçılara ilham verip yeni edebiyat dünyasına katkıda bulunmayı amaçlıyoruz.
                     </p>
                     <br></br>
                     <p className="text-justify">
-                        İstanbul'un edebi zenginliklerini keşfetmeye hevesli olan edebiyatseverleri sitemizde bir araya getiriyoruz. Okurlarımızla sürekli etkileşimde bulunarak, onların geri bildirimlerini değerlendiriyor ve bu büyülü şehrin edebi hazinelerini birlikte keşfetmeyi önemsiyoruz. İstanbul’u sadece fiziksel bir mekan olarak değil, aynı zamanda zengin kültürel bağlamı ve hikayeleriyle bir bütün olarak sunmayı görev ediniyoruz. Bu misyonla, İstanbul’un edebiyat yolculuğuna katılmaya hazır olan herkesi kelimelerle örülü bu serüvene davet ediyoruz.
+                        İstanbul&#39;un edebi zenginliklerini keşfetmeye hevesli olan edebiyatseverleri sitemizde bir araya getiriyoruz. Okurlarımızla sürekli etkileşimde bulunarak, onların geri bildirimlerini değerlendiriyor ve bu büyülü şehrin edebi hazinelerini birlikte keşfetmeyi önemsiyoruz. İstanbul’u sadece fiziksel bir mekan olarak değil, aynı zamanda zengin kültürel bağlamı ve hikayeleriyle bir bütün olarak sunmayı görev ediniyoruz. Bu misyonla, İstanbul’un edebiyat yolculuğuna katılmaya hazır olan herkesi kelimelerle örülü bu serüvene davet ediyoruz.
                     </p>
                 </div>
             </div>
 
             <h3 className="mb-4 mt-8 font-semibold text-3xl ml-2">Videolar</h3>
             <section className="flex gap-4 flex-wrap justify-start w-full">
-                 <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
+                 <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full mb-4">
                     <div className="flex items-center justify-between w-full">
                         <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Yeni Edebi Haritam V3 🎉</h4>
                         <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">4 <AlignJustify /></span>
                     </div>
                     <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/coming-soon" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
                 </div>
-                <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
+                <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full mb-4">
                     <div className="flex items-center justify-between w-full">
                         <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Yeni Edebi Haritam V2 😎</h4>
                         <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">3 <AlignJustify /></span>
@@ -116,7 +116,7 @@ export default async function About() {
                 </div>
                 <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
                     <div className="flex items-center justify-between w-full">
-                        <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Piyasaya Giriş 💪</h4>
+                        <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">İlk Lansman 💪</h4>
                         <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">1 <AlignJustify /></span>
                     </div>
                     <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/_1IMGEO1-nY" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>

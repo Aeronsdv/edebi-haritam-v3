@@ -1,16 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+
+type CollectionUpdateData = {
+  routes?: {
+    connect?: { id: string };
+    disconnect?: { id: string };
+  };
+  artists?: {
+    connect?: { id: string };
+    disconnect?: { id: string };
+  };
+  books?: {
+    connect?: { id: string };
+    disconnect?: { id: string };
+  };
+};
 
 // Koleksiyona öğe ekle (rota, sanatçı veya eser)
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    const { id } = await context.params;
+
+    if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -24,7 +41,7 @@ export async function POST(
     // Koleksiyonun kullanıcıya ait olduğunu kontrol et
     const collection = await prisma.collection.findUnique({
       where: {
-        id: params.id,
+        id,
         userId: session.user.id
       }
     });
@@ -33,7 +50,7 @@ export async function POST(
       return NextResponse.json({ error: "Collection not found" }, { status: 404 });
     }
 
-    let updateData: any = {};
+    let updateData: CollectionUpdateData = {};
     
     switch (itemType) {
       case 'route':
@@ -63,7 +80,7 @@ export async function POST(
 
     const updatedCollection = await prisma.collection.update({
       where: {
-        id: params.id
+        id
       },
       data: updateData,
       include: {
@@ -74,7 +91,7 @@ export async function POST(
     });
 
     return NextResponse.json(updatedCollection);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -82,11 +99,13 @@ export async function POST(
 // Koleksiyondan öğe kaldır
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    const { id } = await context.params;
+
+    if (!session?.user?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -100,7 +119,7 @@ export async function DELETE(
     // Koleksiyonun kullanıcıya ait olduğunu kontrol et
     const collection = await prisma.collection.findUnique({
       where: {
-        id: params.id,
+        id,
         userId: session.user.id
       }
     });
@@ -109,7 +128,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Collection not found" }, { status: 404 });
     }
 
-    let updateData: any = {};
+    let updateData: CollectionUpdateData = {};
     
     switch (itemType) {
       case 'route':
@@ -139,7 +158,7 @@ export async function DELETE(
 
     const updatedCollection = await prisma.collection.update({
       where: {
-        id: params.id
+        id
       },
       data: updateData,
       include: {
@@ -150,7 +169,7 @@ export async function DELETE(
     });
 
     return NextResponse.json(updatedCollection);
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

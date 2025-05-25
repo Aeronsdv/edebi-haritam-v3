@@ -40,8 +40,10 @@ export default function AddBookPage() {
 
         const data = await res.json();
         setArtists(data);
-      } catch (err: any) {
-        console.error(err.message);
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+          console.error(err.message);
+        }
       }
     };
 
@@ -55,6 +57,7 @@ export default function AddBookPage() {
       [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
     }));
   };
+
   // Resim yükleme fonksiyonu
   const uploadImage = async (file: File) => {
     if (!file) return;
@@ -96,8 +99,12 @@ export default function AddBookPage() {
         setUploadError(data.error || 'Resim yükleme başarısız oldu');
         return null;
       }
-    } catch (err: any) {
-      setUploadError(err.message || 'Resim yükleme sırasında bir hata oluştu');
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setUploadError(err.message);
+      } else {
+        setUploadError('Resim yükleme sırasında bir hata oluştu');
+      }
       return null;
     } finally {
       setUploading(false);
@@ -128,10 +135,13 @@ export default function AddBookPage() {
         const errorData = await res.json();
         throw new Error(errorData.message || "Eser eklenirken hata oluştu");
       }
-      
-      router.push("/admin/manage/books");
-    } catch (err: any) {
-      setError(err.message);
+        router.push("/admin/manage/books");
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Bir hata oluştu');
+      }
     } finally {
       setLoading(false);
     }
@@ -343,7 +353,7 @@ export default function AddBookPage() {
             type="checkbox" 
             name="isPublished" 
             checked={form.isPublished} 
-            onChange={handleChange as any} 
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleChange(e)} 
             className="rounded" 
           />
           <span>Yayınla</span>
