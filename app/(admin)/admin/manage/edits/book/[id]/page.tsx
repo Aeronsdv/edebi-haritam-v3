@@ -80,7 +80,11 @@ async function updateEdit(formData: FormData) {
   redirect('/admin/manage/edits/book')
 }
 
-async function BookEditReviewPage({ params }: { params: { id: string } }) {
+async function BookEditReviewPage({ 
+  params 
+}: { 
+  params: Promise<{ id: string }> 
+}) {
   const { id } = await params;
   
   const edit = await prisma.bookEdit.findUnique({

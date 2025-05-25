@@ -202,7 +202,7 @@ async function deleteCollection(formData: FormData) {
 export default async function CollectionPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const session = await getServerSession(authOptions);
 

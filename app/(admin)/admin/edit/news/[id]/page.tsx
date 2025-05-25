@@ -22,9 +22,15 @@ interface NewsData {
     slug: string;
 }
 
-export default function EditNews({ params }: { params: { id: string } }) {
+// Params artık Promise olduğu için interface'i güncelliyoruz
+interface PageProps {
+    params: Promise<{ id: string }>;
+}
+
+export default function EditNews({ params }: PageProps) {
     const router = useRouter();
     const [loading, setLoading] = useState(true);
+    const [newsId, setNewsId] = useState<string>("");
     const [formData, setFormData] = useState<NewsData>({
         title: "",
         content: "",
@@ -33,13 +39,25 @@ export default function EditNews({ params }: { params: { id: string } }) {
         slug: "",
     });
 
+    // params'ı resolve etmek için useEffect kullanıyoruz
     useEffect(() => {
-        fetchNews();
-    }, []);
+        const resolveParams = async () => {
+            const resolvedParams = await params;
+            setNewsId(resolvedParams.id);
+        };
+        resolveParams();
+    }, [params]);
+
+    // newsId set edildikten sonra fetchNews çalıştırıyoruz
+    useEffect(() => {
+        if (newsId) {
+            fetchNews();
+        }
+    }, [newsId]);
 
     const fetchNews = async () => {
         try {
-            const res = await fetch(`/api/admin/news/${params.id}`);
+            const res = await fetch(`/api/admin/news/${newsId}`);
             if (!res.ok) throw new Error("Failed to fetch news");
             const data = await res.json();
             setFormData({
@@ -63,7 +81,7 @@ export default function EditNews({ params }: { params: { id: string } }) {
         setLoading(true);
 
         try {
-            const res = await fetch(`/api/admin/news/${params.id}`, {
+            const res = await fetch(`/api/admin/news/${newsId}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
@@ -102,7 +120,7 @@ export default function EditNews({ params }: { params: { id: string } }) {
         }));
     };
 
-    if (loading) {
+    if (loading || !newsId) {
         return <div className="p-4">Yükleniyor...</div>;
     }
 

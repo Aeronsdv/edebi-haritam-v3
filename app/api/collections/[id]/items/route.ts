@@ -21,7 +21,7 @@ type CollectionUpdateData = {
 // Koleksiyona öğe ekle (rota, sanatçı veya eser)
 export async function POST(
   request: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -99,7 +99,7 @@ export async function POST(
 // Koleksiyondan öğe kaldır
 export async function DELETE(
   request: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);

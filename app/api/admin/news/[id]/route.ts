@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth';
 
 export async function GET(
     req: NextRequest,
-    context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
     const session = await getServerSession(authOptions);
     const { id } = await context.params;
@@ -43,7 +43,7 @@ export async function GET(
 
 export async function PATCH(
     req: NextRequest,
-    context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
     const session = await getServerSession(authOptions);
     const { id } = await context.params;
@@ -80,7 +80,7 @@ export async function PATCH(
 
 export async function DELETE(
     req: NextRequest,
-    context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
     const session = await getServerSession(authOptions);
     const { id } = await context.params;

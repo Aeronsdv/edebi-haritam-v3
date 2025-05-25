@@ -49,7 +49,11 @@ async function updateEdit(formData: FormData) {
   revalidatePath('/admin/manage/edits/artist')
 }
 
-async function ArtistEditReviewPage({ params }: { params: { id: string } }) {
+async function ArtistEditReviewPage({ 
+  params 
+}: { 
+  params: Promise<{ id: string }> 
+}) {
   const { id } = await params;
   
   const edit = await prisma.artistEdit.findUnique({

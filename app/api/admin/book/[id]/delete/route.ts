@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth';
 // Kitap silme
 export async function DELETE(
   req: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);

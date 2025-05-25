@@ -5,9 +5,9 @@ import { Metadata } from "next";
 import NewsContent from "../components/NewsContent";
 
 interface Props {
-    params: {
+    params: Promise<{
         slug: string;
-    };
+    }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

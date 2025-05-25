@@ -6,11 +6,11 @@ import { authOptions } from '@/lib/auth';
 // Artist silme
 export async function DELETE(
   req: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    const { id } = await context.params;
+    const { id } = await context.params; // params'ı await ile bekle
 
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });

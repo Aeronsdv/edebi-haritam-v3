@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth';
 // Kitap güncelleme
 export async function PUT(
   req: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);

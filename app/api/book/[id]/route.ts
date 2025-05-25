@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 // Tek bir kitap getirme
 export async function GET(
   req: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await context.params;
