@@ -96,14 +96,14 @@ const BookList = () => {
     }
   });
   
-  // Lazy loading için kitapları sayfalama
+  // Lazy loading için kitapları sayfalama  
   useEffect(() => {
     // Filtre veya sıralama değiştiğinde sayfayı sıfırla
     setPage(1);
     const initialItems = sortedBooks.slice(0, ITEMS_PER_PAGE);
     setDisplayedBooks(initialItems);
     setHasMore(sortedBooks.length > ITEMS_PER_PAGE);
-  }, [filter, sort, artistFilter, books, sortedBooks, ITEMS_PER_PAGE]);
+  }, [filter, sort, artistFilter, books]);
 
   // Daha fazla öğe yükleme
   const loadMoreItems = useCallback(() => {

@@ -40,21 +40,6 @@ export async function DELETE(
       where: { id }
     });
 
-    // UserStat güncelleyelim
-    if (user.userStats.length > 0) {
-      await prisma.userStat.update({
-        where: { id: data?.lastUpdateUser?.userId },
-        data: { score: { decrement: 10 } }
-      });
-    } else {
-      await prisma.userStat.create({
-        data: {
-          id: data?.lastUpdateUser?.userId,
-          score: -10
-        }
-      });
-    }
-
     return NextResponse.json({ message: 'Artist ve ilişkili kitaplar başarıyla silindi' });
   } catch (error) {
     console.error('Artist silme hatası:', error);

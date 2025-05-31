@@ -151,7 +151,7 @@ export default function SidePanel({
               {popularRoutes.slice(0, 5).map((route) => (
                 <div 
                   key={route.id} 
-                  className={`border-2 border-neutral-800 rounded-xl p-3 px-4 hover:bg-neutral-800 cursor-pointer transition-colors ${
+                  className={`border-2 border-white/5 rounded-xl p-3 px-4 hover:bg-white/5 hover:!border-white/5 cursor-pointer transition-colors ${
                     selectedRoute?.id === route.id ? 'bg-blue-500/15 !border-blue-500/15' : ''
                   }`}
                   onClick={() => onRouteSelect(route.id)}

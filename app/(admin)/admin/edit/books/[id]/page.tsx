@@ -78,7 +78,8 @@ export default function KitapDuzenle() {
     const fetchBook = async () => {
       const response = await fetch(`/api/book/${params.id}`);
       const data = await response.json();
-      setBook(data);      setFormData({
+      setBook(data);      
+      setFormData({
         name: data.name || "",
         image: data.image || "",
         content: data.content || "",
@@ -89,7 +90,6 @@ export default function KitapDuzenle() {
         content_edb: data.content_edb || "",
         book_type: data.book_type || "",
         book_date: data.book_date || "",
-        userNotes: "",
         isPublished: data.isPublished || false,
       });
     };

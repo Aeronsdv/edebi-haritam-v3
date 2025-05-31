@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MarkerCategory } from '@prisma/client';
+import L from 'leaflet';
 
 interface MarkerFormData {
   title: string;
@@ -15,30 +16,34 @@ interface MarkerFormData {
   image?: string;
 }
 
-const categoryIcons = {
-  [MarkerCategory.LIVING_PLACE]: L.icon({
-    iconUrl: '/icons/home.svg',
-    iconSize: [30, 30],
-  }),
-  [MarkerCategory.BURIAL_PLACE]: L.icon({
-    iconUrl: '/icons/tombstone.svg',
-    iconSize: [30, 30],
-  }),
-  [MarkerCategory.WORKING_PLACE]: L.icon({
-    iconUrl: '/icons/briefcase.svg',
-    iconSize: [30, 30],
-  }),
-  [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
-    iconUrl: '/icons/student.svg',
-    iconSize: [30, 30],
-  }),
-  [MarkerCategory.EDUCATION_GIVEN]: L.icon({
-    iconUrl: '/icons/teacher.svg',
-    iconSize: [30, 30],
-  }),
-};
-
 export default function CreateMarkerPage() {
+  const [categoryIcons, setCategoryIcons] = useState<{ [key in MarkerCategory]?: L.Icon }>({});
+
+  useEffect(() => {
+    const icons = {
+      [MarkerCategory.LIVING_PLACE]: L.icon({
+        iconUrl: '/icons/home.svg',
+        iconSize: [30, 30],
+      }),
+      [MarkerCategory.BURIAL_PLACE]: L.icon({
+        iconUrl: '/icons/tombstone.svg',
+        iconSize: [30, 30],
+      }),
+      [MarkerCategory.WORKING_PLACE]: L.icon({
+        iconUrl: '/icons/briefcase.svg',
+        iconSize: [30, 30],
+      }),
+      [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
+        iconUrl: '/icons/student.svg',
+        iconSize: [30, 30],
+      }),
+      [MarkerCategory.EDUCATION_GIVEN]: L.icon({
+        iconUrl: '/icons/teacher.svg',
+        iconSize: [30, 30],
+      }),
+    };
+    setCategoryIcons(icons);
+  }, []);
   const router = useRouter();
   const [formData, setFormData] = useState<MarkerFormData>({
     title: '',

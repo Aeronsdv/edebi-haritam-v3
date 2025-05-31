@@ -47,7 +47,7 @@ interface Route {
   id: string;
   name: string;
   description: string;
-  viewCount: number;
+  views: number;
   markers: Marker[];
 }
 

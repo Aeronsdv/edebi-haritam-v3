@@ -15,25 +15,34 @@ interface Marker {
   image?: string;
 }
 
+interface RawRoute {
+  id: string;
+  name: string;
+  description: string;
+  views: number;
+  markers: string[]; // Array of marker IDs
+}
+
 interface Route {
   id: string;
   name: string;
   description: string;
   views: number;
-  markers: Marker[]; // Doğrudan Marker nesnelerine referans
+  markers: Marker[]; // Array of Marker objects
 }
 
 export default function ClientMap() {
   const [markers, setMarkers] = useState<Marker[]>([]);
-  const [routes, setRoutes] = useState<Route[]>([]);
+  const [rawRoutes, setRawRoutes] = useState<RawRoute[]>([]); // Now properly typed
+  const [routes, setRoutes] = useState<Route[]>([]); // Store enriched routes
   const [filteredMarkers, setFilteredMarkers] = useState<Marker[]>([]);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
 
+  // Fetch initial data
   useEffect(() => {
-    // API'den işaretçileri çek
     const fetchMarkers = async () => {
       try {
         const response = await fetch('/api/markers');
@@ -47,7 +56,6 @@ export default function ClientMap() {
       }
     };
 
-    // API'den rotaları çek
     const fetchRoutes = async () => {
       try {
         const response = await fetch('/api/routes');
@@ -55,23 +63,7 @@ export default function ClientMap() {
         
         // Rotaları görüntülenme sayısına göre sırala
         const sortedRoutes = [...routesData].sort((a, b) => b.views - a.views);
-        
-        // API'den gelen rota bilgisini zenginleştir - marker ID'lerden tam marker nesneleri oluştur
-        const enrichedRoutes = sortedRoutes.map(route => ({
-          ...route,
-          markers: Array.isArray(route.markers) 
-            ? route.markers.map(markerId => {
-                // Eğer markers string ID dizisiyse, marker nesnelerine dönüştür
-                if (typeof markerId === 'string') {
-                  return markers.find(m => m.id === markerId) || null;
-                }
-                // Eğer zaten marker nesneleriyse, doğrudan kullan
-                return markerId;
-              }).filter(Boolean) as Marker[]
-            : []
-        }));
-        
-        setRoutes(enrichedRoutes);
+        setRawRoutes(sortedRoutes);
       } catch (error) {
         console.error('Rotalar çekilirken hata oluştu:', error);
       }
@@ -79,26 +71,26 @@ export default function ClientMap() {
 
     fetchMarkers();
     fetchRoutes();
-  }, [markers]);
+  }, []);
 
-  // Marker verisi geldiğinde, rotaları zenginleştir
+  // Enrich routes when markers or raw routes change
   useEffect(() => {
-    if (markers.length > 0 && routes.length > 0) {
-      const enrichedRoutes = routes.map(route => ({
+    if (markers.length > 0 && rawRoutes.length > 0) {
+      const enrichedRoutes = rawRoutes.map(route => ({
         ...route,
         markers: Array.isArray(route.markers) 
-          ? route.markers.map(marker => {
-              if (typeof marker === 'string') {
-                return markers.find(m => m.id === marker) || null;
+          ? route.markers.map(markerId => {
+              if (typeof markerId === 'string') {
+                return markers.find(m => m.id === markerId) || null;
               }
-              return marker;
+              return markerId;
             }).filter(Boolean) as Marker[]
           : []
       }));
       
       setRoutes(enrichedRoutes);
     }
-  }, [markers, routes]);
+  }, [markers, rawRoutes]); // Only depend on markers and raw routes
 
   // Filtreleme yapıldığında işaretçileri güncelle
   useEffect(() => {
@@ -137,7 +129,6 @@ export default function ClientMap() {
     const route = routes.find(r => r.id === routeId) || null;
     setSelectedRoute(route);
     
-    // Seçilen rotanın görüntülenme sayısını arttır
     if (route) {
       try {
         const response = await fetch(`/api/routes/${routeId}/increment-views`, {
@@ -146,14 +137,13 @@ export default function ClientMap() {
         
         const data = await response.json();
         
-        // Sadece başarılı durumda ve yeni görüntüleme eklendiyse UI'ı güncelle
         if (response.ok && !data.message) {
-          setRoutes(prev => 
+          setRawRoutes(prev => 
             prev.map(r => 
               r.id === routeId 
                 ? { ...r, views: r.views + 1 } 
                 : r
-            ).sort((a, b) => b.views - a.views) // Tekrar sırala
+            ).sort((a, b) => b.views - a.views)
           );
         }
       } catch (error) {
