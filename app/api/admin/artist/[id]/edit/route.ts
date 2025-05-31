@@ -42,7 +42,7 @@ export async function PUT(
         map,
         source,
         isPublished,
-        lastUpdateUser: { userId: user.id, userName: user.name },
+        lastUpdateUser: { userId: user.id, userName: user.name, userMail: user.email },
         updatedAt: new Date()
       }
     });

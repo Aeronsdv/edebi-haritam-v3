@@ -57,7 +57,7 @@ export async function PUT(
         book_date,
         artistId,
         isPublished,
-        lastUpdateUser: { userId: user.id, userName: user.name },
+        lastUpdateUser: { userId: user.id, userName: user.name, userMail: user.email },
         updatedAt: new Date()
       }
     });

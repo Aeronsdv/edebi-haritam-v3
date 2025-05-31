@@ -44,7 +44,7 @@ async function updateEdit(formData: FormData) {
   })
 
   // Update user's score
-  const pointsToAdd = status === 'APPROVED' ? score : Math.floor(score / 5)
+  const pointsToAdd = status === 'APPROVED' ? score : -Math.floor(score / 5)
   await prisma.userStat.upsert({
     where: { id: edit.userId },
     create: {
@@ -54,7 +54,8 @@ async function updateEdit(formData: FormData) {
     update: {
       score: {
         increment: pointsToAdd
-      }
+      },
+      updatedAt: new Date()
     }
   })
 
@@ -72,12 +73,14 @@ async function updateEdit(formData: FormData) {
         content_edb,
         book_type,
         book_date,
+        updatedAt: new Date(),
+        lastUpdateUser: { userId: edit.user.id, userName: edit.user.name, userMail: edit.user.email },
+
       }
     })
   }
 
   revalidatePath('/admin/manage/edits/book')
-  redirect('/admin/manage/edits/book')
 }
 
 async function BookEditReviewPage({ 

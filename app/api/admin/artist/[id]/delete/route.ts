@@ -16,10 +16,6 @@ export async function DELETE(
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });
     }
 
-    const data = await prisma.artist.findUnique({
-      where: { id }
-    });
-
     // Admin kontrolü
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
@@ -30,19 +26,60 @@ export async function DELETE(
       return NextResponse.json({ error: 'Bu işlem için admin yetkisi gereklidir' }, { status: 403 });
     }
 
-    // İlişkili kitapları önce sil
-    await prisma.book.deleteMany({
-      where: { artistId: id }
+    // Sanatçının var olup olmadığını ve ilişkili kayıtlarını kontrol et
+    const artist = await prisma.artist.findUnique({
+      where: { id },
+      include: {
+        books: true,
+        edits: true,
+        collections: true
+      }
     });
 
-    // Sanatçıyı sil
-    await prisma.artist.delete({
-      where: { id }
+    if (!artist) {
+      return NextResponse.json({ error: 'Sanatçı bulunamadı' }, { status: 404 });
+    }
+
+    // İlişkili tüm kayıtları sil
+    await prisma.$transaction(async (prisma) => {
+      // Önce kitaplara ait düzenlemeleri sil
+      for (const book of artist.books) {
+        await prisma.bookEdit.deleteMany({
+          where: { bookId: book.id }
+        });
+      }
+
+      // Kitapları sil
+      await prisma.book.deleteMany({
+        where: { artistId: id }
+      });
+
+      // Sanatçı düzenlemelerini sil
+      await prisma.artistEdit.deleteMany({
+        where: { artistId: id }
+      });
+
+      // Koleksiyon ilişkilerini güncelle
+      for (const collection of artist.collections) {
+        await prisma.collection.update({
+          where: { id: collection.id },
+          data: {
+            artists: {
+              disconnect: { id: artist.id }
+            }
+          }
+        });
+      }
+
+      // Son olarak sanatçıyı sil
+      await prisma.artist.delete({
+        where: { id }
+      });
     });
 
-    return NextResponse.json({ message: 'Artist ve ilişkili kitaplar başarıyla silindi' });
+    return NextResponse.json({ message: 'Sanatçı ve ilişkili tüm kayıtlar başarıyla silindi' });
   } catch (error) {
-    console.error('Artist silme hatası:', error);
-    return NextResponse.json({ error: 'Artist silinirken bir hata oluştu' }, { status: 500 });
+    console.error('Sanatçı silme hatası:', error);
+    return NextResponse.json({ error: 'Sanatçı silinirken bir hata oluştu' }, { status: 500 });
   }
 }

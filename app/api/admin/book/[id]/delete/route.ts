@@ -16,10 +16,6 @@ export async function DELETE(
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });
     }
 
-    const data = await prisma.book.findUnique({
-      where: { id }
-    });
-
     // Admin kontrolü
     const user = await prisma.user.findUnique({
       where: { email: session.user.email || '' },
@@ -30,25 +26,43 @@ export async function DELETE(
       return NextResponse.json({ error: 'Bu işlem için admin yetkisi gereklidir' }, { status: 403 });
     }
 
-    // Kitabı sil
-    await prisma.book.delete({
-      where: { id }
+    // Kitabın var olup olmadığını kontrol et
+    const book = await prisma.book.findUnique({
+      where: { id },
+      include: {
+        edits: true,
+        collections: true,
+      }
     });
 
-    // UserStat güncelleyelim
-    if (user.userStats.length > 0) {
-      await prisma.userStat.update({
-        where: { id: data?.lastUpdateUser?.userId },
-        data: { score: { decrement: 10 } }
-      });
-    } else {
-      await prisma.userStat.create({
-        data: {
-          id: data?.lastUpdateUser?.userId,
-          score: -10
-        }
-      });
+    if (!book) {
+      return NextResponse.json({ error: 'Kitap bulunamadı' }, { status: 404 });
     }
+
+    // İlişkili kayıtları sil
+    await prisma.$transaction(async (prisma) => {
+      // BookEdit kayıtlarını sil
+      await prisma.bookEdit.deleteMany({
+        where: { bookId: id }
+      });
+
+      // Koleksiyonlardan kitap ilişkisini kaldır
+      for (const collection of book.collections) {
+        await prisma.collection.update({
+          where: { id: collection.id },
+          data: {
+            books: {
+              disconnect: { id: book.id }
+            }
+          }
+        });
+      }
+
+      // Kitabı sil
+      await prisma.book.delete({
+        where: { id }
+      });
+    });
 
     return NextResponse.json({ message: 'Kitap başarıyla silindi' });
   } catch (error) {

@@ -29,8 +29,7 @@ export async function POST(req: NextRequest) {
 
     // User bilgilerini alalım
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email || '' },
-      include: { userStats: true }
+      where: { email: session.user.email || '' }
     });
 
     if (!user) {
@@ -56,21 +55,6 @@ export async function POST(req: NextRequest) {
         lastUpdateUser: { userId: user.id, userName: user.name }
       }
     });
-
-    // UserStat güncelleyelim
-    if (user.userStats.length > 0) {
-      await prisma.userStat.update({
-        where: { id: user.id },
-        data: { score: { increment: 10 } }
-      });
-    } else {
-      await prisma.userStat.create({
-        data: {
-          id: user.id,
-          score: 10
-        }
-      });
-    }
 
     return NextResponse.json(book, { status: 201 });
   } catch (error) {

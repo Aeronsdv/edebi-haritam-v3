@@ -249,7 +249,8 @@ export default function ArtistEditPage() {
         }
         
         const data = await response.json();
-        setArtist(data);          setFormData({
+        setArtist(data);          
+        setFormData({
           name: data.name || '',
           image: data.image || '',
           content_tr: data.content_tr || '',

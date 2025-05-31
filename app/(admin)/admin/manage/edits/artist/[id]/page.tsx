@@ -36,7 +36,7 @@ async function updateEdit(formData: FormData) {
   })
 
   // Update user's score
-  const pointsToAdd = status === 'APPROVED' ? score : Math.floor(score / 5)
+  const pointsToAdd = status === 'APPROVED' ? score : -Math.floor(score / 5)
   await prisma.userStat.update({
     where: { id: edit.userId },
     data: {
@@ -45,6 +45,22 @@ async function updateEdit(formData: FormData) {
       }
     }
   })
+
+  // If approved, update the artist content
+  if (status === 'APPROVED') {
+    await prisma.artist.update({
+      where: { id: edit.artistId },
+      data: {
+        name,
+        content_tr,
+        content_en,
+        content_edb,
+        content_edb_en,
+        updatedAt: new Date(),
+        lastUpdateUser: { userId: edit.user.id, userName: edit.user.name, userMail: edit.user.email },
+      }
+    });
+  }
 
   revalidatePath('/admin/manage/edits/artist')
 }

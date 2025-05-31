@@ -76,7 +76,8 @@ export async function POST(
       update: {
         score: {
           increment: pointsToAdd
-        }
+        },
+        updatedAt: new Date()
       }
     });
 
@@ -94,6 +95,7 @@ export async function POST(
           content_edb,
           book_type,
           book_date,
+          updatedAt: new Date()
         }
       });
     }

@@ -58,7 +58,7 @@ export async function POST(
     });
 
     // Update user's score
-    const pointsToAdd = status === 'APPROVED' ? score : Math.floor(score / 5);
+    const pointsToAdd = status === 'APPROVED' ? score : -Math.floor(score / 5);
     await prisma.userStat.upsert({
       where: { id: edit.userId },
       create: {
@@ -68,7 +68,8 @@ export async function POST(
       update: {
         score: {
           increment: pointsToAdd
-        }
+        },
+        updatedAt: new Date()
       }
     });
 
@@ -82,90 +83,12 @@ export async function POST(
           content_en,
           content_edb,
           content_edb_en,
+          updatedAt: new Date()
         }
       });
     }
 
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("[ARTIST_EDIT_UPDATE]", error);
-    return new NextResponse("Internal Error", { status: 500 });
-  }
-}
-
-export async function PUT(
-  request: NextRequest,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    const { id } = await context.params;
-
-    if (!session?.user?.email) {
-      return new NextResponse("Unauthorized", { status: 401 });
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-    });
-
-    if (!user?.isAdmin) {
-      return new NextResponse("Forbidden", { status: 403 });
-    }
-
-    const body = await request.json();
-    const { status, reviewNotes, score, name, content_tr, content_en, content_edb, content_edb_en } = body;
-
-    const edit = await prisma.artistEdit.findUnique({
-      where: { id },
-      include: { user: true }
-    });
-
-    if (!edit) {
-      return new NextResponse("Edit not found", { status: 404 });
-    }
-
-    await prisma.artistEdit.update({
-      where: { id },
-      data: {
-        status,
-        reviewNotes,
-        name,
-        content_tr,
-        content_en,
-        content_edb,
-        content_edb_en,
-        reviewedBy: user.id,
-        reviewedAt: new Date(),
-      }
-    });
-
-    // Update user's score
-    const pointsToAdd = status === 'APPROVED' ? score : Math.floor(score / 5);
-    await prisma.userStat.update({
-      where: { id: edit.userId },
-      data: {
-        score: {
-          increment: pointsToAdd
-        }
-      }
-    });
-
-    // If approved, update the artist content
-    if (status === 'APPROVED') {
-      await prisma.artist.update({
-        where: { id: edit.artistId },
-        data: {
-          name,
-          content_tr,
-          content_en,
-          content_edb,
-          content_edb_en,
-        }
-      });
-    }
-
-    return new NextResponse("Success", { status: 200 });
   } catch (error) {
     console.error("[ARTIST_EDIT_UPDATE]", error);
     return new NextResponse("Internal Error", { status: 500 });
