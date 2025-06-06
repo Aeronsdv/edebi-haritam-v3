@@ -1,12 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { PencilLine, Brain, ChevronRight, Languages, Volume1, Book, Eye } from "lucide-react";
+import { PencilLine, Brain, ChevronRight, Languages, Volume1, Book, Eye, Group } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import hero from "@/public/hero.svg";
 import { motion } from 'framer-motion';
-
+import ai from "@/public/ai.gif"
 export default function Home() {
 
   return (
@@ -37,9 +37,12 @@ export default function Home() {
                 <p className="text-start text-lg max-md:text-base max-sm:text-sm text-neutral-300 max-2xl:max-w-[50rem] max-md:max-w-[40rem] max-sm:max-w-[25rem] max-2xl:text-center">
                 İstanbul&apos;un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.
                 </p>
-              
                 <div className="w-full text-center hidden max-2xl:block mt-6">
-                  <a href="#artist" className="bg-white/5 px-6 py-3 font-medium rounded-3xl">Araştırmaya Başla</a>
+                  <a href="#artist" className="bg-white/5 px-5 py-3 font-medium rounded-3xl">Araştırmaya Başla</a>
+                  <a href="#books" className="bg-white text-neutral-900 px-5 py-3 pl-0 hover:pl-4 ease-in-out font-medium rounded-3xl ml-4 ai transition-all hover:bg-white/25 group hover:text-white">
+                    <Image src={ai} alt="AI Icon" width={26} height={26} unoptimized className="inline-block mr-0 group-hover:mr-2 opacity-0 group-hover:opacity-100 transition-all ease-in-out" />
+                    Yapay Zeka
+                  </a>
                 </div>
               </motion.div>
             </div>
@@ -187,7 +190,7 @@ export default function Home() {
               transition={{ duration: 1.5, delay: 2 }}
             >
               <div className="flex flex-wrap justify-center gap-6">
-                <span className="border-3 border-white/5 rounded-3xl p-3">
+                <span className="border-2 border-white/5 rounded-3xl p-3">
                   <div className="flex items-center gap-2 mb-3">
                     <div className="bg-white/5 p-2 rounded-xl">
                       <Brain size={22} />
@@ -211,7 +214,7 @@ export default function Home() {
                 transition={{ duration: 1.5, delay: 2.2 }}
               >
                 <div className="flex justify-between max-sm:flex-col gap-6">
-                  <span className="border-3 border-white/5 rounded-3xl p-3">
+                  <span className="border-2 border-white/5 rounded-3xl p-3">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="bg-white/5 p-2 rounded-xl">
                         <Languages size={22} />
@@ -233,7 +236,7 @@ export default function Home() {
                 transition={{ duration: 1.5, delay: 2.2 }}
               >
                 <div className="flex justify-between max-sm:flex-col gap-6">
-                  <span className="border-3 border-white/5 rounded-3xl p-3">
+                  <span className="border-2 border-white/5 rounded-3xl p-3">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="bg-white/5 p-2 rounded-xl">
                         <Volume1 size={22} />
@@ -258,6 +261,53 @@ export default function Home() {
             <div className="p-2.5 rounded-2xl bg-blue-600">
               <Book color="white" size={25} />    
             </div>
+          </div>
+
+          <div className="flex gap-6 justify-between max-sm:w-full max-sm:flex-col">
+            <ul className="flex flex-row gap-6 w-auto justify-between">
+              <li className="bg-white/5 border-2 border-white/5 p-3 max-sm:w-full rounded-3xl flex flex-col">
+                <span className="bg-white/5 w-[282px] h-[350px] max-sm:w-full relative rounded-xl"></span>
+                <div className="px-1">
+                  <h3 className="mt-4 mb-1 text-white font-medium text-xl">Sebeb Ey</h3>
+                  <p className="text-base text-justify text-neutral-400">Adil Erdem Bayazıt</p>
+                </div>
+              </li>
+
+              <li className="bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex flex-col max-lg:hidden">
+                <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
+                <div className="px-1">
+                  <h3 className="mt-4 mb-1 text-white font-medium text-xl">Sokağın Zulası</h3>
+                  <p className="text-base text-justify text-neutral-400">Ahmet Ümit</p>
+                </div>
+              </li>
+
+              <li className="bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex flex-col max-2xl:hidden">
+                <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
+                <div className="px-1">
+                  <h3 className="mt-4 mb-1 text-white font-medium text-xl">Huzur</h3>
+                  <p className="text-base text-justify text-neutral-400">Ahmet Hamdi Tanpınar</p>
+                </div>
+              </li> 
+            </ul>
+
+            <div className="flex flex-col w-[34%] max-2xl:w-auto">
+              <div className="bg-white/5 p-3 px-4 rounded-3xl">
+                <p className="text-justify">260&apos;dan fazla eser koleksiyonu ile Edebî Haritam her zaman akademik araştırmalara yardımcı olmaktadır. Eserler, farklı dönemlerden ve türlerden gelerek geniş bir perspektif sunmaktadır. Bu eserler, edebi çalışmalar yaparken derinlemesine inceleme imkanı sağlamakla kalmıyor çeşitli temalar etrafında zengin bir analiz yapılmasına da olanak tanıyor.</p>
+                <div className="flex items-center mt-4 -mx-1">
+                  <Link className="bg-white/5 text-white rounded-xl py-3 w-full text-center font-semibold hover:bg-transparent transition-all" href="/eserler">Eserleri İncele</Link>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <section id="books" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
+          <div className="flex items-center gap-2">
+            <div className="p-2.5 rounded-2xl bg-blue-600">
+              <Group color="white" size={25} />    
+            </div>
+            <h1 className="text-3xl text-white font-semibold">Koleksiyonlar</h1>
           </div>
 
           <div className="flex gap-6 justify-between max-sm:w-full max-sm:flex-col">

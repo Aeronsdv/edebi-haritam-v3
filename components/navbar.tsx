@@ -207,17 +207,19 @@ export default function Navbar({ session }: { session: Session | null }) {
                     {session?.user?.image ? (
                         <div className="flex gap-3 items-center">
 
-                            <Image
-                            src={session.user.image}
-                            alt="Profil Resmi"
-                            width={40}
-                            height={40}
-                            className="rounded-full"
-                            />
+                            <Link href={`/kullanıcı/${session.user.id}`}>
+                                <Image
+                                src={session.user.image}
+                                alt="Profil Resmi"
+                                width={40}
+                                height={40}
+                                className="rounded-full"
+                                />
+                            </Link>
 
                             <button
                                 onClick={() => signOut()} 
-                                className="px-4 py-2 bg-blue-600 font-medium text-white rounded-full hover:bg-blue-600 transition"
+                                className="px-4 py-2 bg-blue-600 font-medium text-white rounded-full hover:bg-blue-600 transition-all"
                             >
                                 Çıkış yap
                             </button>

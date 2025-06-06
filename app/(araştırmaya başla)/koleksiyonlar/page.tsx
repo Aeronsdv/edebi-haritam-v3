@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 export default async function CollectionsPage() {
   const session = await getServerSession(authOptions);
 
-  if (!session) {
+  if (!session || !session.user || !session.user.id) {
       redirect("/koleksiyonlar/kesfet");
   }
 

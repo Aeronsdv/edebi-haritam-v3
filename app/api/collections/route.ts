@@ -4,10 +4,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 // Koleksiyonları getir
-export async function GET(request: NextRequest) {
-  try {
+export async function GET(request: NextRequest) {  try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    if (!session || !session.user || !session.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -22,7 +21,7 @@ export async function GET(request: NextRequest) {
           { title: { contains: search } },
           { description: { contains: search } }
         ]
-      },
+      },      
       include: {
         user: {
           select: {
@@ -40,26 +39,8 @@ export async function GET(request: NextRequest) {
             }
           }
         },
-        artists: {
-          include: {
-            user: {
-              select: {
-                name: true,
-                email: true
-              }
-            }
-          }
-        },
-        books: {
-          include: {
-            user: {
-              select: {
-                name: true,
-                email: true
-              }
-            }
-          }
-        }
+        artists: true,
+        books: true
       }
     });
 
@@ -70,10 +51,9 @@ export async function GET(request: NextRequest) {
 }
 
 // Yeni koleksiyon oluştur
-export async function POST(request: NextRequest) {
-  try {
+export async function POST(request: NextRequest) {  try {
     const session = await getServerSession(authOptions);
-    if (!session) {
+    if (!session || !session.user || !session.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
