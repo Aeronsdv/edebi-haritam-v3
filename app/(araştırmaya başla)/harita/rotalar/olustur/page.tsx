@@ -116,7 +116,7 @@ export default function CreateRoutePage() {
       });
 
       if (response.ok) {
-        router.push('/routes');
+        router.push('/harita/rotalar');
       } else {
         const error = await response.json();
         alert(`Hata: ${error.message}`);
@@ -169,7 +169,7 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                     }
                   }}
                   maxLength={30}
-                  className="mt-2 block w-full rounded-xl border-neutral-800 shadow-sm p-2 border-2"
+                  className="mt-2 block w-full rounded-xl border-white/5 shadow-sm p-2 border-2"
                 />
               </div>
 
@@ -191,14 +191,14 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                     }
                   }}
                   maxLength={300}
-                  className="mt-2 block w-full rounded-xl border-neutral-800 shadow-sm p-2 border-2"
+                  className="mt-2 block w-full rounded-xl border-white/5 shadow-sm p-2 border-2"
                 />
               </div> 
             </div>
 
             <div className='flex flex-col flex-3/4'>
               <label className="block text-base font-medium mb-2">Rotanıza İşaretçi Ekleyin</label>
-              <div className="max-h-96 flex flex-wrap gap-2 overflow-y-auto border-2 border-neutral-800 rounded-xl p-2">
+              <div className="max-h-96 flex flex-wrap gap-2 overflow-y-auto border-2 border-white/5 rounded-xl p-2">
                 {markers.length > 0 ? (
                   markers.map((marker) => (
                     <div
@@ -206,7 +206,7 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                       className={`p-2 flex-1/3 rounded cursor-pointer flex items-center ${
                         selectedMarkers.some(m => m.id === marker.id)
                           ? 'bg-blue-500'
-                          : 'bg-neutral-800'
+                          : 'bg-white/5'
                       }`}
                       onClick={() => toggleMarkerSelection(marker)}
                     >                      

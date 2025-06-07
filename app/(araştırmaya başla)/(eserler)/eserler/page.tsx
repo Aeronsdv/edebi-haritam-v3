@@ -90,7 +90,7 @@ export default function BooksPage() {
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        <h4 className="text-4xl font-semibold text-white text-center mb-4">Kitaplar</h4>
+        <h4 className="text-4xl font-semibold text-white text-center mb-8">Eserler</h4>
         <div className='w-full flex flex-col gap-8'>
             <div className='flex flex-col md:flex-row gap-4'>
               <div className='bg-white/5 p-3 rounded-3xl flex-1'>
