@@ -169,15 +169,16 @@ export default function RotalarPage() {
               >
                 <option value="date" className="bg-neutral-800">En Yeni</option>
                 <option value="views" className="bg-neutral-800">En Çok Görüntülenen</option>
-                <option value="az" className="bg-neutral-800">A'dan Z'ye</option>
-                <option value="za" className="bg-neutral-800">Z'den A'ya</option>
+                <option value="az" className="bg-neutral-800">A&#39;dan Z&#39;ye</option>
+                <option value="za" className="bg-neutral-800">Z&#39;den A&#39;ya</option>
               </select>
             </div>
-          </div>          <div>
+          </div>          
+          <div>
             {/* Routes Grid */}
             {filteredRoutes.length === 0 ? (
               <div className="text-center py-10">
-                <MapPin className="w-12 h-12 mx-auto mb-4 text-neutral-400" />
+                <MapPin className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                 <h3 className="text-xl font-semibold mb-2">
                   {routes.length === 0 ? "Henüz rota oluşturulmamış" : "Arama kriterlerinize uygun rota bulunamadı"}
                 </h3>

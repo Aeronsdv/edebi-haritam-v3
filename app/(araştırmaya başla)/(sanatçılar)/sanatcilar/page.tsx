@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Eye } from 'lucide-react';
+import { Eye, PencilLine } from 'lucide-react';
 
 interface Artist {
   id: string;
@@ -126,7 +126,16 @@ export default function ArtistsPage() {
                     </div>
                 ) : sortedArtists.length === 0 ? (
                     <div className="text-center py-10">
-                      <p className="text-neutral-400">Sanatçı bulunamadı.</p>
+                      <PencilLine className="w-12 h-12 mx-auto mb-4 text-blue-500" />
+                      <h3 className="text-xl font-semibold mb-2">
+                        {artists.length === 0 ? "Henüz sanatçı oluşturulmamış" : "Arama kriterlerinize uygun sanatçı bulunamadı"}
+                      </h3>
+                      <p className="text-neutral-400">
+                        {artists.length === 0
+                          ? "İlk sanatçıyı oluşturmak için harita sayfasına gidin."
+                          : "Farklı arama terimleri veya filtreler deneyebilirsiniz."
+                        }
+                      </p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

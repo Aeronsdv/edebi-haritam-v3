@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Book } from 'lucide-react';
 
 interface Book {
   id: string;
@@ -129,7 +130,16 @@ export default function BooksPage() {
                     </div>
                 ) : sortedBooks.length === 0 ? (
                     <div className="text-center py-10">
-                      <p className="text-neutral-400">Kitap bulunamadı.</p>
+                      <Book className="w-12 h-12 mx-auto mb-4 text-blue-500" />
+                      <h3 className="text-xl font-semibold mb-2">
+                        {books.length === 0 ? "Henüz kitap oluşturulmamış" : "Arama kriterlerinize uygun kitap bulunamadı"}
+                      </h3>
+                      <p className="text-neutral-400">
+                        {books.length === 0
+                          ? "İlk kitabı oluşturmak için harita sayfasına gidin."
+                          : "Farklı arama terimleri veya filtreler deneyebilirsiniz."
+                        }
+                      </p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
