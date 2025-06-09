@@ -39,7 +39,7 @@ export default function Home() {
                 </p>
                 <div className="w-full text-center hidden max-2xl:block mt-6">
                   <a href="#artist" className="bg-white/5 px-5 py-3 font-medium rounded-3xl">Araştırmaya Başla</a>
-                  <a href="#books" className="bg-white text-neutral-900 px-5 py-3 pl-0 hover:pl-4 ease-in-out font-medium rounded-3xl ml-4 ai transition-all hover:bg-white/25 group hover:text-white">
+                  <a href="/edebi-asistan" className="bg-white text-neutral-900 px-5 py-3 pl-0 hover:pl-4 ease-in-out font-medium rounded-3xl ml-4 ai transition-all hover:bg-white/25 group hover:text-white">
                     <Image src={ai} alt="AI Icon" width={26} height={26} unoptimized className="inline-block mr-0 group-hover:mr-2 opacity-0 group-hover:opacity-100 transition-all ease-in-out" />
                     Yapay Zeka
                   </a>

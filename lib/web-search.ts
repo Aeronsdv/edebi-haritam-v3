@@ -100,7 +100,7 @@ export class WebSearchService {
         title: "Arama sonucu bulunamadı",
         url: "#",
         snippet: "Bu konuda detaylı araştırma yapmam gerekiyor. Lütfen daha spesifik sorular sormayı deneyin.",
-        source: "edebi-haritam.com"
+        source: "edebiharitam.com.tr"
       }
     ];
   }

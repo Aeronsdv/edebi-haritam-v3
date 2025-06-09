@@ -2,11 +2,10 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
 import { Send, Bot, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
+import { useSession } from 'next-auth/react';
 
 interface Message {
   id: string;
@@ -18,11 +17,11 @@ interface Message {
 type AgentStatus = 'idle' | 'ready' | 'researching' | 'thinking' | 'finalizing';
 
 const statusTexts: Record<AgentStatus, string> = {
-  idle: '💤 Boşta',
-  ready: '✅ Hazır',
-  researching: '🔍 Araştırıyor',
-  thinking: '🤔 Düşünüyor',
-  finalizing: '✨ Son dokunuşları yapıyor'
+  idle: 'Boşta',
+  ready: 'Hazır',
+  researching: 'Araştırıyor',
+  thinking: 'Düşünüyor',
+  finalizing: 'Son dokunuşları yapıyor'
 };
 
 const statusColors: Record<AgentStatus, string> = {
@@ -34,21 +33,34 @@ const statusColors: Record<AgentStatus, string> = {
 };
 
 export default function EdebiAsistanPage() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      content: 'Merhaba! Ben Edebi Haritam AI Asistanınızım. Size nasıl yardımcı olabilirim? Sitemizdeki sayfalar, eserler, sanatçılar hakkında sorularınızı yanıtlayabilirim.',
-      role: 'assistant',
-      timestamp: new Date()
-    }
-  ]);
+  const { data: session } = useSession();
+
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [agentStatus, setAgentStatus] = useState<AgentStatus>('ready');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  // Initialize welcome message when session loads
+  useEffect(() => {
+    const userName = session?.user?.name;
+    const welcomeContent = userName 
+      ? `Merhaba ${userName}! Ben Edebi Asistanınızım. Size nasıl yardımcı olabilirim? Sitemizdeki sayfalar, eserler, sanatçılar hakkında sorularınızı yanıtlayabilirim.`
+      : 'Merhaba! Ben Edebi Asistanınızım. Size nasıl yardımcı olabilirim? Sitemizdeki sayfalar, eserler, sanatçılar hakkında sorularınızı yanıtlayabilirim.';
+
+    setMessages([{
+      id: '1',
+      content: welcomeContent,
+      role: 'assistant',
+      timestamp: new Date()
+    }]);
+  }, [session]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
   };
 
   useEffect(() => {
@@ -140,240 +152,510 @@ export default function EdebiAsistanPage() {
       setIsLoading(false);
     }
   };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-8">
-      <div className="container mx-auto px-4 max-w-4xl">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-4">
-            🤖 Edebi Asistan
-          </h1>
-          <p className="text-gray-600 max-w-2xl mx-auto">
-            Edebi Haritam&apos;ın yapay zeka asistanı ile tanışın. Site içeriği, eserler, 
-            sanatçılar ve daha fazlası hakkında sorularınızı yanıtlayabilirim.
-          </p>
-            {/* Status Bar */}
-          <div className="mt-6 bg-white rounded-lg p-4 shadow-sm border">
-            <div className="flex items-center justify-center gap-4">
-              <div className="flex items-center gap-3">
-                <div className={`w-4 h-4 rounded-full ${statusColors[agentStatus]} ${isLoading ? 'animate-pulse' : ''}`}></div>
-                <span className="text-sm font-medium text-gray-700">
-                  {statusTexts[agentStatus]}
-                </span>
-              </div>
-              {isLoading && (
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <div className="flex gap-1">
-                    <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce"></div>
-                    <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                    <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                  </div>
-                  <span>İşleniyor...</span>
-                </div>
-              )}
-            </div>
-            {agentStatus === 'researching' && (
-              <div className="mt-2 text-xs text-center text-gray-500">
-                Site verileri ve web kaynaklarından bilgi topluyorum...
-              </div>
-            )}
-            {agentStatus === 'thinking' && (
-              <div className="mt-2 text-xs text-center text-gray-500">
-                Yanıtınızı hazırlayıp en uygun bilgiyi sunuyorum...
-              </div>
-            )}
-            {agentStatus === 'finalizing' && (
-              <div className="mt-2 text-xs text-center text-gray-500">
-                Yanıtı düzenleyip size sunuyorum...
-              </div>
-            )}
+    <div className="pb-24">
+      <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+        {/* Header */}
+        <div className="flex flex-row items-center justify-between gap-4 mb-4 w-full">
+          <div className="flex flex-col items-start">
+            <h4 className="text-4xl font-semibold text-white text-center">
+              Edebi Asistan
+            </h4>
           </div>
+            {/* Status Bar */}             
+            <motion.div 
+            className="bg-white/5 backdrop-blur-3xl border-2 border-white/5 rounded-3xl overflow-hidden"
+            layout
+            transition={{ 
+              type: "tween", 
+              duration: 0.4,
+              ease: [0.25, 0.46, 0.45, 0.94]
+            }}
+            style={{
+              willChange: "auto",
+              transform: "translateZ(0)",
+              backfaceVisibility: "hidden"
+            }}
+          >
+            <motion.div 
+              className="p-4"
+              layout="position"
+              transition={{ 
+                type: "tween", 
+                duration: 0.35,
+                ease: [0.25, 0.46, 0.45, 0.94]
+              }}
+              style={{
+                willChange: "transform",
+                transform: "translateZ(0)"
+              }}
+            >
+              <motion.div 
+                className="flex items-center justify-center gap-4"
+                layout="position"
+                transition={{
+                  type: "tween",
+                  duration: 0.3,
+                  ease: [0.25, 0.46, 0.45, 0.94]
+                }}
+                style={{
+                  willChange: "transform",
+                  transform: "translateZ(0)"
+                }}
+              >
+                <div className="flex items-center gap-2">                    
+                  <motion.div 
+                    className={`w-4 h-4 rounded-full ${statusColors[agentStatus]}`}
+                    animate={{ 
+                      scale: isLoading ? [1, 1.06, 1] : 1,
+                      opacity: isLoading ? [1, 0.8, 1] : 1
+                    }}
+                    transition={{ 
+                      duration: 2.2, 
+                      repeat: isLoading ? Infinity : 0,
+                      ease: "easeInOut",
+                      repeatType: "reverse"
+                    }}
+                    style={{
+                      willChange: isLoading ? "transform, opacity" : "auto",
+                      transform: "translateZ(0)",
+                      backfaceVisibility: "hidden"
+                    }}
+                  />                  
+                  <motion.span 
+                    className="text-sm font-medium text-white"
+                    key={agentStatus}
+                    initial={{ opacity: 0, y: -1, scale: 0.99 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ 
+                      type: "tween", 
+                      duration: 0.25,
+                      ease: [0.25, 0.46, 0.45, 0.94]
+                    }}
+                    style={{
+                      willChange: "transform, opacity",
+                      transform: "translateZ(0)",
+                      backfaceVisibility: "hidden"
+                    }}
+                  >
+                    {statusTexts[agentStatus]}
+                  </motion.span>
+                </div>                
+                <AnimatePresence mode="wait">
+                  {isLoading && (                      
+                    <motion.div 
+                      className="flex items-center gap-2 text-xs text-neutral-400"
+                      initial={{ opacity: 0, x: -8, scale: 0.98 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={{ opacity: 0, x: 8, scale: 0.98 }}
+                      transition={{ 
+                        type: "tween", 
+                        duration: 0.2,
+                        ease: [0.25, 0.46, 0.45, 0.94]
+                      }}
+                      style={{
+                        willChange: "transform, opacity",
+                        transform: "translateZ(0)",
+                        backfaceVisibility: "hidden"
+                      }}
+                    ><div className="flex gap-1">                        
+                    <motion.div 
+                          className="w-1 h-1 bg-neutral-400 rounded-full"
+                          animate={{ y: [0, -2, 0] }}
+                          transition={{ 
+                            duration: 1.6, 
+                            repeat: Infinity, 
+                            ease: "easeInOut",
+                            delay: 0,
+                            repeatType: "reverse"
+                          }}
+                          style={{ 
+                            willChange: "transform",
+                            transform: "translateZ(0)",
+                            backfaceVisibility: "hidden"
+                          }}
+                        />
+                        <motion.div 
+                          className="w-1 h-1 bg-neutral-400 rounded-full"
+                          animate={{ y: [0, -2, 0] }}
+                          transition={{ 
+                            duration: 1.6, 
+                            repeat: Infinity, 
+                            ease: "easeInOut",
+                            delay: 0.2,
+                            repeatType: "reverse"
+                          }}
+                          style={{ 
+                            willChange: "transform",
+                            transform: "translateZ(0)",
+                            backfaceVisibility: "hidden"
+                          }}
+                        />
+                        <motion.div 
+                          className="w-1 h-1 bg-neutral-400 rounded-full"
+                          animate={{ y: [0, -2, 0] }}
+                          transition={{ 
+                            duration: 1.6, 
+                            repeat: Infinity, 
+                            ease: "easeInOut",
+                            delay: 0.4,
+                            repeatType: "reverse"
+                          }}
+                          style={{ 
+                            willChange: "transform",
+                            transform: "translateZ(0)",
+                            backfaceVisibility: "hidden"
+                          }}
+                        />
+                      </div>                      
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>                
+              <AnimatePresence mode="wait">
+                {(agentStatus === 'researching' || agentStatus === 'thinking' || agentStatus === 'finalizing') && (                  
+                  <motion.div 
+                    key={agentStatus}
+                    className="mt-3 text-xs text-center text-neutral-400"
+                    initial={{ 
+                      opacity: 0, 
+                      y: 8,
+                      scale: 0.98
+                    }}
+                    animate={{ 
+                      opacity: 1, 
+                      y: 0,
+                      scale: 1
+                    }}
+                    exit={{ 
+                      opacity: 0, 
+                      y: -8,
+                      scale: 0.98
+                    }}
+                    transition={{ 
+                      type: "tween",
+                      duration: 0.25,
+                      ease: [0.25, 0.46, 0.45, 0.94]
+                    }}
+                    style={{
+                      willChange: "transform, opacity",
+                      transform: "translateZ(0)",
+                      backfaceVisibility: "hidden"
+                    }}
+                  >
+                    {agentStatus === 'researching' && 'Site verileri ve web kaynaklarından bilgi topluyorum...'}
+                    {agentStatus === 'thinking' && 'Yanıtınızı hazırlayıp en uygun bilgiyi sunuyorum...'}
+                    {agentStatus === 'finalizing' && 'Yanıtı düzenleyip size sunuyorum...'}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </motion.div>
         </div>
-
-        <Card className="h-[600px] flex flex-col">
-          {/* Messages Area */}
-          <div className="flex-1 p-6 overflow-y-auto space-y-4">
-            <AnimatePresence>
-              {messages.map((message) => (
-                <motion.div
+        <div className='w-full flex flex-col gap-8'>          
+          {/* Chat Card */}
+          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden">
+            {/* Messages Area */}            <div 
+              ref={chatContainerRef}
+              className="h-[600px] p-6 overflow-y-auto space-y-4 scroll-smooth
+                [&::-webkit-scrollbar]:w-2
+                [&::-webkit-scrollbar]:h-2
+                [&::-webkit-scrollbar-track]:bg-transparent
+                [&::-webkit-scrollbar-track]:rounded-full
+                [&::-webkit-scrollbar-thumb]:bg-white/20
+                [&::-webkit-scrollbar-thumb]:rounded-full
+                [&::-webkit-scrollbar-thumb]:border-transparent
+                hover:[&::-webkit-scrollbar-thumb]:bg-white/10
+                [&::-webkit-scrollbar-corner]:bg-transparent
+                scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/20 hover:scrollbar-thumb-white/10"
+              style={{
+                scrollbarWidth: 'thin',
+                scrollbarColor: 'rgba(255, 255, 255, 0.1) transparent'
+              }}
+            >
+              <AnimatePresence>
+                {messages.map((message) => (                
+                  <motion.div
                   key={message.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -20 }}
+                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -15, scale: 0.98 }}
+                  transition={{
+                    type: "tween",
+                    duration: 0.3,
+                    ease: [0.25, 0.46, 0.45, 0.94]
+                  }}
+                  style={{
+                    willChange: "transform, opacity",
+                    transform: "translateZ(0)",
+                    backfaceVisibility: "hidden"
+                  }}
                   className={`flex items-start gap-3 ${
                     message.role === 'user' ? 'flex-row-reverse' : 'flex-row'
                   }`}
-                >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                    message.role === 'user' 
-                      ? 'bg-blue-500 text-white' 
-                      : 'bg-purple-500 text-white'
-                  }`}>
-                    {message.role === 'user' ? <User size={16} /> : <Bot size={16} />}
-                  </div>
-                  
-                  <div className={`max-w-[80%] p-4 rounded-lg ${
-                    message.role === 'user'
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-white border shadow-sm'
-                  }`}>
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                      {message.content}
-                    </p>
-                    <div className={`text-xs mt-2 ${
-                      message.role === 'user' ? 'text-blue-100' : 'text-gray-500'
+                >                    
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center overflow-hidden ${
+                      message.role === 'user' 
+                        ? 'text-white' 
+                        : 'bg-blue-500 text-white'
                     }`}>
-                      {message.timestamp.toLocaleTimeString('tr-TR', { 
-                        hour: '2-digit', 
-                        minute: '2-digit' 
-                      })}
+                      {message.role === 'user' ? (
+                        session?.user?.image ? (
+                          <img 
+                            src={session.user.image} 
+                            alt="User Avatar"
+                            className="w-full h-full object-cover rounded-full"
+                          />
+                        ) : (
+                          <User size={20} />
+                        )
+                      ) : (
+                        <Bot size={20} />
+                      )}
+                    </div>
+                      <div className={`max-w-[80%] p-4 rounded-xl ${
+                      message.role === 'user'
+                        ? 'bg-blue-500 text-white'
+                        : 'bg-white/5 backdrop-blur-sm text-white'
+                    }`}>                      
+                    <motion.p 
+                        className="text-sm leading-relaxed whitespace-pre-wrap"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ 
+                          delay: 0.1, 
+                          duration: 0.25,
+                          ease: "easeOut"
+                        }}
+                        style={{
+                          willChange: "opacity",
+                          transform: "translateZ(0)"
+                        }}
+                      >
+                        {message.content}
+                      </motion.p>
+                      <motion.div 
+                        className={`text-xs mt-2 ${
+                          message.role === 'user' ? 'text-blue-100' : 'text-neutral-400'
+                        }`}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ 
+                          delay: 0.2, 
+                          duration: 0.2,
+                          ease: "easeOut"
+                        }}
+                        style={{
+                          willChange: "opacity",
+                          transform: "translateZ(0)"
+                        }}
+                      >
+                        {message.timestamp.toLocaleTimeString('tr-TR', { 
+                          hour: '2-digit', 
+                          minute: '2-digit' 
+                        })}
+                      </motion.div>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+                {isLoading && (
+                <motion.div
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    type: "tween",
+                    duration: 0.25,
+                    ease: [0.25, 0.46, 0.45, 0.94]
+                  }}
+                  style={{
+                    willChange: "transform, opacity",
+                    transform: "translateZ(0)",
+                    backfaceVisibility: "hidden"
+                  }}
+                  className="flex items-start gap-3"
+                >
+                  <div className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center">
+                    <Bot size={16} />
+                  </div>                 
+                  <div className="bg-white/5 backdrop-blur-sm border-white/5 p-4 rounded-lg">
+                    <div className="flex items-center gap-2">
+                      <motion.div 
+                        className="w-2 h-2 bg-blue-500 rounded-full"
+                        animate={{ y: [0, -3, 0] }}
+                        transition={{ 
+                          duration: 1.4, 
+                          repeat: Infinity, 
+                          ease: "easeInOut",
+                          delay: 0,
+                          repeatType: "reverse"
+                        }}
+                        style={{
+                          willChange: "transform",
+                          transform: "translateZ(0)",
+                          backfaceVisibility: "hidden"
+                        }}
+                      />
+                      <motion.div 
+                        className="w-2 h-2 bg-blue-500 rounded-full"
+                        animate={{ y: [0, -3, 0] }}
+                        transition={{ 
+                          duration: 1.4, 
+                          repeat: Infinity, 
+                          ease: "easeInOut",
+                          delay: 0.15,
+                          repeatType: "reverse"
+                        }}
+                        style={{
+                          willChange: "transform",
+                          transform: "translateZ(0)",
+                          backfaceVisibility: "hidden"
+                        }}
+                      />
+                      <motion.div 
+                        className="w-2 h-2 bg-blue-500 rounded-full"
+                        animate={{ y: [0, -3, 0] }}
+                        transition={{ 
+                          duration: 1.4, 
+                          repeat: Infinity, 
+                          ease: "easeInOut",
+                          delay: 0.3,
+                          repeatType: "reverse"
+                        }}
+                        style={{
+                          willChange: "transform",
+                          transform: "translateZ(0)",
+                          backfaceVisibility: "hidden"
+                        }}
+                      />
                     </div>
                   </div>
                 </motion.div>
+              )}
+              
+              <div ref={messagesEndRef} />
+            </div>
+
+            {/* Input Area */}
+            <div className="p-4 backdrop-blur-3xl">
+              <form onSubmit={handleSubmit} className="flex items-center justify-center gap-2">
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Sorunuzu yazın... (örn: Harita nasıl kullanılır?)"
+                  disabled={isLoading}
+                  className="flex-1 p-3 rounded-xl border-2 border-white/5 text-white placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  maxLength={500}
+                />
+                <Button 
+                  type="submit" 
+                  disabled={isLoading || !input.trim()}
+                  className="p-6 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                >
+                  <Send size={18} />
+                </Button>
+              </form>
+              <div className="text-xs text-neutral-400 mt-2 text-center">
+               Edebi Asistan hata yapabilir. Önemli bilgileri kontrol edin.
+              </div>
+            </div>
+          </div>          
+          {/* Quick Questions */}
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-4">💡 Hızlı Sorular</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {[
+                "Harita nasıl kullanılır?",
+                "İstanbul'daki sanatçılar kimler?",
+                "Koleksiyonlar nasıl oluşturulur?",
+                "Eser ekleme nasıl yapılır?",
+                "Rota planlama özelliği nedir?",
+                "Admin paneli nasıl çalışır?",
+                "Nazım Hikmet'i ara",
+                "Popüler eserler hangileri?",
+                "Web'de Türk edebiyatını araştır",
+                "Site istatistikleri neler?",
+                "Yeni eklenen kitaplar",
+                "En çok görüntülenen koleksiyonlar"
+              ].map((question, index) => (
+                <button
+                  key={index}
+                  className="text-left justify-start h-auto p-3 text-sm bg-white/5 border-2 border-white/10 rounded-xl text-white hover:bg-white/10 hover:border-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => setInput(question)}
+                  disabled={isLoading}
+                >
+                  {question}
+                </button>
               ))}
-            </AnimatePresence>
-            
-            {isLoading && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-start gap-3"
-              >
-                <div className="w-8 h-8 rounded-full bg-purple-500 text-white flex items-center justify-center">
-                  <Bot size={16} />
-                </div>
-                <div className="bg-white border shadow-sm p-4 rounded-lg">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 bg-purple-500 rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                    <div className="w-2 h-2 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+            </div>
+          </div>
+
+          {/* Features */}
+          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
+            <h3 className="text-xl font-semibold text-white mb-6">🚀 AI Asistan Özellikleri</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    🗺️
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-white mb-1">Site Rehberi</h4>
+                    <p className="text-sm text-neutral-400">Site haritası ve sayfalar hakkında detaylı bilgi</p>
                   </div>
                 </div>
-              </motion.div>
-            )}
-            
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Input Area */}
-          <div className="border-t p-4">
-            <form onSubmit={handleSubmit} className="flex gap-2">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Sorunuzu yazın... (örn: Harita nasıl kullanılır?)"
-                disabled={isLoading}
-                className="flex-1"
-                maxLength={500}
-              />
-              <Button 
-                type="submit" 
-                disabled={isLoading || !input.trim()}
-                className="px-6"
-              >
-                <Send size={18} />
-              </Button>
-            </form>
-            <div className="text-xs text-gray-500 mt-2 text-center">
-              AI asistanı siteniz hakkında bilgi sahibidir ve web araması yapabilir
-            </div>
-          </div>
-        </Card>        {/* Quick Questions */}
-        <div className="mt-8">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">💡 Hızlı Sorular</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {[
-              "Harita nasıl kullanılır?",
-              "İstanbul'daki sanatçılar kimler?",
-              "Koleksiyonlar nasıl oluşturulur?",
-              "Eser ekleme nasıl yapılır?",
-              "Rota planlama özelliği nedir?",
-              "Admin paneli nasıl çalışır?",
-              "Nazım Hikmet'i ara",
-              "Popüler eserler hangileri?",
-              "Web'de Türk edebiyatını araştır",
-              "Site istatistikleri neler?",
-              "Yeni eklenen kitaplar",
-              "En çok görüntülenen koleksiyonlar"
-            ].map((question, index) => (
-              <Button
-                key={index}
-                variant="outline"
-                className="text-left justify-start h-auto p-3 text-sm hover:bg-blue-50 hover:border-blue-300 transition-all"
-                onClick={() => setInput(question)}
-                disabled={isLoading}
-              >
-                {question}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Features */}
-        <div className="mt-8 bg-white rounded-lg shadow-sm p-6">
-          <h3 className="text-lg font-semibold text-gray-800 mb-4">🚀 AI Asistan Özellikleri</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  🗺️
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    🔍
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-white mb-1">Akıllı Arama</h4>
+                    <p className="text-sm text-neutral-400">Site içi ve web araması ile kapsamlı sonuçlar</p>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="font-medium text-gray-800">Site Rehberi</h4>
-                  <p className="text-sm text-gray-600">Site haritası ve sayfalar hakkında detaylı bilgi</p>
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    📚
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-white mb-1">İçerik Bilgisi</h4>
+                    <p className="text-sm text-neutral-400">Sanatçılar, eserler ve koleksiyonlar hakkında bilgi</p>
+                  </div>
                 </div>
               </div>
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  🔍
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-yellow-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    📍
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-white mb-1">Lokasyon Bilgisi</h4>
+                    <p className="text-sm text-neutral-400">Şehir bazında sanatçı ve eser bilgileri</p>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="font-medium text-gray-800">Akıllı Arama</h4>
-                  <p className="text-sm text-gray-600">Site içi ve web araması ile kapsamlı sonuçlar</p>
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-red-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    📈
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-white mb-1">Trend Analizi</h4>
+                    <p className="text-sm text-neutral-400">Popüler içerikler ve istatistikler</p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  📚
-                </div>
-                <div>
-                  <h4 className="font-medium text-gray-800">İçerik Bilgisi</h4>
-                  <p className="text-sm text-gray-600">Sanatçılar, eserler ve koleksiyonlar hakkında bilgi</p>
-                </div>
-              </div>
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-yellow-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  📍
-                </div>
-                <div>
-                  <h4 className="font-medium text-gray-800">Lokasyon Bilgisi</h4>
-                  <p className="text-sm text-gray-600">Şehir bazında sanatçı ve eser bilgileri</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  📈
-                </div>
-                <div>
-                  <h4 className="font-medium text-gray-800">Trend Analizi</h4>
-                  <p className="text-sm text-gray-600">Popüler içerikler ve istatistikler</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                  🌐
-                </div>
-                <div>
-                  <h4 className="font-medium text-gray-800">Web Araştırması</h4>
-                  <p className="text-sm text-gray-600">Güncel edebiyat bilgileri için web araması</p>
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                    🌐
+                  </div>
+                  <div>
+                    <h4 className="font-medium text-white mb-1">Web Araştırması</h4>
+                    <p className="text-sm text-neutral-400">Güncel edebiyat bilgileri için web araması</p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
