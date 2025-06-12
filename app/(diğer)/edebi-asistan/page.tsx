@@ -6,6 +6,7 @@ import { Send, Bot, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useSession } from 'next-auth/react';
+import ReactMarkdown from 'react-markdown';
 
 interface Message {
   id: string;
@@ -41,6 +42,44 @@ export default function EdebiAsistanPage() {
   const [agentStatus, setAgentStatus] = useState<AgentStatus>('ready');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  // Custom markdown components
+  const markdownComponents = {
+    h1: ({children}: any) => <h1 className="text-lg font-bold text-white mb-2">{children}</h1>,
+    h2: ({children}: any) => <h2 className="text-base font-semibold text-white mb-2">{children}</h2>,
+    h3: ({children}: any) => <h3 className="text-sm font-medium text-white mb-1">{children}</h3>,
+    p: ({children}: any) => <p className="text-sm leading-relaxed text-white mb-2 last:mb-0">{children}</p>,
+    strong: ({children}: any) => <strong className="font-semibold text-white">{children}</strong>,
+    em: ({children}: any) => <em className="italic text-white">{children}</em>,
+    ul: ({children}: any) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
+    ol: ({children}: any) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
+    li: ({children}: any) => <li className="text-sm text-white">{children}</li>,
+    blockquote: ({children}: any) => (
+      <blockquote className="border-l-2 border-blue-400 pl-3 py-1 bg-white/5 rounded-r text-sm text-white mb-2">
+        {children}
+      </blockquote>
+    ),
+    code: ({children}: any) => (
+      <code className="bg-white/10 px-1.5 py-0.5 rounded text-xs font-mono text-blue-200">
+        {children}
+      </code>
+    ),
+    pre: ({children}: any) => (
+      <pre className="bg-white/10 p-3 rounded-lg text-xs font-mono text-blue-200 overflow-x-auto mb-2">
+        {children}
+      </pre>
+    ),
+    a: ({href, children}: any) => (
+      <a 
+        href={href} 
+        target="_blank" 
+        rel="noopener noreferrer"
+        className="text-blue-300 hover:text-blue-200 underline"
+      >
+        {children}
+      </a>
+    )
+  };
 
   // Initialize welcome message when session loads
   useEffect(() => {
@@ -117,32 +156,6 @@ export default function EdebiAsistanPage() {
 
       setMessages(prev => [...prev, assistantMessage]);
       
-      // Eğer arama sonuçları varsa, bunları da göster
-      if (data.searchResults && data.searchResults.total > 0) {
-        setTimeout(() => {
-          const searchMessage: Message = {
-            id: (Date.now() + 2).toString(),
-            content: `🔍 **Site içi arama sonuçları:**\n\n${data.searchResults.artists.length > 0 ? `**Sanatçılar:**\n${data.searchResults.artists.map((a: any) => `• ${a.name}`).join('\n')}\n\n` : ''}${data.searchResults.books.length > 0 ? `**Eserler:**\n${data.searchResults.books.map((b: any) => `• ${b.name}`).join('\n')}\n\n` : ''}${data.searchResults.collections.length > 0 ? `**Koleksiyonlar:**\n${data.searchResults.collections.map((c: any) => `• ${c.title}`).join('\n')}` : ''}`,
-            role: 'assistant',
-            timestamp: new Date()
-          };
-          setMessages(prev => [...prev, searchMessage]);
-        }, 500);
-      }
-
-      // Web arama sonuçları varsa göster
-      if (data.webResults && data.webResults.length > 0) {
-        setTimeout(() => {
-          const webMessage: Message = {
-            id: (Date.now() + 3).toString(),
-            content: `🌐 **Web arama sonuçları:**\n\n${data.webResults.map((result: any) => `• **${result.title}**\n  ${result.snippet}\n  🔗 ${result.url}\n`).join('\n')}`,
-            role: 'assistant',
-            timestamp: new Date()
-          };
-          setMessages(prev => [...prev, webMessage]);
-        }, 1000);
-      }
-
       setAgentStatus('ready');
     } catch (error) {
       console.error('Error sending message:', error);
@@ -417,9 +430,8 @@ export default function EdebiAsistanPage() {
                       message.role === 'user'
                         ? 'bg-blue-500 text-white'
                         : 'bg-white/5 backdrop-blur-sm text-white'
-                    }`}>                      
-                    <motion.p 
-                        className="text-sm leading-relaxed whitespace-pre-wrap"
+                    }`}>                        <motion.div 
+                        className="text-sm leading-relaxed"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ 
@@ -431,9 +443,16 @@ export default function EdebiAsistanPage() {
                           willChange: "opacity",
                           transform: "translateZ(0)"
                         }}
-                      >
-                        {message.content}
-                      </motion.p>
+                      >                        {message.role === 'assistant' ? (
+                          <ReactMarkdown components={markdownComponents}>
+                            {message.content}
+                          </ReactMarkdown>
+                        ) : (
+                          <p className="text-sm leading-relaxed whitespace-pre-wrap text-white">
+                            {message.content}
+                          </p>
+                        )}
+                      </motion.div>
                       <motion.div 
                         className={`text-xs mt-2 ${
                           message.role === 'user' ? 'text-blue-100' : 'text-neutral-400'
@@ -559,24 +578,26 @@ export default function EdebiAsistanPage() {
                Edebi Asistan hata yapabilir. Önemli bilgileri kontrol edin.
               </div>
             </div>
-          </div>          
-          {/* Quick Questions */}
+          </div>            {/* Quick Questions */}
           <div>
             <h3 className="text-xl font-semibold text-white mb-4">💡 Hızlı Sorular</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {[
-                "Harita nasıl kullanılır?",
-                "İstanbul'daki sanatçılar kimler?",
-                "Koleksiyonlar nasıl oluşturulur?",
-                "Eser ekleme nasıl yapılır?",
-                "Rota planlama özelliği nedir?",
-                "Admin paneli nasıl çalışır?",
-                "Nazım Hikmet'i ara",
-                "Popüler eserler hangileri?",
-                "Web'de Türk edebiyatını araştır",
-                "Site istatistikleri neler?",
-                "Yeni eklenen kitaplar",
-                "En çok görüntülenen koleksiyonlar"
+                "Edebi Haritam sitesi ne işe yarar?",
+                "Haritada sanatçıları nasıl bulabilirim?",
+                "Eser arama nasıl yapılır?",
+                "Nasıl koleksiyon oluşturabilirim?",
+                "Edebi rota planlaması nedir?",
+                "Haritada hangi bilgiler var?",
+                "Site üye olmadan kullanılabilir mi?",
+                "Sanatçı profilleri neyi içerir?",
+                "Eserler hangi kategorilerde?",
+                "Haritada şehir bazında arama yapabilir miyim?",
+                "İnteraktif harita nasıl çalışır?",
+                "Site mobil cihazlarda kullanılabilir mi?",
+                "Yeni içerikler nasıl eklenir?",
+                "Hangi dönemlere ait eserler var?",
+                "Edebi geziler nasıl planlanır?"
               ].map((question, index) => (
                 <button
                   key={index}

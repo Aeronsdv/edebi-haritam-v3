@@ -13,7 +13,7 @@ interface Message {
 
 // Site map ve özellikler
 const SITE_CONTEXT = `
-Edebi Haritam - Türk Edebiyatı Haritası
+Edebi Haritam - Türk Edebiyatı Haritası ([Ana Sayfa](https://www.edebiharitam.com.tr))
 
 SITE ÖZELLİKLERİ:
 1. İnteraktif Harita: Türk edebiyatçılarının doğum/ölüm yerlerini, eserlerinin geçtiği yerleri haritada gösterir
@@ -24,23 +24,27 @@ SITE ÖZELLİKLERİ:
 6. Admin Panel: İçerik yönetimi için
 
 SAYFALAR:
-- Ana Sayfa: /
-- Harita: /harita
-- Sanatçılar: /sanatcilar
-- Eserler: /eserler
-- Koleksiyonlar: /koleksiyonlar
-- Hakkımızda: /hakkimizda
-- Misyon: /misyonumuz
-- Vizyon: /vizyonumuz
-- Gizlilik Politikası: /gizlilik-politikasi
-- Haberler: /haberler
-- Admin Panel: /admin
+- Ana Sayfa: [Ana Sayfa](https://www.edebiharitam.com.tr/)
+- Harita: [İnteraktif Harita](https://www.edebiharitam.com.tr/harita)
+- Sanatçılar: [Sanatçı Profilleri](https://www.edebiharitam.com.tr/sanatcilar)
+- Eserler: [Eser Arşivi](https://www.edebiharitam.com.tr/eserler)
+- Koleksiyonlar: [Koleksiyonlar](https://www.edebiharitam.com.tr/koleksiyonlar)
+- Hakkımızda: [Hakkımızda](https://www.edebiharitam.com.tr/hakkimizda)
+- Misyon: [Misyonumuz](https://www.edebiharitam.com.tr/misyonumuz)
+- Vizyon: [Vizyonumuz](https://www.edebiharitam.com.tr/vizyonumuz)
+- Gizlilik Politikası: [Gizlilik Politikası](https://www.edebiharitam.com.tr/gizlilik-politikasi)
+- Haberler: [Haberler](https://www.edebiharitam.com.tr/haberler)
+- Admin Panel: [Admin Panel](https://www.edebiharitam.com.tr/admin)
 
 KULLANIM:
 - Haritada işaretçilere tıklayarak detayları görebilirsiniz
 - Arama çubuğundan sanatçı/eser arayabilirsiniz
 - Koleksiyonlar oluşturup paylaşabilirsiniz
 - Rotalar takip ederek edebi geziler yapabilirsiniz
+
+ÖNEMLİ: 
+- Tüm URL'ler https://www.edebiharitam.com.tr/ ile başlar!
+- Linkleri her zaman markdown formatında ver: [link metni](URL)
 `;
 
 async function getSiteData() {
@@ -105,27 +109,32 @@ Eserler: ${JSON.stringify(siteData.recentContent.books, null, 2)}
 Koleksiyonlar: ${JSON.stringify(siteData.recentContent.collections, null, 2)}
 
 Site Özellikleri ve Kullanım:
-1. İnteraktif Harita (/harita): Sanatçıların yaşadığı yerleri ve eserlerinin geçtiği lokasyonları haritada gösterir
-2. Sanatçı Profilleri (/sanatcilar): Türk edebiyatçılarının detaylı biyografileri
-3. Eser Arşivi (/eserler): Kitap, şiir ve diğer edebi eserlerin kapsamlı kataloğu
-4. Koleksiyonlar (/koleksiyonlar): Kullanıcıların oluşturduğu özel listeler
-5. Rotalar (/harita/rotalar): Edebi geziler için planlı güzergahlar
-6. Admin Panel (/admin): İçerik yönetimi (yetkili kullanıcılar için)
+1. İnteraktif Harita: [Harita sayfasına git](https://www.edebiharitam.com.tr/harita) - Sanatçıların yaşadığı yerleri ve eserlerinin geçtiği lokasyonları haritada gösterir
+2. Sanatçılar: [Sanatçılar sayfasına git](https://www.edebiharitam.com.tr/sanatcilar) - Türk edebiyatçılarının detaylı biyografileri
+3. Eserler: [Eserler sayfasına git](https://www.edebiharitam.com.tr/eserler) - Kitap, şiir ve diğer edebi eserlerin kapsamlı kataloğu
+4. Koleksiyonlar: [Koleksiyonlar sayfasına git](https://www.edebiharitam.com.tr/koleksiyonlar) - Kullanıcıların oluşturduğu özel listeler
+5. Rotalar: [Rotalar sayfasına git](https://www.edebiharitam.com.tr/harita/rotalar) - Edebi geziler için planlı güzergahlar
+6. Topluluk: [Topluluk sayfasına git](https://www.edebiharitam.com.tr/topluluk) - Kullanıcıların etkileşimde bulunduğu alan
 
 KULLANIM REHBERİ:
 - Harita kullanımı: İşaretçilere tıklayarak detayları görüntüleyebilir
 - Arama: Üst menüden sanatçı/eser arayabilir
 - Koleksiyon oluşturma: Kayıtlı kullanıcılar kendi listelerini oluşturabilir
 - Rota takibi: Önceden planlanmış edebi gezileri takip edebilir
+- İçerik ekleme: Topluluk sayfasından yeni sanatçı, eser ve haber ekleyebilir
+- İçerik düzenleme: Sanatçı veya eser sayfasından içerik düzenleyebilir
 
 KURALLAR:
 1. Her zaman Türkçe yanıtla
 2. Dostça, yardımsever ve bilgili ol
 3. Site özelliklerini net açıkla
-4. Sayfa yönlendirmelerinde tam URL'leri ver
+4. Sayfa yönlendirmelerinde **markdown link formatı** kullan: [link metni](https://www.edebiharitam.com.tr/...)
 5. Bilinmeyen konularda araştırma yapacağını belirt
 6. Teknik sorunlar için admin ile iletişimi öner
 7. Kullanıcı deneyimini iyileştirmek için öneriler sun
+8. URL'leri verirken mutlaka https://www.edebiharitam.com.tr/ ile başla
+9. **Linkleri her zaman markdown formatında yaz**: [açıklayıcı metin](https://www.edebiharitam.com.tr/sayfa)
+10. Örnek: "Harita kullanımı için [harita sayfasına](https://www.edebiharitam.com.tr/harita) gidin"
 
 Yanıtlarını kısa, net ve faydalı tut. Emojiler kullanarak yanıtlarını daha etkileşimli hale getir.
 `;
