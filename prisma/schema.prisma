@@ -38,6 +38,8 @@ model User {
   bookEdits     BookEdit[]
   
   news          News[]          // Add this line for News relation
+  contacts      Contact[]       // İletişim mesajları
+  contactMessages ContactMessage[] // İletişim cevapları
 }
 
 model Account {
@@ -265,5 +267,50 @@ model News {
   views       Int        @default(0)
   author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
   authorId    String
+}
+
+model Contact {
+  id          String         @id @default(cuid())
+  title       String
+  category    ContactCategory
+  content     String        // Markdown content
+  name        String        // Gönderen adı
+  email       String        // Gönderen email
+  userId      String?       // Kayıtlı kullanıcı ise
+  status      ContactStatus @default(OPEN)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  // Relations
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages    ContactMessage[]
+}
+
+model ContactMessage {
+  id          String   @id @default(cuid())
+  contactId   String
+  content     String   // Markdown content
+  isFromUser  Boolean  // true: kullanıcıdan, false: admin'den
+  authorId    String?  // Mesajı yazan kişinin ID'si
+  authorName  String   // Mesajı yazan kişinin adı
+  authorEmail String   // Mesajı yazan kişinin emaili
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  contact     Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  author      User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+}
+
+enum ContactCategory {
+  FEEDBACK    // Geri Bildirim
+  COMPLAINT   // Şikayet
+  REQUEST     // İstek
+  GENERAL     // Genel İletişim
+}
+
+enum ContactStatus {
+  OPEN        // Açık
+  IN_PROGRESS // İşlemde
+  CLOSED      // Kapalı
 }
 

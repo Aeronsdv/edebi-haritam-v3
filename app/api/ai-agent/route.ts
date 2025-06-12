@@ -11,42 +11,6 @@ interface Message {
   content: string;
 }
 
-// Site map ve özellikler
-const SITE_CONTEXT = `
-Edebi Haritam - Türk Edebiyatı Haritası ([Ana Sayfa](https://www.edebiharitam.com.tr))
-
-SITE ÖZELLİKLERİ:
-1. İnteraktif Harita: Türk edebiyatçılarının doğum/ölüm yerlerini, eserlerinin geçtiği yerleri haritada gösterir
-2. Sanatçı Profilleri: Yazarlar, şairler ve edebiyatçıların detaylı bilgileri
-3. Eser Arşivi: Kitaplar, şiirler ve diğer edebi eserlerin kataloğu
-4. Koleksiyonlar: Kullanıcıların kendi edebi koleksiyonlarını oluşturması
-5. Rotalar: Edebi gezilere çıkmak isteyenler için özel rotalar
-6. Admin Panel: İçerik yönetimi için
-
-SAYFALAR:
-- Ana Sayfa: [Ana Sayfa](https://www.edebiharitam.com.tr/)
-- Harita: [İnteraktif Harita](https://www.edebiharitam.com.tr/harita)
-- Sanatçılar: [Sanatçı Profilleri](https://www.edebiharitam.com.tr/sanatcilar)
-- Eserler: [Eser Arşivi](https://www.edebiharitam.com.tr/eserler)
-- Koleksiyonlar: [Koleksiyonlar](https://www.edebiharitam.com.tr/koleksiyonlar)
-- Hakkımızda: [Hakkımızda](https://www.edebiharitam.com.tr/hakkimizda)
-- Misyon: [Misyonumuz](https://www.edebiharitam.com.tr/misyonumuz)
-- Vizyon: [Vizyonumuz](https://www.edebiharitam.com.tr/vizyonumuz)
-- Gizlilik Politikası: [Gizlilik Politikası](https://www.edebiharitam.com.tr/gizlilik-politikasi)
-- Haberler: [Haberler](https://www.edebiharitam.com.tr/haberler)
-- Admin Panel: [Admin Panel](https://www.edebiharitam.com.tr/admin)
-
-KULLANIM:
-- Haritada işaretçilere tıklayarak detayları görebilirsiniz
-- Arama çubuğundan sanatçı/eser arayabilirsiniz
-- Koleksiyonlar oluşturup paylaşabilirsiniz
-- Rotalar takip ederek edebi geziler yapabilirsiniz
-
-ÖNEMLİ: 
-- Tüm URL'ler https://www.edebiharitam.com.tr/ ile başlar!
-- Linkleri her zaman markdown formatında ver: [link metni](URL)
-`;
-
 async function getSiteData() {
   try {
     return await SiteDataService.getSiteMapData();

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Book, Ellipsis, User, Users } from "lucide-react";
+import { Book, Ellipsis, User, Users, MessageSquare } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -25,7 +25,6 @@ export default async function AdminLayout({
   if (!user?.isAdmin) {
     redirect("/");
   }
-
   const users = await prisma.user.findMany();
   const artists = await prisma.artist.findMany();
   const books = await prisma.book.findMany();
@@ -34,6 +33,13 @@ export default async function AdminLayout({
   });
   const bookEdits = await prisma.bookEdit.findMany({
     where: { status: 'PENDING' }
+  });
+  const openContacts = await prisma.contact.findMany({
+    where: { 
+      status: { 
+        in: ['OPEN', 'IN_PROGRESS'] 
+      } 
+    }
   });
 
   return (
@@ -122,7 +128,7 @@ export default async function AdminLayout({
                 <h2 className="text-lg font-semibold">Diğer</h2>
                 <Ellipsis />
               </div>
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4">                
                 {/* Kullanıcılar */}
                 <span className="flex justify-between items-center">
                   <div className="flex items-center">
@@ -135,6 +141,34 @@ export default async function AdminLayout({
                     </div>
                   </div>
                   <a className="font-medium text-sm bg-white/5 px-3 py-1.5 rounded-xl">Yönet</a>
+                </span>
+
+                {/* İletişim Mesajları */}
+                <span className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-white/5 p-3.5 rounded-full mr-3">
+                      <MessageSquare />
+                    </div>
+                    <div>
+                      <p className="font-medium">İletişim</p>
+                      <p>{openContacts.length}</p>
+                    </div>
+                  </div>
+                  <Link href="/admin/manage/contacts" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">Yönet</Link>
+                </span>
+
+                {/* İletişim Mesajları */}
+                <span className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-white/5 p-3.5 rounded-full mr-3">
+                      <MessageSquare />
+                    </div>
+                    <div>
+                      <p className="font-medium">İletişim</p>
+                      <p>{openContacts.length} açık</p>
+                    </div>
+                  </div>
+                  <Link href="/admin/contacts" className="font-medium text-sm bg-green-600 px-3 py-1.5 rounded-xl">Yönet</Link>
                 </span>
               </div>
             </div>
