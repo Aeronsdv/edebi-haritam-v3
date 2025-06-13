@@ -154,22 +154,9 @@ export default async function AdminLayout({
                       <p>{openContacts.length}</p>
                     </div>
                   </div>
-                  <Link href="/admin/manage/contacts" className="font-medium text-sm bg-white text-black px-3 py-1.5 rounded-xl">Yönet</Link>
+                  <Link href="/admin/manage/contacts" className="font-medium text-sm bg-white/5 px-3 py-1.5 rounded-xl">Yönet</Link>
                 </span>
 
-                {/* İletişim Mesajları */}
-                <span className="flex justify-between items-center">
-                  <div className="flex items-center">
-                    <div className="bg-white/5 p-3.5 rounded-full mr-3">
-                      <MessageSquare />
-                    </div>
-                    <div>
-                      <p className="font-medium">İletişim</p>
-                      <p>{openContacts.length} açık</p>
-                    </div>
-                  </div>
-                  <Link href="/admin/contacts" className="font-medium text-sm bg-green-600 px-3 py-1.5 rounded-xl">Yönet</Link>
-                </span>
               </div>
             </div>
           </div>

@@ -8,6 +8,19 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
+import { motion } from "framer-motion";
+import { 
+  MessageCircle, 
+  BarChart3, 
+  Filter, 
+  Search, 
+  User, 
+  Clock, 
+  CheckCircle, 
+  AlertCircle,
+  Eye,
+  Settings
+} from "lucide-react";
 
 interface Contact {
   id: string;
@@ -32,9 +45,9 @@ interface Contact {
 }
 
 const STATUS_LABELS = {
-  OPEN: { label: "Açık", color: "bg-red-100 text-red-800" },
-  IN_PROGRESS: { label: "İşlemde", color: "bg-yellow-100 text-yellow-800" },
-  CLOSED: { label: "Kapalı", color: "bg-green-100 text-green-800" },
+  OPEN: { label: "Açık", color: "bg-green-500/15 text-green-500 border-none", icon: CheckCircle },
+  IN_PROGRESS: { label: "İşlemde", color: "bg-yellow-500/15 text-yellow-500 border-none", icon: Clock },
+  CLOSED: { label: "Kapalı", color: "bg-red-500/15 text-red-500 border-none", icon: AlertCircle },
 };
 
 const CATEGORY_LABELS = {
@@ -116,185 +129,181 @@ export default function AdminContactsPage() {
       minute: "2-digit",
     });
   };
-
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="text-lg">Yükleniyor...</div>
+        <div className="text-lg text-white">Yükleniyor...</div>
       </div>
     );
   }
-
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">İletişim Yönetimi</h1>
-        
+    <div className="pb-24">
+      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5">
+        <div className="flex justify-between items-center w-full">
+          <div className='flex items-center'>
+            <h4 className='text-4xl font-semibold mx-4'>İletişim Yönetimi</h4>
+          </div>
+        </div>
+
         {/* İstatistikler */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <Card className="p-4">
-            <h3 className="text-lg font-semibold mb-2">Duruma Göre</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+          <div className="bg-neutral-900 p-4 rounded-xl">
+            <h3 className="text-lg font-semibold mb-3 text-white">Duruma Göre</h3>
             <div className="space-y-2">
-              <div className="flex justify-between">
-                <span>Açık:</span>
-                <span className="font-bold text-red-600">{stats.byStatus?.OPEN || 0}</span>
+              <div className="flex justify-between items-center">
+                <span className="text-neutral-300">Açık:</span>
+                <span className="font-bold text-red-400 text-lg">{stats.byStatus?.OPEN || 0}</span>
               </div>
-              <div className="flex justify-between">
-                <span>İşlemde:</span>
-                <span className="font-bold text-yellow-600">{stats.byStatus?.IN_PROGRESS || 0}</span>
+              <div className="flex justify-between items-center">
+                <span className="text-neutral-300">İşlemde:</span>
+                <span className="font-bold text-yellow-400 text-lg">{stats.byStatus?.IN_PROGRESS || 0}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Kapalı:</span>
-                <span className="font-bold text-green-600">{stats.byStatus?.CLOSED || 0}</span>
+              <div className="flex justify-between items-center">
+                <span className="text-neutral-300">Kapalı:</span>
+                <span className="font-bold text-green-400 text-lg">{stats.byStatus?.CLOSED || 0}</span>
               </div>
             </div>
-          </Card>
+          </div>
 
-          <Card className="p-4">
-            <h3 className="text-lg font-semibold mb-2">Kategoriye Göre</h3>
+          <div className="bg-neutral-900 p-4 rounded-xl">
+            <h3 className="text-lg font-semibold mb-3 text-white">Kategoriye Göre</h3>
             <div className="space-y-2">
               {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                <div key={key} className="flex justify-between">
-                  <span>{label}:</span>
-                  <span className="font-bold">{stats.byCategory?.[key] || 0}</span>
+                <div key={key} className="flex justify-between items-center">
+                  <span className="text-neutral-300">{label}:</span>
+                  <span className="font-bold text-blue-400">{stats.byCategory?.[key] || 0}</span>
                 </div>
               ))}
             </div>
-          </Card>
+          </div>
 
-          <Card className="p-4">
-            <h3 className="text-lg font-semibold mb-2">Toplam</h3>
-            <div className="text-2xl font-bold text-blue-600">
+          <div className="bg-neutral-900 p-4 rounded-xl">
+            <h3 className="text-lg font-semibold mb-3 text-white">Toplam</h3>
+            <div className="text-3xl font-bold text-green-400 mb-2">
               {contacts.length}
             </div>
-            <div className="text-sm text-gray-600">İletişim Mesajı</div>
-          </Card>
+            <div className="text-sm text-neutral-400">İletişim Mesajı</div>
+          </div>
         </div>
 
-        {/* Filtreler */}
-        <Card className="p-4 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Durum</label>
-              <select
-                value={filters.status}
-                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                className="w-full p-2 border rounded-md"
-              >
-                <option value="">Tümü</option>
-                <option value="OPEN">Açık</option>
-                <option value="IN_PROGRESS">İşlemde</option>
-                <option value="CLOSED">Kapalı</option>
-              </select>
-            </div>
+        <div className='bg-neutral-900 p-3 px-4 rounded-3xl w-full'>
+          {/* Filtreler */}
+          <div className="mb-4 flex gap-4 items-center">
+            <select
+              value={filters.status}
+              onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+              className="bg-neutral-800 text-white p-2 rounded-lg"
+            >
+              <option value="">Durum Seç</option>
+              <option value="OPEN">Açık</option>
+              <option value="IN_PROGRESS">İşlemde</option>
+              <option value="CLOSED">Kapalı</option>
+            </select>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Kategori</label>
-              <select
-                value={filters.category}
-                onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-                className="w-full p-2 border rounded-md"
-              >
-                <option value="">Tümü</option>
-                {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>{label}</option>
-                ))}
-              </select>
-            </div>
+            <select
+              value={filters.category}
+              onChange={(e) => setFilters({ ...filters, category: e.target.value })}
+              className="bg-neutral-800 text-white p-2 rounded-lg"
+            >
+              <option value="">Kategori Seç</option>
+              {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Arama</label>
+            <div className="flex-1">
               <Input
                 type="text"
                 placeholder="Başlık, isim veya email ara..."
                 value={filters.search}
                 onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                className="bg-neutral-800 border-neutral-700 text-white placeholder:text-neutral-400"
               />
             </div>
           </div>
-        </Card>
-      </div>
 
-      {/* İletişim Listesi */}
-      <div className="space-y-4">
-        {contacts
-          .filter((contact) =>
-            filters.search === "" ||
-            contact.title.toLowerCase().includes(filters.search.toLowerCase()) ||
-            contact.name.toLowerCase().includes(filters.search.toLowerCase()) ||
-            contact.email.toLowerCase().includes(filters.search.toLowerCase())
-          )
-          .map((contact) => (
-            <Card key={contact.id} className="p-6">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
-                    <h3 className="text-lg font-semibold">{contact.title}</h3>
-                    <Badge className={STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].color}>
-                      {STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].label}
-                    </Badge>
-                    <Badge variant="outline">
-                      {CATEGORY_LABELS[contact.category as keyof typeof CATEGORY_LABELS]}
-                    </Badge>
-                  </div>
-                  
-                  <div className="text-sm text-gray-600 mb-2">
-                    <span className="font-medium">{contact.name}</span> - {contact.email}
-                    {contact.user && (
-                      <span className="ml-2 text-blue-600">(Kayıtlı Kullanıcı)</span>
-                    )}
-                  </div>
-                  
-                  <div className="text-sm text-gray-500">
-                    {formatDate(contact.createdAt)} - Takip: {contact.id.slice(-8)}
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => router.push(`/admin/contacts/${contact.id}`)}
-                  >
-                    Detay / Yanıtla
-                  </Button>
-                  
-                  {contact.status !== "CLOSED" && (
-                    <select
-                      value={contact.status}
-                      onChange={(e) => updateContactStatus(contact.id, e.target.value)}
-                      className="px-3 py-1 border rounded text-sm"
-                    >
-                      <option value="OPEN">Açık</option>
-                      <option value="IN_PROGRESS">İşlemde</option>
-                      <option value="CLOSED">Kapalı</option>
-                    </select>
-                  )}
-                </div>
-              </div>
-
-              {/* Son mesaj önizlemesi */}
-              {contact.messages.length > 0 && (
-                <div className="bg-gray-50 p-3 rounded-md">
-                  <div className="text-sm font-medium mb-1">
-                    Son mesaj - {contact.messages[0].authorName} 
-                    ({contact.messages[0].isFromUser ? "Kullanıcı" : "Destek"})
-                  </div>
-                  <div className="text-sm text-gray-600 line-clamp-2">
-                    {contact.messages[0].content.substring(0, 200)}
-                    {contact.messages[0].content.length > 200 && "..."}
-                  </div>
-                </div>
+          {/* İletişim Listesi */}
+          <div>
+            <ul className='flex flex-col'>
+              {contacts
+                .filter((contact) =>
+                  filters.search === "" ||
+                  contact.title.toLowerCase().includes(filters.search.toLowerCase()) ||
+                  contact.name.toLowerCase().includes(filters.search.toLowerCase()) ||
+                  contact.email.toLowerCase().includes(filters.search.toLowerCase())
+                )
+                .length > 0 ? (
+                contacts
+                  .filter((contact) =>
+                    filters.search === "" ||
+                    contact.title.toLowerCase().includes(filters.search.toLowerCase()) ||
+                    contact.name.toLowerCase().includes(filters.search.toLowerCase()) ||
+                    contact.email.toLowerCase().includes(filters.search.toLowerCase())
+                  )
+                  .map((contact) => {
+                    const StatusIcon = STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].icon;
+                    return (
+                      <li key={contact.id} className='flex items-center justify-between w-full p-4 border-t border-white/10'>
+                        <div className="flex items-center gap-4">
+                          <div className="flex flex-col">
+                            <div className="flex items-center gap-3 mb-2">
+                              <h3 className='text-xl font-semibold text-white'>{contact.title}</h3>
+                              <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ${STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].color}`}>
+                                <StatusIcon size={12} />
+                                {STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].label}
+                              </div>
+                              <span className="px-2 bg-white/5 py-1.5 rounded-lg text-xs">
+                                {CATEGORY_LABELS[contact.category as keyof typeof CATEGORY_LABELS]}
+                              </span>
+                            </div>
+                            <div className="text-sm text-neutral-300 mb-1 relative">
+                              <span className="font-medium">{contact.name}</span> - {contact.email}
+                              {contact.user && (
+                                <span className="ml-2 text-blue-300 rounded text-xs">
+                                  (Kayıtlı Kullanıcı)
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-sm text-neutral-500">
+                              {formatDate(contact.createdAt)} - Takip: <span className="font-mono text-blue-400">{contact.id.slice(-8)}</span>
+                            </div>
+                            {contact.messages.length > 0 && (
+                              <div className="text-xs text-green-400 mt-1">
+                                {contact.messages.length} yanıt var
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex flex-col justify-between gap-2">
+                          <Button
+                            onClick={() => router.push(`/admin/manage/contacts/${contact.id}`)}
+                            className="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-xl font-medium"
+                          >
+                            Detay / Yanıtla
+                          </Button>
+                          
+                          {contact.status !== "CLOSED" && (
+                            <select
+                              value={contact.status}
+                              onChange={(e) => updateContactStatus(contact.id, e.target.value)}
+                              className="bg-neutral-800 text-white px-3 py-2 rounded-xl text-sm border-0"
+                            >
+                              <option value="OPEN">Açık</option>
+                              <option value="IN_PROGRESS">İşlemde</option>
+                              <option value="CLOSED">Kapalı</option>
+                            </select>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })
+              ) : (
+                <li className="p-4 text-center text-neutral-400">Hiç iletişim mesajı bulunamadı.</li>
               )}
-            </Card>
-          ))}
-
-        {contacts.length === 0 && (
-          <Card className="p-8 text-center">
-            <div className="text-gray-500">Henüz iletişim mesajı bulunmuyor.</div>
-          </Card>
-        )}
-      </div>
+            </ul>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

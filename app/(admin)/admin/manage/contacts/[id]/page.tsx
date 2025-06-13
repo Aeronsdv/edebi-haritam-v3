@@ -4,11 +4,11 @@ import React, { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import MDEditor from "@uiw/react-md-editor";
 import toast from "react-hot-toast";
 import BackButton from "@/components/BackButton";
+import { User, Clock, CheckCircle, AlertCircle, Send, Trash2 } from "lucide-react";
 
 interface ContactMessage {
   id: string;
@@ -37,9 +37,9 @@ interface ContactDetail {
 }
 
 const STATUS_LABELS = {
-  OPEN: { label: "Açık", color: "bg-red-100 text-red-800" },
-  IN_PROGRESS: { label: "İşlemde", color: "bg-yellow-100 text-yellow-800" },
-  CLOSED: { label: "Kapalı", color: "bg-green-100 text-green-800" },
+  OPEN: { label: "Açık", color: "bg-green-500/15 text-green-500 border-none", icon: CheckCircle },
+  IN_PROGRESS: { label: "İşlemde", color: "bg-yellow-500/15 text-yellow-500 border-none", icon: Clock },
+  CLOSED: { label: "Kapalı", color: "bg-red-500/15 text-red-500 border-none", icon: AlertCircle },
 };
 
 const CATEGORY_LABELS = {
@@ -143,166 +143,196 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
       minute: "2-digit",
     });
   };
-
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <div className="text-lg">Yükleniyor...</div>
+        <div className="text-lg text-white">Yükleniyor...</div>
       </div>
     );
   }
 
   if (!contact) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-4">İletişim Bulunamadı</h1>
-          <Button onClick={() => router.push("/admin/contacts")}>
-            Geri Dön
-          </Button>
-        </div>
+      <div className="pb-24">
+        <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-white mb-4">İletişim Bulunamadı</h1>
+            <Button 
+              onClick={() => router.push("/admin/contacts")}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Geri Dön
+            </Button>
+          </div>
+        </section>
       </div>
     );
   }
 
+  const StatusIcon = STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].icon;
+
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <div className="mb-6">
-        <BackButton />
-      </div>
-
-      {/* Header */}
-      <Card className="p-6 mb-6">
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-3">
-              <h1 className="text-2xl font-bold">{contact.title}</h1>
-              <Badge className={STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].color}>
-                {STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].label}
-              </Badge>
-              <Badge variant="outline">
-                {CATEGORY_LABELS[contact.category as keyof typeof CATEGORY_LABELS]}
-              </Badge>
-            </div>
-            
-            <div className="text-gray-600 mb-2">
-              <span className="font-medium">{contact.name}</span> - {contact.email}
-              {contact.user && (
-                <span className="ml-2 text-blue-600">(Kayıtlı Kullanıcı)</span>
-              )}
-            </div>
-            
-            <div className="text-sm text-gray-500">
-              {formatDate(contact.createdAt)} - Takip: {contact.id.slice(-8)}
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <select
-              value={contact.status}
-              onChange={(e) => updateStatus(e.target.value)}
-              className="px-3 py-2 border rounded-md"
-            >
-              <option value="OPEN">Açık</option>
-              <option value="IN_PROGRESS">İşlemde</option>
-              <option value="CLOSED">Kapalı</option>
-            </select>
+    <div className="pb-24">
+      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5">
+        <div className="flex justify-between items-center w-full">
+          <div className='flex items-center'>
+            <BackButton />
+            <h4 className='text-4xl font-semibold mx-4'>İletişim Detayı</h4>
           </div>
         </div>
 
-        {/* Orijinal Mesaj */}
-        <div className="bg-blue-50 p-4 rounded-md">
-          <h3 className="font-semibold text-blue-900 mb-2">Orijinal Mesaj:</h3>
-          <div 
-            className="prose prose-sm max-w-none text-blue-800"
-            dangerouslySetInnerHTML={{ 
-              __html: contact.content.replace(/\n/g, '<br>') 
-            }}
-          />
-        </div>
-      </Card>
-
-      {/* Mesaj Geçmişi */}
-      <div className="space-y-4 mb-6">
-        <h2 className="text-xl font-semibold">Mesaj Geçmişi</h2>
-        
-        {contact.messages.map((message) => (
-          <Card 
-            key={message.id} 
-            className={`p-4 ${message.isFromUser ? 'bg-gray-50 ml-8' : 'bg-blue-50 mr-8'}`}
-          >
-            <div className="flex justify-between items-center mb-2">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold">{message.authorName}</span>
-                <Badge 
-                  variant={message.isFromUser ? "outline" : "default"}
-                  className={message.isFromUser ? "text-gray-600" : "bg-blue-600 text-white"}
-                >
-                  {message.isFromUser ? "Kullanıcı" : "Destek"}
+        {/* Header */}
+        <div className='bg-neutral-900 p-6 rounded-3xl w-full'>
+          <div className="flex justify-between items-start mb-6">
+            <div className="flex-1">
+              <div className="flex items-center gap-3 mb-3">
+                <h1 className="text-2xl font-bold text-white">{contact.title}</h1>
+                <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium ${STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].color}`}>
+                  <StatusIcon size={14} />
+                  <span className="text-sm font-medium">
+                    {STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].label}
+                  </span>
+                </div>
+                <Badge className="px-2 bg-white/5 py-1.5 rounded-lg text-xs">
+                  {CATEGORY_LABELS[contact.category as keyof typeof CATEGORY_LABELS]}
                 </Badge>
               </div>
-              <span className="text-sm text-gray-500">
-                {formatDate(message.createdAt)}
-              </span>
+              
+              <div className="text-neutral-300 flex items-center gap-2 w-full">
+                <span className="font-medium">{contact.name}</span> - {contact.email}
+              </div>
+              
+              {contact.user && (
+                <span className="text-blue-300 rounded-lg text-xs">
+                  Kayıtlı Kullanıcı
+                </span>
+              )}
+              <div className="text-sm text-neutral-400 flex items-center gap-2 mt-2">
+                <Clock size={14} />
+                {formatDate(contact.createdAt)} - Takip: <span className="font-mono text-blue-400">{contact.id.slice(-8)}</span>
+              </div>
             </div>
-            
+
+            <div className="flex gap-2">
+              <select
+                value={contact.status}
+                onChange={(e) => updateStatus(e.target.value)}
+                className="bg-neutral-800 text-white px-3 py-2 rounded-xl border-0"
+              >
+                <option value="OPEN">Açık</option>
+                <option value="IN_PROGRESS">İşlemde</option>
+                <option value="CLOSED">Kapalı</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Orijinal Mesaj */}
+          <div className="bg-blue-500/10  p-4 rounded-xl">
+            <h3 className="font-semibold text-blue-300 mb-3 flex items-center gap-2">
+              <User size={16} />
+              Orijinal Mesaj:
+            </h3>
             <div 
-              className="prose prose-sm max-w-none"
+              className="prose prose-sm max-w-none text-blue-200 leading-relaxed"
               dangerouslySetInnerHTML={{ 
-                __html: message.content.replace(/\n/g, '<br>') 
+                __html: contact.content.replace(/\n/g, '<br>') 
               }}
             />
-          </Card>
-        ))}
+          </div>
+        </div>
 
-        {contact.messages.length === 0 && (
-          <Card className="p-6 text-center text-gray-500">
-            Henüz mesaj yanıtı bulunmuyor.
-          </Card>
-        )}
-      </div>
-
-      {/* Yanıt Formu */}
-      {contact.status !== "CLOSED" && (
-        <Card className="p-6">
-          <h3 className="text-lg font-semibold mb-4">Yanıt Gönder</h3>
+        {/* Mesaj Geçmişi */}
+        <div className="w-full">
+          <h2 className="text-2xl font-semibold text-white mb-4">Mesaj Geçmişi</h2>
           
-          <div className="mb-4">
-            <MDEditor
-              value={replyContent}
-              onChange={(value) => setReplyContent(value || "")}
-              preview="edit"
-              hideToolbar={false}
-              data-color-mode="light"
-              height={200}
-            />
-          </div>
+          <div className="space-y-4">
+            {contact.messages.map((message) => (
+              <div 
+                key={message.id} 
+                className={`bg-neutral-900 p-4 rounded-3xl ${message.isFromUser ? 'ml-0 lg:ml-8' : 'mr-0 lg:mr-8'}`}
+              >
+                <div className="flex justify-between items-center mb-3">
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold text-white">{message.authorName}</span>
+                    <div className={`px-3 py-1 rounded-lg text-xs font-medium ${
+                      message.isFromUser ? 'bg-blue-500/20 text-blue-300' : 'bg-green-500/20 text-green-300'
+                    }`}>
+                      {message.isFromUser ? "Kullanıcı" : "Destek"}
+                    </div>
+                  </div>
+                  <span className="text-sm text-neutral-400">
+                    {formatDate(message.createdAt)}
+                  </span>
+                </div>
+                
+                <div 
+                  className="prose prose-sm max-w-none text-neutral-200 leading-relaxed"
+                  dangerouslySetInnerHTML={{ 
+                    __html: message.content.replace(/\n/g, '<br>') 
+                  }}
+                />
+              </div>
+            ))}
 
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setReplyContent("")}
-              disabled={isSubmitting}
-            >
-              Temizle
-            </Button>
-            <Button
-              onClick={sendReply}
-              disabled={isSubmitting || !replyContent.trim()}
-            >
-              {isSubmitting ? "Gönderiliyor..." : "Yanıt Gönder"}
-            </Button>
+            {contact.messages.length === 0 && (
+              <div className="bg-neutral-900 p-6 rounded-xl text-center">
+                <div className="text-neutral-400">Henüz mesaj yanıtı bulunmuyor.</div>
+              </div>
+            )}
           </div>
-        </Card>
-      )}
+        </div>
 
-      {contact.status === "CLOSED" && (
-        <Card className="p-6 bg-gray-50">
-          <div className="text-center text-gray-600">
-            Bu iletişim kaydı kapatılmıştır. Yeni yanıt gönderilemez.
+        {/* Yanıt Formu */}
+        {contact.status !== "CLOSED" && (
+          <div className='bg-neutral-900 p-6 rounded-3xl w-full'>
+            <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
+              <Send size={20} />
+              Yanıt Gönder
+            </h3>
+            
+            <div className="mb-4">
+              <div className="border border-neutral-700 rounded-xl overflow-hidden bg-neutral-800">
+                <MDEditor
+                  value={replyContent}
+                  onChange={(value) => setReplyContent(value || "")}
+                  preview="edit"
+                  hideToolbar={false}
+                  data-color-mode="dark"
+                  height={200}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <Button
+                onClick={() => setReplyContent("")}
+                disabled={isSubmitting}
+                className="bg-white/5 hover:bg-white/10 text-white flex items-center gap-2"
+              >
+                <Trash2 size={16} />
+                Temizle
+              </Button>
+              <Button
+                onClick={sendReply}
+                disabled={isSubmitting || !replyContent.trim()}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded-xl flex items-center gap-2"
+              >
+                <Send size={16} />
+                {isSubmitting ? "Gönderiliyor..." : "Yanıt Gönder"}
+              </Button>
+            </div>
           </div>
-        </Card>
-      )}
+        )}
+
+        {contact.status === "CLOSED" && (
+          <div className="bg-red-500/10 border-2 border-red-500/20 p-6 rounded-3xl text-center w-full">
+            <CheckCircle size={48} className="mx-auto text-red-400 mb-4" />
+            <div className="text-red-300">
+              Bu iletişim kaydı kapatılmıştır. Yeni yanıt gönderilemez.
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
@@ -142,7 +141,7 @@ export default function MyContactsPage() {
                   <div className="flex flex-col lg:flex-row justify-between items-start gap-4 mb-6">
                     <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-3 mb-3">
-                        <h3 className="text-xl font-semibold text-white">{contact.title}</h3>
+                        <h3 className="text-3xl font-bold text-white">{contact.title}</h3>
                         <div className={`flex items-center gap-1 px-3 py-1 rounded-full border ${STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS].color}`}>
                           <StatusIcon size={14} />
                           <span className="text-sm font-medium">
@@ -194,7 +193,7 @@ export default function MyContactsPage() {
                   )}
 
                   {contact.messages.length === 0 && contact.status === "OPEN" && (
-                    <div className="bg-yellow-500/10 border border-yellow-500/20 p-4 rounded-xl mt-4">
+                    <div className="bg-yellow-500/10 border-yellow-500/20 p-4 rounded-xl mt-4">
                       <div className="text-sm text-yellow-300 flex items-center gap-2">
                         <Clock size={16} />
                         Mesajınız henüz yanıtlanmadı. Genellikle 24-48 saat içerisinde yanıt verilmektedir.
