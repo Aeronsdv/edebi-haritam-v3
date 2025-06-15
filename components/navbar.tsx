@@ -76,11 +76,10 @@ const another: { title: string; href: string; description: string }[] = [
       title: "Topluluk",
       href: "/topluluk",
       description: "Topluluğa katılın ve edebiyatseverlerle tanışın.",
-    },
-    {
+    },    {
       title: "Kullanıcılar",
       href: "/kullanicilar",
-      description: "Kullanıcıları inceleyin.",
+      description: "Topluluk üyelerini keşfedin ve profilleri inceleyin.",
     },
     {
       title: "Güncellemeler",
@@ -207,7 +206,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                     {session?.user?.image ? (
                         <div className="flex gap-3 items-center">
 
-                            <Link href={`/kullanıcı/${session.user.id}`}>
+                            <Link href={`/kullanicilar/${session.user.id}`}>
                                 <Image
                                 src={session.user.image}
                                 alt="Profil Resmi"
