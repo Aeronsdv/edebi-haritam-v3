@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import BackButton from "@/components/BackButton";
-import { MapPin, Users, Calendar, Eye, Route as RouteIcon } from "lucide-react";
+import { MapPin, Users, Calendar, Eye, Route as RouteIcon, Navigation } from "lucide-react";
 import dynamic from "next/dynamic";
 import { MarkerCategory } from '@prisma/client';
 
@@ -105,6 +105,44 @@ export default function RotaDetayPage() {
     };
     return colors[category] || 'bg-gray-500/15';
   };
+
+  const openGoogleMapsDirections = () => {
+    if (!route || route.markers.length === 0) return;
+
+    // İlk marker başlangıç noktası
+    const origin = `${route.markers[0].lat},${route.markers[0].lng}`;
+    
+    // Son marker bitiş noktası
+    const destination = `${route.markers[route.markers.length - 1].lat},${route.markers[route.markers.length - 1].lng}`;
+    
+    // Ara duraklar (waypoints)
+    const waypoints = route.markers
+      .slice(1, -1) // İlk ve son marker hariç
+      .map(marker => `${marker.lat},${marker.lng}`)
+      .join('|');
+
+    // Google Maps URL'si oluştur
+    let googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}`;
+    
+    if (waypoints) {
+      googleMapsUrl += `&waypoints=${waypoints}`;
+    }
+    
+    // Yeni sekmede aç
+    window.open(googleMapsUrl, '_blank');
+  };
+
+  const copyRouteCoordinates = () => {
+    if (!route || route.markers.length === 0) return;
+
+    const coordinates = route.markers
+      .map((marker, index) => `${index + 1}. ${marker.title}: ${marker.lat}, ${marker.lng}`)
+      .join('\n');
+
+    navigator.clipboard.writeText(coordinates).then(() => {
+      alert('Koordinatlar panoya kopyalandı!');
+    });
+  };
   if (loading) {
     return (
       <div className="pb-24">
@@ -158,8 +196,7 @@ export default function RotaDetayPage() {
               </div>
             </div>
           </div>
-        </div>
-
+        </div>        
         <div className="w-full space-y-8">
           {/* Route Info and Markers in Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -191,13 +228,30 @@ export default function RotaDetayPage() {
                       {formatDate(route.createdAt)}
                     </p>
                   </div>
-                  
-                  {route.updatedAt !== route.createdAt && (
+                    {route.updatedAt !== route.createdAt && (
                     <div>
                       <h4 className="font-medium text-neutral-300 mb-2">Son Güncelleme:</h4>
                       <p className="text-neutral-400">{formatDate(route.updatedAt)}</p>
                     </div>
                   )}
+                </div>
+
+                {/* Google Maps Actions */}
+                <div className="mt-6 pt-6 border-t border-white/10 space-y-3">
+                  <button
+                    onClick={openGoogleMapsDirections}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors font-medium"
+                  >
+                    <Navigation className="w-5 h-5" />
+                    Yol Tarifi Al
+                  </button>
+                  <button
+                    onClick={copyRouteCoordinates}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-white rounded-xl transition-colors font-medium"
+                  >
+                    <MapPin className="w-5 h-5" />
+                    Koordinatları Al
+                  </button>
                 </div>
               </div>
             </div>
@@ -231,14 +285,25 @@ export default function RotaDetayPage() {
                         <p className="text-neutral-400 text-sm mb-2">
                           {marker.description}
                         </p>
-                        
-                        <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between">
                           <span className={`text-xs px-2 py-1 rounded-md ${getCategoryColor(marker.category)} font-medium`}>
                             {getCategoryName(marker.category)}
                           </span>
-                          <span className="text-xs text-neutral-500">
-                            {marker.lat.toFixed(6)}, {marker.lng.toFixed(6)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-neutral-500">
+                              {marker.lat.toFixed(6)}, {marker.lng.toFixed(6)}
+                            </span>
+                            <button
+                              onClick={() => {
+                                const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${marker.lat},${marker.lng}`;
+                                window.open(googleMapsUrl, '_blank');
+                              }}
+                              className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                              title="Google Maps'te görüntüle"
+                            >
+                              🗺️
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
