@@ -1,0 +1,107 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+
+// POST - Kullanıcıya badge ver
+export async function POST(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isAdmin: true }
+    });
+
+    if (!user?.isAdmin) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const { userId, badgeId } = await request.json();
+
+    if (!userId || !badgeId) {
+      return NextResponse.json({ error: 'User ID and Badge ID are required' }, { status: 400 });
+    }
+
+    // Check if user badge already exists
+    const existingUserBadge = await prisma.userBadge.findUnique({
+      where: {
+        userId_badgeId: {
+          userId,
+          badgeId
+        }
+      }
+    });
+
+    if (existingUserBadge) {
+      return NextResponse.json({ error: 'User already has this badge' }, { status: 400 });
+    }
+
+    const userBadge = await prisma.userBadge.create({
+      data: {
+        userId,
+        badgeId,
+        grantedBy: session.user.id
+      },
+      include: {
+        badge: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true
+          }
+        }
+      }
+    });
+
+    return NextResponse.json({ userBadge });
+  } catch (error) {
+    console.error('Error granting badge:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+// DELETE - Kullanıcıdan badge kaldır
+export async function DELETE(request: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+    
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { isAdmin: true }
+    });
+
+    if (!user?.isAdmin) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const { userId, badgeId } = await request.json();
+
+    if (!userId || !badgeId) {
+      return NextResponse.json({ error: 'User ID and Badge ID are required' }, { status: 400 });
+    }
+
+    await prisma.userBadge.delete({
+      where: {
+        userId_badgeId: {
+          userId,
+          badgeId
+        }
+      }
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error removing badge:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

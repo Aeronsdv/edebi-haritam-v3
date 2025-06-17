@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
 import { motion } from "framer-motion";
-import { MessageCircle, Plus, Clock, CheckCircle, AlertCircle, Lightbulb, ExternalLink } from "lucide-react";
+import { MessageCircle, Plus, Clock, CheckCircle, AlertCircle } from "lucide-react";
 
 interface Contact {
   id: string;

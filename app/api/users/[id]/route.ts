@@ -5,11 +5,12 @@ import { prisma } from '@/lib/prisma';
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getServerSession(authOptions);
-    
+    const { id } = await context.params;
+
     if (!session?.user?.id) {
       return NextResponse.json(
         { error: 'Oturum açmanız gerekiyor' },
@@ -23,7 +24,7 @@ export async function PUT(
       select: { isAdmin: true }
     });
 
-    if (session.user.id !== params.id && !currentUser?.isAdmin) {
+    if (session.user.id !== id && !currentUser?.isAdmin) {
       return NextResponse.json(
         { error: 'Bu profili düzenleme yetkiniz yok' },
         { status: 403 }
@@ -50,7 +51,7 @@ export async function PUT(
 
     // Update user
     const updatedUser = await prisma.user.update({
-      where: { id: params.id },
+      where: { id: id },
       data: {
         name: name || null,
         bio: bio || null
@@ -80,11 +81,13 @@ export async function PUT(
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await context.params;
+
     const user = await prisma.user.findUnique({
-      where: { id: params.id },
+      where: { id: id },
       select: {
         id: true,
         name: true,

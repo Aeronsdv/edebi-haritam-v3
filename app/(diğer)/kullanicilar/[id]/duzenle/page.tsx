@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, Camera, Save, Users } from 'lucide-react';
+import { Camera, Save, Users } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 
 async function getUser(userId: string) {
@@ -51,29 +51,32 @@ async function updateProfile(formData: FormData) {
 
     revalidatePath(`/kullanicilar/${session.user.id}`);
     revalidatePath(`/kullanicilar/${session.user.id}/duzenle`);
-    redirect(`/kullanicilar/${session.user.id}`);
   } catch (error) {
     console.error('Profil güncellenirken hata oluştu:', error);
     throw new Error('Profil güncellenirken bir hata oluştu');
   }
+
+  // Redirect'i try-catch dışında yapıyoruz çünkü redirect bir exception fırlatır
+  redirect(`/kullanicilar/${session.user.id}`);
 }
 
 export default async function EditProfilePage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const resolvedParams = await params;
   const session = await getServerSession(authOptions);
   
   if (!session?.user?.id) {
     redirect('/api/auth/signin');
   }
 
-  if (session.user.id !== params.id) {
+  if (session.user.id !== resolvedParams.id) {
     redirect('/kullanicilar');
   }
 
-  const user = await getUser(params.id);
+  const user = await getUser(resolvedParams.id);
 
   if (!user) {
     redirect('/kullanicilar');

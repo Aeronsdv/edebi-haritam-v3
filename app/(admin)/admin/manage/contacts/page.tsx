@@ -5,21 +5,11 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
-import { motion } from "framer-motion";
 import { 
-  MessageCircle, 
-  BarChart3, 
-  Filter, 
-  Search, 
-  User, 
   Clock, 
   CheckCircle, 
-  AlertCircle,
-  Eye,
-  Settings
+  AlertCircle
 } from "lucide-react";
 
 interface Contact {
@@ -44,6 +34,18 @@ interface Contact {
   }>;
 }
 
+interface ContactStats {
+  byStatus?: {
+    OPEN?: number;
+    IN_PROGRESS?: number;
+    CLOSED?: number;
+  };
+  byCategory?: {
+    [key: string]: number;
+  };
+  total?: number;
+}
+
 const STATUS_LABELS = {
   OPEN: { label: "Açık", color: "bg-green-500/15 text-green-500 border-none", icon: CheckCircle },
   IN_PROGRESS: { label: "İşlemde", color: "bg-yellow-500/15 text-yellow-500 border-none", icon: Clock },
@@ -62,7 +64,7 @@ export default function AdminContactsPage() {
   const router = useRouter();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<any>({});
+  const [stats, setStats] = useState<ContactStats>({});
   const [filters, setFilters] = useState({
     status: "",
     category: "",
@@ -97,6 +99,12 @@ export default function AdminContactsPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (session) {
+      fetchContacts();
+    }
+  }, [session, filters, fetchContacts]);
 
   const updateContactStatus = async (contactId: string, newStatus: string) => {
     try {

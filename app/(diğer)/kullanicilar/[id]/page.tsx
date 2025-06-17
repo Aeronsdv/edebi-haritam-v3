@@ -8,14 +8,48 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Calendar, Edit, MapPin, BookOpen, Users, Award, Mail, Settings } from 'lucide-react';
+import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap } from 'lucide-react';
 import BackButton from '@/components/BackButton';
+
+// Badge icon mapping
+const BadgeIcons: { [key: string]: any } = {
+  Code,
+  Palette,
+  Edit,
+  MapPin,
+  Users,
+  BookOpen,
+  Bug,
+  GraduationCap,
+  Award
+};
+
+function UserBadge({ userBadge }: { userBadge: any }) {
+  const { badge } = userBadge;
+  const IconComponent = BadgeIcons[badge.icon] || Award;
+  
+  return (
+    <div 
+      className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium ${badge.color} ${badge.textColor}`}
+      title={badge.description}
+    >
+      <IconComponent className="w-3 h-3" />
+      <span>{badge.name}</span>
+    </div>
+  );
+}
 
 async function getUser(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
       userStats: true,
+      userBadges: {
+        include: {
+          badge: true
+        },
+        orderBy: { grantedAt: 'desc' }
+      },
       routes: {
         include: {
           markers: true,
@@ -67,10 +101,18 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
 
   return (
-    <Card className="mb-6">
-      <CardContent className="pt-6">
-        <div className="flex flex-col md:flex-row items-start md:items-center space-y-4 md:space-y-0 md:space-x-6">
-          <div className="relative w-24 h-24 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
+    <Card className="mb-6 overflow-hidden">
+      {/* Banner Section */}
+      <div className="relative h-48 bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600">
+        {/* Banner Background Pattern */}
+        <div className="absolute inset-0 opacity-20">
+          <div className="w-full h-full" style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+          }}></div>
+        </div>
+          {/* Profile Picture Overlay - Centered */}
+        <div className="absolute -bottom-12 left-1/2 transform -translate-x-1/2">
+          <div className="relative w-24 h-24 rounded-full overflow-hidden bg-white border-4 border-white shadow-lg">
             {user.image ? (
               <Image
                 src={user.image}
@@ -79,66 +121,77 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
                 className="object-cover"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-500">
+              <div className="w-full h-full flex items-center justify-center text-gray-500 bg-gray-100">
                 <Users className="w-12 h-12" />
               </div>
             )}
           </div>
-          
-          <div className="flex-1 space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900">{user.name || 'İsimsiz Kullanıcı'}</h1>
-                <div className="flex items-center space-x-2 mt-1">
-                  <Calendar className="w-4 h-4 text-gray-500" />
-                  <span className="text-sm text-gray-600">
-                    {new Date(user.createdAt).toLocaleDateString('tr-TR')} tarihinde katıldı
-                  </span>
-                </div>
-              </div>
-              
-              <div className="flex items-center space-x-2 mt-2 sm:mt-0">
-                {user.isAdmin && <Badge variant="secondary">Admin</Badge>}
-                {userStats && (
-                  <Badge variant="outline" className="flex items-center space-x-1">
-                    <Award className="w-3 h-3" />
-                    <span>{userStats.score} puan</span>
-                  </Badge>
-                )}
-                {isOwnProfile && (
-                  <Link href={`/kullanicilar/${user.id}/duzenle`}>
-                    <Button size="sm" variant="outline">
-                      <Edit className="w-4 h-4 mr-2" />
-                      Profili Düzenle
-                    </Button>
-                  </Link>
-                )}
-              </div>
+        </div>
+
+        {/* User Level Badge and Edit Button */}
+        <div className="absolute top-4 right-4 flex items-center space-x-2">
+          {userStats && (
+            <Badge variant="secondary" className="bg-white/90 text-gray-800 flex items-center space-x-1">
+              <Award className="w-3 h-3" />
+              <span>Seviye {Math.floor((userStats.score || 0) / 100) + 1}</span>
+            </Badge>
+          )}
+          {isOwnProfile && (
+            <Link href={`/kullanicilar/${user.id}/duzenle`}>
+              <Button size="sm" variant="outline" className="bg-white/90 hover:bg-white">
+                <Edit className="w-4 h-4 mr-2" />
+                Profili Düzenle
+              </Button>
+            </Link>
+          )}
+        </div>
+
+        {/* Admin Badge */}
+        {user.isAdmin && (
+          <div className="absolute top-4 left-4">
+            <Badge className="bg-red-500 text-white">Admin</Badge>
+          </div>
+        )}
+      </div>        <CardContent className="pt-16 pb-6">
+        {/* Centered User Info */}
+        <div className="text-center space-y-4">          {/* User Name and Join Date */}
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{user.name || 'İsimsiz Kullanıcı'}</h1>
+            <div className="flex items-center justify-center space-x-2 mt-2">
+              <Calendar className="w-4 h-4 text-gray-500" />
+              <span className="text-sm text-gray-600">
+                {new Date(user.createdAt).toLocaleDateString('tr-TR')} tarihinde katıldı
+              </span>
             </div>
-            
-            {user.bio && (
-              <div className="bg-gray-50 rounded-lg p-4 mt-4">
-                <p className="text-gray-700 whitespace-pre-wrap">{user.bio}</p>
-              </div>
-            )}
-            
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-blue-600">{user._count.routes}</div>
-                <div className="text-sm text-gray-600">Rota</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-600">{user._count.collections}</div>
-                <div className="text-sm text-gray-600">Koleksiyon</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-purple-600">{totalContributions}</div>
-                <div className="text-sm text-gray-600">Toplam Katkı</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-orange-600">{userStats?.score || 0}</div>
-                <div className="text-sm text-gray-600">Puan</div>
-              </div>
+          </div>          {/* User Badges */}
+          {user.userBadges && user.userBadges.length > 0 && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {user.userBadges.map((userBadge: any) => (
+                <UserBadge key={userBadge.id} userBadge={userBadge} />
+              ))}
+            </div>
+          )}
+          
+          {/* Bio */}
+          {user.bio && (
+            <div className="bg-gray-50 rounded-lg p-4 max-w-2xl mx-auto">
+              <p className="text-gray-700 whitespace-pre-wrap">{user.bio}</p>
+            </div>
+          )}
+          
+          {/* Statistics Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6 max-w-lg mx-auto">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-blue-600">{user._count.routes}</div>
+              <div className="text-sm text-gray-600">Rota</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold text-green-600">{user._count.collections}</div>
+              <div className="text-sm text-gray-600">Koleksiyon</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold text-purple-600">{totalContributions}</div>
+              <div className="text-sm text-gray-600">Toplam Katkı</div>
             </div>
           </div>
         </div>
@@ -273,10 +326,11 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
 export default async function UserProfilePage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const resolvedParams = await params;
   const session = await getServerSession(authOptions);
-  const user = await getUser(params.id);
+  const user = await getUser(resolvedParams.id);
 
   if (!user) {
     notFound();

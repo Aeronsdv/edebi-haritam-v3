@@ -1,0 +1,83 @@
+const { PrismaClient } = require('@prisma/client');
+
+const prisma = new PrismaClient();
+
+async function seedBadges() {
+  const badges = [
+    {
+      name: 'Yazılımcı',
+      description: 'Platformun teknik gelişimine katkıda bulunan yazılım geliştiricisi',
+      icon: 'Code',
+      color: 'bg-blue-500',
+      textColor: 'text-white'
+    },
+    {
+      name: 'Tasarımcı',
+      description: 'Platform tasarımı ve kullanıcı deneyimine katkıda bulunan tasarımcı',
+      icon: 'Palette',
+      color: 'bg-pink-500',
+      textColor: 'text-white'
+    },
+    {
+      name: 'İçerik Editörü',
+      description: 'Sanatçı ve eser içeriklerini düzenleyen ve geliştiren katkıcı',
+      icon: 'Edit',
+      color: 'bg-green-500',
+      textColor: 'text-white'
+    },
+    {
+      name: 'Harita Uzmanı',
+      description: 'Coğrafi lokasyonlar ve rotalar konusunda uzman katkıcı',
+      icon: 'MapPin',
+      color: 'bg-orange-500',
+      textColor: 'text-white'
+    },
+    {
+      name: 'Topluluk Lideri',
+      description: 'Topluluk yönetimi ve etkileşimi konusunda lider rol üstlenen üye',
+      icon: 'Users',
+      color: 'bg-purple-500',
+      textColor: 'text-white'
+    },
+    {
+      name: 'Araştırmacı',
+      description: 'Edebi tarihe dair derinlemesine araştırma yapan akademik katkıcı',
+      icon: 'BookOpen',
+      color: 'bg-indigo-500',
+      textColor: 'text-white'
+    },
+    {
+      name: 'Beta Tester',
+      description: 'Platform geliştirme sürecinde test ve geri bildirim sağlayan katkıcı',
+      icon: 'Bug',
+      color: 'bg-yellow-500',
+      textColor: 'text-black'
+    },
+    {
+      name: 'Mentor',
+      description: 'Yeni üyelere rehberlik eden deneyimli topluluk üyesi',
+      icon: 'GraduationCap',
+      color: 'bg-teal-500',
+      textColor: 'text-white'
+    }
+  ];
+
+  for (const badge of badges) {
+    await prisma.badge.upsert({
+      where: { name: badge.name },
+      update: badge,
+      create: badge
+    });
+  }
+
+  console.log('Badges seeded successfully!');
+}
+
+seedBadges()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
