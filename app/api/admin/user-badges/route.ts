@@ -8,16 +8,16 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user?.id) {
+    if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isAdmin: true }
+    const adminUser = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { isAdmin: true, id: true }
     });
 
-    if (!user?.isAdmin) {
+    if (!adminUser?.isAdmin) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -39,13 +39,11 @@ export async function POST(request: NextRequest) {
 
     if (existingUserBadge) {
       return NextResponse.json({ error: 'User already has this badge' }, { status: 400 });
-    }
-
-    const userBadge = await prisma.userBadge.create({
+    }    const userBadge = await prisma.userBadge.create({
       data: {
         userId,
         badgeId,
-        grantedBy: session.user.id
+        grantedBy: adminUser.id
       },
       include: {
         badge: true,
@@ -71,12 +69,12 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     
-    if (!session?.user?.id) {
+    if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { email: session.user.email },
       select: { isAdmin: true }
     });
 
