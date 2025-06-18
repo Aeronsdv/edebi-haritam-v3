@@ -11,18 +11,18 @@ export default function BadgeManageActions() {
     name: '',
     description: '',
     color: 'bg-blue-500',
-    textColor: 'text-white'
+    textColor: 'text-blue-500'
   });
 
   const colorOptions = [
-    { bg: 'bg-blue-500', text: 'text-white', name: 'Mavi' },
-    { bg: 'bg-green-500', text: 'text-white', name: 'Yeşil' },
-    { bg: 'bg-red-500', text: 'text-white', name: 'Kırmızı' },
-    { bg: 'bg-yellow-500', text: 'text-black', name: 'Sarı' },
-    { bg: 'bg-purple-500', text: 'text-white', name: 'Mor' },
-    { bg: 'bg-pink-500', text: 'text-white', name: 'Pembe' },
-    { bg: 'bg-indigo-500', text: 'text-white', name: 'İndigo' },
-    { bg: 'bg-gray-500', text: 'text-white', name: 'Gri' },
+    { bg: 'bg-blue-500/15', text: 'text-blue-500', name: 'Mavi' },
+    { bg: 'bg-green-500/15', text: 'text-green-500', name: 'Yeşil' },
+    { bg: 'bg-red-500/15', text: 'text-red-500', name: 'Kırmızı' },
+    { bg: 'bg-yellow-500/15', text: 'text-yellow-500', name: 'Sarı' },
+    { bg: 'bg-purple-500/15', text: 'text-purple-500', name: 'Mor' },
+    { bg: 'bg-pink-500/15', text: 'text-pink-500', name: 'Pembe' },
+    { bg: 'bg-indigo-500/15', text: 'text-indigo-500', name: 'İndigo' },
+    { bg: 'bg-gray-500/15', text: 'text-gray-500', name: 'Gri' },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {

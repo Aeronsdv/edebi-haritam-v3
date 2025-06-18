@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Users, MapPin, BookOpen, Calendar, Search } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 
 async function getUsers(searchQuery?: string) {
   const users = await prisma.user.findMany({
@@ -38,12 +39,13 @@ async function getUsers(searchQuery?: string) {
 function UserCard({ user }: { user: any }) {
   const userStats = user.userStats[0];
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
+  const userLevel = userStats?.score ? Math.floor(userStats.score / 100) + 1 : 1;
 
   return (
-    <Card className="hover:shadow-lg transition-shadow duration-200">
-      <CardHeader className="flex flex-row items-center space-y-0 pb-2">
-        <div className="flex items-center space-x-4 flex-1">
-          <div className="relative w-12 h-12 rounded-full overflow-hidden bg-gray-200">
+    <Card className="bg-white/5 backdrop-blur-sm border-2 border-white/5 transition-all hover:scale-105">
+      <CardHeader className="pb-4">
+        <div className="flex items-center space-x-4">
+          <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0">
             {user.image ? (
               <Image
                 src={user.image}
@@ -52,48 +54,80 @@ function UserCard({ user }: { user: any }) {
                 className="object-cover"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-500">
-                <Users className="w-6 h-6" />
+              <div className="w-full h-full flex items-center justify-center text-white/60">
+                <Users className="w-8 h-8" />
               </div>
             )}
           </div>
-          <div className="flex-1">
-            <CardTitle className="text-lg">{user.name || 'İsimsiz Kullanıcı'}</CardTitle>
-            <CardDescription className="text-sm text-gray-600">
-              {user.bio ? (user.bio.length > 100 ? user.bio.substring(0, 100) + '...' : user.bio) : 'Henüz biyografi eklenmemiş'}
-            </CardDescription>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between">
+              <div>                <CardTitle className="text-xl font-semibold text-white truncate">
+                  {user.name || 'İsimsiz Kullanıcı'}
+                </CardTitle>
+                <div className="text-sm text-neutral-300 mt-1 flex items-center gap-2">
+                  <span>
+                    {new Date(user.createdAt).toLocaleDateString('tr-TR', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    })}
+                  </span>
+                  {user.isAdmin && (
+                    <Badge className="text-xs text-red-400 font-medium">
+                      Admin
+                    </Badge>
+                  )}
+                </div>
+              </div>
+              
+            </div>
           </div>
-        </div>
-        <div className="flex flex-col items-end space-y-1">
-          {user.isAdmin && <Badge variant="secondary">Admin</Badge>}
-          {userStats && (
-            <Badge variant="outline" className="text-xs">
-              {userStats.score} puan
-            </Badge>
+        </div>          
+        <div className="text-sm text-neutral-300 mt-4 leading-relaxed">
+          {user.bio && typeof user.bio === 'string' && user.bio.trim() ? (
+            <div className="markdown-content">
+              <ReactMarkdown
+                components={{
+                  p: ({ children }) => <p className="mb-2">{children}</p>,
+                  strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                  em: ({ children }) => <em className="italic">{children}</em>,
+                  a: ({ children, href }) => <a href={href} className="text-blue-400 hover:text-blue-300 underline">{children}</a>,
+                  ul: ({ children }) => <ul className="list-disc list-inside mb-2">{children}</ul>,
+                  ol: ({ children }) => <ol className="list-decimal list-inside mb-2">{children}</ol>,
+                  li: ({ children }) => <li className="mb-1">{children}</li>,
+                }}
+              >
+                {user.bio.length > 100 ? `${user.bio.substring(0, 100)}...` : user.bio}
+              </ReactMarkdown>
+            </div>
+          ) : (
+            'Bu kullanıcı hakkında bilgi yok.'
           )}
         </div>
       </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-4 mb-4">
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
-            <MapPin className="w-4 h-4" />
-            <span>{user._count.routes} rota</span>
+      
+      <CardContent className="pt-0">
+        <div className="grid grid-cols-2 gap-3 mb-6">
+          <div className="flex items-center space-x-2 text-sm text-neutral-300">
+            <span className="font-medium text-white">{user._count.routes}</span>
+            <span>rota</span>
           </div>
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
-            <BookOpen className="w-4 h-4" />
-            <span>{user._count.collections} koleksiyon</span>
+          <div className="flex items-center space-x-2 text-sm text-neutral-300">
+            <span className="font-medium text-white">{user._count.collections}</span>
+            <span>koleksiyon</span>
           </div>
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
-            <Users className="w-4 h-4" />
-            <span>{totalContributions} katkı</span>
+          <div className="flex items-center space-x-2 text-sm text-neutral-300">
+            <span className="font-medium text-white">{totalContributions}</span>
+            <span>katkı</span>
           </div>
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
-            <Calendar className="w-4 h-4" />
-            <span>{new Date(user.createdAt).toLocaleDateString('tr-TR')}</span>
+          <div className="flex items-center space-x-2 text-sm text-neutral-300">                  
+            <span className="font-medium text-white">{userLevel}</span>
+            <span>Seviye</span>
           </div>
         </div>
+        
         <Link href={`/kullanicilar/${user.id}`}>
-          <Button className="w-full" variant="outline">
+          <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white border-0 rounded-xl font-medium transition-all duration-200">
             Profili Görüntüle
           </Button>
         </Link>
@@ -104,15 +138,14 @@ function UserCard({ user }: { user: any }) {
 
 function UserSearch({ searchQuery }: { searchQuery?: string }) {
   return (
-    <form method="GET" className="mb-6">
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-        <Input
+    <form method="GET" className="mb-8">
+      <div className='bg-white/5 p-3 rounded-3xl'>
+        <input
           type="text"
           name="q"
           placeholder="Kullanıcı ara..."
           defaultValue={searchQuery}
-          className="pl-10"
+          className="w-full p-3 bg-transparent rounded-xl text-white placeholder:text-neutral-400 border-none outline-none"
         />
       </div>
     </form>
@@ -121,15 +154,16 @@ function UserSearch({ searchQuery }: { searchQuery?: string }) {
 
 async function UserList({ searchQuery }: { searchQuery?: string }) {
   const users = await getUsers(searchQuery);
-
   if (users.length === 0) {
     return (
-      <div className="text-center py-12">
-        <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-        <h3 className="text-lg font-medium text-gray-900 mb-2">
+      <div className="text-center py-16">
+        <div className="bg-white/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
+          <Users className="w-12 h-12 text-neutral-400" />
+        </div>
+        <h3 className="text-xl font-medium text-white mb-3">
           {searchQuery ? 'Kullanıcı bulunamadı' : 'Henüz kullanıcı yok'}
         </h3>
-        <p className="text-gray-500">
+        <p className="text-neutral-300">
           {searchQuery ? 'Arama kriterlerinizi değiştirip tekrar deneyin.' : 'İlk kullanıcı olun!'}
         </p>
       </div>
@@ -145,43 +179,53 @@ async function UserList({ searchQuery }: { searchQuery?: string }) {
   );
 }
 
-export default function UsersPage({
+export default async function UsersPage({
   searchParams,
 }: {
-  searchParams: { q?: string };
+  searchParams: Promise<{ q?: string }>;
 }) {
-  const searchQuery = searchParams.q;
-
+  const { q } = await searchParams;
+  const searchQuery = q;
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Kullanıcılar</h1>
-        <p className="text-gray-600">
-          Edebi Haritam topluluğundaki tüm kullanıcıları keşfedin
-        </p>
+      <div className="text-center mb-8">
+        <h1 className="text-4xl font-bold text-white">
+          Kullanıcılar
+        </h1>
       </div>
 
       <UserSearch searchQuery={searchQuery} />
-
       <Suspense fallback={
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[...Array(6)].map((_, i) => (
-            <Card key={i} className="animate-pulse">
-              <CardHeader>
-                <div className="flex items-center space-x-4">
-                  <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
+            <Card key={i} className="animate-pulse bg-white/5 border border-white/10">
+              <CardHeader className="pb-4">
+                <div className="flex items-start space-x-4">
+                  <div className="w-16 h-16 bg-white/10 rounded-full flex-shrink-0"></div>
                   <div className="flex-1">
-                    <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                    <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="h-5 bg-white/10 rounded w-32 mb-2"></div>
+                        <div className="h-4 bg-white/10 rounded w-24"></div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="h-6 bg-white/10 rounded w-16"></div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="h-3 bg-gray-200 rounded"></div>
-                  <div className="h-3 bg-gray-200 rounded w-2/3"></div>
-                  <div className="h-8 bg-gray-200 rounded mt-4"></div>
+                <div className="mt-4">
+                  <div className="h-4 bg-white/10 rounded w-full mb-2"></div>
+                  <div className="h-4 bg-white/10 rounded w-3/4"></div>
                 </div>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="grid grid-cols-2 gap-3 mb-6">
+                  {[...Array(4)].map((_, j) => (
+                    <div key={j} className="h-12 bg-white/5 border border-white/10 rounded-lg"></div>
+                  ))}
+                </div>
+                <div className="h-10 bg-white/10 rounded-full"></div>
               </CardContent>
             </Card>
           ))}

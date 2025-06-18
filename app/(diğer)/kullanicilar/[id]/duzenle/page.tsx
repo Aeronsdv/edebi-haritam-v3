@@ -81,18 +81,17 @@ export default async function EditProfilePage({
   if (!user) {
     redirect('/kullanicilar');
   }
-
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       <BackButton />
       
-      <Card className="mt-6">
+      <Card className="mt-6 bg-white/5 backdrop-blur-sm border-2 border-white/5">
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
+          <CardTitle className="flex items-center space-x-2 text-white">
             <Save className="w-5 h-5" />
             <span>Profili Düzenle</span>
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-neutral-300">
             Profil bilgilerinizi güncelleyin ve toplulukla paylaşın
           </CardDescription>
         </CardHeader>
@@ -101,7 +100,7 @@ export default async function EditProfilePage({
           <form action={updateProfile} className="space-y-6">
             {/* Profil Fotoğrafı */}
             <div className="flex items-center space-x-6">
-              <div className="relative w-20 h-20 rounded-full overflow-hidden bg-gray-200 flex-shrink-0">
+              <div className="relative w-20 h-20 rounded-full overflow-hidden bg-white/10 flex-shrink-0">
                 {user.image ? (
                   <Image
                     src={user.image}
@@ -110,17 +109,17 @@ export default async function EditProfilePage({
                     className="object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-500">
+                  <div className="w-full h-full flex items-center justify-center text-white/60">
                     <Users className="w-10 h-10" />
                   </div>
                 )}
               </div>
               <div className="flex-1">
-                <Label className="text-sm font-medium text-gray-700">Profil Fotoğrafı</Label>
-                <p className="text-sm text-gray-500 mb-2">
+                <Label className="text-sm font-medium text-white">Profil Fotoğrafı</Label>
+                <p className="text-sm text-neutral-400 mb-2">
                   Profil fotoğrafınız Google hesabınızdan otomatik olarak alınır
                 </p>
-                <Button type="button" variant="outline" size="sm" disabled>
+                <Button type="button" variant="outline" size="sm" disabled className="bg-white/5 border-white/10 text-neutral-400">
                   <Camera className="w-4 h-4 mr-2" />
                   Fotoğraf Değiştir (Yakında)
                 </Button>
@@ -129,7 +128,7 @@ export default async function EditProfilePage({
 
             {/* İsim */}
             <div className="space-y-2">
-              <Label htmlFor="name">Ad Soyad</Label>
+              <Label htmlFor="name" className="text-white">Ad Soyad</Label>
               <Input
                 id="name"
                 name="name"
@@ -137,30 +136,31 @@ export default async function EditProfilePage({
                 defaultValue={user.name || ''}
                 placeholder="Adınızı ve soyadınızı girin"
                 maxLength={100}
+                className="bg-white/5 border-white/10 text-white placeholder:text-neutral-400 focus:border-blue-500/50"
               />
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-neutral-400">
                 Bu isim profil sayfanızda ve katkılarınızda görüntülenecek
               </p>
             </div>
 
             {/* Email (sadece görüntüleme) */}
             <div className="space-y-2">
-              <Label htmlFor="email">E-posta Adresi</Label>
+              <Label htmlFor="email" className="text-white">E-posta Adresi</Label>
               <Input
                 id="email"
                 type="email"
                 value={user.email || ''}
                 disabled
-                className="bg-gray-50"
+                className="bg-white/5 border-white/10 text-neutral-400"
               />
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-neutral-400">
                 E-posta adresiniz Google hesabınızdan alınır ve değiştirilemez
               </p>
             </div>
 
             {/* Biyografi */}
             <div className="space-y-2">
-              <Label htmlFor="bio">Biyografi</Label>
+              <Label htmlFor="bio" className="text-white">Biyografi</Label>
               <Textarea
                 id="bio"
                 name="bio"
@@ -168,29 +168,29 @@ export default async function EditProfilePage({
                 placeholder="Kendinizi tanıtın, ilgi alanlarınızı paylaşın..."
                 rows={6}
                 maxLength={500}
-                className="resize-none"
+                className="resize-none bg-white/5 border-white/10 text-white placeholder:text-neutral-400 focus:border-blue-500/50"
               />
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-neutral-400">
                 En fazla 500 karakter. Bu metin profil sayfanızda görüntülenecek.
               </p>
             </div>
 
             {/* Banner */}
             <div className="space-y-2">
-              <Label>Kapak Fotoğrafı</Label>
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-                <Camera className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <p className="text-sm text-gray-600 mb-2">Kapak fotoğrafı özelliği</p>
-                <Button type="button" variant="outline" size="sm" disabled>
+              <Label className="text-white">Kapak Fotoğrafı</Label>
+              <div className="border-2 border-dashed border-white/5 rounded-lg p-6 text-center bg-white/5">
+                <Camera className="w-12 h-12 text-neutral-400 mx-auto mb-4" />
+                <p className="text-sm text-neutral-300 mb-2">Kapak fotoğrafı özelliği</p>
+                <Button type="button" variant="outline" size="sm" disabled className="bg-white/5 border-white/10 text-neutral-400">
                   Yakında Gelecek
                 </Button>
               </div>
             </div>
 
             {/* Gizlilik Bildirimi */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <h4 className="font-medium text-blue-900 mb-2">Gizlilik</h4>
-              <p className="text-sm text-blue-800">
+            <div className="bg-blue-500/10 rounded-xl p-4">
+              <h4 className="font-medium text-blue-300 mb-2">Gizlilik</h4>
+              <p className="text-sm text-blue-200">
                 Profil bilgileriniz diğer kullanıcılar tarafından görülebilir. 
                 Paylaştığınız bilgilerin halka açık olacağını unutmayın.
               </p>
@@ -198,12 +198,12 @@ export default async function EditProfilePage({
 
             {/* Butonlar */}
             <div className="flex space-x-4 pt-6">
-              <Button type="submit" className="flex-1">
+              <Button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white border-0 rounded-xl font-medium">
                 <Save className="w-4 h-4 mr-2" />
                 Değişiklikleri Kaydet
               </Button>
               <Link href={`/kullanicilar/${user.id}`}>
-                <Button type="button" variant="outline" className="flex-1">
+                <Button type="button" className="flex-1 bg-white/5 text-white hover:bg-white/10 rounded-xl">
                   İptal
                 </Button>
               </Link>
@@ -213,34 +213,34 @@ export default async function EditProfilePage({
       </Card>
 
       {/* Gelişmiş Ayarlar */}
-      <Card className="mt-6">
+      <Card className="mt-6 bg-white/5 backdrop-blur-sm border-2 border-white/5">
         <CardHeader>
-          <CardTitle>Hesap Ayarları</CardTitle>
-          <CardDescription>
+          <CardTitle className="text-white">Hesap Ayarları</CardTitle>
+          <CardDescription className="text-neutral-300">
             Hesabınızla ilgili gelişmiş ayarlar
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+          <div className="flex items-center justify-between p-4 rounded-xl bg-white/5">
             <div>
-              <h4 className="font-medium">Hesap Silme</h4>
-              <p className="text-sm text-gray-500">
+              <h4 className="font-medium text-white">Hesap Silme</h4>
+              <p className="text-sm text-neutral-400">
                 Hesabınızı kalıcı olarak silin
               </p>
             </div>
-            <Button variant="destructive" size="sm" disabled>
+            <Button variant="destructive" size="sm" disabled className="opacity-50">
               Yakında
             </Button>
           </div>
           
-          <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+          <div className="flex items-center justify-between p-4 rounded-xl bg-white/5">
             <div>
-              <h4 className="font-medium">Veri İndirme</h4>
-              <p className="text-sm text-gray-500">
+              <h4 className="font-medium text-white">Veri İndirme</h4>
+              <p className="text-sm text-neutral-400">
                 Tüm verilerinizi indirin
               </p>
             </div>
-            <Button variant="outline" size="sm" disabled>
+            <Button variant="outline" size="sm" disabled className="bg-transparent border-white/5 border-2 text-neutral-400 opacity-50">
               Yakında
             </Button>
           </div>
