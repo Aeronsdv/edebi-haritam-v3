@@ -104,7 +104,7 @@ export default function AdminContactsPage() {
     if (session) {
       fetchContacts();
     }
-  }, [session, filters, fetchContacts]);
+  }, [session, filters]);
 
   const updateContactStatus = async (contactId: string, newStatus: string) => {
     try {

@@ -75,10 +75,22 @@ async function updateEdit(formData: FormData) {
         book_date,
         updatedAt: new Date(),
         lastUpdateUser: { userId: edit.user.id, userName: edit.user.name, userMail: edit.user.email },
-
       }
     })
   }
+
+  // Send notification to user about their edit
+  await prisma.notification.create({
+    data: {
+      userId: edit.userId,
+      type: status === 'APPROVED' ? 'BOOK_APPROVED' : 'BOOK_REJECTED',
+      title: status === 'APPROVED' ? 'Eser düzenlemeniz onaylandı' : 'Eser düzenlemeniz reddedildi',
+      message: status === 'APPROVED' 
+        ? `"${name}" için yaptığınız düzenleme onaylandı ve yayına alındı. (✨${pointsToAdd})`
+        : `"${name}" için yaptığınız düzenleme reddedildi. Detaylar için tıklayın.`,
+      url: `/eser/${edit.bookId}`,
+    }
+  });
 
   revalidatePath('/admin/manage/edits/book')
 }

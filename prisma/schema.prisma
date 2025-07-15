@@ -41,6 +41,7 @@ model User {
   contacts      Contact[]       // İletişim mesajları
   contactMessages ContactMessage[] // İletişim cevapları
   userBadges    UserBadge[]     // Badge relations
+  notifications Notification[]   // Bildirimler
 }
 
 model Account {
@@ -341,5 +342,29 @@ model UserBadge {
   badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
   
   @@unique([userId, badgeId]) // Bir kullanıcı aynı badge'i birden fazla alamaz
+}
+
+model Notification {
+  id          String            @id @default(cuid())
+  userId      String
+  type        NotificationType
+  title       String
+  message     String
+  url         String?          // İlgili sayfaya yönlendirme linki
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum NotificationType {
+  BOOK_APPROVED     @map("BOOK_APPROVED")
+  BOOK_REJECTED     @map("BOOK_REJECTED")
+  ARTIST_APPROVED   @map("ARTIST_APPROVED")
+  ARTIST_REJECTED   @map("ARTIST_REJECTED")
+  BADGE_EARNED      @map("BADGE_EARNED")
+  SUPPORT_RESPONSE  @map("SUPPORT_RESPONSE")
+
+  @@map("notification_type")
 }
 

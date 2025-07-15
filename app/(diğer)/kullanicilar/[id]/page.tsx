@@ -210,7 +210,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
             </div>
           ) : (
             <div className="max-w-2xl mx-auto">
-              <p className="text-neutral-400 italic">Bu kullanıcı henüz bir biyografi eklememış.</p>
+              <p className="text-neutral-400 italic">Bu kullanıcı henüz bir biyografi eklememiş.</p>
             </div>
           )}
           

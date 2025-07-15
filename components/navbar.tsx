@@ -20,7 +20,8 @@ import {
 
 import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
-import { Bell, Settings, LogOut } from "lucide-react";
+import { Settings, LogOut } from "lucide-react";
+import { NotificationBell } from "./notifications/NotificationBell";
 
 const discover: { title: string; href: string; description: string }[] = [
     {
@@ -218,10 +219,12 @@ export default function Navbar({ session }: { session: Session | null }) {
                   <div className="flex justify-end relative">
                     {session?.user?.image ? (
                         <>
-                            <div 
-                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
-                            >
+                            <div className="flex z-50 items-center gap-2">
+                              <NotificationBell />
+                              <div 
+                                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                                  className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
+                              >
                                 <h4 className="text-white font-semibold">
                                     {formatName(session?.user?.name)}
                                 </h4>
@@ -232,6 +235,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                     height={40}
                                     className="rounded-full"
                                 />
+                              </div>
                             </div>
                             
                             {isDropdownOpen && (

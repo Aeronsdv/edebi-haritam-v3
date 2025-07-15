@@ -37,9 +37,13 @@ async function updateEdit(formData: FormData) {
 
   // Update user's score
   const pointsToAdd = status === 'APPROVED' ? score : -Math.floor(score / 5)
-  await prisma.userStat.update({
+  await prisma.userStat.upsert({
     where: { id: edit.userId },
-    data: {
+    create: {
+      id: edit.userId,
+      score: pointsToAdd
+    },
+    update: {
       score: {
         increment: pointsToAdd
       }
@@ -61,6 +65,19 @@ async function updateEdit(formData: FormData) {
       }
     });
   }
+
+  // Send notification to user about their edit
+  await prisma.notification.create({
+    data: {
+      userId: edit.userId,
+      type: status === 'APPROVED' ? 'ARTIST_APPROVED' : 'ARTIST_REJECTED',
+      title: status === 'APPROVED' ? 'Sanatçı düzenlemeniz onaylandı' : 'Sanatçı düzenlemeniz reddedildi',
+      message: status === 'APPROVED' 
+        ? `"${name}" için yaptığınız düzenleme onaylandı ve yayına alındı. (✨${pointsToAdd})`
+        : `"${name}" için yaptığınız düzenleme reddedildi. Detaylar için tıklayın.`,
+      url: `/sanatci/${edit.artistId}`,
+    }
+  });
 
   revalidatePath('/admin/manage/edits/artist')
 }

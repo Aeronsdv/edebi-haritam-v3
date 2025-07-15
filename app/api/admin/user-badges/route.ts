@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { sendBadgeNotification } from '@/lib/notifications';
 
 // POST - Kullanıcıya badge ver
 export async function POST(request: NextRequest) {
@@ -55,6 +56,12 @@ export async function POST(request: NextRequest) {
           }
         }
       }
+    });
+
+    // Send notification
+    await sendBadgeNotification({
+      userId,
+      badgeName: userBadge.badge.name
     });
 
     return NextResponse.json({ userBadge });

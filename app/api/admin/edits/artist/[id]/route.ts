@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from '@/lib/auth';
+import { sendEditNotification } from '@/lib/notifications';
 
 export async function POST(
   request: NextRequest,
@@ -87,6 +88,15 @@ export async function POST(
         }
       });
     }
+
+    // Send notification to user
+    await sendEditNotification({
+      userId: edit.userId,
+      type: 'artist',
+      entityName: name,
+      entityId: edit.artistId,
+      isApproved: status === 'APPROVED'
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

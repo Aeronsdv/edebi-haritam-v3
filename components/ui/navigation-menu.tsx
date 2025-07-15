@@ -114,7 +114,7 @@ function NavigationMenuViewport({
       <NavigationMenuPrimitive.Viewport
         data-slot="navigation-menu-viewport"
         className={cn(
-          "origin-top-center mt-2 bg-white/10 backdrop-blur-md left-[55.6%] transform-[0%_-50%] text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 relative h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-2xl border shadow md:w-[var(--radix-navigation-menu-viewport-width)]",
+          "origin-top-center mt-2 bg-white/5 border-white/5 backdrop-blur-md left-[55.6%] transform-[0%_-50%] text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 relative h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-2xl border shadow md:w-[var(--radix-navigation-menu-viewport-width)]",
           className
         )}
         {...props}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sendContactReplyNotification } from "@/lib/notifications";
 
 export async function POST(
   req: NextRequest,
@@ -75,6 +76,15 @@ export async function POST(
         where: { id: contactId },
         data: { status: "IN_PROGRESS" },
       });
+
+      // Send notification to the contact owner if they are registered
+      if (contact.userId && !isFromUser) {
+        await sendContactReplyNotification({
+          userId: contact.userId,
+          contactId,
+          contactTitle: contact.title
+        });
+      }
     }
 
     return NextResponse.json({
