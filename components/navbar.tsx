@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image";
 import { signIn, signOut } from "next-auth/react";
 import { Session } from "next-auth";
+import { useState } from "react";
 
 import { cn } from "@/lib/utils"
 import {
@@ -19,6 +20,7 @@ import {
 
 import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
+import { Bell, Settings, LogOut } from "lucide-react";
 
 const discover: { title: string; href: string; description: string }[] = [
     {
@@ -99,6 +101,17 @@ const another: { title: string; href: string; description: string }[] = [
 ]
 
 export default function Navbar({ session }: { session: Session | null }) {
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+
+    const formatName = (name: string | null | undefined) => {
+        if (!name) return '';
+        const parts = name.split(' ');
+        if (parts.length > 1) {
+            return `${parts[0]} ${parts[1][0]}.`;
+        }
+        return parts[0];
+    }
+
     return (
         <div className="mx-auto items-center hidden lg:flex justify-center max-w-[98.6rem] w-full pr-10 pl-10 pt-10 pb-30">
             <div className="relative w-full flex items-center justify-between">
@@ -202,27 +215,72 @@ export default function Navbar({ session }: { session: Session | null }) {
                   animate={{ opacity: 1, filter: "blur(0px)"}}
                   transition={{ duration: 1.5, delay: 0.5 }}
                 >
-                  <div className="flex justify-end">
+                  <div className="flex justify-end relative">
                     {session?.user?.image ? (
-                        <div className="flex gap-3 items-center">
-
-                            <Link href={`/kullanicilar/${session.user.id}`}>
-                                <Image
-                                src={session.user.image}
-                                alt="Profil Resmi"
-                                width={40}
-                                height={40}
-                                className="rounded-full"
-                                />
-                            </Link>
-
-                            <button
-                                onClick={() => signOut()} 
-                                className="px-4 py-2 bg-blue-600 font-medium text-white rounded-full hover:bg-blue-600 transition-all"
+                        <>
+                            <div 
+                                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                                className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
                             >
-                                Çıkış yap
-                            </button>
-                        </div>
+                                <h4 className="text-white font-semibold">
+                                    {formatName(session?.user?.name)}
+                                </h4>
+                                <Image
+                                    src={session.user.image}
+                                    alt="Profil Resmi"
+                                    width={40}
+                                    height={40}
+                                    className="rounded-full"
+                                />
+                            </div>
+                            
+                            {isDropdownOpen && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: -10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -10 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="absolute top-full right-0 mt-2 w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden z-199 backdrop-blur-3xl"
+                                >
+                                    <Link 
+                                        href={`/kullanicilar/${session.user.id}`}
+                                        className="block px-4 py-3 border-b border-white/5 hover:bg-white/5 transition"
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <Image
+                                                src={session.user.image}
+                                                alt="Profil Resmi"
+                                                width={32}
+                                                height={32}
+                                                className="rounded-full"
+                                            />
+                                            <div>
+                                                <h4 className="text-sm font-semibold text-white">{formatName(session?.user?.name)}</h4>
+                                                <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
+                                            </div>
+                                        </div>
+                                    </Link>
+                                    <div className="p-1">
+                                        <Link 
+                                            href="/ayarlar" 
+                                            className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                        >
+                                            <Settings size={16} />
+                                            Ayarlar
+                                        </Link>
+                                    </div>
+                                    <div className="border-t border-white/5">
+                                        <button
+                                            onClick={() => signOut()}
+                                            className="w-full px-3 py-1.5 text-sm text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
+                                        >
+                                            <LogOut size={16} />
+                                            Çıkış Yap
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </>
                         ) : (
                         <div className="flex gap-3 items-center">
                       
