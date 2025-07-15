@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Book, Ellipsis, User, Users, MessageSquare, Award } from "lucide-react";
+import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -164,6 +164,20 @@ export default async function AdminLayout({
                     </div>
                   </div>
                   <Link href="/admin/manage/contacts" className="font-medium text-sm bg-white/5 px-3 py-1.5 rounded-xl">Yönet</Link>
+                </span>
+
+                {/* Bildirimler */}
+                <span className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-white/5 p-3.5 rounded-full mr-3">
+                      <Bell />
+                    </div>
+                    <div>
+                      <p className="font-medium">Bildirimler</p>
+                      <p>-</p>
+                    </div>
+                  </div>
+                  <Link href="/admin/notifications" className="font-medium text-sm bg-white/5 px-3 py-1.5 rounded-xl">Gönder</Link>
                 </span>
 
               </div>

@@ -7,6 +7,7 @@ import "./globals.css";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import BackSpark from "@/components/backSpark";
+import { Toaster } from "@/components/ui/toaster";
 
 const font = Montserrat({ subsets: ["latin"] });
 
@@ -26,6 +27,7 @@ export default async function RootLayout({
             <Navbar session={session} />
             {children}
             <Footer />
+            <Toaster />
           </main>
         </SessionProviderWrapper>
       </body>

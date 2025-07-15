@@ -364,6 +364,7 @@ enum NotificationType {
   ARTIST_REJECTED   @map("ARTIST_REJECTED")
   BADGE_EARNED      @map("BADGE_EARNED")
   SUPPORT_RESPONSE  @map("SUPPORT_RESPONSE")
+  ADMIN            @map("ADMIN")
 
   @@map("notification_type")
 }
