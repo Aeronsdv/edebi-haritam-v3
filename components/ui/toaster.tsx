@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import {
   Toast,
   ToastClose,
@@ -9,27 +10,219 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 import { useToast } from "@/components/ui/use-toast"
+import { cn } from "@/lib/utils"
 
 export function Toaster() {
   const { toasts } = useToast()
+  const [time, setTime] = useState(new Date())
+  const [isAnimating, setIsAnimating] = useState(false)
+  const [showColon, setShowColon] = useState(true)
+  const hasToasts = toasts.length > 0
+
+  // Saat güncellemesi
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTime(new Date())
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [])
+
+  // İki nokta açıp sönme animasyonu
+  useEffect(() => {
+    const colonTimer = setInterval(() => {
+      setShowColon(prev => !prev)
+    }, 500)
+
+    return () => clearInterval(colonTimer)
+  }, [])
+
+  // Apple tarzı spring animasyon kontrolü
+  useEffect(() => {
+    if (hasToasts) {
+      setIsAnimating(true)
+    } else {
+      const timeout = setTimeout(() => {
+        setIsAnimating(false)
+      }, 200)
+      return () => clearTimeout(timeout)
+    }
+  }, [hasToasts])
+
+  const formatTimeWithColon = (date: Date) => {
+    const hours = date.getHours().toString().padStart(2, '0')
+    const minutes = date.getMinutes().toString().padStart(2, '0')
+    return { hours, minutes }
+  }
 
   return (
     <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
-        return (
-          <Toast key={id} {...props}>
-            <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
-              {description && (
-                <ToastDescription>{description}</ToastDescription>
-              )}
-            </div>
-            {action}
-            <ToastClose />
-          </Toast>
-        )
-      })}
-      <ToastViewport />
+      {/* Dynamic Island benzeri container - Apple Spring Physics */}
+      <div 
+        className={cn(
+          "fixed bottom-6 left-6 z-[100]",
+          "bg-white/5 backdrop-blur-md rounded-full border-2 border-white/5",
+          "shadow-2xl shadow-black/40 flex items-center overflow-hidden",
+          "transition-all ease-[cubic-bezier(0.175,0.885,0.32,1.275)]", // Apple spring easing
+          "transform-gpu will-change-transform",
+          hasToasts || isAnimating
+            ? "w-[340px] h-[68px] px-5 duration-700" 
+            : "w-[73px] h-[44px] px-4 duration-500"
+        )}
+        style={{
+          transform: hasToasts || isAnimating ? 'scale(1)' : 'scale(0.98)',
+        }}
+      >
+        {/* Saat - Apple tarzı scaling */}
+        <div className={cn(
+          "text-white font-semibold whitespace-nowrap select-none flex items-center",
+          "transition-all duration-400 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]",
+          hasToasts || isAnimating 
+            ? "text-base opacity-100 scale-100 translate-x-0" 
+            : "text-sm opacity-95 scale-100 translate-x-0"
+        )}>
+          <span>{formatTimeWithColon(time).hours}</span>
+          <span className={cn(
+            "mx-[1px] transition-opacity duration-50",
+            showColon ? "opacity-100" : "opacity-30"
+          )}>
+            :
+          </span>
+          <span>{formatTimeWithColon(time).minutes}</span>
+        </div>
+
+        {/* Separator - Apple tarzı */}
+        <div className={cn(
+          "mx-4 w-[1px] bg-white/10 transition-all duration-300",
+          hasToasts || isAnimating 
+            ? "h-8 opacity-100 scale-y-100" 
+            : "h-0 opacity-0 scale-y-0"
+        )} />
+
+        {/* Toast içeriği - Apple spring entrance */}
+        <div className={cn(
+          "flex-1 text-white overflow-hidden",
+          "transition-all duration-500 ease-[cubic-bezier(0.175,0.885,0.32,1.275)]",
+          hasToasts || isAnimating
+            ? "opacity-100 scale-100 translate-x-0 max-w-full" 
+            : "opacity-0 scale-90 translate-x-6 max-w-0"
+        )}>
+          {toasts.map(function ({ id, title, description, action, ...props }, index) {
+            return (
+              <div 
+                key={id} 
+                className="flex items-center justify-between"
+                style={{
+                  animation: hasToasts 
+                    ? `appleSlideIn 0.6s ease-[cubic-bezier(0.175,0.885,0.32,1.275)] forwards ${index * 0.1}s`
+                    : 'none'
+                }}
+              >
+                <div className="flex-1 min-w-0 space-y-1">
+                  {title && (
+                    <div 
+                      className="text-sm font-semibold truncate text-white"
+                      style={{
+                        animation: hasToasts 
+                          ? `appleFadeIn 0.4s ease-out forwards ${0.2 + index * 0.1}s`
+                          : 'none',
+                        opacity: 0
+                      }}
+                    >
+                      {title}
+                    </div>
+                  )}
+                  {description && (
+                    <div 
+                      className="text-xs font-medium truncate text-neutral-500"
+                      style={{
+                        animation: hasToasts 
+                          ? `appleFadeIn 0.4s ease-out forwards ${0.3 + index * 0.1}s`
+                          : 'none',
+                        opacity: 0
+                      }}
+                    >
+                      {description}
+                    </div>
+                  )}
+                </div>
+                {action && (
+                  <div 
+                    className="ml-3 flex-shrink-0"
+                    style={{
+                      animation: hasToasts 
+                        ? `appleScaleIn 0.5s ease-[cubic-bezier(0.175,0.885,0.32,1.275)] forwards ${0.4 + index * 0.1}s`
+                        : 'none',
+                      opacity: 0,
+                      transform: 'scale(0.8)'
+                    }}
+                  >
+                    {action}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Apple tarzı keyframe animasyonları */}
+      <style jsx>{`
+        @keyframes appleSlideIn {
+          0% {
+            opacity: 0;
+            transform: translateX(20px) scale(0.95);
+          }
+          100% {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+          }
+        }
+
+        @keyframes appleFadeIn {
+          0% {
+            opacity: 0;
+            transform: translateY(4px);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes appleScaleIn {
+          0% {
+            opacity: 0;
+            transform: scale(0.6);
+          }
+          60% {
+            transform: scale(1.05);
+          }
+          100% {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+      `}</style>
+
+      {/* Gizli toast elementleri - sadece state yönetimi için */}
+      <div className="hidden">
+        {toasts.map(function ({ id, title, description, action, ...props }) {
+          return (
+            <Toast key={id} {...props} className="hidden">
+              <div className="grid gap-1">
+                {title && <ToastTitle>{title}</ToastTitle>}
+                {description && (
+                  <ToastDescription>{description}</ToastDescription>
+                )}
+              </div>
+              {action}
+              <ToastClose />
+            </Toast>
+          )
+        })}
+        <ToastViewport className="hidden" />
+      </div>
     </ToastProvider>
   )
 }
