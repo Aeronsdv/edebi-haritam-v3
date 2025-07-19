@@ -58,7 +58,7 @@ export default async function NewCollectionPage() {
               name="title"
               placeholder="Koleksiyon başlığı"
               required
-              maxLength={3}
+              maxLength={30}
               className="bg-white/5 border-white/5 text-neutral-400"
             />
           </div>
@@ -78,7 +78,7 @@ export default async function NewCollectionPage() {
             />
           </div>
 
-          <Button type="submit" className="w-full bg-blue-500">
+          <Button type="submit" className="w-full bg-blue-500 hover:bg-white/5">
             Koleksiyon Oluştur
           </Button>
         </form>

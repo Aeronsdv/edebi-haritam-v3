@@ -150,7 +150,7 @@ export default function RotalarPage() {
           {/* Search and Filter */}
           <div className='flex flex-col md:flex-row gap-4'>
             {/* Search Bar */}
-            <div className='bg-white/5 p-3 rounded-3xl flex-1'>
+            <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex-1'>
               <input
                 type="text"
                 placeholder="Rota adı, açıklama veya oluşturan kişiye göre ara..."
@@ -161,7 +161,7 @@ export default function RotalarPage() {
             </div>
             
             {/* Sort Options */}
-            <div className='bg-white/5 p-3 rounded-3xl'>
+            <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl'>
               <select 
                 className="p-3 bg-white/5 rounded-xl text-white w-full md:w-48"
                 value={sortBy}

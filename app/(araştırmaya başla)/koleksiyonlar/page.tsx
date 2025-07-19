@@ -42,10 +42,10 @@ export default async function CollectionsPage() {
           </div>
           <div className="flex gap-2">
             <Button asChild>
-              <Link href="/koleksiyonlar/kesfet" className="bg-neutral-900 hover:bg-neutral-800 rounded-xl">Tüm Koleksiyonlar</Link>
+              <Link href="/koleksiyonlar/kesfet" className="bg-white/5 hover:bg-white/10 rounded-xl">Tüm Koleksiyonlar</Link>
             </Button>
             <Button asChild>
-              <Link href="/koleksiyonlar/yeni" className="bg-blue-600 rounded-xl">Yeni Koleksiyon</Link>
+              <Link href="/koleksiyonlar/yeni" className="bg-white/5 hover:bg-white/10 rounded-xl">Yeni Koleksiyon</Link>
             </Button> 
           </div>
         </div>

@@ -94,7 +94,7 @@ export default function BooksPage() {
         <h4 className="text-4xl font-semibold text-white text-center mb-8">Eserler</h4>
         <div className='w-full flex flex-col gap-8'>
             <div className='flex flex-col md:flex-row gap-4'>
-              <div className='bg-white/5 p-3 rounded-3xl flex-1'>
+              <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex-1'>
                 <input
                   type="text"
                   placeholder="Kitap veya yazar ara..."
@@ -106,7 +106,7 @@ export default function BooksPage() {
               
               <div className='bg-white/5 p-3 rounded-3xl'>
                 <select 
-                  className="p-3 bg-white/5 rounded-xl text-white w-full md:w-48"
+                  className="p-3 bg-white/5 border-2 border-white/5 rounded-xl text-white w-full md:w-48"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                 >

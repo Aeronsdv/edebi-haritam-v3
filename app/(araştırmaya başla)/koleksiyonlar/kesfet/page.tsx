@@ -95,7 +95,7 @@ export default function PopularCollections() {
                 <h4 className="text-4xl font-semibold text-white text-center mb-8">Popüler Koleksiyonlar</h4>
                 <div className='w-full flex flex-col gap-8'>
                     <div className='flex flex-col md:flex-row gap-4'>
-                        <div className='bg-white/5 p-3 rounded-3xl flex-1'>
+                        <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex-1'>
                             <input
                                 type="text"
                                 placeholder="Koleksiyon ara..."
@@ -105,7 +105,7 @@ export default function PopularCollections() {
                             />
                         </div>
                         
-                        <div className='bg-white/5 p-3 rounded-3xl'>
+                        <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl'>
                             <select 
                                 className="p-3 bg-white/5 rounded-xl text-white w-full md:w-48"
                                 value={sortBy}
