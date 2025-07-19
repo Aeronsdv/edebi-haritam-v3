@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/use-toast'
 export default function AdminNotificationsPage() {
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
+  const [url, setUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const { toast } = useToast()
 
@@ -27,6 +28,7 @@ export default function AdminNotificationsPage() {
         body: JSON.stringify({
           title,
           message,
+          url: url || undefined, // Boş string yerine undefined gönder
         }),
       })
 
@@ -42,6 +44,7 @@ export default function AdminNotificationsPage() {
       // Reset form
       setTitle('')
       setMessage('')
+      setUrl('')
     } catch (error) {
       toast({
         title: 'Hata',
@@ -80,6 +83,20 @@ export default function AdminNotificationsPage() {
               required
               className="h-32"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="url">Link (İsteğe Bağlı)</Label>
+            <Input
+              id="url"
+              type="url"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://example.com/sayfa"
+            />
+            <p className="text-sm text-muted-foreground">
+              Kullanıcılar bildirimine tıkladığında yönlendirilecek link
+            </p>
           </div>
 
           <Button

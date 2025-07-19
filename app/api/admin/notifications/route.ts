@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { title, message, userIds } = await req.json();
+    const { title, message, url, userIds } = await req.json();
 
     if (!title || !message) {
       return NextResponse.json(
@@ -35,6 +35,7 @@ export async function POST(req: NextRequest) {
         data: userIds.map((userId) => ({
           title,
           message,
+          url: url || null,
           userId,
           type: 'ADMIN',
         })),
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
         data: users.map((user) => ({
           title,
           message,
+          url: url || null,
           userId: user.id,
           type: 'ADMIN',
         })),
