@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import BackButton from "@/components/BackButton";
 import { MapPin, Users, Calendar, Eye, Route as RouteIcon, Navigation } from "lucide-react";
+import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import dynamic from "next/dynamic";
 import { MarkerCategory } from '@prisma/client';
 
@@ -44,6 +46,8 @@ interface Route {
 export default function RotaDetayPage() {
   const params = useParams();
   const routeId = params.id as string;
+  const { data: session } = useSession();
+  const { incrementRouteView } = useViewIncrement();
   
   const [route, setRoute] = useState<Route | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,11 +62,6 @@ export default function RotaDetayPage() {
         }
         const data = await response.json();
         setRoute(data);
-        
-        // Görüntülenme sayısını artır
-        await fetch(`/api/routes/${routeId}/increment-views`, {
-          method: 'POST'
-        });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Bir hata oluştu');
       } finally {
@@ -74,6 +73,17 @@ export default function RotaDetayPage() {
       fetchRoute();
     }
   }, [routeId]);
+
+  // Sayfa yüklendiğinde görüntülenme sayısını artır
+  useEffect(() => {
+    const recordView = async () => {
+      if (routeId && session?.user) {
+        await incrementRouteView(routeId);
+      }
+    };
+    
+    recordView();
+  }, [routeId, session, incrementRouteView]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('tr-TR', {

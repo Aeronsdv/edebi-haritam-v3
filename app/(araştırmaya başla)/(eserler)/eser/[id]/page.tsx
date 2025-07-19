@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Brain, Clock, Eye, Pencil, UserPen } from 'lucide-react';
+import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
 interface Book {
   id: string;
@@ -48,6 +49,7 @@ export default function BookDetailPage() {
   const { data: session } = useSession();
   const params = useParams();
   const bookId = params.id as string;
+  const { incrementBookView } = useViewIncrement();
 
   useEffect(() => {
     const fetchBook = async () => {
@@ -72,6 +74,17 @@ export default function BookDetailPage() {
       fetchBook();
     }
   }, [bookId]);
+
+  // Sayfa yüklendiğinde görüntülenme sayısını artır
+  useEffect(() => {
+    const recordView = async () => {
+      if (bookId && session?.user) {
+        await incrementBookView(bookId);
+      }
+    };
+    
+    recordView();
+  }, [bookId, session, incrementBookView]);
 
   if (loading) {
     return (

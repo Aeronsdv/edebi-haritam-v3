@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Brain, Clock, Eye, Pencil, UserPen, VolumeX, Volume2, Languages } from 'lucide-react';
+import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import dynamic from 'next/dynamic';
 import { MarkerCategory } from '@prisma/client';
 import L from 'leaflet';
@@ -136,6 +137,7 @@ export default function ArtistDetailPage() {
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const aboutContentRef = useRef<HTMLDivElement>(null);
   const literaryContentRef = useRef<HTMLDivElement>(null);
+  const { incrementArtistView } = useViewIncrement();
 
   // Vurgulanan metni görünür yapacak scroll fonksiyonu
   const scrollToHighlight = (type: 'about' | 'literary') => {
@@ -334,6 +336,17 @@ export default function ArtistDetailPage() {
       fetchArtist();
     }
   }, [artistId]);
+
+  // Sayfa yüklendiğinde görüntülenme sayısını artır
+  useEffect(() => {
+    const recordView = async () => {
+      if (artistId && session?.user) {
+        await incrementArtistView(artistId);
+      }
+    };
+    
+    recordView();
+  }, [artistId, session, incrementArtistView]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

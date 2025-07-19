@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import MapComponent from '@/components/maps/map';
 import SidePanel from '@/components/maps/SidePanel';
 import { MarkerCategory } from '@prisma/client';
+import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
 interface Marker {
   id: string;
@@ -40,6 +41,7 @@ export default function ClientMap() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
+  const { incrementRouteView } = useViewIncrement();
 
   // Fetch initial data
   useEffect(() => {
@@ -131,13 +133,11 @@ export default function ClientMap() {
     
     if (route) {
       try {
-        const response = await fetch(`/api/routes/${routeId}/increment-views`, {
-          method: 'POST',
-        });
+        // Yeni hook kullanarak görüntülenme artır
+        const result = await incrementRouteView(routeId);
         
-        const data = await response.json();
-        
-        if (response.ok && !data.message) {
+        if (result.success && !result.message?.includes('zaten görüntülediniz')) {
+          // Başarılı görüntülenme kaydı - local state'i güncelle
           setRawRoutes(prev => 
             prev.map(r => 
               r.id === routeId 

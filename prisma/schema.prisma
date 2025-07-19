@@ -42,6 +42,9 @@ model User {
   contactMessages ContactMessage[] // İletişim cevapları
   userBadges    UserBadge[]     // Badge relations
   notifications Notification[]   // Bildirimler
+  
+  artistViews   ArtistView[]    // Yazar görüntülenmeleri
+  bookViews     BookView[]      // Eser görüntülenmeleri
 }
 
 model Account {
@@ -90,6 +93,7 @@ model Artist {
   
   edits          ArtistEdit[]
   collections    Collection[]
+  artistViews    ArtistView[] // Yazar görüntülenmeleri
 }
 
 model ArtistEdit {
@@ -136,6 +140,7 @@ model Book {
   
   edits           BookEdit[]
   collections     Collection[]
+  bookViews       BookView[] // Eser görüntülenmeleri
 }
 
 model BookEdit {
@@ -367,5 +372,31 @@ enum NotificationType {
   ADMIN            @map("ADMIN")
 
   @@map("notification_type")
+}
+
+// Yazar görüntülenme takibi
+model ArtistView {
+  id        String   @id @default(cuid())
+  artistId  String
+  userId    String
+  viewedAt  DateTime @default(now())
+  
+  artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([artistId, userId, viewedAt])
+}
+
+// Eser görüntülenme takibi
+model BookView {
+  id        String   @id @default(cuid())
+  bookId    String
+  userId    String
+  viewedAt  DateTime @default(now())
+  
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, userId, viewedAt])
 }
 
