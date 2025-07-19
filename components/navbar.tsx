@@ -5,7 +5,6 @@ import Link from "next/link"
 import Image from "next/image";
 import { signIn, signOut } from "next-auth/react";
 import { Session } from "next-auth";
-import { useState } from "react";
 
 import { cn } from "@/lib/utils"
 import {
@@ -22,6 +21,11 @@ import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
 import { Settings, LogOut } from "lucide-react";
 import { NotificationBell } from "./notifications/NotificationBell";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 const discover: { title: string; href: string; description: string }[] = [
     {
@@ -102,8 +106,6 @@ const another: { title: string; href: string; description: string }[] = [
 ]
 
 export default function Navbar({ session }: { session: Session | null }) {
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false)
-
     const formatName = (name: string | null | undefined) => {
         if (!name) return '';
         const parts = name.split(' ');
@@ -221,30 +223,26 @@ export default function Navbar({ session }: { session: Session | null }) {
                         <>
                             <div className="flex z-50 items-center gap-2">
                               <NotificationBell />
-                              <div 
-                                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                  className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
-                              >
-                                <h4 className="text-white font-semibold">
-                                    {formatName(session?.user?.name)}
-                                </h4>
-                                <Image
-                                    src={session.user.image}
-                                    alt="Profil Resmi"
-                                    width={40}
-                                    height={40}
-                                    className="rounded-full"
-                                />
-                              </div>
-                            </div>
-                            
-                            {isDropdownOpen && (
-                                <motion.div
-                                    initial={{ opacity: 0, y: -10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -10 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="absolute top-full right-0 mt-2 w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden z-199 backdrop-blur-3xl"
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <div 
+                                      className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
+                                  >
+                                    <h4 className="text-white font-semibold">
+                                        {formatName(session?.user?.name)}
+                                    </h4>
+                                    <Image
+                                        src={session.user.image}
+                                        alt="Profil Resmi"
+                                        width={40}
+                                        height={40}
+                                        className="rounded-full"
+                                    />
+                                  </div>
+                                </PopoverTrigger>
+                                <PopoverContent 
+                                    className="w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden backdrop-blur-3xl p-0"
+                                    align="end"
                                 >
                                     <Link 
                                         href={`/kullanicilar/${session.user.id}`}
@@ -282,8 +280,9 @@ export default function Navbar({ session }: { session: Session | null }) {
                                             Çıkış Yap
                                         </button>
                                     </div>
-                                </motion.div>
-                            )}
+                                </PopoverContent>
+                              </Popover>
+                            </div>
                         </>
                         ) : (
                         <div className="flex gap-3 items-center">

@@ -60,7 +60,7 @@ export function Toaster() {
       {/* Dynamic Island benzeri container - Apple Spring Physics */}
       <div 
         className={cn(
-          "fixed bottom-6 left-6 z-[100]",
+          "fixed bottom-4 left-4 z-[100]",
           "bg-white/5 backdrop-blur-md rounded-full border-2 border-white/5",
           "shadow-2xl shadow-black/40 flex items-center overflow-hidden",
           "transition-all ease-[cubic-bezier(0.175,0.885,0.32,1.275)]", // Apple spring easing
