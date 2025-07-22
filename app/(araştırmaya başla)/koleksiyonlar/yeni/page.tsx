@@ -1,43 +1,96 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { useSession } from "next-auth/react";
 import { redirect } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import BackButton from "@/components/BackButton";
+import { useToast } from "@/components/ui/use-toast";
 
-async function createCollection(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
-
-  const title = formData.get("title") as string;
-  const description = formData.get("description") as string;
-
-  if (!title) {
-    throw new Error("Başlık gereklidir");
-  }
-
-  await prisma.collection.create({
-    data: {
-      title,
-      description,
-      userId: session.user.id,
-    },
+export default function NewCollectionPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
   });
 
-  redirect("/koleksiyonlar");
-}
+  useEffect(() => {
+    if (status === "loading") return;
+    
+    if (!session) {
+      redirect("/koleksiyonlar");
+    }
+  }, [session, status]);
 
-export default async function NewCollectionPage() {
-  const session = await getServerSession(authOptions);
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
 
-  if (!session) {
-    redirect("/koleksiyonlar");
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.title.trim()) {
+      toast({
+        title: "Hata",
+        description: "Başlık gereklidir",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("/api/collections", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Koleksiyon oluşturulamadı");
+      }
+
+      toast({
+        title: "Başarılı",
+        description: "Koleksiyon başarıyla oluşturuldu",
+      });
+
+      router.push("/koleksiyonlar");
+    } catch (error) {
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (status === "loading") {
+    return (
+      <div className="container mx-auto p-4">
+        <div className="max-w-2xl mx-auto">
+          <div className="flex justify-center items-center h-64">
+            <p className="text-neutral-400">Yükleniyor...</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -48,7 +101,7 @@ export default async function NewCollectionPage() {
           <h1 className="text-2xl font-bold">Yeni Koleksiyon</h1>
         </div>
 
-        <form action={createCollection} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2 flex flex-col">
             <label htmlFor="title" className="text-sm font-medium">
               Başlık
@@ -56,10 +109,13 @@ export default async function NewCollectionPage() {
             <Input
               id="title"
               name="title"
+              value={formData.title}
+              onChange={handleInputChange}
               placeholder="Koleksiyon başlığı"
               required
               maxLength={30}
               className="bg-white/5 border-white/5 text-neutral-400"
+              disabled={isLoading}
             />
           </div>
 
@@ -70,16 +126,23 @@ export default async function NewCollectionPage() {
             <Textarea
               id="description"
               name="description"
+              value={formData.description}
+              onChange={handleInputChange}
               placeholder="Koleksiyon hakkında kısa bir açıklama"
               rows={4}
               maxLength={300}
               required
               className="bg-white/5 border-white/5 text-neutral-400"
+              disabled={isLoading}
             />
           </div>
 
-          <Button type="submit" className="w-full bg-blue-500 hover:bg-white/5">
-            Koleksiyon Oluştur
+          <Button 
+            type="submit" 
+            className="w-full bg-blue-500 hover:bg-white/5"
+            disabled={isLoading}
+          >
+            {isLoading ? "Oluşturuluyor..." : "Koleksiyon Oluştur"}
           </Button>
         </form>
       </div>

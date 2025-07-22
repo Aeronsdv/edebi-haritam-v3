@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 export async function GET(
   request: NextRequest,
@@ -75,5 +77,84 @@ export async function GET(
       { error: "Koleksiyon bilgileri getirilemedi" },
       { status: 500 }
     );
+  }
+}
+
+// Koleksiyonu güncelle
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { id } = await context.params;
+    const body = await request.json();
+    const { title, description } = body;
+
+    if (!title) {
+      return NextResponse.json({ error: "Başlık gereklidir" }, { status: 400 });
+    }
+
+    // Koleksiyonun sahibi olup olmadığını kontrol et
+    const existingCollection = await prisma.collection.findUnique({
+      where: { 
+        id: id,
+        userId: session.user.id 
+      }
+    });
+
+    if (!existingCollection) {
+      return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
+    }
+
+    const collection = await prisma.collection.update({
+      where: { id },
+      data: { title, description },
+    });
+
+    return NextResponse.json(collection);
+  } catch (error) {
+    console.error("Koleksiyon güncelleme hatası:", error);
+    return NextResponse.json({ error: "Koleksiyon güncellenemedi" }, { status: 500 });
+  }
+}
+
+// Koleksiyonu sil
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+    }
+
+    const { id } = await context.params;
+
+    // Koleksiyonun sahibi olup olmadığını kontrol et
+    const collection = await prisma.collection.findUnique({
+      where: { 
+        id: id,
+        userId: session.user.id 
+      }
+    });
+
+    if (!collection) {
+      return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
+    }
+
+    await prisma.collection.delete({
+      where: { id }
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Koleksiyon silme hatası:", error);
+    return NextResponse.json({ error: "Koleksiyon silinemedi" }, { status: 500 });
   }
 }

@@ -1,269 +1,303 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
-import { notFound, redirect } from "next/navigation";
+"use client";
+
+import { useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import BackButton from "@/components/BackButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/use-toast";
 
-async function updateCollection(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
-
-  const id = formData.get("id") as string;
-  const title = formData.get("title") as string;
-  const description = formData.get("description") as string;
-
-  if (!title) {
-    throw new Error("Başlık gereklidir");
-  }
-
-  await prisma.collection.update({
-    where: { id },
-    data: { title, description },
-  });
-
-  redirect(`/koleksiyonlar`);
+interface Collection {
+  id: string;
+  title: string;
+  description: string;
+  routes: Array<{
+    id: string;
+    title: string;
+    description: string;
+  }>;
+  artists: Array<{
+    id: string;
+    name: string;
+  }>;
+  books: Array<{
+    id: string;
+    name: string;
+  }>;
 }
 
-async function addRoute(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
+interface AvailableItem {
+  id: string;
+  title?: string;
+  name?: string;
+  description?: string;
+  artist?: {
+    name: string;
+  };
+}
 
-  const collectionId = formData.get("collectionId") as string;
-  const routeId = formData.get("routeId") as string;
+export default function CollectionEditPage() {
+  const { data: session, status } = useSession();
+  const router = useRouter();
+  const params = useParams();
+  const { toast } = useToast();
+  const [collection, setCollection] = useState<Collection | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [availableRoutes, setAvailableRoutes] = useState<AvailableItem[]>([]);
+  const [availableArtists, setAvailableArtists] = useState<AvailableItem[]>([]);
+  const [availableBooks, setAvailableBooks] = useState<AvailableItem[]>([]);
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+  });
 
-  await prisma.collection.update({
-    where: { id: collectionId },
-    data: {
-      routes: {
-        connect: { id: routeId }
+  const collectionId = params.id as string;
+
+  useEffect(() => {
+    if (status === "loading") return;
+    
+    if (!session?.user?.id) {
+      router.push("/koleksiyonlar");
+      return;
+    }
+
+    fetchCollection();
+    fetchAvailableItems();
+  }, [session, status, collectionId]);
+
+  const fetchCollection = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch(`/api/collections/${collectionId}`);
+      
+      if (!response.ok) {
+        throw new Error("Koleksiyon yüklenemedi");
       }
+      
+      const data = await response.json();
+      setCollection(data);
+      setFormData({
+        title: data.title,
+        description: data.description || "",
+      });
+    } catch (err) {
+      toast({
+        title: "Hata",
+        description: err instanceof Error ? err.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+      router.push("/koleksiyonlar");
+    } finally {
+      setLoading(false);
     }
-  });
+  };
 
-  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
-}
+  const fetchAvailableItems = async () => {
+    try {
+      const [routesRes, artistsRes, booksRes] = await Promise.all([
+        fetch(`/api/collections/${collectionId}/available?type=routes`),
+        fetch(`/api/collections/${collectionId}/available?type=artists`),
+        fetch(`/api/collections/${collectionId}/available?type=books`)
+      ]);
 
-async function addArtist(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
-
-  const collectionId = formData.get("collectionId") as string;
-  const artistId = formData.get("artistId") as string;
-
-  await prisma.collection.update({
-    where: { id: collectionId },
-    data: {
-      artists: {
-        connect: { id: artistId }
+      if (routesRes.ok) {
+        const routes = await routesRes.json();
+        setAvailableRoutes(routes);
       }
-    }
-  });
-
-  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
-}
-
-async function addBook(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
-
-  const collectionId = formData.get("collectionId") as string;
-  const bookId = formData.get("bookId") as string;
-
-  await prisma.collection.update({
-    where: { id: collectionId },
-    data: {
-      books: {
-        connect: { id: bookId }
+      if (artistsRes.ok) {
+        const artists = await artistsRes.json();
+        setAvailableArtists(artists);
       }
-    }
-  });
-
-  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
-}
-
-async function removeRoute(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
-
-  const collectionId = formData.get("collectionId") as string;
-  const routeId = formData.get("routeId") as string;
-
-  await prisma.collection.update({
-    where: { id: collectionId },
-    data: {
-      routes: {
-        disconnect: { id: routeId }
+      if (booksRes.ok) {
+        const books = await booksRes.json();
+        setAvailableBooks(books);
       }
+    } catch (error) {
+      console.error("Mevcut öğeler yüklenirken hata:", error);
     }
-  });
+  };
 
-  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
-}
+  const handleUpdateCollection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!formData.title.trim()) {
+      toast({
+        title: "Hata",
+        description: "Başlık gereklidir",
+        variant: "destructive",
+      });
+      return;
+    }
 
-async function removeArtist(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
+    setActionLoading(true);
 
-  const collectionId = formData.get("collectionId") as string;
-  const artistId = formData.get("artistId") as string;
+    try {
+      const response = await fetch(`/api/collections/${collectionId}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formData),
+      });
 
-  await prisma.collection.update({
-    where: { id: collectionId },
-    data: {
-      artists: {
-        disconnect: { id: artistId }
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Koleksiyon güncellenemedi");
       }
+
+      toast({
+        title: "Başarılı",
+        description: "Değişiklikler kaydedildi",
+      });
+
+      await fetchCollection();
+    } catch (error) {
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
     }
-  });
+  };
 
-  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
-}
+  const handleDeleteCollection = async () => {
+    if (!confirm("Bu koleksiyonu silmek istediğinizden emin misiniz?")) {
+      return;
+    }
 
-async function removeBook(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session) {
-    throw new Error("Oturum bulunamadı");
-  }
+    setActionLoading(true);
 
-  const collectionId = formData.get("collectionId") as string;
-  const bookId = formData.get("bookId") as string;
+    try {
+      const response = await fetch(`/api/collections/${collectionId}`, {
+        method: "DELETE",
+      });
 
-  await prisma.collection.update({
-    where: { id: collectionId },
-    data: {
-      books: {
-        disconnect: { id: bookId }
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Koleksiyon silinemedi");
       }
+
+      toast({
+        title: "Başarılı",
+        description: "Koleksiyon silindi",
+      });
+
+      router.push("/koleksiyonlar");
+    } catch (error) {
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
     }
-  });
+  };
 
-  redirect(`/koleksiyonlar/${collectionId}/duzenle`);
-}
+  const handleAddItem = async (type: string, itemId: string) => {
+    setActionLoading(true);
 
-async function deleteCollection(formData: FormData) {
-  "use server";
-  
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    throw new Error("Oturum bulunamadı");
+    try {
+      const response = await fetch(`/api/collections/${collectionId}/items`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ type, itemId }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Öğe eklenemedi");
+      }
+
+      toast({
+        title: "Başarılı",
+        description: "Değişiklikler kaydedildi",
+      });
+
+      await fetchCollection();
+      await fetchAvailableItems();
+    } catch (error) {
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRemoveItem = async (type: string, itemId: string) => {
+    setActionLoading(true);
+
+    try {
+      const response = await fetch(`/api/collections/${collectionId}/items?type=${type}&itemId=${itemId}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Öğe çıkarılamadı");
+      }
+
+      toast({
+        title: "Başarılı",
+        description: "Değişiklikler kaydedildi",
+      });
+
+      await fetchCollection();
+      await fetchAvailableItems();
+    } catch (error) {
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  if (status === "loading" || loading) {
+    return (
+      <div className="pb-24">
+        <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+          <div className="flex justify-center items-center w-full h-64">
+            <p className="text-neutral-400">Yükleniyor...</p>
+          </div>
+        </section>
+      </div>
+    );
   }
-
-  const collectionId = formData.get("id") as string;
-
-  const collection = await prisma.collection.findUnique({
-    where: { 
-      id: collectionId,
-      userId: session.user.id 
-    }
-  });
 
   if (!collection) {
-    throw new Error("Koleksiyon bulunamadı");
+    return (
+      <div className="pb-24">
+        <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+          <div className="flex justify-center items-center w-full h-64">
+            <p className="text-red-400">Koleksiyon bulunamadı</p>
+          </div>
+        </section>
+      </div>
+    );
   }
-
-  await prisma.collection.delete({
-    where: { id: collectionId }
-  });
-
-  redirect("/koleksiyonlar");
-}
-
-export default async function CollectionPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    redirect("/koleksiyonlar");
-  }
-
-  const { id } = await params;
-
-  const collection = await prisma.collection.findUnique({
-    where: {
-      id,
-      userId: session.user.id
-    },
-    include: {
-      routes: true,
-      artists: true,
-      books: true,
-    },
-  });
-
-  if (!collection) {
-    notFound();
-  }
-
-  // Koleksiyona eklenebilecek öğeleri getir
-  const availableRoutes = await prisma.route.findMany({
-    where: {
-      NOT: {
-        collections: {
-          some: {
-            id: collection.id
-          }
-        }
-      }
-    }
-  });
-
-  const availableArtists = await prisma.artist.findMany({
-    where: {
-      NOT: {
-        collections: {
-          some: {
-            id: collection.id
-          }
-        }
-      }
-    }
-  });
-
-  const availableBooks = await prisma.book.findMany({
-    where: {
-      NOT: {
-        collections: {
-          some: {
-            id: collection.id
-          }
-        }
-      }
-    }
-  });
 
   return (
     <div className="pb-24">
@@ -283,10 +317,13 @@ export default async function CollectionPage({
                 <TabsTrigger value="artists" className="data-[state=active]:bg-blue-600 text-white data-[state=active]:text-white ">Sanatçılar</TabsTrigger>
                 <TabsTrigger value="books" className="data-[state=active]:bg-blue-600 text-white data-[state=active]:text-white ">Eserler</TabsTrigger>
               </TabsList>
-              <form action={deleteCollection}>
-                <input type="hidden" name="id" value={collection.id} />
-                <Button className="bg-red-500/15 text-red-500 hover:bg-red-600 hover:text-white font-medium border-2 border-red-500/15 rounded-3xl">Koleksiyonu Sil</Button>
-              </form>
+              <Button 
+                onClick={handleDeleteCollection}
+                className="bg-red-500/15 text-red-500 hover:bg-red-600 hover:text-white font-medium border-2 border-red-500/15 rounded-3xl"
+                disabled={actionLoading}
+              >
+                {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
+              </Button>
             </div>
 
             <TabsContent value="details" className="mt-4">
@@ -296,8 +333,7 @@ export default async function CollectionPage({
                   <CardDescription>Koleksiyon bilgilerini düzenleyin</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <form action={updateCollection} className="space-y-4">
-                    <input type="hidden" name="id" value={collection.id} />
+                  <form onSubmit={handleUpdateCollection} className="space-y-4">
                     <div className="space-y-2 flex flex-col">
                       <label htmlFor="title" className="text-sm font-medium text-white">
                         Başlık
@@ -305,10 +341,12 @@ export default async function CollectionPage({
                       <Input
                         id="title"
                         name="title"
-                        defaultValue={collection.title}
+                        value={formData.title}
+                        onChange={handleInputChange}
                         required
                         maxLength={30}
                         className="bg-white/5 text-neutral-400"
+                        disabled={actionLoading}
                       />
                     </div>
 
@@ -319,14 +357,22 @@ export default async function CollectionPage({
                       <Textarea
                         id="description"
                         name="description"
-                        defaultValue={collection.description || ""}
+                        value={formData.description}
+                        onChange={handleInputChange}
                         rows={4}
                         maxLength={300}
                         className="bg-white/5 text-neutral-400"
+                        disabled={actionLoading}
                       />
                     </div>
 
-                    <Button type="submit" className="bg-blue-600 hover:bg-blue-700">Güncelle</Button>
+                    <Button 
+                      type="submit" 
+                      className="bg-blue-600 hover:bg-blue-700"
+                      disabled={actionLoading}
+                    >
+                      {actionLoading ? "Güncelleniyor..." : "Güncelle"}
+                    </Button>
                   </form>
                 </CardContent>
               </Card>
@@ -350,11 +396,13 @@ export default async function CollectionPage({
                             </div>
 
                             <div className="flex gap-2">
-                              <form action={removeRoute}>
-                                <input type="hidden" name="collectionId" value={collection.id} />
-                                <input type="hidden" name="routeId" value={route.id} />
-                                <Button className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium">Sil</Button>
-                              </form>
+                              <Button 
+                                onClick={() => handleRemoveItem('route', route.id)}
+                                className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium"
+                                disabled={actionLoading}
+                              >
+                                Sil
+                              </Button>
                             </div>
                           </div>                      
                         ))}
@@ -364,10 +412,18 @@ export default async function CollectionPage({
                     )}
 
                     {availableRoutes.length > 0 && (
-                      <form action={addRoute} className="border-t-2 border-white/5 pt-4 mt-4">
-                        <input type="hidden" name="collectionId" value={collection.id} />
+                      <div className="border-t-2 border-white/5 pt-4 mt-4">
                         <div className="flex gap-2">
-                          <select name="routeId" className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm">
+                          <select 
+                            className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm"
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                handleAddItem('route', e.target.value);
+                                e.target.value = '';
+                              }
+                            }}
+                            disabled={actionLoading}
+                          >
                             <option value="" className="text-white bg-neutral-800">Rota seçin...</option>
                             {availableRoutes.map((route) => (
                               <option className="text-white bg-neutral-800" key={route.id} value={route.id}>
@@ -375,9 +431,8 @@ export default async function CollectionPage({
                               </option>
                             ))}
                           </select>
-                          <Button type="submit" className="bg-blue-600 hover:bg-blue-700">Ekle</Button>
                         </div>
-                      </form>
+                      </div>
                     )}
                   </div>
                 </CardContent>
@@ -398,11 +453,13 @@ export default async function CollectionPage({
                           <div key={artist.id} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border-0">
                             <span className="text-white font-medium">{artist.name}</span>
                             <div className="flex gap-2">
-                              <form action={removeArtist}>
-                                <input type="hidden" name="collectionId" value={collection.id} />
-                                <input type="hidden" name="artistId" value={artist.id} />
-                                <Button className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium">Sil</Button>
-                              </form>
+                              <Button 
+                                onClick={() => handleRemoveItem('artist', artist.id)}
+                                className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium"
+                                disabled={actionLoading}
+                              >
+                                Sil
+                              </Button>
                             </div>
                           </div>                      
                         ))}
@@ -412,10 +469,18 @@ export default async function CollectionPage({
                     )}
 
                     {availableArtists.length > 0 && (
-                      <form action={addArtist} className="border-t-2 border-white/5 pt-4 mt-4">
-                        <input type="hidden" name="collectionId" value={collection.id} />
+                      <div className="border-t-2 border-white/5 pt-4 mt-4">
                         <div className="flex gap-2">
-                          <select name="artistId" className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm">
+                          <select 
+                            className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm"
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                handleAddItem('artist', e.target.value);
+                                e.target.value = '';
+                              }
+                            }}
+                            disabled={actionLoading}
+                          >
                             <option className="text-white bg-neutral-800" value="">Sanatçı seçin...</option>
                             {availableArtists.map((artist) => (
                               <option key={artist.id} value={artist.id} className="text-white bg-neutral-800">
@@ -423,9 +488,8 @@ export default async function CollectionPage({
                               </option>
                             ))}
                           </select>
-                          <Button type="submit" className="bg-blue-600 hover:bg-blue-700">Ekle</Button>
                         </div>
-                      </form>
+                      </div>
                     )}
                   </div>
                 </CardContent>
@@ -446,11 +510,13 @@ export default async function CollectionPage({
                           <div key={book.id} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border-0">
                             <span className="text-white font-medium">{book.name}</span>
                             <div className="flex gap-2">
-                              <form action={removeBook}>
-                                <input type="hidden" name="collectionId" value={collection.id} />
-                                <input type="hidden" name="bookId" value={book.id} />
-                                <Button className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium">Sil</Button>
-                              </form>
+                              <Button 
+                                onClick={() => handleRemoveItem('book', book.id)}
+                                className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium"
+                                disabled={actionLoading}
+                              >
+                                Sil
+                              </Button>
                             </div>
                           </div>                      
                         ))}
@@ -460,10 +526,18 @@ export default async function CollectionPage({
                     )}
 
                     {availableBooks.length > 0 && (
-                      <form action={addBook} className="border-t-2 border-white/5 pt-4 mt-4">
-                        <input type="hidden" name="collectionId" value={collection.id} />
+                      <div className="border-t-2 border-white/5 pt-4 mt-4">
                         <div className="flex gap-2">
-                          <select name="bookId" className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm">
+                          <select 
+                            className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm"
+                            onChange={(e) => {
+                              if (e.target.value) {
+                                handleAddItem('book', e.target.value);
+                                e.target.value = '';
+                              }
+                            }}
+                            disabled={actionLoading}
+                          >
                             <option value="" className="text-white bg-neutral-800">Eser seçin...</option>
                             {availableBooks.map((book) => (                              
                               <option key={book.id} value={book.id} className="text-white bg-neutral-800">
@@ -471,9 +545,8 @@ export default async function CollectionPage({
                               </option>
                             ))}
                           </select>
-                          <Button type="submit" className="bg-blue-600 hover:bg-blue-700">Ekle</Button>
                         </div>
-                      </form>
+                      </div>
                     )}
                   </div>
                 </CardContent>

@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Brain, Clock, Eye, Pencil, UserPen, VolumeX, Volume2, Languages } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
+import { useToast } from '@/components/ui/use-toast';
 import dynamic from 'next/dynamic';
 import { MarkerCategory } from '@prisma/client';
 import L from 'leaflet';
@@ -138,6 +139,7 @@ export default function ArtistDetailPage() {
   const aboutContentRef = useRef<HTMLDivElement>(null);
   const literaryContentRef = useRef<HTMLDivElement>(null);
   const { incrementArtistView } = useViewIncrement();
+  const { toast } = useToast();
 
   // Vurgulanan metni görünür yapacak scroll fonksiyonu
   const scrollToHighlight = (type: 'about' | 'literary') => {
@@ -366,7 +368,11 @@ export default function ArtistDetailPage() {
       }
 
       // Show success message
-      alert("Değişiklikler başarıyla gönderildi!");
+      toast({
+        title: "Başarılı!",
+        description: "Değişiklikler başarıyla gönderildi!",
+        variant: "default",
+      });
       setIsEditing(false); // Close edit mode
       
       // Refresh artist data

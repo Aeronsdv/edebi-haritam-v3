@@ -29,18 +29,13 @@ export async function GET(request: NextRequest) {  try {
             email: true
           }
         },
-        routes: {
-          include: {
-            user: {
-              select: {
-                name: true,
-                email: true
-              }
-            }
-          }
+        _count: {
+          select: {
+            routes: true,
+            artists: true,
+            books: true,
+          },
         },
-        artists: true,
-        books: true
       }
     });
 

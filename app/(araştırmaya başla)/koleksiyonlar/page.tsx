@@ -1,32 +1,83 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+"use client";
+
+import { useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-export default async function CollectionsPage() {
-  const session = await getServerSession(authOptions);
+interface Collection {
+  id: string;
+  title: string;
+  description: string;
+  _count: {
+    routes: number;
+    artists: number;
+    books: number;
+  };
+}
 
-  if (!session || !session.user || !session.user.id) {
+export default function CollectionsPage() {
+  const { data: session, status } = useSession();
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (status === "loading") return;
+    
+    if (!session?.user?.id) {
       redirect("/koleksiyonlar/kesfet");
+      return;
+    }
+
+    fetchCollections();
+  }, [session, status]);
+
+  const fetchCollections = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch("/api/collections");
+      
+      if (!response.ok) {
+        throw new Error("Koleksiyonlar yüklenemedi");
+      }
+      
+      const data = await response.json();
+      setCollections(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Bir hata oluştu");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (status === "loading" || loading) {
+    return (
+      <div className="pb-24">
+        <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+          <h4 className="text-4xl font-semibold text-white text-center mb-4">Koleksiyonlarım</h4>
+          <div className="flex justify-center items-center w-full h-64">
+            <p className="text-neutral-400">Yükleniyor...</p>
+          </div>
+        </section>
+      </div>
+    );
   }
 
-  const collections = await prisma.collection.findMany({
-    where: {
-      userId: session.user.id,
-    },
-    include: {
-      _count: {
-        select: {
-          routes: true,
-          artists: true,
-          books: true,
-        },
-      },
-    },
-  });
+  if (error) {
+    return (
+      <div className="pb-24">
+        <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+          <h4 className="text-4xl font-semibold text-white text-center mb-4">Koleksiyonlarım</h4>
+          <div className="flex justify-center items-center w-full h-64">
+            <p className="text-red-400">{error}</p>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="pb-24">

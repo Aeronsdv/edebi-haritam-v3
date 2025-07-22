@@ -265,7 +265,7 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
                           {route.user.name} tarafından
                         </span>
                         <Button asChild variant="outline" size="sm" className="bg-blue-500/15 text-blue-500 border-0 hover:bg-white/5 hover:text-white">
-                          <Link href={`/harita?route=${route.id}`}>Görüntüle</Link>
+                          <Link href={`/harita/rotalar/${route.id}`}>Görüntüle</Link>
                         </Button>
                       </div>
                     </CardContent>

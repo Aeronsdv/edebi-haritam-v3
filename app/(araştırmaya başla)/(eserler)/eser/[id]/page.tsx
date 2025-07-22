@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Brain, Clock, Eye, Pencil, UserPen } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
+import { useToast } from '@/components/ui/use-toast';
 
 interface Book {
   id: string;
@@ -50,6 +51,7 @@ export default function BookDetailPage() {
   const params = useParams();
   const bookId = params.id as string;
   const { incrementBookView } = useViewIncrement();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchBook = async () => {
@@ -132,7 +134,11 @@ export default function BookDetailPage() {
       }
 
       // Show success message
-      alert("Değişiklikler başarıyla gönderildi!");
+      toast({
+        title: "Başarılı!",
+        description: "Değişiklikler başarıyla gönderildi!",
+        variant: "default",
+      });
       setIsEditing(false);
 
       // Refresh book data
