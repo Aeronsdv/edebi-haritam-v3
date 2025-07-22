@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
 import Image from 'next/image';
+import { useToast } from '@/components/ui/use-toast';
 
 interface Marker {
   id: string;
@@ -50,6 +51,7 @@ const categoryIcons = {
 
 export default function CreateRoutePage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [selectedMarkers, setSelectedMarkers] = useState<Marker[]>([]);
   const [formData, setFormData] = useState<RouteFormData>({
@@ -99,7 +101,11 @@ export default function CreateRoutePage() {
     e.preventDefault();
     
     if (selectedMarkers.length < 2) {
-      alert('Lütfen en az 2 işaretçi seçin.');
+      toast({
+        title: "Yetersiz işaretçi",
+        description: "Lütfen en az 2 işaretçi seçin.",
+        variant: "destructive",
+      });
       return;
     }
     
@@ -115,14 +121,30 @@ export default function CreateRoutePage() {
       });
 
       if (response.ok) {
-        router.push('/harita/rotalar');
+        toast({
+          title: "Rota başarıyla oluşturuldu!",
+          description: `"${formData.title}" rotası ${selectedMarkers.length} durakla başarıyla kaydedildi.`,
+        });
+        
+        // Kısa bir gecikme ile yönlendirme yaparak kullanıcının toast'ı görmesini sağla
+        setTimeout(() => {
+          router.push('/harita/rotalar');
+        }, 1500);
       } else {
         const error = await response.json();
-        alert(`Hata: ${error.message}`);
+        toast({
+          title: "Rota oluşturulurken hata oluştu",
+          description: error.message || "Beklenmeyen bir hata oluştu.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Rota oluşturulurken hata oluştu:', error);
-      alert('Rota oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.');
+      toast({
+        title: "Bağlantı hatası",
+        description: "Rota oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }

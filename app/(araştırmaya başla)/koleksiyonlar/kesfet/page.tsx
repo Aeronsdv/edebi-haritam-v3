@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Eye, PencilLine } from 'lucide-react';
+import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
 interface Collection {
     id: string;
@@ -139,45 +140,66 @@ export default function PopularCollections() {
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {sortedCollections.map((collection) => (
-                                    <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id}>
-                                        <Card className="bg-white/5 hover:scale-105 transition-all h-full rounded-3xl border-2 border-white/5">
-                                            <div className="p-6">
-                                                <h2 className="text-2xl font-semibold text-white mb-2">{collection.title}</h2>               
-                                                
+                                    <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
+                                        <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105">
+                                            {/* Header */}
+                                            <div className="mb-4">
+                                                <h2 className="text-xl font-semibold text-white mb-2 transition-colors">
+                                                    {collection.title}
+                                                </h2>
                                                 {collection.description && (
-                                                    <p className="text-neutral-400 mb-4 line-clamp-2">
+                                                    <p className="text-neutral-400 text-sm line-clamp-3 leading-relaxed">
                                                         {collection.description}
                                                     </p>
                                                 )}
-                                                
-                                                <div className="flex justify-between text-sm text-neutral-400">
-                                                    <div className="flex justify-between w-full gap-4">
-                                                        <span><strong className="text-blue-500 font-normal">{collection._count.routes}</strong> Rota</span>
-                                                        <span><strong className="text-blue-500 font-normal">{collection._count.artists}</strong> Sanatçı</span>
-                                                        <span><strong className="text-blue-500 font-normal">{collection._count.books}</strong> Eser</span>
-                                                    </div>
-                                                </div>
+                                            </div>
 
-                                                <div className="flex items-center mt-6">
-                                                    {collection.user.image && (
+                                            {/* Stats */}
+                                            <div className="grid grid-cols-3 gap-3 mb-5">
+                                                <div className="bg-white/5 rounded-xl p-3 text-center">
+                                                    <div className="text-white font-semibold text-lg">{collection._count.routes}</div>
+                                                    <div className="text-neutral-400 text-xs">Rota</div>
+                                                </div>
+                                                <div className="bg-white/5 rounded-xl p-3 text-center">
+                                                    <div className="text-white font-semibold text-lg">{collection._count.artists}</div>
+                                                    <div className="text-neutral-400 text-xs">Sanatçı</div>
+                                                </div>
+                                                <div className="bg-white/5 rounded-xl p-3 text-center">
+                                                    <div className="text-white font-semibold text-lg">{collection._count.books}</div>
+                                                    <div className="text-neutral-400 text-xs">Eser</div>
+                                                </div>
+                                            </div>
+
+                                            {/* Creator Info */}
+                                            <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                                                <div className="flex items-center gap-3">
+                                                    {collection.user.image ? (
                                                         <Image 
                                                             src={collection.user.image} 
                                                             alt={collection.user.name || ""} 
-                                                            width={40} 
-                                                            height={40} 
-                                                            className="rounded-full mr-3"
+                                                            width={32} 
+                                                            height={32} 
+                                                            className="rounded-full ring-2 ring-white/5"
                                                         />
+                                                    ) : (
+                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                                                            <span className="text-white text-sm font-medium">
+                                                                {(collection.user.name || "A")[0].toUpperCase()}
+                                                            </span>
+                                                        </div>
                                                     )}
                                                     <div>
-                                                        <h2 className="text-base text-white font-semibold">{collection.user.name || "Anonim Kullanıcı"}</h2>
-                                                        <p className="text-sm text-neutral-400">
-                                                            <Eye className="inline w-4 h-4 mr-1" />
-                                                            {collection.views} görüntülenme
-                                                        </p>
+                                                        <div className="text-white text-sm font-medium">
+                                                            {collection.user.name || "Anonim Kullanıcı"}
+                                                        </div>
                                                     </div>
                                                 </div>
+                                                <div className="flex items-center gap-1 text-neutral-400 text-sm">
+                                                    <Eye className="w-4 h-4" />
+                                                    <span>{collection.views}</span>
+                                                </div>
                                             </div>
-                                        </Card>
+                                        </div>
                                     </Link>
                                 ))}
                             </div>
