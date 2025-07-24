@@ -302,51 +302,178 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="books" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <div className="flex items-center gap-2">
-            <div className="p-2.5 rounded-2xl bg-blue-600">
-              <Group color="white" size={25} />    
+        <section id="collections" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
+          <motion.div
+            initial={{ opacity: 0, y: 5}}
+            animate={{ opacity: 1, y: 0}}
+            transition={{ duration: 1.5, delay: 2.4 }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-2xl bg-blue-600">
+                <Group color="white" size={25} />    
+              </div>
+              <h1 className="text-3xl text-white font-semibold">Koleksiyonlar</h1>
             </div>
-            <h1 className="text-3xl text-white font-semibold">Koleksiyonlar</h1>
-          </div>
+          </motion.div>
 
-          <div className="flex gap-6 justify-between max-sm:w-full max-sm:flex-col">
-            <ul className="flex flex-row gap-6 w-auto justify-between">
-              <li className="bg-white/5 border-2 border-white/5 p-3 max-sm:w-full rounded-3xl flex flex-col">
-                <span className="bg-white/5 w-[282px] h-[350px] max-sm:w-full relative rounded-xl"></span>
-                <div className="px-1">
-                  <h3 className="mt-4 mb-1 text-white font-medium text-xl">Sebeb Ey</h3>
-                  <p className="text-base text-justify text-neutral-400">Adil Erdem Bayazıt</p>
+          {/* Koleksiyonlar Açıklama Bölümü */}
+          <motion.div
+            initial={{ opacity: 0, y: 10}}
+            animate={{ opacity: 1, y: 0}}
+            transition={{ duration: 1.5, delay: 2.6 }}
+            className="w-full"
+          >
+            <div className="bg-white/5 border-2 border-white/5 rounded-3xl p-6 mb-8">
+              <h3 className="text-xl font-semibold text-white mb-4">Koleksiyonlar Nedir?</h3>
+              <p className="text-neutral-300 text-base text-justify leading-relaxed mb-4">
+                Koleksiyonlar, belirli temalar, dönemler veya türler etrafında bir araya getirilen özenle seçilmiş eser gruplarıdır. 
+                Her koleksiyon, edebiyat araştırmacıları ve meraklıları için kapsamlı bir kaynak sunar.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-white/5 rounded-xl p-4">
+                  <h4 className="text-white font-medium mb-2">📚 Tematik Gruplar</h4>
+                  <p className="text-neutral-400 text-sm">Aşk, vatan, doğa gibi temalar etrafında organize edilmiş eserler</p>
                 </div>
-              </li>
-
-              <li className="bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex flex-col max-lg:hidden">
-                <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
-                <div className="px-1">
-                  <h3 className="mt-4 mb-1 text-white font-medium text-xl">Sokağın Zulası</h3>
-                  <p className="text-base text-justify text-neutral-400">Ahmet Ümit</p>
+                <div className="bg-white/5 rounded-xl p-4">
+                  <h4 className="text-white font-medium mb-2">🕰️ Dönemsel Sınıflar</h4>
+                  <p className="text-neutral-400 text-sm">Tanzimat, Cumhuriyet dönemi gibi tarihsel periyotlar</p>
                 </div>
-              </li>
-
-              <li className="bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex flex-col max-2xl:hidden">
-                <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
-                <div className="px-1">
-                  <h3 className="mt-4 mb-1 text-white font-medium text-xl">Huzur</h3>
-                  <p className="text-base text-justify text-neutral-400">Ahmet Hamdi Tanpınar</p>
-                </div>
-              </li> 
-            </ul>
-
-            <div className="flex flex-col w-[34%] max-2xl:w-auto">
-              <div className="bg-white/5 p-3 px-4 rounded-3xl">
-                <p className="text-justify">260&apos;dan fazla eser koleksiyonu ile Edebî Haritam her zaman akademik araştırmalara yardımcı olmaktadır. Eserler, farklı dönemlerden ve türlerden gelerek geniş bir perspektif sunmaktadır. Bu eserler, edebi çalışmalar yaparken derinlemesine inceleme imkanı sağlamakla kalmıyor çeşitli temalar etrafında zengin bir analiz yapılmasına da olanak tanıyor.</p>
-                <div className="flex items-center mt-4 -mx-1">
-                  <Link className="bg-white/5 text-white rounded-xl py-3 w-full text-center font-semibold hover:bg-transparent transition-all" href="/eserler">Eserleri İncele</Link>
+                <div className="bg-white/5 rounded-xl p-4">
+                  <h4 className="text-white font-medium mb-2">🎭 Türsel Ayrımlar</h4>
+                  <p className="text-neutral-400 text-sm">Roman, şiir, hikaye gibi edebi türlere göre gruplandırma</p>
                 </div>
               </div>
-
             </div>
+          </motion.div>
+
+          {/* Koleksiyon Kartları */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+            <motion.div
+              initial={{ opacity: 0, y: -20}}
+              animate={{ opacity: 1, y: 0}}
+              transition={{ duration: 1.5, delay: 2.8 }}
+            >
+              <Link href="/koleksiyonlar/kesfet" className="w-full">
+                <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
+                  <div className="relative h-48 w-full bg-blue-500/5 flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="bg-white/5 rounded-full p-4 mx-auto mb-3 w-16 h-16 flex items-center justify-center">
+                        <Group size={32} className="text-white" />
+                      </div>
+                      <span className="text-white font-semibold text-lg">İstanbul Edebiyatı</span>
+                    </div>
+                  </div>
+                  <div className="p-4 mt-2">
+                    <h2 className="text-xl font-semibold mb-2 text-white">İstanbul&apos;da Yazılanlar</h2>
+                    <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
+                      İstanbul&apos;un büyülü atmosferinde kaleme alınmış, şehrin ruhunu yansıtan 45 eser ile dolu özel koleksiyon.
+                    </p>
+                    
+                    <div className='flex justify-between items-center'>
+                      <p className="text-sm text-neutral-400">
+                        45 eser • 12 sanatçı
+                      </p>
+                      <div className="flex items-center gap-1 text-sm text-neutral-400">
+                        <Eye size={16} />
+                        1.2k
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: -20}}
+              animate={{ opacity: 1, y: 0}}
+              transition={{ duration: 1.5, delay: 3 }}
+            >
+              <Link href="/koleksiyonlar/kesfet" className="w-full">
+                <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
+                  <div className="relative h-48 w-full bg-blue-500/5 flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="bg-white/5 rounded-full p-4 mx-auto mb-3 w-16 h-16 flex items-center justify-center">
+                        <span className="text-2xl">💝</span>
+                      </div>
+                      <span className="text-white font-semibold text-lg">Aşk Şiirleri</span>
+                    </div>
+                  </div>
+                  <div className="p-4 mt-2">
+                    <h2 className="text-xl font-semibold mb-2 text-white">Kalbin Sesi</h2>
+                    <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
+                      Türk edebiyatının en güzel aşk şiirlerinden oluşan, kalbi dokunan 32 eserlik romantik koleksiyon.
+                    </p>
+                    
+                    <div className='flex justify-between items-center'>
+                      <p className="text-sm text-neutral-400">
+                        32 eser • 8 sanatçı
+                      </p>
+                      <div className="flex items-center gap-1 text-sm text-neutral-400">
+                        <Eye size={16} />
+                        856
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: -20}}
+              animate={{ opacity: 1, y: 0}}
+              transition={{ duration: 1.5, delay: 3.2 }}
+            >
+              <Link href="/koleksiyonlar/kesfet" className="w-full">
+                <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
+                  <div className="relative h-48 w-full bg-blue-500/5 flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="bg-white/5 rounded-full p-4 mx-auto mb-3 w-16 h-16 flex items-center justify-center">
+                        <span className="text-2xl">🏛️</span>
+                      </div>
+                      <span className="text-white font-semibold text-lg">Cumhuriyet Dönemi</span>
+                    </div>
+                  </div>
+                  <div className="p-4 mt-2">
+                    <h2 className="text-xl font-semibold mb-2 text-white">Yeni Türkiye&apos;nin Sesi</h2>
+                    <p className="text-neutral-400 mb-4 text-base line-clamp-3 text-justify">
+                      Cumhuriyet döneminin öncü yazarlarından modern Türk edebiyatının temellerini atan 67 eser.
+                    </p>
+                    
+                    <div className='flex justify-between items-center'>
+                      <p className="text-sm text-neutral-400">
+                        67 eser • 15 sanatçı
+                      </p>
+                      <div className="flex items-center gap-1 text-sm text-neutral-400">
+                        <Eye size={16} />
+                        2.1k
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
           </div>
+
+          {/* Koleksiyonlar Hakkında Daha Fazla Bilgi */}
+          <motion.div
+            initial={{ opacity: 0}}
+            animate={{ opacity: 1}}
+            transition={{ duration: 1.5, delay: 3.4 }}
+            className="w-full"
+          >
+            <div className="bg-white/5 p-4 px-6 rounded-3xl">
+              <p className="text-justify text-neutral-300 leading-relaxed">
+                Edebî Haritam&apos;ın koleksiyonları, edebiyat tutkunları ve araştırmacılar için özenle hazırlanmış tematik gruplandırmalardır. 
+                Her koleksiyon, belirli bir konu, dönem veya tür etrafında organize edilmiş eserlerden oluşur ve derinlemesine inceleme imkanı sunar. 
+                Koleksiyonlarımız sürekli güncellenmekte ve yeni eserlerle zenginleşmektedir.
+              </p>
+              <div className="flex items-center mt-4 -mx-2">
+                <Link className="bg-white/5 text-white rounded-xl py-3 w-full text-center font-semibold hover:bg-transparent transition-all" href="/koleksiyonlar">
+                  Tüm Koleksiyonları Keşfet
+                </Link>
+              </div>
+            </div>
+          </motion.div>
         </section>
       </div>
     </>

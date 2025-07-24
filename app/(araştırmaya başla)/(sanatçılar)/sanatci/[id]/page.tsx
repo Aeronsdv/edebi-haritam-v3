@@ -38,7 +38,7 @@ const Popup = dynamic(
 );
 
 // Map bounds helper component
-function MapBounds({ markers }: { markers: MapLocation[] }) {
+function MapBounds({ markers }: { markers: MarkerData[] }) {
   const map = useMap();
   
   useEffect(() => {
@@ -90,6 +90,16 @@ interface MapLocation {
   category: MarkerCategory;
 }
 
+interface MarkerData {
+  id: string;
+  title: string;
+  description: string;
+  lat: number;
+  lng: number;
+  category: MarkerCategory;
+  artistId: string;
+}
+
 interface Artist {
   id: string;
   name: string;
@@ -100,6 +110,7 @@ interface Artist {
   content_edb: string;
   content_edb_en: string;
   map: MapLocation[];
+  markers?: MarkerData[];
   source: Array<{source: string; source_des?: string}> | string;
   isPublished: boolean;
   lastUpdateUser: {
@@ -505,7 +516,7 @@ export default function ArtistDetailPage() {
             
             <h1 className="text-2xl font-bold mb-4 text-center pb-4">{artist.name}</h1>
           </div>
-            {artist.map && (
+            {artist.markers && artist.markers.length > 0 && (
             <div className="mb-9 relative">
               {showTurkish ? (
                 <h2 className="text-2xl font-semibold mb-2 text-center">Konumlar</h2>
@@ -516,7 +527,7 @@ export default function ArtistDetailPage() {
               {/* Harita iframe */}              
               <div className="rounded-3xl overflow-hidden">
                 <MapContainer
-                  center={[41.1, 29]} // Türkiye merkezi
+                  center={artist.markers.length > 0 ? [artist.markers[0].lat, artist.markers[0].lng] : [41.1, 29]}
                   zoom={10}
                   className="w-full h-64"
                 >
@@ -526,38 +537,38 @@ export default function ArtistDetailPage() {
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   />
                   
-                  {Array.isArray(artist.map) && artist.map.map((mapItem, index) => (
+                  {artist.markers.map((marker, index) => (
                     <Marker 
-                      key={index} 
-                      position={[mapItem.lat, mapItem.lng]}
-                      icon={getCategoryIcon(mapItem.category)}
+                      key={marker.id || index} 
+                      position={[marker.lat, marker.lng]}
+                      icon={getCategoryIcon(marker.category)}
                     >
                       <Popup>
                         <div>
+                          <h4 className="font-medium mb-1">{marker.title}</h4>
+                          <p className="text-sm text-gray-600 mb-2">{marker.description}</p>
                           {showTurkish ? (
-                            <div>
-                              {mapItem.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
-                              {mapItem.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
-                              {mapItem.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
-                              {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
-                              {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
+                            <div className="text-xs text-gray-500">
+                              {marker.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
+                              {marker.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
+                              {marker.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
+                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
+                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
                             </div>
                           ) : (
-                            <div>
-                              {mapItem.category === MarkerCategory.LIVING_PLACE && "Living Place"}
-                              {mapItem.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
-                              {mapItem.category === MarkerCategory.WORKING_PLACE && "Working Place"}
-                              {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
-                              {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
+                            <div className="text-xs text-gray-500">
+                              {marker.category === MarkerCategory.LIVING_PLACE && "Living Place"}
+                              {marker.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
+                              {marker.category === MarkerCategory.WORKING_PLACE && "Working Place"}
+                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
+                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
                             </div>
                           )}
                         </div>
                       </Popup>
                     </Marker>
                   ))}
-                  {Array.isArray(artist.map) && artist.map.length > 0 && (
-                    <MapBounds markers={artist.map} />
-                  )}
+                  <MapBounds markers={artist.markers} />
                 </MapContainer>
               </div>
             </div>
@@ -796,7 +807,7 @@ export default function ArtistDetailPage() {
             </div>
           )}
 
-        {artist.map && (
+        {artist.markers && artist.markers.length > 0 && (
             <div className="mb-9 relative hidden max-lg:block">
               {showTurkish ? (
                 <h2 className="text-2xl font-bold mb-4">Konumlar</h2>
@@ -806,7 +817,7 @@ export default function ArtistDetailPage() {
               
               <div className="rounded-3xl overflow-hidden">
                 <MapContainer
-                  center={[39.9334, 32.8597]}
+                  center={artist.markers.length > 0 ? [artist.markers[0].lat, artist.markers[0].lng] : [39.9334, 32.8597]}
                   zoom={10}
                   className="w-full h-[400px]"
                 >
@@ -814,37 +825,38 @@ export default function ArtistDetailPage() {
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   />
-                  {Array.isArray(artist.map) && artist.map.map((mapItem, index) => (
+                  {artist.markers.map((marker, index) => (
                     <Marker 
-                      key={index} 
-                      position={[mapItem.lat, mapItem.lng]}
-                      icon={getCategoryIcon(mapItem.category)}
-
+                      key={marker.id || index} 
+                      position={[marker.lat, marker.lng]}
+                      icon={getCategoryIcon(marker.category)}
                     >
                       <Popup>
-                        {showTurkish ? (
-                          <>
-                            {mapItem.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
-                            {mapItem.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
-                            {mapItem.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
-                            {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
-                            {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
-                          </>
-                        ) : (
-                          <>
-                            {mapItem.category === MarkerCategory.LIVING_PLACE && "Living Place"}
-                            {mapItem.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
-                            {mapItem.category === MarkerCategory.WORKING_PLACE && "Working Place"}
-                            {mapItem.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
-                            {mapItem.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
-                          </>
-                        )}
+                        <div>
+                          <h4 className="font-medium mb-1">{marker.title}</h4>
+                          <p className="text-sm text-gray-600 mb-2">{marker.description}</p>
+                          {showTurkish ? (
+                            <div className="text-xs text-gray-500">
+                              {marker.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
+                              {marker.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
+                              {marker.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
+                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
+                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
+                            </div>
+                          ) : (
+                            <div className="text-xs text-gray-500">
+                              {marker.category === MarkerCategory.LIVING_PLACE && "Living Place"}
+                              {marker.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
+                              {marker.category === MarkerCategory.WORKING_PLACE && "Working Place"}
+                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
+                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
+                            </div>
+                          )}
+                        </div>
                       </Popup>
                     </Marker>
                   ))}
-                  {Array.isArray(artist.map) && artist.map.length > 0 && (
-                    <MapBounds markers={artist.map} />
-                  )}
+                  <MapBounds markers={artist.markers} />
                 </MapContainer>
               </div>
             </div>

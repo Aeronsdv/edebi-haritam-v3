@@ -82,7 +82,6 @@ model Artist {
   content_en     String?
   content_edb    String?
   content_edb_en String?
-  map            Json?
   source         Json?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -90,6 +89,7 @@ model Artist {
   isPublished    Boolean      @default(false)
   views          Int          @default(0)
   books          Book[]
+  markers        Marker[]     // Artist'e ait marker'lar
   
   edits          ArtistEdit[]
   collections    Collection[]
@@ -182,6 +182,8 @@ model Marker {
   lng         Float
   category    MarkerCategory
   image       String?
+  artistId    String?        // Opsiyonel Artist ilişkisi
+  artist      Artist?        @relation(fields: [artistId], references: [id], onDelete: SetNull)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   routes      Route[]        @relation("RouteToMarkers")

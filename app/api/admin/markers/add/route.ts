@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
         lng: parseFloat(data.lng),
         category: data.category,
         image: data.image || null,
+        artistId: data.artistId || null, // Artist ID eklendi
       },
     });
     

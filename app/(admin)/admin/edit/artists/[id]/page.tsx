@@ -32,6 +32,93 @@ const Popup = dynamic(
   { ssr: false }
 );
 
+// Dynamic Map Component
+const DynamicMap = dynamic(
+  () => Promise.resolve(({ markers, selectedLocation, onLocationSelect }: {
+    markers: Array<{
+      id?: string;
+      lat: number;
+      lng: number;
+      category: MarkerCategory;
+      title: string;
+      description: string;
+    }>;
+    selectedLocation: { lat: number; lng: number } | null;
+    onLocationSelect: (lat: number, lng: number) => void;
+  }) => {
+    const MapClickHandler = ({ onMapClick }: { onMapClick: (e: L.LeafletMouseEvent) => void }) => {
+      const map = useMap();
+      
+      useEffect(() => {
+        map.on('click', onMapClick);
+        return () => {
+          map.off('click', onMapClick);
+        };
+      }, [map, onMapClick]);
+
+      return null;
+    };
+
+    return (
+      <MapContainer
+        center={markers.length > 0 ? [markers[0].lat, markers[0].lng] : [41.1, 29]}
+        zoom={10}
+        style={{ height: "100%", width: "100%" }}
+        className="rounded-xl"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        {markers.map((marker, index) => (
+          <Marker
+            key={marker.id || index}
+            position={[marker.lat, marker.lng]}
+            icon={categoryIcons[marker.category]}
+          >
+            <Popup>
+              <div>
+                <p className="font-medium">{marker.title}</p>
+                <p className="text-sm text-gray-600">{marker.description}</p>
+                <p className="text-xs text-gray-500 mt-1">
+                  {marker.lat.toFixed(4)}, {marker.lng.toFixed(4)}
+                </p>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+        {selectedLocation && (
+          <Marker
+            position={[selectedLocation.lat, selectedLocation.lng]}
+            icon={L.icon({
+              iconUrl: '/icons/marker-plus.svg',
+              iconSize: [30, 30],
+              iconAnchor: [15, 30],
+              popupAnchor: [0, -30]
+            })}
+          >
+            <Popup>
+              <div>
+                <p className="text-sm">Yeni marker konumu</p>
+                <p className="text-xs text-gray-500">
+                  {selectedLocation.lat.toFixed(4)}, {selectedLocation.lng.toFixed(4)}
+                </p>
+              </div>
+            </Popup>
+          </Marker>
+        )}
+        <MapClickHandler 
+          onMapClick={(e) => {
+            const { lat, lng } = e.latlng;
+            onLocationSelect(lat, lng);
+          }} 
+        />
+      </MapContainer>
+    );
+  }),
+  { ssr: false }
+);
+
 // Kategori simgeleri
 const getIconPath = (category: MarkerCategory) => {
   switch (category) {
@@ -83,6 +170,15 @@ interface MapLocation {
   category: MarkerCategory;
 }
 
+interface MarkerData {
+  id?: string;
+  title: string;
+  description: string;
+  lat: number;
+  lng: number;
+  category: MarkerCategory;
+}
+
 interface Artist {
   id: string;
   name: string;
@@ -93,6 +189,7 @@ interface Artist {
   content_edb: string;
   content_edb_en: string;
   map: MapLocation[];
+  markers?: MarkerData[];
   source: Array<{source: string; source_des?: string}> | string;
   isPublished: boolean;
   lastUpdateUser: {
@@ -151,9 +248,21 @@ export default function ArtistEditPage() {
     content_edb: '',
     content_edb_en: '',
     map: [] as MapLocation[],
+    markers: [] as MarkerData[],
     gallery: [] as string[],
     source: [] as Array<{source: string; source_des?: string}>,
     isPublished: false,
+  });
+
+  const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [markerInput, setMarkerInput] = useState<{
+    title: string;
+    description: string;
+    category: MarkerCategory;
+  }>({
+    title: '',
+    description: '',
+    category: MarkerCategory.LIVING_PLACE
   });
 
   const [selectedCategory, setSelectedCategory] = useState<MarkerCategory | null>(null);
@@ -258,6 +367,7 @@ export default function ArtistEditPage() {
           content_edb: data.content_edb || '',
           content_edb_en: data.content_edb_en || '',
           map: data.map || [],
+          markers: data.markers || [],
           gallery: data.gallery || [],
           source: Array.isArray(data.source) ? data.source : [],
           isPublished: data.isPublished || false,
@@ -273,6 +383,78 @@ export default function ArtistEditPage() {
       fetchArtist();
     }
   }, [artistId]);
+
+  // Marker ekleme fonksiyonu
+  const handleAddMarkerItem = async () => {
+    if (!selectedLocation || !artistId) return;
+
+    const categoryLabels = {
+      [MarkerCategory.LIVING_PLACE]: 'Yaşadığı Yer',
+      [MarkerCategory.BURIAL_PLACE]: 'Mezar Yeri', 
+      [MarkerCategory.WORKING_PLACE]: 'Çalıştığı Yer',
+      [MarkerCategory.EDUCATION_RECEIVED]: 'Eğitim Aldığı Yer',
+      [MarkerCategory.EDUCATION_GIVEN]: 'Eğitim Verdiği Yer'
+    };
+
+    const autoTitle = `${formData.name}'ın ${categoryLabels[markerInput.category]}`;
+    const autoDescription = formData.content_tr 
+      ? (formData.content_tr.length > 150 ? formData.content_tr.substring(0, 150) + '...' : formData.content_tr)
+      : `${formData.name} ile ilgili konum bilgisi.`;
+
+    const newMarker: MarkerData = {
+      title: markerInput.title.trim() || autoTitle,
+      description: markerInput.description.trim() || autoDescription,
+      lat: selectedLocation.lat,
+      lng: selectedLocation.lng,
+      category: markerInput.category
+    };
+
+    try {
+      const response = await fetch('/api/admin/markers/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...newMarker,
+          artistId: artistId
+        }),
+      });
+
+      if (response.ok) {
+        const createdMarker = await response.json();
+        setFormData({
+          ...formData,
+          markers: [...formData.markers, { ...newMarker, id: createdMarker.id }]
+        });
+        setSelectedLocation(null);
+        setMarkerInput({ title: '', description: '', category: MarkerCategory.LIVING_PLACE });
+      }
+    } catch (error) {
+      console.error('Marker ekleme hatası:', error);
+    }
+  };
+
+  // Konum seçme fonksiyonu
+  const handleLocationSelect = (lat: number, lng: number) => {
+    setSelectedLocation({ lat, lng });
+  };
+
+  // Marker silme fonksiyonu
+  const handleDeleteMarker = async (markerId: string) => {
+    try {
+      const response = await fetch(`/api/admin/markers/${markerId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        setFormData({
+          ...formData,
+          markers: formData.markers.filter(marker => marker.id !== markerId)
+        });
+      }
+    } catch (error) {
+      console.error('Marker silme hatası:', error);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -377,102 +559,133 @@ export default function ArtistEditPage() {
               className="w-full p-3 bg-white/5 rounded-xl text-white text-xl font-bold text-center"
             />
           </div>          <div className="bg-neutral-900 rounded-3xl p-4 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Harita</h2>
-            <div className="flex flex-col gap-4">
-              <div className="space-y-4">
-                {formData.map?.map((location, index) => (
-                  <div key={index} className="flex items-center gap-2 bg-white/5 p-3 rounded-xl">                    
-                    <Image
-                      src={getIconPath(location.category)}
-                      alt={location.category}
-                      className="w-6 h-6"
-                      width={24}
-                      height={24}
-                    />
-                    <span className="flex-1">
-                      <span className="font-medium">{getCategoryDisplayName(location.category)}</span>
-                      <span className="text-sm text-neutral-500 ml-2">
-                        ({location.lat.toFixed(4)}, {location.lng.toFixed(4)})
-                      </span>
-                    </span>
+            <h2 className="text-xl font-semibold mb-4">Marker'lar ({formData.markers.length}/3)</h2>
+            
+            {/* Mevcut markerlar */}
+            <div className="space-y-3 mb-4">
+              {formData.markers.map((marker, index) => (
+                <div key={marker.id || index} className="bg-white/5 p-4 rounded-xl">
+                  <div className="flex items-start justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <Image
+                        src={getIconPath(marker.category)}
+                        alt={marker.category}
+                        className="w-6 h-6"
+                        width={24}
+                        height={24}
+                      />
+                      <div>
+                        <h4 className="font-medium text-white">{marker.title}</h4>
+                        <p className="text-sm text-gray-300">{getCategoryDisplayName(marker.category)}</p>
+                      </div>
+                    </div>
                     <button
-                      onClick={() => {
-                        const newMap = formData.map?.filter((_, i) => i !== index);
-                        setFormData({...formData, map: newMap});
-                      }}
+                      onClick={() => marker.id && handleDeleteMarker(marker.id)}
                       className="p-2 text-red-500 hover:bg-red-500/15 rounded-lg"
                     >
-                      <X size={18} />
+                      <X size={16} />
                     </button>
                   </div>
-                ))}
-              </div>
+                  <p className="text-sm text-gray-400 mb-2">{marker.description}</p>
+                  <p className="text-xs text-gray-500">
+                    {marker.lat.toFixed(4)}, {marker.lng.toFixed(4)}
+                  </p>
+                </div>
+              ))}
+            </div>
 
-              <div className="w-full h-[400px] rounded-xl overflow-hidden">
-                <MapContainer
-                  center={[41.1, 29]}
-                  zoom={10}
-                  style={{ height: "100%", width: "100%" }}
-                  className="rounded-xl"
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  {formData.map?.map((location, index) => (
-                    <Marker
-                      key={index}
-                      position={[location.lat, location.lng]}
-                      icon={categoryIcons[location.category]}
-                    >
-                      <Popup>
-                        <div>
-                          <p>{formData.name} - {getCategoryDisplayName(location.category)}</p>
-                          <p className="text-sm text-neutral-500">
-                            {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
-                          </p>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  ))}
-                  <MapClickHandler 
-                    onMapClick={(e) => {
-                      if (selectedCategory) {
-                        const { lat, lng } = e.latlng;
-                        setFormData({
-                          ...formData,
-                          map: [...(formData.map || []), { lat, lng, category: selectedCategory }]
-                        });
-                        setSelectedCategory(null);
-                      }
-                    }} 
-                  />
-                  <MapBounds markers={formData.map || []} />
-                </MapContainer>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {Object.values(MarkerCategory).map((category) => (
-                  <button
-                    key={category}
-                    onClick={() => setSelectedCategory(category)}
-                    className={`p-3 rounded-xl flex items-center gap-2 ${
-                      selectedCategory === category 
-                        ? 'bg-blue-500 text-white' 
-                        : 'bg-white/5 hover:bg-white/10'
-                    }`}
+            {/* Yeni marker ekleme formu */}
+            {formData.markers.length < 3 && (
+              <div className="space-y-3 mb-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl">
+                <h3 className="text-sm font-medium text-blue-300">Yeni Marker Ekle</h3>
+                
+                <div className="flex gap-4 mb-4">
+                  <select
+                    value={markerInput.category}
+                    onChange={(e) => setMarkerInput({ ...markerInput, category: e.target.value as MarkerCategory })}
+                    className="w-full p-2 border-2 border-white/5 rounded-xl bg-transparent"
                   >
-                    <Image
-                      src={getIconPath(category)}
-                      alt={category}
-                      className="w-5 h-5"
-                      width={20}
-                      height={20}
-                    />
-                    <span className="text-sm">{getCategoryDisplayName(category)}</span>
+                    <option className="bg-neutral-900" value={MarkerCategory.LIVING_PLACE}>Yaşadığı Yer</option>
+                    <option className="bg-neutral-900" value={MarkerCategory.BURIAL_PLACE}>Mezar Yeri</option>
+                    <option className="bg-neutral-900" value={MarkerCategory.WORKING_PLACE}>Çalıştığı Yer</option>
+                    <option className="bg-neutral-900" value={MarkerCategory.EDUCATION_RECEIVED}>Eğitim Aldığı Yer</option>
+                    <option className="bg-neutral-900" value={MarkerCategory.EDUCATION_GIVEN}>Eğitim Verdiği Yer</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleAddMarkerItem}
+                    className="py-2 px-4 rounded-xl bg-white/5 text-white hover:bg-green-600 transition-all whitespace-nowrap"
+                    disabled={!selectedLocation}
+                  >
+                    Marker Ekle
                   </button>
-                ))}
+                </div>
+
+                {/* Önizleme */}
+                {formData.name && selectedLocation && (
+                  <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl">
+                    <h4 className="text-sm font-medium text-blue-300 mb-2">Marker Önizlemesi:</h4>
+                    <div className="text-sm">
+                      <div className="font-medium text-white">
+                        {markerInput.title.trim() || `${formData.name}'ın ${
+                          markerInput.category === MarkerCategory.LIVING_PLACE ? 'Yaşadığı Yer' :
+                          markerInput.category === MarkerCategory.BURIAL_PLACE ? 'Mezar Yeri' :
+                          markerInput.category === MarkerCategory.WORKING_PLACE ? 'Çalıştığı Yer' :
+                          markerInput.category === MarkerCategory.EDUCATION_RECEIVED ? 'Eğitim Aldığı Yer' :
+                          'Eğitim Verdiği Yer'
+                        }`}
+                      </div>
+                      <div className="text-gray-300 mt-1">
+                        {markerInput.description.trim() || (formData.content_tr 
+                          ? (formData.content_tr.length > 150 ? formData.content_tr.substring(0, 150) + '...' : formData.content_tr)
+                          : `${formData.name} ile ilgili konum bilgisi.`
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <input 
+                    type="text" 
+                    placeholder="Marker başlığı"
+                    value={markerInput.title || (formData.name ? `${formData.name}'ın ${
+                      markerInput.category === MarkerCategory.LIVING_PLACE ? 'Yaşadığı Yer' :
+                      markerInput.category === MarkerCategory.BURIAL_PLACE ? 'Mezar Yeri' :
+                      markerInput.category === MarkerCategory.WORKING_PLACE ? 'Çalıştığı Yer' :
+                      markerInput.category === MarkerCategory.EDUCATION_RECEIVED ? 'Eğitim Aldığı Yer' :
+                      'Eğitim Verdiği Yer'
+                    }` : '')}
+                    onChange={(e) => setMarkerInput({ ...markerInput, title: e.target.value })} 
+                    className="w-full p-2 border-2 border-white/5 rounded-xl" 
+                  />
+                  <input 
+                    type="text" 
+                    placeholder="Marker açıklaması"
+                    value={markerInput.description || (formData.content_tr 
+                      ? (formData.content_tr.length > 150 ? formData.content_tr.substring(0, 150) + '...' : formData.content_tr)
+                      : '')}
+                    onChange={(e) => setMarkerInput({ ...markerInput, description: e.target.value })} 
+                    className="w-full p-2 border-2 border-white/5 rounded-xl" 
+                  />
+                </div>
               </div>
+            )}
+
+            {/* Harita */}
+            <div className="w-full h-[400px] rounded-xl overflow-hidden border-2 border-white/5">
+              <DynamicMap
+                markers={formData.markers.map(m => ({
+                  id: m.id,
+                  lat: m.lat,
+                  lng: m.lng,
+                  category: m.category,
+                  title: m.title,
+                  description: m.description
+                }))}
+                selectedLocation={selectedLocation}
+                onLocationSelect={handleLocationSelect}
+              />
             </div>
           </div>
 

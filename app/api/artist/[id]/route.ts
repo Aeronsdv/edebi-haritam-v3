@@ -9,7 +9,10 @@ export async function GET(
     const { id } = await context.params;
     const artist = await prisma.artist.findUnique({
       where: { id },
-      include: { books: true }
+      include: { 
+        books: true,
+        markers: true
+      }
     });
 
     if (!artist) {
