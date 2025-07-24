@@ -559,7 +559,7 @@ export default function ArtistEditPage() {
               className="w-full p-3 bg-white/5 rounded-xl text-white text-xl font-bold text-center"
             />
           </div>          <div className="bg-neutral-900 rounded-3xl p-4 mb-6">
-            <h2 className="text-xl font-semibold mb-4">Marker'lar ({formData.markers.length}/3)</h2>
+            <h2 className="text-xl font-semibold mb-4">Marker'lar ({formData.markers.length})</h2>
             
             {/* Mevcut markerlar */}
             <div className="space-y-3 mb-4">
@@ -595,9 +595,8 @@ export default function ArtistEditPage() {
             </div>
 
             {/* Yeni marker ekleme formu */}
-            {formData.markers.length < 3 && (
-              <div className="space-y-3 mb-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl">
-                <h3 className="text-sm font-medium text-blue-300">Yeni Marker Ekle</h3>
+            <div className="space-y-3 mb-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl">
+              <h3 className="text-sm font-medium text-blue-300">Yeni Marker Ekle</h3>
                 
                 <div className="flex gap-4 mb-4">
                   <select
@@ -670,7 +669,6 @@ export default function ArtistEditPage() {
                   />
                 </div>
               </div>
-            )}
 
             {/* Harita */}
             <div className="w-full h-[400px] rounded-xl overflow-hidden border-2 border-white/5">

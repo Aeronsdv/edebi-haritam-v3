@@ -20,7 +20,6 @@ interface MapComponentProps {
   markers: MarkerData[];
   selectedLocation: {lat: number, lng: number} | null;
   onLocationSelect: (lat: number, lng: number) => void;
-  maxMarkers?: number;
 }
 
 // Map component'ini dynamic import ile yükle
@@ -107,52 +106,50 @@ export default function AddArtistPage() {
   };
   const handleAddMarkerItem = () => {
     if (selectedLocation && markerInput.category) {
-      if (form.markers.length < 3) {
-        // Kategori etiketleri
-        const categoryLabels: Record<MarkerCategory, string> = {
-          [MarkerCategory.LIVING_PLACE]: 'Yaşadığı Yer',
-          [MarkerCategory.BURIAL_PLACE]: 'Mezar Yeri', 
-          [MarkerCategory.WORKING_PLACE]: 'Çalıştığı Yer',
-          [MarkerCategory.EDUCATION_RECEIVED]: 'Eğitim Aldığı Yer',
-          [MarkerCategory.EDUCATION_GIVEN]: 'Eğitim Verdiği Yer'
-        };
+      // Kategori etiketleri
+      const categoryLabels: Record<MarkerCategory, string> = {
+        [MarkerCategory.LIVING_PLACE]: 'Yaşadığı Yer',
+        [MarkerCategory.BURIAL_PLACE]: 'Mezar Yeri', 
+        [MarkerCategory.WORKING_PLACE]: 'Çalıştığı Yer',
+        [MarkerCategory.EDUCATION_RECEIVED]: 'Eğitim Aldığı Yer',
+        [MarkerCategory.EDUCATION_GIVEN]: 'Eğitim Verdiği Yer'
+      };
 
-        // Otomatik başlık oluştur
-        const autoTitle = form.name 
-          ? `${form.name}'ın ${categoryLabels[markerInput.category]}`
-          : `${categoryLabels[markerInput.category]}`;
+      // Otomatik başlık oluştur
+      const autoTitle = form.name 
+        ? `${form.name}'ın ${categoryLabels[markerInput.category]}`
+        : `${categoryLabels[markerInput.category]}`;
 
-        // Otomatik açıklama oluştur (content_tr'den ilk 150 karakter)
-        let autoDescription = '';
-        if (form.content_tr) {
-          autoDescription = form.content_tr.length > 150 
-            ? form.content_tr.substring(0, 150) + '...'
-            : form.content_tr;
-        } else {
-          autoDescription = `${form.name || 'Bu sanatçı'} ile ilgili ${categoryLabels[markerInput.category].toLowerCase()} bilgisi.`;
-        }
-
-        const newMarker: MarkerData = {
-          title: markerInput.title.trim() || autoTitle,
-          description: markerInput.description.trim() || autoDescription,
-          lat: selectedLocation.lat,
-          lng: selectedLocation.lng,
-          category: markerInput.category
-        };
-        
-        setForm((prev) => ({
-          ...prev,
-          markers: [...prev.markers, newMarker],
-        }));
-        setMarkerInput({ 
-          title: "", 
-          description: "", 
-          lat: 0, 
-          lng: 0, 
-          category: MarkerCategory.LIVING_PLACE 
-        });
-        setSelectedLocation(null);
+      // Otomatik açıklama oluştur (content_tr'den ilk 150 karakter)
+      let autoDescription = '';
+      if (form.content_tr) {
+        autoDescription = form.content_tr.length > 150 
+          ? form.content_tr.substring(0, 150) + '...'
+          : form.content_tr;
+      } else {
+        autoDescription = `${form.name || 'Bu sanatçı'} ile ilgili ${categoryLabels[markerInput.category].toLowerCase()} bilgisi.`;
       }
+
+      const newMarker: MarkerData = {
+        title: markerInput.title.trim() || autoTitle,
+        description: markerInput.description.trim() || autoDescription,
+        lat: selectedLocation.lat,
+        lng: selectedLocation.lng,
+        category: markerInput.category
+      };
+      
+      setForm((prev) => ({
+        ...prev,
+        markers: [...prev.markers, newMarker],
+      }));
+      setMarkerInput({ 
+        title: "", 
+        description: "", 
+        lat: 0, 
+        lng: 0, 
+        category: MarkerCategory.LIVING_PLACE 
+      });
+      setSelectedLocation(null);
     }
   };
 
@@ -167,9 +164,7 @@ export default function AddArtistPage() {
   };
 
   const handleLocationSelect = (lat: number, lng: number) => {
-    if (form.markers.length < 3) {
-      setSelectedLocation({ lat, lng });
-    }
+    setSelectedLocation({ lat, lng });
   };
 
   const handleRemoveGalleryItem = (index: number) => {
@@ -517,7 +512,7 @@ export default function AddArtistPage() {
           </ul>
         </div>
         <div className="flex flex-col justify-between mb-4">
-          <h3 className="text-lg font-semibold mb-4">Marker Ekleme</h3>
+          <h3 className="text-lg font-semibold mb-4">Marker Ekleme ({form.markers.length} marker)</h3>
           
           {/* Marker Input Fields */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -569,9 +564,9 @@ export default function AddArtistPage() {
               type="button"
               onClick={handleAddMarkerItem}
               className="py-2 px-4 rounded-xl bg-white/5 text-white hover:bg-green-600 transition-all whitespace-nowrap"
-              disabled={!selectedLocation || form.markers.length >= 3}
+              disabled={!selectedLocation}
             >
-              {form.markers.length >= 3 ? 'Maksimum 3 Marker' : 'Marker Ekle'}
+              Marker Ekle
             </button>
           </div>
 

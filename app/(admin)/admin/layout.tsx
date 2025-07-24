@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell } from "lucide-react";
+import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell, MapPin, Newspaper } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -28,6 +28,8 @@ export default async function AdminLayout({
   const users = await prisma.user.findMany();
   const artists = await prisma.artist.findMany();
   const books = await prisma.book.findMany();
+  const markers = await prisma.marker.findMany();
+  const news = await prisma.news.findMany();
   const artistEdits = await prisma.artistEdit.findMany({
     where: { status: 'PENDING' }
   });
@@ -91,6 +93,34 @@ export default async function AdminLayout({
                     </div>
                   </div>
                   <Link href="/admin/manage/badges" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Yönet</Link>
+                </span>
+                
+                {/* Marker Yönetimi */}
+                <span className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-white/5 p-3.5 rounded-full mr-3">
+                      <MapPin />
+                    </div>
+                    <div>
+                      <p className="font-medium">Markerlar</p>
+                      <p>{markers.length}</p>
+                    </div>
+                  </div>
+                  <Link href="/admin/manage/markers" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Yönet</Link>
+                </span>
+
+                {/* Haber Yönetimi */}
+                <span className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-white/5 p-3.5 rounded-full mr-3">
+                      <Newspaper />
+                    </div>
+                    <div>
+                      <p className="font-medium">Haberler</p>
+                      <p>{news.length}</p>
+                    </div>
+                  </div>
+                  <Link href="/admin/manage/news" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Yönet</Link>
                 </span>
               </div>
             </div>
@@ -177,7 +207,7 @@ export default async function AdminLayout({
                       <p>-</p>
                     </div>
                   </div>
-                  <Link href="/admin/notifications" className="font-medium text-sm bg-white/5 px-3 py-1.5 rounded-xl">Gönder</Link>
+                  <Link href="/admin/manage/notifications" className="font-medium text-sm bg-white/5 px-3 py-1.5 rounded-xl">Gönder</Link>
                 </span>
 
               </div>

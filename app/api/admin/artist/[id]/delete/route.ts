@@ -32,7 +32,8 @@ export async function DELETE(
       include: {
         books: true,
         edits: true,
-        collections: true
+        collections: true,
+        markers: true
       }
     });
 
@@ -59,6 +60,11 @@ export async function DELETE(
         where: { artistId: id }
       });
 
+      // Sanatçıya ait marker'ları sil
+      await prisma.marker.deleteMany({
+        where: { artistId: id }
+      });
+
       // Koleksiyon ilişkilerini güncelle
       for (const collection of artist.collections) {
         await prisma.collection.update({
@@ -77,7 +83,7 @@ export async function DELETE(
       });
     });
 
-    return NextResponse.json({ message: 'Sanatçı ve ilişkili tüm kayıtlar başarıyla silindi' });
+    return NextResponse.json({ message: 'Sanatçı ve ilişkili tüm kayıtlar (kitaplar, düzenlemeler, marker\'lar) başarıyla silindi' });
   } catch (error) {
     console.error('Sanatçı silme hatası:', error);
     return NextResponse.json({ error: 'Sanatçı silinirken bir hata oluştu' }, { status: 500 });

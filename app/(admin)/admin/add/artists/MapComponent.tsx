@@ -16,20 +16,15 @@ export interface MapComponentProps {
   markers: MarkerData[];
   selectedLocation: {lat: number, lng: number} | null;
   onLocationSelect: (lat: number, lng: number) => void;
-  maxMarkers?: number;
 }
 
-function LocationMarker({ onLocationSelect, maxMarkers = 3, currentMarkerCount }: { 
-  onLocationSelect: (lat: number, lng: number) => void, 
-  maxMarkers?: number,
-  currentMarkerCount: number 
+function LocationMarker({ onLocationSelect }: { 
+  onLocationSelect: (lat: number, lng: number) => void
 }) {
   useMapEvents({
     click(e) {
-      if (currentMarkerCount < maxMarkers) {
-        const { lat, lng } = e.latlng;
-        onLocationSelect(lat, lng);
-      }
+      const { lat, lng } = e.latlng;
+      onLocationSelect(lat, lng);
     }
   });
 
@@ -49,7 +44,6 @@ export default function MapComponent({ markers, selectedLocation, onLocationSele
       />
       <LocationMarker 
         onLocationSelect={onLocationSelect} 
-        currentMarkerCount={markers.length} 
       />
       
       {/* Seçilen konum */}

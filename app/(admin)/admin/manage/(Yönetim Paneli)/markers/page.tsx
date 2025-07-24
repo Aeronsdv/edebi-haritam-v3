@@ -14,6 +14,7 @@ interface Marker {
   lng: number;
   category: string;
   image?: string;
+  artistId?: string;
   createdAt: string;
   updatedAt: string;
   artist?: {
@@ -23,6 +24,11 @@ interface Marker {
   _count: {
     routes: number;
   };
+}
+
+interface Artist {
+  id: string;
+  name: string;
 }
 
 const categoryLabels: Record<string, string> = {
@@ -43,16 +49,31 @@ const categoryColors: Record<string, string> = {
 
 export default function MarkersManagePage() {
   const [markers, setMarkers] = useState<Marker[]>([]);
+  const [artists, setArtists] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedArtist, setSelectedArtist] = useState<string>('');
   const [editingMarker, setEditingMarker] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<Partial<Marker>>({});
 
   useEffect(() => {
     fetchMarkers();
+    fetchArtists();
   }, []);
+
+  const fetchArtists = async () => {
+    try {
+      const response = await fetch('/api/artists/list');
+      if (response.ok) {
+        const data = await response.json();
+        setArtists(data);
+      }
+    } catch (error) {
+      console.error('Artists fetch error:', error);
+    }
+  };
 
   const fetchMarkers = async () => {
     try {
@@ -79,7 +100,28 @@ export default function MarkersManagePage() {
 
   const handleEdit = (marker: Marker) => {
     setEditingMarker(marker.id);
-    setEditForm(marker);
+    setEditForm({
+      ...marker,
+      artistId: marker.artist?.id || ''
+    });
+  };
+
+  const generateAutoTitle = (artistId: string, category: string) => {
+    const artist = artists.find(a => a.id === artistId);
+    if (!artist) return '';
+    
+    const categoryLabel = categoryLabels[category];
+    return `${artist.name}'ın ${categoryLabel}`;
+  };
+
+  const handleAutoGenerate = () => {
+    if (!editForm.artistId || !editForm.category) return;
+    
+    const autoTitle = generateAutoTitle(editForm.artistId, editForm.category);
+    setEditForm({
+      ...editForm,
+      title: autoTitle
+    });
   };
 
   const handleSaveEdit = async () => {
@@ -120,9 +162,11 @@ export default function MarkersManagePage() {
 
   const filteredMarkers = markers.filter(marker => {
     const matchesSearch = marker.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         marker.description.toLowerCase().includes(searchTerm.toLowerCase());
+                         marker.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         (marker.artist?.name.toLowerCase().includes(searchTerm.toLowerCase()) || false);
     const matchesCategory = selectedCategory === '' || marker.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    const matchesArtist = selectedArtist === '' || marker.artist?.id === selectedArtist;
+    return matchesSearch && matchesCategory && matchesArtist;
   });
 
   const formatDate = (dateString: string) => {
@@ -182,7 +226,7 @@ export default function MarkersManagePage() {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
             <input
               type="text"
-              placeholder="Marker başlığı veya açıklama ara..."
+              placeholder="Marker başlığı, açıklama veya sanatçı ara..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -201,6 +245,22 @@ export default function MarkersManagePage() {
               {Object.entries(categoryLabels).map(([key, label]) => (
                 <option key={key} value={key} className="bg-neutral-900">
                   {label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Artist Filter */}
+          <div className="relative">
+            <select
+              value={selectedArtist}
+              onChange={(e) => setSelectedArtist(e.target.value)}
+              className="pl-4 pr-8 py-2 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+            >
+              <option value="">Tüm Sanatçılar</option>
+              {artists.map((artist) => (
+                <option key={artist.id} value={artist.id} className="bg-neutral-900">
+                  {artist.name}
                 </option>
               ))}
             </select>
@@ -226,13 +286,24 @@ export default function MarkersManagePage() {
               {editingMarker === marker.id ? (
                 /* Edit Form */
                 <div className="space-y-4">
-                  <input
-                    type="text"
-                    value={editForm.title || ''}
-                    onChange={(e) => setEditForm({...editForm, title: e.target.value})}
-                    className="w-full p-2 bg-white/5 border border-white/10 rounded-lg"
-                    placeholder="Marker başlığı"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={editForm.title || ''}
+                      onChange={(e) => setEditForm({...editForm, title: e.target.value})}
+                      className="flex-1 p-2 bg-white/5 border border-white/10 rounded-lg"
+                      placeholder="Marker başlığı"
+                    />
+                    {editForm.artistId && editForm.category && (
+                      <button
+                        type="button"
+                        onClick={handleAutoGenerate}
+                        className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all text-sm whitespace-nowrap"
+                      >
+                        Otomatik Oluştur
+                      </button>
+                    )}
+                  </div>
                   <textarea
                     value={editForm.description || ''}
                     onChange={(e) => setEditForm({...editForm, description: e.target.value})}
@@ -265,6 +336,18 @@ export default function MarkersManagePage() {
                     {Object.entries(categoryLabels).map(([key, label]) => (
                       <option key={key} value={key} className="bg-neutral-900">
                         {label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={editForm.artistId || ''}
+                    onChange={(e) => setEditForm({...editForm, artistId: e.target.value || undefined})}
+                    className="w-full p-2 bg-white/5 border border-white/10 rounded-lg"
+                  >
+                    <option value="" className="bg-neutral-900">Sanatçı Seç (Opsiyonel)</option>
+                    {artists.map((artist) => (
+                      <option key={artist.id} value={artist.id} className="bg-neutral-900">
+                        {artist.name}
                       </option>
                     ))}
                   </select>
