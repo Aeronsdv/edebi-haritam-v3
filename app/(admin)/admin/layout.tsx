@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell, MapPin, Newspaper } from "lucide-react";
+import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell, MapPin, Newspaper, Map } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -29,6 +29,7 @@ export default async function AdminLayout({
   const artists = await prisma.artist.findMany();
   const books = await prisma.book.findMany();
   const markers = await prisma.marker.findMany();
+  const routes = await prisma.route.findMany();
   const news = await prisma.news.findMany();
   const artistEdits = await prisma.artistEdit.findMany({
     where: { status: 'PENDING' }
@@ -107,6 +108,20 @@ export default async function AdminLayout({
                     </div>
                   </div>
                   <Link href="/admin/manage/markers" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Yönet</Link>
+                </span>
+
+                {/* Rota Yönetimi */}
+                <span className="flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-white/5 p-3.5 rounded-full mr-3">
+                      <Map />
+                    </div>
+                    <div>
+                      <p className="font-medium">Rotalar</p>
+                      <p>{routes.length}</p>
+                    </div>
+                  </div>
+                  <Link href="/admin/manage/routes" className="font-medium text-sm bg-blue-600 px-3 py-1.5 rounded-xl">Yönet</Link>
                 </span>
 
                 {/* Haber Yönetimi */}

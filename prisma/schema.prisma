@@ -7,13 +7,52 @@ datasource db {
   url      = "file:./database.db"
 }
 
-model UserStat {
-  id         String   @id
-  score      Int      @default(0)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  user       User     @relation(fields: [id], references: [id], onDelete: Cascade)
+// ===========================================
+// ENUM'LAR
+// ===========================================
+
+enum MarkerCategory {
+  LIVING_PLACE
+  BURIAL_PLACE
+  WORKING_PLACE
+  EDUCATION_RECEIVED
+  EDUCATION_GIVEN
 }
+
+enum EditStatus {
+  PENDING    // Beklemede
+  APPROVED   // Onaylandı
+  REJECTED   // Reddedildi
+}
+
+enum ContactCategory {
+  FEEDBACK    // Geri Bildirim
+  COMPLAINT   // Şikayet
+  REQUEST     // İstek
+  GENERAL     // Genel İletişim
+}
+
+enum ContactStatus {
+  OPEN        // Açık
+  IN_PROGRESS // İşlemde
+  CLOSED      // Kapalı
+}
+
+enum NotificationType {
+  BOOK_APPROVED     @map("BOOK_APPROVED")
+  BOOK_REJECTED     @map("BOOK_REJECTED")
+  ARTIST_APPROVED   @map("ARTIST_APPROVED")
+  ARTIST_REJECTED   @map("ARTIST_REJECTED")
+  BADGE_EARNED      @map("BADGE_EARNED")
+  SUPPORT_RESPONSE  @map("SUPPORT_RESPONSE")
+  ADMIN            @map("ADMIN")
+
+  @@map("notification_type")
+}
+
+// ===========================================
+// KULLANICI YÖNETİMİ
+// ===========================================
 
 model User {
   id            String           @id @default(cuid())
@@ -25,26 +64,43 @@ model User {
   isBanned      Boolean          @default(false)
   bio           String?
   banner        String?
+  createdAt     DateTime         @default(now())
+  
+  // Auth Relations
   accounts      Account[]
   sessions      Session[]
   userStats     UserStat[]
-  routes        Route[]
-  routeViews    RouteView[]
-  collections   Collection[]
-  collectionViews CollectionView[]
-  createdAt     DateTime         @default(now())
   
+  // Content Relations
+  routes        Route[]
+  collections   Collection[]
+  news          News[]
+  
+  // Edit Relations
   artistEdits   ArtistEdit[]
   bookEdits     BookEdit[]
   
-  news          News[]          // Add this line for News relation
-  contacts      Contact[]       // İletişim mesajları
-  contactMessages ContactMessage[] // İletişim cevapları
-  userBadges    UserBadge[]     // Badge relations
-  notifications Notification[]   // Bildirimler
+  // View Relations
+  routeViews    RouteView[]
+  collectionViews CollectionView[]
+  artistViews   ArtistView[]
+  bookViews     BookView[]
   
-  artistViews   ArtistView[]    // Yazar görüntülenmeleri
-  bookViews     BookView[]      // Eser görüntülenmeleri
+  // Communication Relations
+  contacts      Contact[]
+  contactMessages ContactMessage[]
+  notifications Notification[]
+  
+  // Badge Relations
+  userBadges    UserBadge[]
+}
+
+model UserStat {
+  id         String   @id
+  score      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [id], references: [id], onDelete: Cascade)
 }
 
 model Account {
@@ -73,6 +129,10 @@ model Session {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+// ===========================================
+// İÇERİK YÖNETİMİ
+// ===========================================
+
 model Artist {
   id             String       @id
   name           String
@@ -83,38 +143,18 @@ model Artist {
   content_edb    String?
   content_edb_en String?
   source         Json?
+  isPublished    Boolean      @default(false)
+  views          Int          @default(0)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   lastUpdateUser Json?
-  isPublished    Boolean      @default(false)
-  views          Int          @default(0)
-  books          Book[]
-  markers        Marker[]     // Artist'e ait marker'lar
   
+  // Relations
+  books          Book[]
+  markers        Marker[]
   edits          ArtistEdit[]
   collections    Collection[]
-  artistViews    ArtistView[] // Yazar görüntülenmeleri
-}
-
-model ArtistEdit {
-  id             String       @id @default(cuid())
-  artistId       String
-  userId         String
-  name           String
-  content_tr     String?
-  content_en     String?
-  content_edb    String?
-  content_edb_en String?
-  createdAt      DateTime     @default(now())
-  
-  status         EditStatus   @default(PENDING)
-  userNotes      String?      // Kullanıcı notları
-  reviewedBy     String?      // Admin kullanıcı ID'si
-  reviewedAt     DateTime?
-  reviewNotes    String?      // Admin notları
-  
-  artist         Artist       @relation(fields: [artistId], references: [id])
-  user           User         @relation(fields: [userId], references: [id])
+  artistViews    ArtistView[]
 }
 
 model Book {
@@ -129,18 +169,70 @@ model Book {
   content_edb     String?
   book_type       String?
   book_date       String?
+  isPublished     Boolean    @default(false)
+  views           Int        @default(0)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   lastUpdateUser  Json?
-  isPublished     Boolean    @default(false)
-  views           Int        @default(0)
   
+  // Relations
   artistId        String
   artist          Artist     @relation(fields: [artistId], references: [id])
-  
   edits           BookEdit[]
   collections     Collection[]
-  bookViews       BookView[] // Eser görüntülenmeleri
+  bookViews       BookView[]
+}
+
+model News {
+  id          String     @id @default(cuid())
+  title       String
+  content     String
+  tags        String
+  image       String?
+  slug        String     @unique
+  isPublished Boolean    @default(false)
+  views       Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  
+  // Relations
+  authorId    String
+  author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Image {
+  id        String   @id @default(uuid())
+  url       String
+  fileName  String
+  entityId  String
+  entityType String
+  purpose   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+// ===========================================
+// EDİT SİSTEMİ
+// ===========================================
+
+model ArtistEdit {
+  id             String       @id @default(cuid())
+  artistId       String
+  userId         String
+  name           String
+  content_tr     String?
+  content_en     String?
+  content_edb    String?
+  content_edb_en String?
+  status         EditStatus   @default(PENDING)
+  userNotes      String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  reviewNotes    String?
+  createdAt      DateTime     @default(now())
+  
+  // Relations
+  artist         Artist       @relation(fields: [artistId], references: [id])
+  user           User         @relation(fields: [userId], references: [id])
 }
 
 model BookEdit {
@@ -156,23 +248,21 @@ model BookEdit {
   content_edb     String?
   book_type       String?
   book_date       String?
+  status          EditStatus @default(PENDING)
+  userNotes       String?
+  reviewedBy      String?
+  reviewedAt      DateTime?
+  reviewNotes     String?
   createdAt       DateTime   @default(now())
   
-  status          EditStatus @default(PENDING)
-  userNotes       String?      // Kullanıcı notları
-  reviewedBy      String?    // Admin kullanıcı ID'si
-  reviewedAt      DateTime?
-  reviewNotes     String?    // Admin notları
-  
+  // Relations
   book            Book       @relation(fields: [bookId], references: [id])
   user            User       @relation(fields: [userId], references: [id])
 }
 
-enum EditStatus {
-  PENDING    // Beklemede
-  APPROVED   // Onaylandı
-  REJECTED   // Reddedildi
-}
+// ===========================================
+// HARİTA SİSTEMİ
+// ===========================================
 
 model Marker {
   id          String         @id @default(cuid())
@@ -182,72 +272,67 @@ model Marker {
   lng         Float
   category    MarkerCategory
   image       String?
-  artistId    String?        // Opsiyonel Artist ilişkisi
-  artist      Artist?        @relation(fields: [artistId], references: [id], onDelete: SetNull)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
+  
+  // Relations
+  artistId    String?
+  artist      Artist?        @relation(fields: [artistId], references: [id], onDelete: SetNull)
   routes      Route[]        @relation("RouteToMarkers")
-}
-
-enum MarkerCategory {
-  LIVING_PLACE
-  BURIAL_PLACE
-  WORKING_PLACE
-  EDUCATION_RECEIVED
-  EDUCATION_GIVEN
 }
 
 model Route {
   id          String      @id @default(cuid())
   title       String
   description String?
+  views       Int         @default(0)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  // Relations
   userId      String
   user        User        @relation(fields: [userId], references: [id])
   markers     Marker[]    @relation("RouteToMarkers")
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  views       Int         @default(0)
   routeViews  RouteView[]
   collections Collection[]
 }
+
+// ===========================================
+// KOLEKSIYON SİSTEMİ
+// ===========================================
+
+model Collection {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  views       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  routes      Route[]
+  artists     Artist[]
+  books       Book[]
+  collectionViews CollectionView[]
+}
+
+// ===========================================
+// GÖRÜNTÜLENME TAKİBİ
+// ===========================================
 
 model RouteView {
   id        String   @id @default(cuid())
   routeId   String
   userId    String
   viewedAt  DateTime @default(now())
+  
+  // Relations
   route     Route    @relation(fields: [routeId], references: [id])
   user      User     @relation(fields: [userId], references: [id])
 
   @@unique([routeId, userId, viewedAt])
-}
-
-model Image {
-  id        String   @id @default(uuid())
-  url       String
-  fileName  String
-  entityId  String   // İlişkili olduğu varlığın ID'si (Artist, Book vb.)
-  entityType String  // Varlık tipi ("artist", "book", "gallery" vb.)
-  purpose   String   // Resmin amacı ("profile", "gallery" vb.)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Collection {
-  id          String   @id @default(cuid())
-  title       String
-  description String?
-  userId      String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  views       Int      @default(0)
-
-  // Relations
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  routes      Route[]
-  artists     Artist[]
-  books       Book[]
-  collectionViews CollectionView[]
 }
 
 model CollectionView {
@@ -263,34 +348,49 @@ model CollectionView {
   @@unique([userId, collectionId, viewedAt])
 }
 
-model News {
-  id          String     @id @default(cuid())
-  title       String
-  content     String     // Markdown content
-  tags        String     // Comma-separated tags
-  image       String?    // Featured image
-  slug        String     @unique
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  isPublished Boolean    @default(false)
-  views       Int        @default(0)
-  author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  authorId    String
+model ArtistView {
+  id        String   @id @default(cuid())
+  artistId  String
+  userId    String
+  viewedAt  DateTime @default(now())
+  
+  // Relations
+  artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([artistId, userId, viewedAt])
 }
+
+model BookView {
+  id        String   @id @default(cuid())
+  bookId    String
+  userId    String
+  viewedAt  DateTime @default(now())
+  
+  // Relations
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, userId, viewedAt])
+}
+
+// ===========================================
+// İLETİŞİM SİSTEMİ
+// ===========================================
 
 model Contact {
   id          String         @id @default(cuid())
   title       String
   category    ContactCategory
-  content     String        // Markdown content
-  name        String        // Gönderen adı
-  email       String        // Gönderen email
-  userId      String?       // Kayıtlı kullanıcı ise
+  content     String
+  name        String
+  email       String
   status      ContactStatus @default(OPEN)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   
   // Relations
+  userId      String?
   user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   messages    ContactMessage[]
 }
@@ -298,43 +398,34 @@ model Contact {
 model ContactMessage {
   id          String   @id @default(cuid())
   contactId   String
-  content     String   // Markdown content
-  isFromUser  Boolean  // true: kullanıcıdan, false: admin'den
-  authorId    String?  // Mesajı yazan kişinin ID'si
-  authorName  String   // Mesajı yazan kişinin adı
-  authorEmail String   // Mesajı yazan kişinin emaili
+  content     String
+  isFromUser  Boolean
+  authorName  String
+  authorEmail String
   createdAt   DateTime @default(now())
   
   // Relations
+  authorId    String?
   contact     Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
   author      User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
 }
 
-enum ContactCategory {
-  FEEDBACK    // Geri Bildirim
-  COMPLAINT   // Şikayet
-  REQUEST     // İstek
-  GENERAL     // Genel İletişim
-}
+// ===========================================
+// BADGE SİSTEMİ
+// ===========================================
 
-enum ContactStatus {
-  OPEN        // Açık
-  IN_PROGRESS // İşlemde
-  CLOSED      // Kapalı
-}
-
-// Badge sistemi
 model Badge {
   id          String     @id @default(cuid())
   name        String     @unique
   description String?
-  icon        String?    // Icon class name (lucide icons)
-  color       String     @default("bg-blue-500") // Tailwind color class
-  textColor   String     @default("text-white")  // Text color class
+  icon        String?
+  color       String     @default("bg-blue-500")
+  textColor   String     @default("text-white")
   isActive    Boolean    @default(true)
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   
+  // Relations
   userBadges  UserBadge[]
 }
 
@@ -343,13 +434,18 @@ model UserBadge {
   userId    String
   badgeId   String
   grantedAt DateTime @default(now())
-  grantedBy String?  // Admin user ID who granted the badge
+  grantedBy String?
   
+  // Relations
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
   
-  @@unique([userId, badgeId]) // Bir kullanıcı aynı badge'i birden fazla alamaz
+  @@unique([userId, badgeId])
 }
+
+// ===========================================
+// BİLDİRİM SİSTEMİ
+// ===========================================
 
 model Notification {
   id          String            @id @default(cuid())
@@ -357,48 +453,11 @@ model Notification {
   type        NotificationType
   title       String
   message     String
-  url         String?          // İlgili sayfaya yönlendirme linki
+  url         String?
   isRead      Boolean          @default(false)
   createdAt   DateTime         @default(now())
   
+  // Relations
   user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-enum NotificationType {
-  BOOK_APPROVED     @map("BOOK_APPROVED")
-  BOOK_REJECTED     @map("BOOK_REJECTED")
-  ARTIST_APPROVED   @map("ARTIST_APPROVED")
-  ARTIST_REJECTED   @map("ARTIST_REJECTED")
-  BADGE_EARNED      @map("BADGE_EARNED")
-  SUPPORT_RESPONSE  @map("SUPPORT_RESPONSE")
-  ADMIN            @map("ADMIN")
-
-  @@map("notification_type")
-}
-
-// Yazar görüntülenme takibi
-model ArtistView {
-  id        String   @id @default(cuid())
-  artistId  String
-  userId    String
-  viewedAt  DateTime @default(now())
-  
-  artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([artistId, userId, viewedAt])
-}
-
-// Eser görüntülenme takibi
-model BookView {
-  id        String   @id @default(cuid())
-  bookId    String
-  userId    String
-  viewedAt  DateTime @default(now())
-  
-  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([bookId, userId, viewedAt])
 }
 
