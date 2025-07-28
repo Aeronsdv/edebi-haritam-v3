@@ -19,13 +19,20 @@ import {
 
 import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
-import { Settings, LogOut } from "lucide-react";
+import { Settings, LogOut, Menu, ChevronDown, ChevronRight } from "lucide-react";
 import { NotificationBell } from "./notifications/NotificationBell";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
 
 const discover: { title: string; href: string; description: string }[] = [
     {
@@ -106,6 +113,9 @@ const another: { title: string; href: string; description: string }[] = [
 ]
 
 export default function Navbar({ session }: { session: Session | null }) {
+    const [isOpen, setIsOpen] = React.useState(false);
+    const [openSection, setOpenSection] = React.useState<string | null>(null);
+
     const formatName = (name: string | null | undefined) => {
         if (!name) return '';
         const parts = name.split(' ');
@@ -115,192 +125,387 @@ export default function Navbar({ session }: { session: Session | null }) {
         return parts[0];
     }
 
-    return (
-        <div className="mx-auto items-center hidden lg:flex justify-center max-w-[98.6rem] w-full pr-10 pl-10 pt-10 pb-30">
-            <div className="relative w-full flex items-center justify-between">
-                <motion.div
-                  initial={{ opacity: 0, filter: "blur(22px)" }}
-                  animate={{ opacity: 1, filter: "blur(0px)"}}
-                  transition={{ duration: 1.5, delay: 0.5 }}
-                >
-                  <Link href="/">
-                    <Image src={edebi} alt="Edebi Haritam" width={40} className="flex justify-start rounded-xl" />
-                  </Link>
-                </motion.div>
-                
+    const toggleSection = (section: string) => {
+        setOpenSection(openSection === section ? null : section);
+    }
 
-                <NavigationMenu className="hidden lg:flex items-center justify-center">
-                    <NavigationMenuList>
-                        <NavigationMenuItem>
-                           <motion.div
-                              initial={{ opacity: 0, y: -25}}
-                              animate={{ opacity: 1, y: 0}}
-                              transition={{ duration: 1.5, delay: 1 }}
-                            >
-                              <NavigationMenuTrigger>Araştırmaya Başla</NavigationMenuTrigger>
-                            </motion.div>
-                        <NavigationMenuContent>
-                            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
-                            {discover.map((discover) => (
-                                <ListItem
-                                key={discover.title}
-                                title={discover.title}
-                                href={discover.href}
+    return (
+        <>
+            {/* Desktop Navbar */}
+            <div className="mx-auto items-center hidden lg:flex justify-center max-w-[98.6rem] w-full pr-10 pl-10 pt-10 pb-30">
+                <div className="relative w-full flex items-center justify-between">
+                    <motion.div
+                      initial={{ opacity: 0, filter: "blur(22px)" }}
+                      animate={{ opacity: 1, filter: "blur(0px)"}}
+                      transition={{ duration: 1.5, delay: 0.5 }}
+                    >
+                      <Link href="/">
+                        <Image src={edebi} alt="Edebi Haritam" width={40} className="flex justify-start rounded-xl" />
+                      </Link>
+                    </motion.div>
+                    
+
+                    <NavigationMenu className="hidden lg:flex items-center justify-center">
+                        <NavigationMenuList>
+                            <NavigationMenuItem>
+                               <motion.div
+                                  initial={{ opacity: 0, y: -25}}
+                                  animate={{ opacity: 1, y: 0}}
+                                  transition={{ duration: 1.5, delay: 1 }}
                                 >
-                                {discover.description}
-                                </ListItem>
-                            ))}
-                            </ul>
-                        </NavigationMenuContent>
-                        </NavigationMenuItem>
-                        <NavigationMenuItem>
-                            <motion.div
-                              initial={{ opacity: 0, y: -25}}
-                              animate={{ opacity: 1, y: 0}}
-                              transition={{ duration: 1.5, delay: 1.2 }}
-                            >
-                              <NavigationMenuTrigger>Bizi Yakından Tanı</NavigationMenuTrigger>
-                            </motion.div>
-                        <NavigationMenuContent>
-                            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
-                            {institutional.map((institutional) => (
-                                <ListItem
-                                key={institutional.title}
-                                title={institutional.title}
-                                href={institutional.href}
-                                >
-                                {institutional.description}
-                                </ListItem>
-                            ))}
-                            </ul>
-                        </NavigationMenuContent>
-                        </NavigationMenuItem>
-                        <NavigationMenuItem>
-                            <motion.div
-                              initial={{ opacity: 0, y: -25}}
-                              animate={{ opacity: 1, y: 0}}
-                              transition={{ duration: 1.5, delay: 1.4 }}
-                            >
-                              <NavigationMenuTrigger>Diğer</NavigationMenuTrigger>
-                            </motion.div>
-                        <NavigationMenuContent>
-                            <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
-                            {another.map((another) => (
-                                <ListItem
-                                key={another.title}
-                                title={another.title}
-                                href={another.href}
-                                >
-                                {another.description}
-                                </ListItem>
-                            ))}
-                            </ul>
-                        </NavigationMenuContent>
-                        </NavigationMenuItem>
-                        <NavigationMenuItem>
-                          <motion.div
-                            initial={{ opacity: 0, y: -25}}
-                            animate={{ opacity: 1, y: 0}}
-                            transition={{ duration: 1.5, delay: 1.6 }}
-                          >
-                            <Link href="/iletisim" legacyBehavior passHref>
-                              <NavigationMenuLink className={navigationMenuTriggerStyle()}>
-                                İletişim
-                              </NavigationMenuLink>
-                            </Link>
-                          </motion.div>
-                        </NavigationMenuItem>
-                    </NavigationMenuList>
-                </NavigationMenu>
-                
-                <motion.div
-                  initial={{ opacity: 0, filter: "blur(22px)" }}
-                  animate={{ opacity: 1, filter: "blur(0px)"}}
-                  transition={{ duration: 1.5, delay: 0.5 }}
-                >
-                  <div className="flex justify-end relative">
-                    {session?.user?.image ? (
-                        <>
-                            <div className="flex z-50 items-center gap-2">
-                              <NotificationBell />
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <div 
-                                      className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
-                                  >
-                                    <h4 className="text-white font-semibold">
-                                        {formatName(session?.user?.name)}
-                                    </h4>
-                                    <Image
-                                        src={session.user.image}
-                                        alt="Profil Resmi"
-                                        width={40}
-                                        height={40}
-                                        className="rounded-full"
-                                    />
-                                  </div>
-                                </PopoverTrigger>
-                                <PopoverContent 
-                                    className="w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden backdrop-blur-3xl p-0"
-                                    align="end"
-                                >
-                                    <Link 
-                                        href={`/kullanicilar/${session.user.id}`}
-                                        className="block px-4 py-3 border-b border-white/5 hover:bg-white/5 transition"
+                                  <NavigationMenuTrigger>Araştırmaya Başla</NavigationMenuTrigger>
+                                </motion.div>
+                            <NavigationMenuContent>
+                                <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
+                                {discover.map((discover) => (
+                                    <ListItem
+                                    key={discover.title}
+                                    title={discover.title}
+                                    href={discover.href}
                                     >
-                                        <div className="flex items-center gap-2">
-                                            <Image
-                                                src={session.user.image}
-                                                alt="Profil Resmi"
-                                                width={32}
-                                                height={32}
-                                                className="rounded-full"
-                                            />
-                                            <div>
-                                                <h4 className="text-sm font-semibold text-white">{formatName(session?.user?.name)}</h4>
-                                                <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
-                                            </div>
-                                        </div>
-                                    </Link>
-                                    <div className="p-1">
+                                    {discover.description}
+                                    </ListItem>
+                                ))}
+                                </ul>
+                            </NavigationMenuContent>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                                <motion.div
+                                  initial={{ opacity: 0, y: -25}}
+                                  animate={{ opacity: 1, y: 0}}
+                                  transition={{ duration: 1.5, delay: 1.2 }}
+                                >
+                                  <NavigationMenuTrigger>Bizi Yakından Tanı</NavigationMenuTrigger>
+                                </motion.div>
+                            <NavigationMenuContent>
+                                <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
+                                {institutional.map((institutional) => (
+                                    <ListItem
+                                    key={institutional.title}
+                                    title={institutional.title}
+                                    href={institutional.href}
+                                    >
+                                    {institutional.description}
+                                    </ListItem>
+                                ))}
+                                </ul>
+                            </NavigationMenuContent>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                                <motion.div
+                                  initial={{ opacity: 0, y: -25}}
+                                  animate={{ opacity: 1, y: 0}}
+                                  transition={{ duration: 1.5, delay: 1.4 }}
+                                >
+                                  <NavigationMenuTrigger>Diğer</NavigationMenuTrigger>
+                                </motion.div>
+                            <NavigationMenuContent>
+                                <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
+                                {another.map((another) => (
+                                    <ListItem
+                                    key={another.title}
+                                    title={another.title}
+                                    href={another.href}
+                                    >
+                                    {another.description}
+                                    </ListItem>
+                                ))}
+                                </ul>
+                            </NavigationMenuContent>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                              <motion.div
+                                initial={{ opacity: 0, y: -25}}
+                                animate={{ opacity: 1, y: 0}}
+                                transition={{ duration: 1.5, delay: 1.6 }}
+                              >
+                                <Link href="/iletisim" legacyBehavior passHref>
+                                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                                    İletişim
+                                  </NavigationMenuLink>
+                                </Link>
+                              </motion.div>
+                            </NavigationMenuItem>
+                        </NavigationMenuList>
+                    </NavigationMenu>
+                    
+                    <motion.div
+                      initial={{ opacity: 0, filter: "blur(22px)" }}
+                      animate={{ opacity: 1, filter: "blur(0px)"}}
+                      transition={{ duration: 1.5, delay: 0.5 }}
+                    >
+                      <div className="flex justify-end relative">
+                        {session?.user?.image ? (
+                            <>
+                                <div className="flex z-50 items-center gap-2">
+                                  <NotificationBell />
+                                  <Popover>
+                                    <PopoverTrigger asChild>
+                                      <div 
+                                          className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
+                                      >
+                                        <h4 className="text-white font-semibold">
+                                            {formatName(session?.user?.name)}
+                                        </h4>
+                                        <Image
+                                            src={session.user.image}
+                                            alt="Profil Resmi"
+                                            width={40}
+                                            height={40}
+                                            className="rounded-full"
+                                        />
+                                      </div>
+                                    </PopoverTrigger>
+                                    <PopoverContent 
+                                        className="w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden backdrop-blur-3xl p-0"
+                                        align="end"
+                                    >
                                         <Link 
-                                            href="/ayarlar" 
-                                            className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                            href={`/kullanicilar/${session.user.id}`}
+                                            className="block px-4 py-3 border-b border-white/5 hover:bg-white/5 transition"
                                         >
-                                            <Settings size={16} />
-                                            Ayarlar
+                                            <div className="flex items-center gap-2">
+                                                <Image
+                                                    src={session.user.image}
+                                                    alt="Profil Resmi"
+                                                    width={32}
+                                                    height={32}
+                                                    className="rounded-full"
+                                                />
+                                                <div>
+                                                    <h4 className="text-sm font-semibold text-white">{formatName(session?.user?.name)}</h4>
+                                                    <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
+                                                </div>
+                                            </div>
+                                        </Link>
+                                        <div className="p-1">
+                                            <Link 
+                                                href="/ayarlar" 
+                                                className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                            >
+                                                <Settings size={16} />
+                                                Ayarlar
+                                            </Link>
+                                        </div>
+                                        <div className="border-t border-white/5">
+                                            <button
+                                                onClick={() => signOut()}
+                                                className="w-full px-3 py-1.5 text-sm text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
+                                            >
+                                                <LogOut size={16} />
+                                                Çıkış Yap
+                                            </button>
+                                        </div>
+                                    </PopoverContent>
+                                  </Popover>
+                                </div>
+                            </>
+                            ) : (
+                            <div className="flex gap-3 items-center">
+                          
+
+                                <button
+                                    onClick={() => signIn("google")} 
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-600 transition"
+                                >
+                                    Giriş yap
+                                </button>
+                            </div>
+                        )}
+                      </div>
+                    </motion.div>            
+                    
+                </div>
+            </div>
+
+            {/* Mobile Navbar */}
+            <div className="lg:hidden flex items-center justify-between p-4 bg-black/10 backdrop-blur-lg border-b border-white/10">
+                <Link href="/">
+                    <Image src={edebi} alt="Edebi Haritam" width={32} className="rounded-lg" />
+                </Link>
+                
+                <div className="flex items-center gap-3">
+                    {session?.user?.image && (
+                        <NotificationBell />
+                    )}
+                    
+                    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+                        <SheetTrigger asChild>
+                            <button className="p-2 text-white hover:bg-white/10 rounded-lg transition">
+                                <Menu size={24} />
+                            </button>
+                        </SheetTrigger>
+                        <SheetContent side="right" className="w-80 bg-black/95 backdrop-blur-xl border-l border-white/10 p-0">
+                            <SheetHeader className="p-6 border-b border-white/10">
+                                <SheetTitle className="text-white text-left">Menü</SheetTitle>
+                            </SheetHeader>
+                            
+                            <div className="flex flex-col h-full">
+                                <div className="flex-1 overflow-y-auto p-4">
+                                    {/* User Profile Section - Mobile */}
+                                    {session?.user?.image ? (
+                                        <div className="mb-6 p-4 bg-white/5 rounded-lg">
+                                            <Link 
+                                                href={`/kullanicilar/${session.user.id}`}
+                                                className="flex items-center gap-3"
+                                                onClick={() => setIsOpen(false)}
+                                            >
+                                                <Image
+                                                    src={session.user.image}
+                                                    alt="Profil Resmi"
+                                                    width={48}
+                                                    height={48}
+                                                    className="rounded-full"
+                                                />
+                                                <div>
+                                                    <h4 className="text-white font-semibold">{formatName(session?.user?.name)}</h4>
+                                                    <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
+                                                </div>
+                                            </Link>
+                                        </div>
+                                    ) : (
+                                        <div className="mb-6">
+                                            <button
+                                                onClick={() => signIn("google")} 
+                                                className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                                            >
+                                                Giriş yap
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {/* Navigation Sections */}
+                                    <div className="space-y-2">
+                                        {/* Araştırmaya Başla */}
+                                        <div>
+                                            <button
+                                                onClick={() => toggleSection('discover')}
+                                                className="w-full flex items-center justify-between p-3 text-white hover:bg-white/10 rounded-lg transition"
+                                            >
+                                                <span className="font-medium">Araştırmaya Başla</span>
+                                                {openSection === 'discover' ? (
+                                                    <ChevronDown size={18} />
+                                                ) : (
+                                                    <ChevronRight size={18} />
+                                                )}
+                                            </button>
+                                            {openSection === 'discover' && (
+                                                <div className="ml-4 mt-2 space-y-1">
+                                                    {discover.map((item) => (
+                                                        <Link
+                                                            key={item.title}
+                                                            href={item.href}
+                                                            className="block p-3 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                            onClick={() => setIsOpen(false)}
+                                                        >
+                                                            <div className="font-medium">{item.title}</div>
+                                                            <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Bizi Yakından Tanı */}
+                                        <div>
+                                            <button
+                                                onClick={() => toggleSection('institutional')}
+                                                className="w-full flex items-center justify-between p-3 text-white hover:bg-white/10 rounded-lg transition"
+                                            >
+                                                <span className="font-medium">Bizi Yakından Tanı</span>
+                                                {openSection === 'institutional' ? (
+                                                    <ChevronDown size={18} />
+                                                ) : (
+                                                    <ChevronRight size={18} />
+                                                )}
+                                            </button>
+                                            {openSection === 'institutional' && (
+                                                <div className="ml-4 mt-2 space-y-1">
+                                                    {institutional.map((item) => (
+                                                        <Link
+                                                            key={item.title}
+                                                            href={item.href}
+                                                            className="block p-3 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                            onClick={() => setIsOpen(false)}
+                                                        >
+                                                            <div className="font-medium">{item.title}</div>
+                                                            <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Diğer */}
+                                        <div>
+                                            <button
+                                                onClick={() => toggleSection('another')}
+                                                className="w-full flex items-center justify-between p-3 text-white hover:bg-white/10 rounded-lg transition"
+                                            >
+                                                <span className="font-medium">Diğer</span>
+                                                {openSection === 'another' ? (
+                                                    <ChevronDown size={18} />
+                                                ) : (
+                                                    <ChevronRight size={18} />
+                                                )}
+                                            </button>
+                                            {openSection === 'another' && (
+                                                <div className="ml-4 mt-2 space-y-1">
+                                                    {another.map((item) => (
+                                                        <Link
+                                                            key={item.title}
+                                                            href={item.href}
+                                                            className="block p-3 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                            onClick={() => setIsOpen(false)}
+                                                        >
+                                                            <div className="font-medium">{item.title}</div>
+                                                            <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* İletişim */}
+                                        <Link
+                                            href="/iletisim"
+                                            className="block p-3 text-white hover:bg-white/10 rounded-lg transition"
+                                            onClick={() => setIsOpen(false)}
+                                        >
+                                            <span className="font-medium">İletişim</span>
                                         </Link>
                                     </div>
-                                    <div className="border-t border-white/5">
-                                        <button
-                                            onClick={() => signOut()}
-                                            className="w-full px-3 py-1.5 text-sm text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
+                                </div>
+
+                                {/* Bottom Actions */}
+                                {session?.user?.image && (
+                                    <div className="border-t border-white/10 p-4 space-y-2">
+                                        <Link 
+                                            href="/ayarlar" 
+                                            className="flex items-center gap-3 p-3 text-white hover:bg-white/10 rounded-lg transition"
+                                            onClick={() => setIsOpen(false)}
                                         >
-                                            <LogOut size={16} />
-                                            Çıkış Yap
+                                            <Settings size={18} />
+                                            <span>Ayarlar</span>
+                                        </Link>
+                                        <button
+                                            onClick={() => {
+                                                signOut();
+                                                setIsOpen(false);
+                                            }}
+                                            className="w-full flex items-center gap-3 p-3 text-red-400 hover:bg-red-500/10 rounded-lg transition"
+                                        >
+                                            <LogOut size={18} />
+                                            <span>Çıkış Yap</span>
                                         </button>
                                     </div>
-                                </PopoverContent>
-                              </Popover>
+                                )}
                             </div>
-                        </>
-                        ) : (
-                        <div className="flex gap-3 items-center">
-                      
-
-                            <button
-                                onClick={() => signIn("google")} 
-                                className="px-4 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-600 transition"
-                            >
-                                Giriş yap
-                            </button>
-                        </div>
-                    )}
-                  </div>
-                </motion.div>            
-                
+                        </SheetContent>
+                    </Sheet>
+                </div>
             </div>
-        </div>
+        </>
     )
 }
 
