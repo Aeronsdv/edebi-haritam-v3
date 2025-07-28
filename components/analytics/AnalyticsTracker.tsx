@@ -109,6 +109,7 @@ export const useAnalytics = () => {
     trackSearch: analytics.trackSearch.bind(analytics),
     trackDownload: analytics.trackDownload.bind(analytics),
     trackConversion: analytics.trackConversion.bind(analytics),
-    setUserId: analytics.setUserId.bind(analytics)
+    setUserId: analytics.setUserId.bind(analytics),
+    endSession: analytics.endSession.bind(analytics)
   };
 };

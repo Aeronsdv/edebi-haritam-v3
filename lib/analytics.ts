@@ -1,5 +1,19 @@
 import { AnalyticsEventData, AnalyticsTrackingData } from '@/types/analytics';
 
+// UUID generator fallback for older browsers
+function generateUUID(): string {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  
+  // Fallback implementation
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
 class AnalyticsService {
   private sessionId: string | null = null;
   private isInitialized = false;
@@ -73,24 +87,70 @@ class AnalyticsService {
     
     if (this.sessionId) return this.sessionId;
     
+    // Önce sessionStorage'dan kontrol et
+    const sessionStorageId = sessionStorage.getItem('analytics-session-id');
+    const sessionStart = sessionStorage.getItem('analytics-session-start');
+    
+    // SessionStorage'da ID varsa ve son 2 saat içindeyse kullan
+    if (sessionStorageId && sessionStart) {
+      const timeDiff = Date.now() - parseInt(sessionStart);
+      if (timeDiff < 2 * 60 * 60 * 1000) { // 2 saat
+        this.sessionId = sessionStorageId;
+        return sessionStorageId;
+      } else {
+        // Eski session'ı temizle
+        this.clearOldSession();
+      }
+    }
+    
+    // Cookie'den kontrol et
     const existing = document.cookie
       .split('; ')
       .find(row => row.startsWith('analytics-session='))
       ?.split('=')[1];
     
-    if (existing) {
-      this.sessionId = existing;
-      return existing;
+    if (existing && sessionStart) {
+      const timeDiff = Date.now() - parseInt(sessionStart);
+      if (timeDiff < 2 * 60 * 60 * 1000) { // 2 saat
+        this.sessionId = existing;
+        sessionStorage.setItem('analytics-session-id', existing);
+        return existing;
+      } else {
+        // Eski session'ı temizle
+        this.clearOldSession();
+      }
     }
     
-    const newSessionId = crypto.randomUUID();
-    document.cookie = `analytics-session=${newSessionId}; max-age=${7 * 24 * 60 * 60}; path=/; SameSite=Lax`;
-    this.sessionId = newSessionId;
+    // Yeni session oluştur
+    const newSessionId = generateUUID();
     
-    // Yeni session başlatıldığında start time'ı kaydet
+    console.log('[Analytics] Creating new session:', newSessionId); // Debug log
+    
+    // Cookie - 2 saat süreyle
+    document.cookie = `analytics-session=${newSessionId}; max-age=${2 * 60 * 60}; path=/; SameSite=Lax`;
+    
+    // SessionStorage'a kaydet
+    sessionStorage.setItem('analytics-session-id', newSessionId);
     sessionStorage.setItem('analytics-session-start', Date.now().toString());
     
+    this.sessionId = newSessionId;
+    
     return newSessionId;
+  }
+
+  // Eski session'ı temizle
+  private clearOldSession(): void {
+    if (typeof window === 'undefined') return;
+    
+    // Cookie'yi sil
+    document.cookie = 'analytics-session=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+    
+    // SessionStorage'ı temizle
+    sessionStorage.removeItem('analytics-session-id');
+    sessionStorage.removeItem('analytics-session-start');
+    
+    // Memory'deki sessionId'yi sıfırla
+    this.sessionId = null;
   }
 
   // Cihaz türünü tespit et
@@ -295,8 +355,8 @@ class AnalyticsService {
   // Session end tracking
   endSession(): void {
     if (typeof window === 'undefined') return;
-    
-    const sessionId = this.getSessionId();
+
+    const sessionId = this.sessionId || this.getSessionId();
     const sessionStart = sessionStorage.getItem('analytics-session-start');
     
     if (sessionStart) {
@@ -304,12 +364,59 @@ class AnalyticsService {
       const endTime = Date.now();
       const duration = Math.round((endTime - startTime) / 1000);
       
-      // Sadece makul durations için gönder (max 24 saat)
-      if (duration > 0 && duration < 86400) {
-        navigator.sendBeacon('/api/analytics/session-end', JSON.stringify({
+      // Sadece makul durations için gönder (min 5 saniye, max 24 saat)
+      if (duration >= 5 && duration < 86400) {
+        // Beacon API kullan (daha güvenilir)
+        const data = JSON.stringify({
           sessionId,
           duration
-        }));
+        });
+        
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/analytics/session-end', data);
+        } else {
+          // Fallback for browsers without sendBeacon
+          fetch('/api/analytics/session-end', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: data,
+            keepalive: true
+          }).catch(() => {
+            // Ignore errors during page unload
+          });
+        }
+      }
+    }
+    
+    // Session'ı temizle
+    this.clearOldSession();
+  }
+
+  // Sayfa kapatılmadan önce session'ı sonlandır
+  private setupSessionEndListeners(): void {
+    if (typeof window === 'undefined') return;
+    
+    // Sayfa kapatılırken
+    window.addEventListener('beforeunload', () => {
+      this.endSession();
+    });
+
+    // Sadece periodic session validation - aggressive olmayan yaklaşım
+    setInterval(() => {
+      this.validateSession();
+    }, 5 * 60 * 1000); // Her 5 dakikada bir kontrol et
+  }
+
+  // Session geçerliliğini kontrol et
+  private validateSession(): void {
+    if (typeof window === 'undefined') return;
+    
+    const sessionStart = sessionStorage.getItem('analytics-session-start');
+    if (sessionStart) {
+      const timeDiff = Date.now() - parseInt(sessionStart);
+      // 2 saati geçtiyse session'ı sonlandır
+      if (timeDiff > 2 * 60 * 60 * 1000) {
+        this.endSession();
       }
     }
   }
@@ -321,10 +428,8 @@ class AnalyticsService {
     // Session ID'yi al (bu da session start time'ı ayarlayacak)
     this.getSessionId();
 
-    // Page unload event'inde session'ı sonlandır
-    window.addEventListener('beforeunload', () => {
-      this.endSession();
-    });
+    // Session sonlandırma event'lerini kur
+    this.setupSessionEndListeners();
 
     // Visibility change tracking
     document.addEventListener('visibilitychange', () => {
@@ -357,6 +462,7 @@ export const useAnalyticsService = () => {
     trackDownload: analytics.trackDownload.bind(analytics),
     trackConversion: analytics.trackConversion.bind(analytics),
     initialize: analytics.initialize.bind(analytics),
-    setUserId: analytics.setUserId.bind(analytics)
+    setUserId: analytics.setUserId.bind(analytics),
+    endSession: analytics.endSession.bind(analytics)
   };
 };
