@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import SessionProviderWrapper from "@/components/SessionProviderWrapper";
+import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import type { Metadata } from "next";
 
 import { Montserrat } from "next/font/google";
@@ -76,6 +77,7 @@ export default async function RootLayout({
       <body className={`bg-linear-[120deg,#06070c,#090a0f] ${font.className}`}>
         <BackSpark />
         <SessionProviderWrapper>
+          <AnalyticsTracker />
           <main className="w-full min-h-[screen] flex flex-col lg:px-10 2xl:px-0 text-white">
             <Navbar session={session} />
             {children}

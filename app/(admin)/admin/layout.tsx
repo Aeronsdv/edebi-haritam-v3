@@ -96,10 +96,32 @@ export default async function AdminLayout({
 
             {/* Navigation Sections */}
             <div className="space-y-6">
+              {/* Analytics */}
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <BarChart3 className="w-4 h-4 text-violet-400" />
+                  <h2 className="text-sm font-semibold text-white/80 uppercase tracking-wider">Analytics</h2>
+                </div>
+                <div className="space-y-2">
+                  <Link href="/admin/analytics" className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 transition-all group">
+                    <div className="w-10 h-10 bg-violet-500/20 rounded-xl flex items-center justify-center">
+                      <BarChart3 className="w-5 h-5 text-violet-400" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-white font-medium">Dashboard</div>
+                      <div className="text-white/50 text-sm">Ziyaretçi analitiği</div>
+                    </div>
+                    <div className="text-xs bg-violet-500/20 text-violet-400 px-2 py-1 rounded-lg">
+                      📊
+                    </div>
+                  </Link>
+                </div>
+              </div>
+
               {/* Ana Yönetim */}
               <div>
                 <div className="flex items-center gap-2 mb-4">
-                  <BarChart3 className="w-4 h-4 text-blue-400" />
+                  <User className="w-4 h-4 text-blue-400" />
                   <h2 className="text-sm font-semibold text-white/80 uppercase tracking-wider">Ana Yönetim</h2>
                 </div>
                 <div className="space-y-2">

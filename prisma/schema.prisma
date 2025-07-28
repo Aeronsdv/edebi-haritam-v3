@@ -93,6 +93,11 @@ model User {
   
   // Badge Relations
   userBadges    UserBadge[]
+  
+  // Analytics Relations
+  analyticsSessions AnalyticsSession[]
+  analyticsPageViews AnalyticsPageView[]
+  analyticsEvents AnalyticsEvent[]
 }
 
 model UserStat {
@@ -459,5 +464,116 @@ model Notification {
   
   // Relations
   user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ===========================================
+// ANALİTİK SİSTEMİ
+// ===========================================
+
+enum SessionEventType {
+  PAGE_VIEW
+  CLICK
+  FORM_SUBMIT
+  SCROLL
+  DOWNLOAD
+  SEARCH
+  LOGIN
+  LOGOUT
+  NAVIGATION
+  CONVERSION
+}
+
+enum DeviceType {
+  DESKTOP
+  MOBILE
+  TABLET
+  UNKNOWN
+}
+
+model AnalyticsSession {
+  id            String             @id @default(cuid())
+  sessionId     String             @unique
+  userId        String?
+  userAgent     String?
+  deviceType    DeviceType         @default(UNKNOWN)
+  browser       String?
+  os            String?
+  ip            String?
+  country       String?
+  city          String?
+  startTime     DateTime           @default(now())
+  endTime       DateTime?
+  duration      Int?               // Oturum süresi (saniye)
+  pageViewCount Int                @default(0)
+  isActive      Boolean            @default(true)
+  
+  // Relations
+  user          User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  events        AnalyticsEvent[]
+  pageViews     AnalyticsPageView[]
+  
+  @@index([userId])
+  @@index([startTime])
+}
+
+model AnalyticsPageView {
+  id            String             @id @default(cuid())
+  sessionId     String
+  userId        String?
+  path          String
+  title         String?
+  referrer      String?
+  duration      Int?               // Sayfada kalma süresi (saniye)
+  timestamp     DateTime           @default(now())
+  exitPage      Boolean            @default(false)
+  
+  // Relations
+  session       AnalyticsSession   @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  user          User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([path])
+  @@index([timestamp])
+  @@index([userId])
+}
+
+model AnalyticsEvent {
+  id            String             @id @default(cuid())
+  sessionId     String
+  userId        String?
+  eventType     SessionEventType
+  eventName     String
+  path          String
+  element       String?            // Tıklanan element selector
+  elementText   String?            // Element text içeriği
+  data          Json?              // Ek event verisi
+  timestamp     DateTime           @default(now())
+  
+  // Relations
+  session       AnalyticsSession   @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  user          User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
+  @@index([eventType])
+  @@index([path])
+  @@index([timestamp])
+  @@index([userId])
+}
+
+model AnalyticsMetric {
+  id            String             @id @default(cuid())
+  date          DateTime           @unique
+  totalPageViews Int               @default(0)
+  uniqueVisitors Int               @default(0)
+  totalSessions  Int               @default(0)
+  avgSessionDuration Float         @default(0)
+  bounceRate     Float             @default(0)
+  newUsers       Int               @default(0)
+  returningUsers Int               @default(0)
+  topPages       Json?             // En çok ziyaret edilen sayfalar
+  topEvents      Json?             // En çok gerçekleşen eventler
+  deviceStats    Json?             // Cihaz türü istatistikleri
+  browserStats   Json?             // Tarayıcı istatistikleri
+  countryStats   Json?             // Ülke istatistikleri
+  
+  @@index([date])
 }
 
