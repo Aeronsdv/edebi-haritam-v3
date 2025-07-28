@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { TrendingUp, Users, BookOpen, MapPin, Calendar, Eye, MessageSquare, Award, Activity, Clock, CheckCircle2, AlertCircle } from "lucide-react";
+import { TrendingUp, Users, BookOpen, MapPin, Calendar, Eye, MessageSquare, Award, Activity, Clock, CheckCircle2, AlertCircle, BarChart3 } from "lucide-react";
+import AnalyticsDashboard from "@/components/admin/analytics/AnalyticsDashboard";
 
 export default async function AdminDashboard() {
   // Fetch data for dashboard
@@ -293,6 +294,18 @@ export default async function AdminDashboard() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Analytics Section */}
+      <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">
+            <BarChart3 className="w-5 h-5 text-indigo-400" />
+          </div>
+          <h2 className="text-xl font-semibold text-white">Site Analitikleri</h2>
+        </div>
+        
+        <AnalyticsDashboard />
       </div>
 
       {/* System Overview */}
