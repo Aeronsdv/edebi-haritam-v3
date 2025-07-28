@@ -158,13 +158,13 @@ export default async function AdminDashboard() {
               </div>
             </a>
 
-            <a href="/admin/add/news" className="flex items-center gap-4 p-4 bg-white/5 hover:bg-white/10 rounded-xl transition-all group">
-              <div className="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-green-400" />
+            <a href="/admin/analytics" className="flex items-center gap-4 p-4 bg-white/5 hover:bg-white/10 rounded-xl transition-all group">
+              <div className="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                <Activity className="w-5 h-5 text-purple-400" />
               </div>
               <div className="flex-1">
-                <div className="text-white font-medium">Haber Yayınla</div>
-                <div className="text-white/60 text-sm">Yeni haber içeriği oluştur</div>
+                <div className="text-white font-medium">Analytics & Session</div>
+                <div className="text-white/60 text-sm">Detaylı kullanıcı analizi</div>
               </div>
             </a>
           </div>
@@ -296,7 +296,7 @@ export default async function AdminDashboard() {
         </div>
       </div>
 
-      {/* Analytics Section */}
+      {/* Analytics Dashboard */}
       <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell, MapPin, Newspaper, Map, Bookmark, Search, Settings, BarChart3, Calendar, FileText, Shield } from "lucide-react";
+import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell, MapPin, Newspaper, Map, Bookmark, Search, Settings, BarChart3, Calendar, FileText, Shield, LayoutDashboard } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -105,11 +105,21 @@ export default async function AdminLayout({
                 <div className="space-y-2">
                   <Link href="/admin" className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 transition-all group">
                     <div className="w-10 h-10 bg-violet-500/20 rounded-xl flex items-center justify-center">
-                      <BarChart3 className="w-5 h-5 text-violet-400" />
+                      <LayoutDashboard className="w-5 h-5 text-violet-400" />
                     </div>
                     <div className="flex-1">
                       <div className="text-white font-medium">Dashboard</div>
-                      <div className="text-white/50 text-sm">Yönetim Paneli</div>
+                      <div className="text-white/50 text-sm">Yönetim Merkezi</div>
+                    </div>
+                  </Link>
+
+                  <Link href="/admin/analytics" className="flex items-center gap-3 p-3 rounded-xl hover:bg-white/10 transition-all group">
+                    <div className="w-10 h-10 bg-violet-500/20 rounded-xl flex items-center justify-center">
+                      <BarChart3 className="w-5 h-5 text-violet-400" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-white font-medium">Session Analizi</div>
+                      <div className="text-white/50 text-sm">Detaylı kullanıcı takibi</div>
                     </div>
                   </Link>
                 </div>
