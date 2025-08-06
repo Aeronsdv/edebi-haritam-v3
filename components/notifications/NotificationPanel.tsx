@@ -6,6 +6,23 @@ import { Card } from '../ui/card'
 import { formatDistance } from 'date-fns'
 import { tr } from 'date-fns/locale'
 import * as Popover from '@radix-ui/react-popover'
+import { 
+  Bell, 
+  Heart, 
+  MessageSquare, 
+  UserPlus, 
+  Award, 
+  AlertCircle, 
+  MapPin,
+  BookOpen,
+  Users,
+  Settings,
+  Gift,
+  CheckCircle,
+  XCircle,
+  User,
+  HeadphonesIcon
+} from 'lucide-react'
 
 interface Notification {
   id: string
@@ -21,6 +38,116 @@ interface NotificationPanelProps {
   onClose: () => void
   onNotificationRead: () => void
   open: boolean
+}
+
+const getNotificationIcon = (type: string) => {
+  switch (type.toUpperCase()) {
+    // Prisma Schema'daki NotificationType enum değerleri
+    case 'BOOK_APPROVED':
+      return CheckCircle
+    case 'BOOK_REJECTED':
+      return XCircle
+    case 'ARTIST_APPROVED':
+      return CheckCircle
+    case 'ARTIST_REJECTED':
+      return XCircle
+    case 'BADGE_EARNED':
+      return Award
+    case 'SUPPORT_RESPONSE':
+      return HeadphonesIcon
+    case 'ADMIN':
+      return Settings
+    
+    // Eski uyumluluk için Türkçe ve İngilizce değerler
+    case 'LIKE':
+    case 'BEĞENİ':
+      return Heart
+    case 'COMMENT':
+    case 'YORUM':
+      return MessageSquare
+    case 'FOLLOW':
+    case 'TAKİP':
+      return UserPlus
+    case 'BADGE':
+    case 'ROZET':
+    case 'ACHIEVEMENT':
+      return Award
+    case 'MAP':
+    case 'HARİTA':
+      return MapPin
+    case 'BOOK':
+    case 'KİTAP':
+    case 'ESER':
+      return BookOpen
+    case 'ARTIST':
+    case 'SANATÇI':
+      return User
+    case 'COLLECTION':
+    case 'KOLEKSİYON':
+      return Users
+    case 'SYSTEM':
+    case 'SİSTEM':
+      return Settings
+    case 'REWARD':
+    case 'ÖDÜL':
+      return Gift
+    case 'WARNING':
+    case 'UYARI':
+      return AlertCircle
+    default:
+      return Bell
+  }
+}
+
+const getNotificationColors = (type: string, isRead: boolean) => {
+  const baseColors = {
+    iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-blue-500/40 to-purple-500/40',
+    cardBg: isRead 
+      ? 'bg-white/5 hover:bg-white/10' 
+      : 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 hover:from-blue-500/30 hover:to-purple-500/30 border border-blue-500/30'
+  }
+
+  switch (type.toUpperCase()) {
+    case 'BOOK_APPROVED':
+    case 'ARTIST_APPROVED':
+      return {
+        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-green-500/40 to-emerald-500/40',
+        cardBg: isRead 
+          ? 'bg-white/5 hover:bg-white/10' 
+          : 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 hover:from-green-500/30 hover:to-emerald-500/30'
+      }
+    case 'BOOK_REJECTED':
+    case 'ARTIST_REJECTED':
+      return {
+        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-red-500/40 to-pink-500/40',
+        cardBg: isRead 
+          ? 'bg-white/5 hover:bg-white/10' 
+          : 'bg-gradient-to-r from-red-500/20 to-pink-500/20 hover:from-red-500/30 hover:to-pink-500/30'
+      }
+    case 'BADGE_EARNED':
+      return {
+        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-yellow-500/40 to-orange-500/40',
+        cardBg: isRead 
+          ? 'bg-white/5 hover:bg-white/10' 
+          : 'bg-gradient-to-r from-yellow-500/20 to-orange-500/20 hover:from-yellow-500/30 hover:to-orange-500/30'
+      }
+    case 'SUPPORT_RESPONSE':
+      return {
+        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-indigo-500/40 to-cyan-500/40',
+        cardBg: isRead 
+          ? 'bg-white/5 hover:bg-white/10' 
+          : 'bg-gradient-to-r from-indigo-500/20 to-cyan-500/20 hover:from-indigo-500/30 hover:to-cyan-500/30'
+      }
+    case 'ADMIN':
+      return {
+        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-purple-500/40 to-violet-500/40',
+        cardBg: isRead 
+          ? 'bg-white/5 hover:bg-white/10' 
+          : 'bg-gradient-to-r from-purple-500/20 to-violet-500/20 hover:from-purple-500/30 hover:to-violet-500/30'
+      }
+    default:
+      return baseColors
+  }
 }
 
 export function NotificationPanel({ onClose, onNotificationRead, open }: NotificationPanelProps) {
@@ -61,20 +188,23 @@ export function NotificationPanel({ onClose, onNotificationRead, open }: Notific
   return (
     <Popover.Portal>
       <Popover.Content
-        className="w-80 z-50"
-        sideOffset={5}
+        className="w-96 z-50"
+        sideOffset={16}
         align="end"
         onInteractOutside={onClose}
       >
         <Card
-          className="w-full bg-white/5 backdrop-blur-md border-white/5 border p-4 rounded-xl"
+          className="w-full bg-black backdrop-blur-3xl border-white/10 border p-5 rounded-xl shadow-2xl"
           style={{
-            backdropFilter: 'blur(16px)',
-            WebkitBackdropFilter: 'blur(16px)',
+            backdropFilter: 'blur(64px)',
+            WebkitBackdropFilter: 'blur(64px)',
           }}
         >
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-white">Bildirimler</h3>
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center space-x-2">
+              <Bell className="w-5 h-5 text-white" />
+              <h3 className="font-semibold text-white text-lg">Bildirimler</h3>
+            </div>
             {notifications.length > 0 && (
               <button
                 onClick={async () => {
@@ -88,59 +218,99 @@ export function NotificationPanel({ onClose, onNotificationRead, open }: Notific
                     console.error('Failed to mark all notifications as read:', error);
                   }
                 }}
-                className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                className="text-xs text-blue-400 hover:text-blue-300 transition-colors px-2 py-1 rounded-md hover:bg-blue-500/20"
               >
                 Tümünü Okundu İşaretle
               </button>
             )}
           </div>
-          <ScrollArea className="h-[400px]">
+          <ScrollArea className="h-[450px]">
             {notifications.length === 0 ? (
-              <p className="text-center text-neutral-400 py-4">
-                Henüz bildiriminiz yok
-              </p>
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Bell className="w-12 h-12 text-white mb-3" />
+                <p className="text-white text-sm">
+                  Henüz bildiriminiz yok
+                </p>
+                <p className="text-neutral-500 text-xs mt-1">
+                  Yeni aktiviteler olduğunda burada görünecek
+                </p>
+              </div>
             ) : (
-              <div className="space-y-4">
-                {notifications.map((notification) => (
-                  <div
-                    key={notification.id}
-                    className={`p-3 relative rounded-lg transition-colors group
-                      ${notification.isRead ? 'bg-transparent' : 'bg-white/5 hover:bg-white/10'}
-                    `}
-                  >
-                    <div 
-                      className="cursor-pointer"
+              <div className="space-y-3">
+                {notifications.map((notification) => {
+                  const IconComponent = getNotificationIcon(notification.type)
+                  const colors = getNotificationColors(notification.type, notification.isRead)
+                  return (
+                    <div
+                      key={notification.id}
+                      className={`p-4 relative rounded-lg transition-all duration-200 group cursor-pointer ${colors.cardBg}`}
                       onClick={() => handleNotificationClick(notification)}
                     >
-                      <h4 className="font-medium text-white">{notification.title}</h4>
-                      <p className="text-sm text-neutral-400 mt-1">
-                        {notification.message}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        {formatDistance(new Date(notification.createdAt), new Date(), {
-                          addSuffix: true,
-                          locale: tr,
-                        })}
-                      </p>
+                      <div className="flex items-start space-x-3">
+                        {/* Ikon - Sol tarafta arka plan ile */}
+                        <div className={`p-2 rounded-full flex-shrink-0 ${colors.iconBg}`}>
+                          <IconComponent 
+                            className={`w-4 h-4 ${
+                              notification.isRead ? 'text-white/70' : 'text-white'
+                            }`} 
+                          />
+                        </div>
+                        
+                        {/* İçerik - Sağ tarafta */}
+                        <div className="flex-1 min-w-0">
+                          {/* Başlık ve Tarih */}
+                          <div className="mb-2">
+                            <h4 className={`font-medium text-sm leading-tight ${
+                              notification.isRead ? 'text-white/80' : 'text-white'
+                            }`}>
+                              {notification.title}
+                            </h4>
+                            <p className="text-xs text-neutral-400 mt-1">
+                              {formatDistance(new Date(notification.createdAt), new Date(), {
+                                addSuffix: true,
+                                locale: tr,
+                              })}
+                            </p>
+                          </div>
+                          
+                          {/* Mesaj İçeriği */}
+                          <p className={`text-sm leading-relaxed ${
+                            notification.isRead ? 'text-neutral-400' : 'text-neutral-300'
+                          }`}>
+                            {notification.message}
+                          </p>
+                        </div>
+                      </div>
+                      
+                     <div className='flex items-center'>
+                       {/* Silme Butonu */}
+                        <button
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            try {
+                              await fetch(`/api/notifications/${notification.id}`, {
+                                method: 'DELETE',
+                              });
+                              fetchNotifications();
+                            } catch (error) {
+                              console.error('Failed to delete notification:', error);
+                            }
+                          }}
+                          className="absolute top-2 right-2 text-white/40 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 p-1 rounded-full hover:bg-red-500/20"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                        
+                        {/* Okunmamış bildirim için nokta */}
+                        {!notification.isRead && (
+                          <div className="absolute top-3.5 right-8 w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+                        )}
+                     </div>
                     </div>
-                    <button
-                      onClick={async (e) => {
-                        e.stopPropagation();
-                        try {
-                          await fetch(`/api/notifications/${notification.id}`, {
-                            method: 'DELETE',
-                          });
-                          fetchNotifications();
-                        } catch (error) {
-                          console.error('Failed to delete notification:', error);
-                        }
-                      }}
-                      className="absolute top-2 right-2 text-white/40 hover:text-white/60 transition-colors opacity-0 group-hover:opacity-100"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </ScrollArea>

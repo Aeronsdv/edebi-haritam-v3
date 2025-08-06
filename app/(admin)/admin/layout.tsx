@@ -47,8 +47,8 @@ export default async function AdminLayout({
   });
 
   return (
-    <div className="min-h-screen bg-neutral-950">
-      <div className="max-w-[1920px] mx-auto flex flex-col lg:flex-row gap-6 p-6">
+    <div className="min-h-screen">
+      <div className="max-w-[1920px] mx-auto flex flex-col lg:flex-row gap-6">
         {/* Sidebar */}
         <div className="lg:w-[420px] w-full">
           <div className="bg-gradient-to-br from-blue-600/20 to-purple-600/10 backdrop-blur-xl border border-white/10 rounded-3xl p-6 sticky top-6">

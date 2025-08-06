@@ -177,3 +177,105 @@
 .new:hover{
   margin-left: 0!important;
 }
+
+/* NProgress Loading Bar Styles */
+#nprogress {
+  pointer-events: none;
+}
+
+#nprogress .bar {
+  background: linear-gradient(
+    90deg, 
+    rgba(40, 192, 231, 0.9), 
+    rgba(57, 141, 240, 0.95), 
+    rgba(50, 199, 169, 0.9), 
+    rgba(52, 162, 255, 0.95),
+    rgba(40, 192, 231, 0.9)
+  );
+  position: fixed;
+  z-index: 9999;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 0 2px 2px 0;
+  background-size: 300% 100%;
+  animation: nprogress-gradient 3s ease-in-out infinite;
+  box-shadow: 0 0 10px rgba(40, 192, 231, 0.4), 0 0 20px rgba(40, 192, 231, 0.2);
+}
+
+/* Gradient animation for the progress bar */
+@keyframes nprogress-gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* The glowing effect at the end of the bar */
+#nprogress .peg {
+  display: block;
+  position: absolute;
+  right: 0px;
+  width: 120px;
+  height: 100%;
+  box-shadow: 
+    0 0 15px rgba(40, 192, 231, 0.8), 
+    0 0 8px rgba(57, 141, 240, 0.6),
+    0 0 25px rgba(40, 192, 231, 0.3);
+  opacity: 1;
+  transform: rotate(3deg) translate(0px, -4px);
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(40, 192, 231, 0.4), 
+    rgba(57, 141, 240, 0.5),
+    rgba(40, 192, 231, 0.4),
+    transparent
+  );
+}
+
+/* Spinner (we've disabled it but keeping the styles just in case) */
+#nprogress .spinner {
+  display: none;
+}
+
+#nprogress .spinner-icon {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: solid 2px transparent;
+  border-top-color: rgba(40, 192, 231, 0.9);
+  border-left-color: rgba(57, 141, 240, 0.9);
+  border-radius: 50%;
+  animation: nprogress-spinner 400ms linear infinite;
+}
+
+@keyframes nprogress-spinner {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Smooth transitions */
+.nprogress-custom {
+  transition: opacity 0.4s ease-in-out;
+}
+
+/* Mobile Bottom Navigation Padding */
+@media (max-width: 1024px) {
+  body {
+    padding-bottom: 100px;
+    padding-top: 20px; /* Toaster için üst boşluk */
+  }
+  
+  /* Additional padding for pages that might need extra space */
+  main {
+    min-height: calc(100vh - 120px); /* Top ve bottom padding için ayarlama */
+    margin-top: 80px; /* Toaster için üst margin */
+  }
+}

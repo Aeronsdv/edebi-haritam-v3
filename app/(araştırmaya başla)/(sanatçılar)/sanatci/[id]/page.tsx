@@ -617,7 +617,7 @@ export default function ArtistDetailPage() {
         </div>
 
         {/* MOBİL VERSİYON HEADER */}
-        <div className="lg:hidden max-lg:mt-20">
+        <div className="lg:hidden">
           <div className="relative h-64 w-full">
             {artist.image ? (
               <Image

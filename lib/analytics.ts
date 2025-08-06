@@ -124,8 +124,6 @@ class AnalyticsService {
     // Yeni session oluştur
     const newSessionId = generateUUID();
     
-    console.log('[Analytics] Creating new session:', newSessionId); // Debug log
-    
     // Cookie - 2 saat süreyle
     document.cookie = `analytics-session=${newSessionId}; max-age=${2 * 60 * 60}; path=/; SameSite=Lax`;
     

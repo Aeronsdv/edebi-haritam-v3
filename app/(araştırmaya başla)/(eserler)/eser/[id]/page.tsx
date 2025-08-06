@@ -312,7 +312,7 @@ export default function BookDetailPage() {
         </div>
 
         {/* MOBİL VERSİYON HEADER */}
-        <div className="lg:hidden max-lg:mt-20">
+        <div className="lg:hidden">
           <div className="relative h-[500px] w-full">
             {book.image ? (
               <Image

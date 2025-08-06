@@ -2,6 +2,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import SessionProviderWrapper from "@/components/SessionProviderWrapper";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
+import LoadingBar from "@/components/LoadingBar";
 import type { Metadata } from "next";
 
 import { Montserrat } from "next/font/google";
@@ -75,6 +76,7 @@ export default async function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body className={`bg-linear-[120deg,#06070c,#090a0f] ${font.className}`}>
+        <LoadingBar />
         <BackSpark />
         <SessionProviderWrapper>
           <AnalyticsTracker />

@@ -19,7 +19,7 @@ import {
 
 import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
-import { Settings, LogOut, Menu, ChevronDown, ChevronRight } from "lucide-react";
+import { Settings, LogOut, ChevronDown, ChevronRight, Home, Users, MapPin, LogIn, AlignJustify } from "lucide-react";
 import { NotificationBell } from "./notifications/NotificationBell";
 import {
   Popover,
@@ -32,6 +32,8 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  SheetOverlay,
+  SheetPortal,
 } from "@/components/ui/sheet"
 
 const discover: { title: string; href: string; description: string }[] = [
@@ -319,191 +321,283 @@ export default function Navbar({ session }: { session: Session | null }) {
             </div>
 
             {/* Mobile Navbar */}
-            <div className="lg:hidden flex items-center justify-between p-4 bg-black/10 backdrop-blur-lg border-b border-white/10">
-                <Link href="/">
-                    <Image src={edebi} alt="Edebi Haritam" width={32} className="rounded-lg" />
-                </Link>
-                
-                <div className="flex items-center gap-3">
-                    {session?.user?.image && (
-                        <NotificationBell />
-                    )}
-                    
-                    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-                        <SheetTrigger asChild>
-                            <button className="p-2 text-white hover:bg-white/10 rounded-lg transition">
-                                <Menu size={24} />
-                            </button>
-                        </SheetTrigger>
-                        <SheetContent side="right" className="w-80 bg-black/95 backdrop-blur-xl border-l border-white/10 p-0">
-                            <SheetHeader className="p-6 border-b border-white/10">
-                                <SheetTitle className="text-white text-left">Menü</SheetTitle>
-                            </SheetHeader>
-                            
-                            <div className="flex flex-col h-full">
-                                <div className="flex-1 overflow-y-auto p-4">
-                                    {/* User Profile Section - Mobile */}
-                                    {session?.user?.image ? (
-                                        <div className="mb-6 p-4 bg-white/5 rounded-lg">
-                                            <Link 
-                                                href={`/kullanicilar/${session.user.id}`}
-                                                className="flex items-center gap-3"
-                                                onClick={() => setIsOpen(false)}
-                                            >
+            <div className="lg:hidden">
+                {/* Bottom Navigation - Island Morphic Design */}
+                <div className="fixed bottom-4 left-4 right-4 z-50">
+                    <div className="bg-white/5 backdrop-blur-3xl rounded-3xl border-2 border-white/5 shadow-2xl py-3">
+                        <div className="flex items-center justify-around">
+                            {/* Ana Sayfa */}
+                            <Link href="/" className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
+                                <Home size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                            </Link>
+
+                            {/* Sanatçılar */}
+                            <Link href="/sanatcilar" className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
+                                <Users size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                            </Link>
+
+                            {/* Harita */}
+                            <Link href="/harita" className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
+                                <MapPin size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                            </Link>
+
+                            {/* Mobile Menu */}
+                            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+                                <SheetTrigger asChild>
+                                    <button className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
+                                        <AlignJustify size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                                    </button>
+                                </SheetTrigger>
+                                <SheetPortal>
+                                    <SheetOverlay className="!bg-black/80 backdrop-blur-sm" />
+                                    <SheetContent side="right" className="w-80 !bg-black/95 backdrop-blur-xl border-l border-white/10 p-0">
+                                        <SheetHeader className="p-6 border-b border-white/10">
+                                            {/* User Profile Section - Mobile */}
+                                            {session?.user?.image ? (
+                                                <div className="p-4 bg-white/5 rounded-lg">
+                                                    <Link 
+                                                        href={`/kullanicilar/${session.user.id}`}
+                                                        className="flex items-center gap-3"
+                                                        onClick={() => setIsOpen(false)}
+                                                    >
+                                                        <Image
+                                                            src={session.user.image}
+                                                            alt="Profil Resmi"
+                                                            width={48}
+                                                            height={48}
+                                                            className="rounded-full"
+                                                        />
+                                                        <div>
+                                                            <h4 className="text-white font-semibold">{formatName(session?.user?.name)}</h4>
+                                                            <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
+                                                        </div>
+                                                    </Link>
+                                                </div>
+                                            ) : (
+                                                <div className="mb-6">
+                                                    <button
+                                                        onClick={() => signIn("google")} 
+                                                        className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                                                    >
+                                                        Giriş yap
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </SheetHeader>
+                                    
+                                    <div className="flex flex-col h-full">
+                                        <div className="flex-1 overflow-y-auto p-4">
+
+                                            {/* Navigation Sections */}
+                                            <div className="space-y-2">
+                                                {/* Araştırmaya Başla */}
+                                                <div>
+                                                    <button
+                                                        onClick={() => toggleSection('discover')}
+                                                        className="w-full flex items-center justify-between p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                    >
+                                                        <span className="font-medium">Araştırmaya Başla</span>
+                                                        {openSection === 'discover' ? (
+                                                            <ChevronDown size={18} />
+                                                        ) : (
+                                                            <ChevronRight size={18} />
+                                                        )}
+                                                    </button>
+                                                    {openSection === 'discover' && (
+                                                        <div className="ml-4 mt-2 space-y-1">
+                                                            {discover.map((item) => (
+                                                                <Link
+                                                                    key={item.title}
+                                                                    href={item.href}
+                                                                    className="block p-3 text-sm text-white hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                                    onClick={() => setIsOpen(false)}
+                                                                >
+                                                                    <div className="font-medium">{item.title}</div>
+                                                                    <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                                </Link>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Bizi Yakından Tanı */}
+                                                <div>
+                                                    <button
+                                                        onClick={() => toggleSection('institutional')}
+                                                        className="w-full flex items-center justify-between p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                    >
+                                                        <span className="font-medium">Bizi Yakından Tanı</span>
+                                                        {openSection === 'institutional' ? (
+                                                            <ChevronDown size={18} />
+                                                        ) : (
+                                                            <ChevronRight size={18} />
+                                                        )}
+                                                    </button>
+                                                    {openSection === 'institutional' && (
+                                                        <div className="ml-4 mt-2 space-y-1">
+                                                            {institutional.map((item) => (
+                                                                <Link
+                                                                    key={item.title}
+                                                                    href={item.href}
+                                                                    className="block p-3 text-sm text-white hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                                    onClick={() => setIsOpen(false)}
+                                                                >
+                                                                    <div className="font-medium">{item.title}</div>
+                                                                    <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                                </Link>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* Diğer */}
+                                                <div>
+                                                    <button
+                                                        onClick={() => toggleSection('another')}
+                                                        className="w-full flex items-center justify-between p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                    >
+                                                        <span className="font-medium">Diğer</span>
+                                                        {openSection === 'another' ? (
+                                                            <ChevronDown size={18} />
+                                                        ) : (
+                                                            <ChevronRight size={18} />
+                                                        )}
+                                                    </button>
+                                                    {openSection === 'another' && (
+                                                        <div className="ml-4 mt-2 space-y-1">
+                                                            {another.map((item) => (
+                                                                <Link
+                                                                    key={item.title}
+                                                                    href={item.href}
+                                                                    className="block p-3 text-sm text-white hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                                    onClick={() => setIsOpen(false)}
+                                                                >
+                                                                    <div className="font-medium">{item.title}</div>
+                                                                    <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                                </Link>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {/* İletişim */}
+                                                <Link
+                                                    href="/iletisim"
+                                                    className="block p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                    onClick={() => setIsOpen(false)}
+                                                >
+                                                    <span className="font-medium">İletişim</span>
+                                                </Link>
+                                            </div>
+                                        </div>
+
+                                        {/* Bottom Actions */}
+                                        {session?.user?.image && (
+                                            <div className="border-t border-white/10 p-4 space-y-2">
+                                                <Link 
+                                                    href="/ayarlar" 
+                                                    className="flex items-center gap-3 p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                    onClick={() => setIsOpen(false)}
+                                                >
+                                                    <Settings size={18} />
+                                                    <span>Ayarlar</span>
+                                                </Link>
+                                                <button
+                                                    onClick={() => {
+                                                        signOut();
+                                                        setIsOpen(false);
+                                                    }}
+                                                    className="w-full flex items-center gap-3 p-3 text-red-400 hover:bg-red-500/10 rounded-lg transition"
+                                                >
+                                                    <LogOut size={18} />
+                                                    <span>Çıkış Yap</span>
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                    </SheetContent>
+                                </SheetPortal>
+                            </Sheet>
+
+                            {/* Giriş Yap / Profil */}
+                            {session?.user?.image ? (
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <button className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
+                                            <div className="relative">
+                                                <Image
+                                                    src={session.user.image}
+                                                    alt="Profil"
+                                                    width={24}
+                                                    height={24}
+                                                    className="rounded-full group-hover:scale-110 transition-transform"
+                                                />
+                                            </div>
+                                        </button>
+                                    </PopoverTrigger>
+                                    <PopoverContent 
+                                        className="w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden backdrop-blur-xl p-0 mb-6 -mx-4"
+                                        align="end"
+                                        side="top"
+                                    >
+                                        <Link 
+                                            href={`/kullanicilar/${session.user.id}`}
+                                            className="block px-4 py-3 border-b border-white/10 hover:bg-white/5 transition"
+                                        >
+                                            <div className="flex items-center gap-2">
                                                 <Image
                                                     src={session.user.image}
                                                     alt="Profil Resmi"
-                                                    width={48}
-                                                    height={48}
+                                                    width={32}
+                                                    height={32}
                                                     className="rounded-full"
                                                 />
                                                 <div>
-                                                    <h4 className="text-white font-semibold">{formatName(session?.user?.name)}</h4>
+                                                    <h4 className="text-sm font-semibold text-white">{formatName(session?.user?.name)}</h4>
                                                     <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
                                                 </div>
+                                            </div>
+                                        </Link>
+                                        <div className="p-1">
+                                            <Link 
+                                                href="/ayarlar" 
+                                                className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                            >
+                                                <Settings size={16} />
+                                                Ayarlar
                                             </Link>
                                         </div>
-                                    ) : (
-                                        <div className="mb-6">
+                                        <div className="border-t border-white/10">
                                             <button
-                                                onClick={() => signIn("google")} 
-                                                className="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                                                onClick={() => signOut()}
+                                                className="w-full px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 transition flex items-center gap-2"
                                             >
-                                                Giriş yap
+                                                <LogOut size={16} />
+                                                Çıkış Yap
                                             </button>
                                         </div>
-                                    )}
-
-                                    {/* Navigation Sections */}
-                                    <div className="space-y-2">
-                                        {/* Araştırmaya Başla */}
-                                        <div>
-                                            <button
-                                                onClick={() => toggleSection('discover')}
-                                                className="w-full flex items-center justify-between p-3 text-white hover:bg-white/10 rounded-lg transition"
-                                            >
-                                                <span className="font-medium">Araştırmaya Başla</span>
-                                                {openSection === 'discover' ? (
-                                                    <ChevronDown size={18} />
-                                                ) : (
-                                                    <ChevronRight size={18} />
-                                                )}
-                                            </button>
-                                            {openSection === 'discover' && (
-                                                <div className="ml-4 mt-2 space-y-1">
-                                                    {discover.map((item) => (
-                                                        <Link
-                                                            key={item.title}
-                                                            href={item.href}
-                                                            className="block p-3 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition"
-                                                            onClick={() => setIsOpen(false)}
-                                                        >
-                                                            <div className="font-medium">{item.title}</div>
-                                                            <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
-                                                        </Link>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Bizi Yakından Tanı */}
-                                        <div>
-                                            <button
-                                                onClick={() => toggleSection('institutional')}
-                                                className="w-full flex items-center justify-between p-3 text-white hover:bg-white/10 rounded-lg transition"
-                                            >
-                                                <span className="font-medium">Bizi Yakından Tanı</span>
-                                                {openSection === 'institutional' ? (
-                                                    <ChevronDown size={18} />
-                                                ) : (
-                                                    <ChevronRight size={18} />
-                                                )}
-                                            </button>
-                                            {openSection === 'institutional' && (
-                                                <div className="ml-4 mt-2 space-y-1">
-                                                    {institutional.map((item) => (
-                                                        <Link
-                                                            key={item.title}
-                                                            href={item.href}
-                                                            className="block p-3 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition"
-                                                            onClick={() => setIsOpen(false)}
-                                                        >
-                                                            <div className="font-medium">{item.title}</div>
-                                                            <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
-                                                        </Link>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Diğer */}
-                                        <div>
-                                            <button
-                                                onClick={() => toggleSection('another')}
-                                                className="w-full flex items-center justify-between p-3 text-white hover:bg-white/10 rounded-lg transition"
-                                            >
-                                                <span className="font-medium">Diğer</span>
-                                                {openSection === 'another' ? (
-                                                    <ChevronDown size={18} />
-                                                ) : (
-                                                    <ChevronRight size={18} />
-                                                )}
-                                            </button>
-                                            {openSection === 'another' && (
-                                                <div className="ml-4 mt-2 space-y-1">
-                                                    {another.map((item) => (
-                                                        <Link
-                                                            key={item.title}
-                                                            href={item.href}
-                                                            className="block p-3 text-sm text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition"
-                                                            onClick={() => setIsOpen(false)}
-                                                        >
-                                                            <div className="font-medium">{item.title}</div>
-                                                            <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
-                                                        </Link>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* İletişim */}
-                                        <Link
-                                            href="/iletisim"
-                                            className="block p-3 text-white hover:bg-white/10 rounded-lg transition"
-                                            onClick={() => setIsOpen(false)}
-                                        >
-                                            <span className="font-medium">İletişim</span>
-                                        </Link>
-                                    </div>
-                                </div>
-
-                                {/* Bottom Actions */}
-                                {session?.user?.image && (
-                                    <div className="border-t border-white/10 p-4 space-y-2">
-                                        <Link 
-                                            href="/ayarlar" 
-                                            className="flex items-center gap-3 p-3 text-white hover:bg-white/10 rounded-lg transition"
-                                            onClick={() => setIsOpen(false)}
-                                        >
-                                            <Settings size={18} />
-                                            <span>Ayarlar</span>
-                                        </Link>
-                                        <button
-                                            onClick={() => {
-                                                signOut();
-                                                setIsOpen(false);
-                                            }}
-                                            className="w-full flex items-center gap-3 p-3 text-red-400 hover:bg-red-500/10 rounded-lg transition"
-                                        >
-                                            <LogOut size={18} />
-                                            <span>Çıkış Yap</span>
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </SheetContent>
-                    </Sheet>
+                                    </PopoverContent>
+                                </Popover>
+                            ) : (
+                                <button
+                                    onClick={() => signIn("google")}
+                                    className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group"
+                                >
+                                    <LogIn size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
                 </div>
+
+                {/* Notification Bell for mobile when logged in */}
+                {session?.user?.image && (
+                    <div className="fixed top-4 right-4 z-40">
+                        <div className="bg-white/5 backdrop-blur-xl rounded-full border-2 border-white/5">
+                            <NotificationBell />
+                        </div>
+                    </div>
+                )}
             </div>
         </>
     )
