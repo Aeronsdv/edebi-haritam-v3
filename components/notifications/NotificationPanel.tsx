@@ -37,6 +37,8 @@ interface Notification {
 interface NotificationPanelProps {
   onClose: () => void
   onNotificationRead: () => void
+  onAllNotificationsRead: () => void
+  onNotificationDeleted: (wasUnread: boolean) => void
   open: boolean
 }
 
@@ -150,7 +152,7 @@ const getNotificationColors = (type: string, isRead: boolean) => {
   }
 }
 
-export function NotificationPanel({ onClose, onNotificationRead, open }: NotificationPanelProps) {
+export function NotificationPanel({ onClose, onNotificationRead, onAllNotificationsRead, onNotificationDeleted, open }: NotificationPanelProps) {
   const [notifications, setNotifications] = useState<Notification[]>([])
 
   useEffect(() => {
@@ -173,7 +175,9 @@ export function NotificationPanel({ onClose, onNotificationRead, open }: Notific
         await fetch(`/api/notifications/${notification.id}/mark-read`, {
           method: 'POST',
         })
+        // Önce UI'ı güncelle (senkron)
         onNotificationRead()
+        // Sonra notification listesini güncelle
         fetchNotifications()
       } catch (error) {
         console.error('Failed to mark notification as read:', error)
@@ -212,7 +216,9 @@ export function NotificationPanel({ onClose, onNotificationRead, open }: Notific
                     await fetch('/api/notifications/mark-all-read', {
                       method: 'POST',
                     });
-                    onNotificationRead();
+                    // Önce UI'ı güncelle (senkron)
+                    onAllNotificationsRead();
+                    // Sonra notification listesini güncelle
                     fetchNotifications();
                   } catch (error) {
                     console.error('Failed to mark all notifications as read:', error);
@@ -287,10 +293,14 @@ export function NotificationPanel({ onClose, onNotificationRead, open }: Notific
                         <button
                           onClick={async (e) => {
                             e.stopPropagation();
+                            const wasUnread = !notification.isRead;
                             try {
                               await fetch(`/api/notifications/${notification.id}`, {
                                 method: 'DELETE',
                               });
+                              // Önce UI'ı güncelle (senkron)
+                              onNotificationDeleted(wasUnread);
+                              // Sonra notification listesini güncelle
                               fetchNotifications();
                             } catch (error) {
                               console.error('Failed to delete notification:', error);

@@ -6,12 +6,18 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import MDEditor from "@uiw/react-md-editor";
-import toast from "react-hot-toast";
+import { useToast } from "@/components/ui/use-toast";
 import { motion } from "framer-motion";
 import { MessageCircle, Clock } from "lucide-react";
 
-const CATEGORIES = [
+const ALL_CATEGORIES = [
   { value: "GENERAL", label: "Genel İletişim" },
+  { value: "FEEDBACK", label: "Geri Bildirim" },
+  { value: "REQUEST", label: "İstek" },
+  { value: "COMPLAINT", label: "Şikayet" },
+];
+
+const PUBLIC_CATEGORIES = [
   { value: "FEEDBACK", label: "Geri Bildirim" },
   { value: "REQUEST", label: "İstek" },
   { value: "COMPLAINT", label: "Şikayet" },
@@ -20,11 +26,16 @@ const CATEGORIES = [
 export default function ContactPage() {
   const { data: session } = useSession();
   const router = useRouter();
+  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  // Kullanıcının giriş durumuna göre kategorileri belirle
+  const availableCategories = session ? ALL_CATEGORIES : PUBLIC_CATEGORIES;
+  const defaultCategory = session ? "GENERAL" : "FEEDBACK";
   
   const [formData, setFormData] = useState({
     title: "",
-    category: "GENERAL",
+    category: defaultCategory,
     content: "",
     name: session?.user?.name || "",
     email: session?.user?.email || "",
@@ -34,7 +45,11 @@ export default function ContactPage() {
     e.preventDefault();
     
     if (!formData.title.trim() || !formData.content.trim() || !formData.name.trim() || !formData.email.trim()) {
-      toast.error("Lütfen tüm alanları doldurunuz");
+      toast({
+        title: "Hata",
+        description: "Lütfen tüm alanları doldurunuz",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -51,12 +66,15 @@ export default function ContactPage() {
 
       if (response.ok) {
         const data = await response.json();
-        toast.success("İletişim mesajınız başarıyla gönderildi! Takip numaranız: " + data.id.slice(-8));
+        toast({
+          title: "Başarılı",
+          description: `İletişim mesajınız başarıyla gönderildi! Takip numaranız: ${data.id.slice(-8)}`,
+        });
         
         // Form'u resetle
         setFormData({
           title: "",
-          category: "GENERAL",
+          category: defaultCategory,
           content: "",
           name: session?.user?.name || "",
           email: session?.user?.email || "",
@@ -66,7 +84,11 @@ export default function ContactPage() {
       }
     } catch (error) {
       console.error("Contact form error:", error);
-      toast.error("Mesaj gönderilirken bir hata oluştu");
+      toast({
+        title: "Hata",
+        description: "Mesaj gönderilirken bir hata oluştu",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -88,10 +110,10 @@ export default function ContactPage() {
         </p>
       </motion.section>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+      <div className={`grid grid-cols-1 ${session ? 'xl:grid-cols-3' : ''} gap-8`}>
         {/* Contact Form */}
         <motion.div 
-          className="xl:col-span-2"
+          className={session ? "xl:col-span-2" : ""}
           initial={{ opacity: 0, y: 25 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.5, delay: 0.5 }}
@@ -126,7 +148,7 @@ export default function ContactPage() {
                   className="w-full p-3 bg-white/5 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white"
                   required
                 >
-                  {CATEGORIES.map((cat) => (
+                  {availableCategories.map((cat) => (
                     <option key={cat.value} value={cat.value} className="bg-gray-800 text-white">
                       {cat.label}
                     </option>
@@ -217,44 +239,45 @@ export default function ContactPage() {
           </div>
         </motion.div>
 
-        {/* Bilgi Kartları */}
-        <motion.div 
-          className="space-y-6"
-          initial={{ opacity: 0, x: 25 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 1.5, delay: 0.7 }}
-        >
-          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 rounded-xl bg-blue-600">
-                <MessageCircle color="white" size={20} />
+        {/* Bilgi Kartları - Sadece giriş yapmış kullanıcılar için */}
+        {session && (
+          <motion.div 
+            className="space-y-6"
+            initial={{ opacity: 0, x: 25 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 1.5, delay: 0.7 }}
+          >
+            <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-xl bg-blue-600">
+                  <MessageCircle color="white" size={20} />
+                </div>
+                <h3 className="text-lg font-semibold text-white">Mesajlarım</h3>
               </div>
-              <h3 className="text-lg font-semibold text-white">Mesajlarım</h3>
+              <p className="text-neutral-300 mb-4">
+                Gönderdiğiniz mesajları takip etmek ve geçmiş iletişimlerinizi görüntülemek için:
+              </p>
+              <Button 
+                onClick={() => router.push('/iletisim/mesajlarim')}
+                className="w-full bg-white/5 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-300"
+              >
+                Mesajlarımı Görüntüle
+              </Button>
             </div>
-            <p className="text-neutral-300 mb-4">
-              Gönderdiğiniz mesajları takip etmek ve geçmiş iletişimlerinizi görüntülemek için:
-            </p>
-            <Button 
-              onClick={() => router.push('/iletisim/mesajlarim')}
-              className="w-full bg-white/5 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-300"
-            >
-              Mesajlarımı Görüntüle
-            </Button>
-          </div>
 
-          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 rounded-xl bg-green-600">
-                <Clock color="white" size={20} />
+            <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-xl bg-green-600">
+                  <Clock color="white" size={20} />
+                </div>
+                <h3 className="text-lg font-semibold text-white">Yanıt Süresi</h3>
               </div>
-              <h3 className="text-lg font-semibold text-white">Yanıt Süresi</h3>
+              <p className="text-neutral-300">
+                Mesajlarınıza genellikle 24-48 saat içerisinde yanıt vermeye çalışıyoruz.
+              </p>
             </div>
-            <p className="text-neutral-300">
-              Mesajlarınıza genellikle 24-48 saat içerisinde yanıt vermeye çalışıyoruz.
-            </p>
-          </div>
-
-        </motion.div>
+          </motion.div>
+        )}
       </div>
     </div>
   );

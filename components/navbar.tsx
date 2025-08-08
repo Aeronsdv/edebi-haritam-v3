@@ -19,7 +19,7 @@ import {
 
 import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
-import { Settings, LogOut, ChevronDown, ChevronRight, Home, Users, MapPin, LogIn, AlignJustify } from "lucide-react";
+import { Settings, LogOut, ChevronDown, ChevronRight, Home, Users, MapPin, LogIn, AlignJustify, Shield } from "lucide-react";
 import { NotificationBell } from "./notifications/NotificationBell";
 import {
   Popover,
@@ -92,20 +92,21 @@ const another: { title: string; href: string; description: string }[] = [
       title: "Topluluk",
       href: "/topluluk",
       description: "Topluluğa katılın ve edebiyatseverlerle tanışın.",
-    },    {
+    },    
+    {
+        title: "Güncellemeler",
+        href: "/güncellemeler",
+        description: "Güncellemeleri inceleyin.",
+    },
+    {
+        title: "Haberler",
+        href: "/haberler",
+        description: "Edebiyat dünyasındaki gelişmeleri takip edin.",
+    },
+    {
       title: "Kullanıcılar",
       href: "/kullanicilar",
       description: "Topluluk üyelerini keşfedin ve profilleri inceleyin.",
-    },
-    {
-      title: "Güncellemeler",
-      href: "/güncellemeler",
-      description: "Güncellemeleri inceleyin.",
-    },
-    {
-      title: "Haberler",
-      href: "/haberler",
-      description: "Edebiyat dünyasındaki gelişmeleri takip edin.",
     },
     {
       title: "Edebi Asistan",
@@ -199,7 +200,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                   animate={{ opacity: 1, y: 0}}
                                   transition={{ duration: 1.5, delay: 1.4 }}
                                 >
-                                  <NavigationMenuTrigger>Diğer</NavigationMenuTrigger>
+                                  <NavigationMenuTrigger>Keşfet</NavigationMenuTrigger>
                                 </motion.div>
                             <NavigationMenuContent>
                                 <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px] ">
@@ -264,7 +265,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                     >
                                         <Link 
                                             href={`/kullanicilar/${session.user.id}`}
-                                            className="block px-4 py-3 border-b border-white/5 hover:bg-white/5 transition"
+                                            className="block px-4 py-3 border-b border-white/5 bg-white/5 transition"
                                         >
                                             <div className="flex items-center gap-2">
                                                 <Image
@@ -281,6 +282,15 @@ export default function Navbar({ session }: { session: Session | null }) {
                                             </div>
                                         </Link>
                                         <div className="p-1">
+                                            {session.user.isAdmin && (
+                                                <Link 
+                                                    href="/admin" 
+                                                    className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                                >
+                                                    <Shield size={16} />
+                                                    Admin Panel
+                                                </Link>
+                                            )}
                                             <Link 
                                                 href="/ayarlar" 
                                                 className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
@@ -292,7 +302,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                         <div className="border-t border-white/5">
                                             <button
                                                 onClick={() => signOut()}
-                                                className="w-full px-3 py-1.5 text-sm text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
+                                                className="w-full px-3 py-1.5 text-sm outline-0 text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
                                             >
                                                 <LogOut size={16} />
                                                 Çıkış Yap
@@ -456,7 +466,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                         onClick={() => toggleSection('another')}
                                                         className="w-full flex items-center justify-between p-3 text-white hover:bg-white/5 rounded-lg transition"
                                                     >
-                                                        <span className="font-medium">Diğer</span>
+                                                        <span className="font-medium">Keşfet</span>
                                                         {openSection === 'another' ? (
                                                             <ChevronDown size={18} />
                                                         ) : (
@@ -493,7 +503,17 @@ export default function Navbar({ session }: { session: Session | null }) {
 
                                         {/* Bottom Actions */}
                                         {session?.user?.image && (
-                                            <div className="border-t border-white/10 p-4 space-y-2">
+                                            <div className="p-4 space-y-2">
+                                                {session.user.isAdmin && (
+                                                    <Link 
+                                                        href="/admin" 
+                                                        className="flex items-center gap-3 p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                        onClick={() => setIsOpen(false)}
+                                                    >
+                                                        <Shield size={18} />
+                                                        <span>Admin Panel</span>
+                                                    </Link>
+                                                )}
                                                 <Link 
                                                     href="/ayarlar" 
                                                     className="flex items-center gap-3 p-3 text-white hover:bg-white/5 rounded-lg transition"
@@ -507,7 +527,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                         signOut();
                                                         setIsOpen(false);
                                                     }}
-                                                    className="w-full flex items-center gap-3 p-3 text-red-400 hover:bg-red-500/10 rounded-lg transition"
+                                                    className="w-full flex items-center outline-0 gap-3 p-3 text-red-400 hover:bg-red-500/10 rounded-lg transition"
                                                 >
                                                     <LogOut size={18} />
                                                     <span>Çıkış Yap</span>
@@ -542,7 +562,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                     >
                                         <Link 
                                             href={`/kullanicilar/${session.user.id}`}
-                                            className="block px-4 py-3 border-b border-white/10 hover:bg-white/5 transition"
+                                            className="block px-4 py-3 border-b border-white/10 bg-white/5 transition"
                                         >
                                             <div className="flex items-center gap-2">
                                                 <Image
@@ -559,6 +579,15 @@ export default function Navbar({ session }: { session: Session | null }) {
                                             </div>
                                         </Link>
                                         <div className="p-1">
+                                            {session.user.isAdmin && (
+                                                <Link 
+                                                    href="/admin" 
+                                                    className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                                >
+                                                    <Shield size={16} />
+                                                    Admin Panel
+                                                </Link>
+                                            )}
                                             <Link 
                                                 href="/ayarlar" 
                                                 className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
@@ -567,7 +596,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 Ayarlar
                                             </Link>
                                         </div>
-                                        <div className="border-t border-white/10">
+                                        <div className="border-t border-white/5">
                                             <button
                                                 onClick={() => signOut()}
                                                 className="w-full px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 transition flex items-center gap-2"

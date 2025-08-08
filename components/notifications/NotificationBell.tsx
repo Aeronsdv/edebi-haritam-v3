@@ -24,6 +24,23 @@ export function NotificationBell() {
     }
   }
 
+  // Tek bir bildirim okunduğunda count'u 1 azalt
+  const handleNotificationRead = () => {
+    setUnreadCount(prev => Math.max(0, prev - 1))
+  }
+
+  // Tüm bildirimler okunduğunda count'u 0 yap
+  const handleAllNotificationsRead = () => {
+    setUnreadCount(0)
+  }
+
+  // Okunmamış bildirim silindiğinde count'u 1 azalt
+  const handleNotificationDeleted = (wasUnread: boolean) => {
+    if (wasUnread) {
+      setUnreadCount(prev => Math.max(0, prev - 1))
+    }
+  }
+
   return (
     <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
       <Popover.Trigger asChild>
@@ -43,7 +60,9 @@ export function NotificationBell() {
       <NotificationPanel 
         open={isOpen}
         onClose={() => setIsOpen(false)}
-        onNotificationRead={fetchUnreadCount}
+        onNotificationRead={handleNotificationRead}
+        onAllNotificationsRead={handleAllNotificationsRead}
+        onNotificationDeleted={handleNotificationDeleted}
       />
     </Popover.Root>
   )

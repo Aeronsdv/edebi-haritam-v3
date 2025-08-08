@@ -7,6 +7,7 @@ declare module "next-auth" {
   interface Session extends DefaultSession {
     user?: {
       id?: string;
+      isAdmin?: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -23,6 +24,7 @@ export const authOptions: NextAuthOptions = {
     session: ({ session, user }) => {
       if (session.user) {
         session.user.id = user.id;
+        session.user.isAdmin = (user as any).isAdmin;
       }
       return session;
     },

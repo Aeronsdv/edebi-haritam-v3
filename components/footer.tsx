@@ -50,7 +50,7 @@ const Footer = () => {
            <div className="border-t-2 border-white/5 w-full mt-15 pt-5 mb-5 flex justify-between items-center max-lg:flex-col max-lg:gap-2 max-sm:text-sm">
                 <p className="text-center lg:text-left">© 2022 - {new Date().getFullYear()} Edebi Haritam, Tüm Hakları Saklıdır.</p>
 
-                <p>Aent Development tarafından 💙 ile geliştirildi.</p>
+                <p>Aent Studio tarafından 💙 ile geliştirildi.</p>
            </div>
         </footer>
      );
