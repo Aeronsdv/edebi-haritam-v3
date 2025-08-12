@@ -31,5 +31,6 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: "database",
+    maxAge: 1 * 24 * 60 * 60, // 2 gün (saniye cinsinden)
   },
 };
