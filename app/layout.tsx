@@ -4,6 +4,7 @@ import SessionProviderWrapper from "@/components/SessionProviderWrapper";
 import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import LoadingBar from "@/components/LoadingBar";
 import type { Metadata } from "next";
+import { ThemeProvider } from "@/components/theme-provider";
 
 import { Montserrat } from "next/font/google";
 import "./globals.css";
@@ -65,28 +66,28 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await getServerSession(authOptions);
-  
+
   return (
-    <html lang="tr">
-      <head>
-        <meta name="theme-color" content="#06070c" />
-        <meta name="msapplication-navbutton-color" content="#06070c" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="mobile-web-app-capable" content="yes" />
-      </head>
-      <body className={`bg-linear-[120deg,#06070c,#090a0f] ${font.className}`}>
-        <LoadingBar />
-        <BackSpark />
-        <SessionProviderWrapper>
-          <AnalyticsTracker />
-          <main className="w-full min-h-[screen] flex flex-col lg:px-10 2xl:px-0 text-white">
-            <Navbar session={session} />
-            {children}
-            <Footer />
+    <html lang="tr" suppressHydrationWarning>
+      <body className={font.className}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <SessionProviderWrapper>
+            <LoadingBar />
+            <AnalyticsTracker />
+            <div className="relative min-h-screen flex flex-col dark:bg-linear-[120deg,#06070c,#090a0f] bg-white">
+              <BackSpark />
+              <Navbar session={session} />
+              <main className="flex-1">{children}</main>
+              <Footer />
+            </div>
             <Toaster />
-          </main>
-        </SessionProviderWrapper>
+          </SessionProviderWrapper>
+        </ThemeProvider>
       </body>
     </html>
   );

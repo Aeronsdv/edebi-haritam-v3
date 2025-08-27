@@ -35,6 +35,7 @@ import {
   SheetOverlay,
   SheetPortal,
 } from "@/components/ui/sheet"
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const discover: { title: string; href: string; description: string }[] = [
     {
@@ -237,7 +238,8 @@ export default function Navbar({ session }: { session: Session | null }) {
                       animate={{ opacity: 1, filter: "blur(0px)"}}
                       transition={{ duration: 1.5, delay: 0.5 }}
                     >
-                      <div className="flex justify-end relative">
+                      <div className="flex justify-end relative items-center gap-2">
+                        <ThemeToggle />
                         {session?.user?.image ? (
                             <>
                                 <div className="flex z-50 items-center gap-2">
@@ -245,9 +247,9 @@ export default function Navbar({ session }: { session: Session | null }) {
                                   <Popover>
                                     <PopoverTrigger asChild>
                                       <div 
-                                          className="flex gap-2 items-center hover:bg-white/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
+                                          className="flex gap-2 items-center dark:hover:bg-white/5 hover:bg-black/5 rounded-full transition p-1 pl-2.5 cursor-pointer"
                                       >
-                                        <h4 className="text-white font-semibold">
+                                        <h4 className="dark:text-white text-neutral-900 font-semibold">
                                             {formatName(session?.user?.name)}
                                         </h4>
                                         <Image
@@ -334,28 +336,31 @@ export default function Navbar({ session }: { session: Session | null }) {
             <div className="lg:hidden">
                 {/* Bottom Navigation - Island Morphic Design */}
                 <div className="fixed bottom-4 left-4 right-4 z-50">
-                    <div className="bg-white/5 backdrop-blur-3xl rounded-3xl border-2 border-white/5 shadow-2xl py-3">
+                    <div className="dark:bg-white/5 bg-black/5 backdrop-blur-3xl rounded-3xl border-2 dark:border-white/5 border-black/5 shadow-2xl py-3">
                         <div className="flex items-center justify-around">
                             {/* Ana Sayfa */}
-                            <Link href="/" className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
-                                <Home size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                            <Link href="/" className="flex flex-col items-center gap-1 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-all duration-200 group">
+                                <Home size={20} className="dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors" />
                             </Link>
 
                             {/* Sanatçılar */}
-                            <Link href="/sanatcilar" className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
-                                <Users size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                            <Link href="/sanatcilar" className="flex flex-col items-center gap-1 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-all duration-200 group">
+                                <Users size={20} className="dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors" />
                             </Link>
 
                             {/* Harita */}
-                            <Link href="/harita" className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
-                                <MapPin size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                            <Link href="/harita" className="flex flex-col items-center gap-1 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-all duration-200 group">
+                                <MapPin size={20} className="dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors" />
                             </Link>
+
+                            {/* Theme Toggle */}
+                            <ThemeToggle />
 
                             {/* Mobile Menu */}
                             <Sheet open={isOpen} onOpenChange={setIsOpen}>
                                 <SheetTrigger asChild>
-                                    <button className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
-                                        <AlignJustify size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                                    <button className="flex flex-col items-center gap-1 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-all duration-200 group">
+                                        <AlignJustify size={20} className="dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors" />
                                     </button>
                                 </SheetTrigger>
                                 <SheetPortal>
@@ -543,7 +548,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                             {session?.user?.image ? (
                                 <Popover>
                                     <PopoverTrigger asChild>
-                                        <button className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group">
+                                        <button className="flex flex-col items-center gap-1 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-all duration-200 group">
                                             <div className="relative">
                                                 <Image
                                                     src={session.user.image}
@@ -622,7 +627,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                 {/* Notification Bell for mobile when logged in */}
                 {session?.user?.image && (
                     <div className="fixed top-4 right-4 z-40">
-                        <div className="bg-white/5 backdrop-blur-xl rounded-full border-2 border-white/5">
+                        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-xl rounded-full border-2 dark:border-white/5 border-black/5">
                             <NotificationBell />
                         </div>
                     </div>
@@ -634,12 +639,12 @@ export default function Navbar({ session }: { session: Session | null }) {
 
 const ListItem = React.forwardRef<
   React.ElementRef<"a">,
-  React.ComponentPropsWithoutRef<"a">
+  React.ComponentPropsWithoutRef<"a"> & { href: string }
 >(({ className, title, children, ...props }, ref) => {
   return (
     <li>
       <NavigationMenuLink asChild>
-        <a
+        <Link
           ref={ref}
           className={cn(
             "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors",
@@ -647,11 +652,11 @@ const ListItem = React.forwardRef<
           )}
           {...props}
         >
-          <div className="text-sm text-white font-semibold leading-none">{title}</div>
-          <p className="line-clamp-2 text-sm text-neutral-400 leading-snug">
+          <div className="text-sm dark:text-white text-neutral-900 font-semibold leading-none">{title}</div>
+          <p className="line-clamp-2 text-sm dark:text-neutral-400 text-neutral-500 leading-snug">
             {children}
           </p>
-        </a>
+        </Link>
       </NavigationMenuLink>
     </li>
   )

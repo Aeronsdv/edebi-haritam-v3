@@ -65,7 +65,7 @@ export function Toaster() {
           "bottom-4 left-4 lg:bottom-4 lg:left-4",
           "lg:top-auto lg:bottom-4",
           "top-4 left-4 lg:top-auto",
-          "bg-white/5 backdrop-blur-md rounded-full border-2 border-white/5",
+          "dark:bg-white/5 bg-black/5 backdrop-blur-md rounded-full border-2 dark:border-white/5 border-black/5",
           "shadow-2xl shadow-black/40 flex items-center overflow-hidden",
           "transition-all ease-[cubic-bezier(0.175,0.885,0.32,1.275)]", // Apple spring easing
           "transform-gpu will-change-transform",
@@ -79,7 +79,7 @@ export function Toaster() {
       >
         {/* Saat - Apple tarzı scaling */}
         <div className={cn(
-          "text-white font-semibold whitespace-nowrap select-none flex items-center",
+          "dark:text-white text-neutral-900 font-semibold whitespace-nowrap select-none flex items-center",
           "transition-all duration-400 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]",
           hasToasts || isAnimating 
             ? "text-base opacity-100 scale-100 translate-x-0" 

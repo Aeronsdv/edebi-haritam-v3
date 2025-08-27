@@ -46,7 +46,7 @@ export function NotificationBell() {
       <Popover.Trigger asChild>
         <Button
           size="icon"
-          className="relative bg-transparent hover:bg-white/5 hover:text-white rounded-full"
+          className="relative dark:text-white text-neutral-900 bg-transparent hover:bg-black/5 dark:hover:bg-white/5 rounded-full"
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (

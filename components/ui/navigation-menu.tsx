@@ -61,7 +61,7 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-  "group inline-flex w-max items-center justify-center rounded-3xl bg-white/5 text-white backdrop-blur-md px-4 py-2 text-base font-medium hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[state=open]:hover:bg-accent data-[state=open]:text-accent-foreground data-[state=open]:focus:bg-accent data-[state=open]:bg-accent/50 ring-ring/10 dark:ring-ring/20 dark:outline-ring/40 outline-ring/50 transition-[color,box-shadow] focus-visible:ring-4 focus-visible:outline-1"
+  "group inline-flex w-max items-center text-neutral-900 justify-center rounded-3xl bg-black/5 hover:bg-neutral-900 hover:text-white dark:bg-white/5 dark:text-white dark:hover:bg-white dark:hover:text-neutral-900 backdrop-blur-md px-4 py-2 text-base font-medium disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-neutral-900 data-[state=open]:text-white dark:data-[state=open]:bg-white dark:data-[state=open]:text-neutral-900 ring-ring/10 dark:ring-ring/20 dark:outline-ring/40 outline-ring/50 transition-all focus-visible:ring-4 focus-visible:outline-1"
 )
 
 function NavigationMenuTrigger({
@@ -114,7 +114,7 @@ function NavigationMenuViewport({
       <NavigationMenuPrimitive.Viewport
         data-slot="navigation-menu-viewport"
         className={cn(
-          "origin-top-center mt-2 bg-white/5 border-white/5 backdrop-blur-md left-[55.6%] transform-[0%_-50%] text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 relative h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-2xl border shadow md:w-[var(--radix-navigation-menu-viewport-width)]",
+          "origin-top-center mt-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-md left-[55.6%] transform-[0%_-50%] text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 relative h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-2xl border shadow md:w-[var(--radix-navigation-menu-viewport-width)]",
           className
         )}
         {...props}
