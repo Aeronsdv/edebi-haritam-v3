@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Brain, Clock, Eye, Pencil, UserPen } from 'lucide-react';
+import { Brain, CircleAlert, Clock, Eye, Pencil, UserPen } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -98,8 +98,9 @@ export default function BookDetailPage() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl">
+      <div className="container mx-auto px-4 lg:-mt-20">
+        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+          <CircleAlert size={20} />
           {error}
         </div>
       </div>
@@ -110,7 +111,7 @@ export default function BookDetailPage() {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="text-center py-10">
-          <p className="text-gray-500">Kitap bulunamadı.</p>
+          <p className="dark:text-neuytral-400 text-neutral-500">Kitap bulunamadı.</p>
         </div>
       </div>
     );
@@ -161,7 +162,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_section" 
           defaultValue={book.content_section || ""}
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -169,7 +170,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_critism" 
           defaultValue={book.content_critism || ""}
-          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -177,7 +178,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_edb" 
           defaultValue={book.content_edb || ""}
-          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -185,7 +186,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content" 
           defaultValue={book.content || ""}
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -193,7 +194,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_info" 
           defaultValue={book.content_info || ""}
-          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -201,14 +202,14 @@ export default function BookDetailPage() {
         <textarea 
           name="content_summary" 
           defaultValue={book.content_summary || ""}
-          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
         <textarea 
           name="userNotes" 
-          className="w-full p-2 border-2 border-neutral-800 rounded-3xl h-24 text-neutral-200" 
+          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500" 
           placeholder="Yaptığınız değişiklikler hakkında notlar..."
         />
       </div>
@@ -242,7 +243,7 @@ export default function BookDetailPage() {
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sidebar */}
         <div className={`md:w-1/3 sticky top-8 self-start hidden lg:block ${isEditing ? 'max-w-[250px]' : ''}`}>
-          <div className='bg-white/5 rounded-3xl'>
+          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl'>
             <div className="relative h-[500px] w-full mb-4">
               {book.image ? (
                 <Image
@@ -252,27 +253,27 @@ export default function BookDetailPage() {
                   className="rounded-3xl rounded-b-none object-top object-cover"
                 />
               ) : (
-                <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl rounded-b-none">
+                <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center rounded-3xl rounded-b-none">
                   
                 </div>
               )}
             </div>
             
-            <h1 className="text-2xl font-bold mb-4 text-center pb-4">{book.name}</h1>
+            <h1 className="text-2xl font-bold mb-4 text-center pb-4 dark:text-white text-neutral-900">{book.name}</h1>
           </div>
           
           <div className="mb-6 mt-6">
-            <div className="bg-white/5 rounded-3xl p-4">
+            <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
               {showTurkish ? (
-                <h2 className="text-xl font-semibold mb-4">Kitap Bilgileri</h2>
+                <h2 className="text-xl font-semibold mb-4 dark:text-white text-neutral-900">Kitap Bilgileri</h2>
               ) : (
-                <h2 className="text-xl font-semibold mb-4">Book Information</h2>
+                <h2 className="text-xl font-semibold mb-4 dark:text-white text-neutral-900">Book Information</h2>
               )}
               
               <div className="space-y-3">
                 {book.book_type && (
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">
+                    <span className="dark:text-neutral-400 text-neutral-500">
                       {showTurkish ? 'Tür' : 'Type'}:
                     </span>
                     <span className="font-medium">{book.book_type}</span>
@@ -281,7 +282,7 @@ export default function BookDetailPage() {
                 
                 {book.book_date && (
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">
+                    <span className="dark:text-neutral-400 text-neutral-500">
                       {showTurkish ? 'Yayın Tarihi' : 'Publication Date'}:
                     </span>
                     <span className="font-medium">{book.book_date}</span>
@@ -290,7 +291,7 @@ export default function BookDetailPage() {
                 
                 {book.artist && (
                   <div className="flex justify-between">
-                    <span className="text-neutral-400">
+                    <span className="dark:text-neutral-400 text-neutral-500">
                       {showTurkish ? 'Yazar' : 'Author'}:
                     </span>
                     <Link href={`/sanatci/${book.artistId}`} className="font-medium text-blue-500 hover:underline">
@@ -303,7 +304,7 @@ export default function BookDetailPage() {
           </div>
           
           {session?.user && (
-            <div className="mb-6 text-sm text-gray-500">
+            <div className="mb-6 text-sm dark:text-neutral-400 text-neutral-500">
               <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {book.lastUpdateUser.userName}</p>
               <p className='flex items-center gap-2 mb-2'><Clock size={20} /> {new Date(book.updatedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
               <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {book.views}</p>
@@ -312,7 +313,7 @@ export default function BookDetailPage() {
         </div>
 
         {/* MOBİL VERSİYON HEADER */}
-        <div className="lg:hidden">
+        <div className="lg:hidden rounded-3xl">
           <div className="relative h-[500px] w-full">
             {book.image ? (
               <Image
@@ -322,43 +323,43 @@ export default function BookDetailPage() {
                 className="object-cover object-top rounded-3xl rounded-b-none"
               />
             ) : (
-              <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl rounded-b-none">
-                
+              <div className="h-full w-full dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-b-0 bg-black/10 flex items-center justify-center rounded-3xl rounded-b-none">
+                <p className="dark:text-neutral-400 text-neutral-500">Görsel Yok</p>
               </div>
             )}
           </div>
-          <div className="flex justify-between items-center bg-white/5 rounded-3xl rounded-t-none p-3">          
+          <div className="flex justify-between items-center dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-t-0 bg-black/5 rounded-3xl rounded-t-none p-3">          
             <h1 className="text-2xl w-full font-bold my-2 text-center">{book.name}</h1>
           </div>
         </div>
                 
         {/* Main Content */}
         <div className="lg:w-2/3">
-          <div className='flex justify-between items-center mb-6 bg-white/5 rounded-3xl p-3'>           
+          <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3'>           
             {showTurkish ? (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
-                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:bg-white/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'İptal' : 'Düzenle'}
               </button>
             ) : (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
-                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:bg-white/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'Close Edit' : 'Edit'}
               </button>
             )}
             {showTurkish ? (
-              <button onClick={() => setShowTurkish(false)} className="bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Eye size={18} /> English</button>
+              <button onClick={() => setShowTurkish(false)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Eye size={18} /> English</button>
             ) : (
-              <button onClick={() => setShowTurkish(true)} className="bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Eye size={18} /> Türkçe</button>
+              <button onClick={() => setShowTurkish(true)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Eye size={18} /> Türkçe</button>
             )}
             {showTurkish ? (
-              <Link href={`/ai`} className="ai hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> Yapay Zeka</Link>
+              <Link href={`/ai`} className="ai hover:dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> Yapay Zeka</Link>
             ) : (
-              <Link href={`/ai`} className="ai hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> AI</Link>
+              <Link href={`/ai`} className="ai hover:dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> AI</Link>
             )}
           </div>
 
@@ -371,7 +372,7 @@ export default function BookDetailPage() {
             <>            
               {/* Mobile book info and content sections */}
               <div className="lg:hidden mb-6">
-                <div className="bg-white/5 rounded-3xl p-4">
+                <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
                   {showTurkish ? (
                     <h2 className="text-xl font-semibold mb-4">Kitap Bilgileri</h2>
                   ) : (
@@ -381,7 +382,7 @@ export default function BookDetailPage() {
                   <div className="space-y-3">
                     {book.book_type && (
                       <div className="flex justify-between">
-                        <span className="text-neutral-400">
+                        <span className="dark:text-neutral-400 text-neutral-500">
                           {showTurkish ? 'Tür' : 'Type'}:
                         </span>
                         <span className="font-medium">{book.book_type}</span>
@@ -390,7 +391,7 @@ export default function BookDetailPage() {
                     
                     {book.book_date && (
                       <div className="flex justify-between">
-                        <span className="text-neutral-400">
+                        <span className="dark:text-neutral-400 text-neutral-500">
                           {showTurkish ? 'Yayın Tarihi' : 'Publication Date'}:
                         </span>
                         <span className="font-medium">{book.book_date}</span>
@@ -399,7 +400,7 @@ export default function BookDetailPage() {
                     
                     {book.artist && (
                       <div className="flex justify-between">
-                        <span className="text-neutral-400">
+                        <span className="dark:text-neutral-400 text-neutral-500">
                           {showTurkish ? 'Yazar' : 'Author'}:
                         </span>
                         <Link href={`/sanatci/${book.artistId}`} className="font-medium text-blue-500 hover:underline">
@@ -416,47 +417,47 @@ export default function BookDetailPage() {
                   <div className='flex justify-between items-center mb-4'>
                     <h2 className="text-2xl font-bold">{showTurkish ? 'İçerik' : 'Content'}</h2>
                     {showTurkish ? (
-                      <button onClick={() => setShowTurkish(false)} className="bg-white/5 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden"><Eye size={18} /> English</button>
+                      <button onClick={() => setShowTurkish(false)} className="dark:bg-white/5 bg-black/5 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden"><Eye size={18} /> English</button>
                     ) : (
-                      <button onClick={() => setShowTurkish(true)} className="bg-white/5 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden"><Eye size={18} /> Türkçe</button>
+                      <button onClick={() => setShowTurkish(true)} className="dark:bg-white/5 bg-black/5 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden"><Eye size={18} /> Türkçe</button>
                     )}
                   </div>
-                  <div className="text-justify text-neutral-200 max-w-none" dangerouslySetInnerHTML={{ __html: book.content }} />
+                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content }} />
                 </div>
               )}
               
               {book.content_info && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Kitap Hakkında' : 'About the Book'}</h2>
-                  <div className="text-justify text-neutral-200 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_info }} />
+                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_info }} />
                 </div>
               )}
               
               {book.content_summary && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Özet' : 'Summary'}</h2>
-                  <div className="text-justify text-neutral-200 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_summary }} />
+                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_summary }} />
                 </div>
               )}
               
               {book.content_section && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Bölümler' : 'Sections'}</h2>
-                  <div className="text-justify text-neutral-200 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_section }} />
+                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_section }} />
                 </div>
               )}
               
               {book.content_critism && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Eleştiriler' : 'Critiques'}</h2>
-                  <div className="text-justify text-neutral-200 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_critism }} />
+                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_critism }} />
                 </div>
               )}
               
               {book.content_edb && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Edebi Değeri' : 'Literary Value'}</h2>
-                  <div className="text-justify text-neutral-200 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_edb }} />
+                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_edb }} />
                 </div>
               )}
 
@@ -471,7 +472,7 @@ export default function BookDetailPage() {
               )}
               
               {session?.user && (
-                <div className="mb-6 hidden gap-4 text-sm text-gray-500 max-lg:flex">
+                <div className="mb-6 hidden gap-4 text-sm dark:text-neutral-400 text-neutral-500 max-lg:flex">
                   <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {book.lastUpdateUser.userName}</p>
                   <p className='flex items-center gap-2 mb-2'><Clock size={20} /> {new Date(book.updatedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
                   <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {book.views}</p>

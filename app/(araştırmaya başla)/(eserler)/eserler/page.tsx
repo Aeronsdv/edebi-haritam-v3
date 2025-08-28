@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Book } from 'lucide-react';
+import { Book, CircleAlert } from 'lucide-react';
 
 interface Book {
   id: string;
@@ -91,30 +91,30 @@ export default function BooksPage() {
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        <h4 className="text-4xl font-semibold text-white text-center mb-8">Eserler</h4>
+        <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-8">Eserler</h4>
         <div className='w-full flex flex-col gap-8'>
             <div className='flex flex-col md:flex-row gap-4'>
-              <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex-1'>
+              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
                 <input
                   type="text"
                   placeholder="Kitap veya yazar ara..."
-                  className="w-full p-3 g-transparent rounded-xl text-white"
+                  className="w-full p-3 g-transparent rounded-xl dark:text-white text-neutral-900"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
               
-              <div className='bg-white/5 p-3 rounded-3xl'>
+              <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl '>
                 <select 
-                  className="p-3 bg-white/5 border-2 border-white/5 rounded-xl text-white w-full md:w-48"
+                  className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-full md:w-48"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                 >
-                  <option value="a-z" className="bg-neutral-800">Filtre Seç</option>
-                  <option value="popular" className="bg-neutral-800">En çok görüntülenen</option>
-                  <option value="newest" className="bg-neutral-800">En yeni</option>
-                  <option value="a-z" className="bg-neutral-800">A&#39;dan Z&#39;ye</option>
-                  <option value="z-a" className="bg-neutral-800">Z&#39;den A&#39;ya</option>
+                  <option value="a-z" className="dark:bg-neutral-900 ">Filtre Seç</option>
+                  <option value="popular" className="dark:bg-neutral-900 ">En çok görüntülenen</option>
+                  <option value="newest" className="dark:bg-neutral-900 ">En yeni</option>
+                  <option value="a-z" className="dark:bg-neutral-900 ">A&#39;dan Z&#39;ye</option>
+                  <option value="z-a" className="dark:bg-neutral-900 ">Z&#39;den A&#39;ya</option>
                 </select>
               </div>
             </div>
@@ -125,7 +125,8 @@ export default function BooksPage() {
                       <div className="loader">Yükleniyor...</div>
                     </div>
                 ) : error ? (
-                    <div className="bg-red-500/10 text-red-600 px-6 py-3 rounded-xl">
+                    <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+                      <CircleAlert size={20} />
                       {error}
                     </div>
                 ) : sortedBooks.length === 0 ? (
@@ -134,7 +135,7 @@ export default function BooksPage() {
                       <h3 className="text-xl font-semibold mb-2">
                         {books.length === 0 ? "Henüz kitap oluşturulmamış" : "Arama kriterlerinize uygun kitap bulunamadı"}
                       </h3>
-                      <p className="text-neutral-400">
+                      <p className="dark:text-neutral-400 text-neutral-500">
                         {books.length === 0
                           ? "İlk kitabı oluşturmak için harita sayfasına gidin."
                           : "Farklı arama terimleri veya filtreler deneyebilirsiniz."
@@ -145,25 +146,25 @@ export default function BooksPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                       {sortedBooks.map((book) => (
                         <Link href={`/eser/${book.id}`} key={book.id}>
-                          <li className="bg-white/5 border-2 border-white/5 p-3 max-sm:w-full rounded-3xl flex flex-col">
+                          <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 max-sm:w-full rounded-3xl flex flex-col hover:scale-105 transition-all">
                             <div className="relative h-[400px] md:h-[300px] lg:h-[400px] w-full">
                               {book.image ? (
                                 <Image
                                   src={book.image}
                                   alt={book.name}
                                   fill
-                                  className="bg-white/5 max-sm:w-full relative rounded-xl object-cover"
+                                  className="dark:bg-white/5 bg-black/5 max-sm:w-full relative rounded-xl object-cover"
                                 />
                               ) : (
-                                <div className="h-full w-full flex items-center justify-center bg-white/5 rounded-xl">
+                                <div className="h-full w-full flex items-center justify-center dark:bg-white/5 bg-black/5 rounded-xl">
                                   <p className="text-neutral-400">Görsel Yok</p>
                                 </div>
                               )}
                             </div>
 
                             <div className="px-1">
-                              <h3 className="mt-4 mb-1 text-white font-medium text-xl">{book.name}</h3>
-                              <p className="text-base text-justify text-neutral-400">{book.artist.name}</p>
+                              <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">{book.name}</h3>
+                              <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{book.artist.name}</p>
                             </div>
                           </li>
                         </Link>

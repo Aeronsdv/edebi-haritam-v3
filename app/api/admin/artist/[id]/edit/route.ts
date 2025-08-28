@@ -16,7 +16,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Yetkilendirme hatası' }, { status: 401 });
     }
 
-    const { name, image, gallery, content_tr, content_en, content_edb, content_edb_en, map, source, isPublished } = await req.json();
+    const { name, image, gallery, content_tr, content_en, content_edb, content_edb_en, source, isPublished } = await req.json();
 
     // User bilgilerini alalım
     const user = await prisma.user.findUnique({
@@ -39,7 +39,6 @@ export async function PUT(
         content_en,
         content_edb,
         content_edb_en,
-        map,
         source,
         isPublished,
         lastUpdateUser: { userId: user.id, userName: user.name, userMail: user.email },

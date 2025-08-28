@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Brain, Clock, Eye, Pencil, UserPen, VolumeX, Volume2, Languages } from 'lucide-react';
+import { Brain, Clock, Eye, Pencil, UserPen, VolumeX, Volume2, Languages, CircleAlert } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import { useToast } from '@/components/ui/use-toast';
 import dynamic from 'next/dynamic';
@@ -406,7 +406,7 @@ export default function ArtistDetailPage() {
         <textarea 
           name="content_tr" 
           defaultValue={artist?.content_tr || ""}
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -414,7 +414,7 @@ export default function ArtistDetailPage() {
         <textarea 
           name="content_en" 
           defaultValue={artist?.content_en || ""}
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -422,7 +422,7 @@ export default function ArtistDetailPage() {
         <textarea 
           name="content_edb" 
           defaultValue={artist?.content_edb || ""}
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -430,14 +430,14 @@ export default function ArtistDetailPage() {
         <textarea 
           name="content_edb_en" 
           defaultValue={artist?.content_edb_en || ""}
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-32 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
         <textarea 
           name="userNotes" 
-          className="w-full p-2 px-3 border-2 border-neutral-800 rounded-3xl h-24 text-neutral-200" 
+          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500" 
           placeholder="Yaptığınız değişiklikler hakkında notlar..."
         />
       </div>
@@ -476,8 +476,9 @@ export default function ArtistDetailPage() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="bg-red-500/15 border-red-500/15 border-2 text-red-500 px-4 py-3 rounded-xl">
+      <div className="container mx-auto px-4 lg:-mt-20">
+        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+          <CircleAlert size={20} />
           {error}
         </div>
       </div>
@@ -488,7 +489,7 @@ export default function ArtistDetailPage() {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="text-center py-10">
-          <p className="text-gray-500">Sanatçı bulunamadı.</p>
+          <p className="dark:text-neutral-400 text-neutral-500">Sanatçı bulunamadı.</p>
         </div>
       </div>
     );
@@ -498,7 +499,7 @@ export default function ArtistDetailPage() {
     <div className="container mx-auto px-4 py-8 ">
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="md:w-1/3 sticky top-8 self-start hidden lg:block">
-          <div className='bg-white/5 rounded-3xl'>
+          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl mb-9'>
             <div className="relative h-64 w-full mb-4">
               {artist.image ? (
                 <Image
@@ -508,15 +509,15 @@ export default function ArtistDetailPage() {
                   className="object-cover rounded-3xl rounded-b-none"
                 />
               ) : (
-                <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl rounded-b-none">
+                <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center rounded-3xl rounded-b-none">
                   
                 </div>
               )}
             </div>
             
-            <h1 className="text-2xl font-bold mb-4 text-center pb-4">{artist.name}</h1>
+            <h1 className="text-2xl font-bold mb-4 text-center ">{artist.name}</h1>
           </div>
-            {artist.markers && artist.markers.length > 0 && (
+          {artist.markers && artist.markers.length > 0 && (
             <div className="mb-9 relative">
               {showTurkish ? (
                 <h2 className="text-2xl font-semibold mb-2 text-center">Konumlar</h2>
@@ -524,8 +525,8 @@ export default function ArtistDetailPage() {
                 <h2 className="text-2xl font-semibold mb-2 text-center">Locations</h2>
               )}
               
-              {/* Harita iframe */}              
-              <div className="rounded-3xl overflow-hidden">
+                {/* Harita iframe */}              
+                <div className="rounded-3xl overflow-hidden ">
                 <MapContainer
                   center={artist.markers.length > 0 ? [artist.markers[0].lat, artist.markers[0].lng] : [41.1, 29]}
                   zoom={10}
@@ -627,43 +628,43 @@ export default function ArtistDetailPage() {
                 className="object-cover rounded-3xl rounded-b-none"
               />
             ) : (
-              <div className="h-full w-full bg-white/5 flex items-center justify-center rounded-3xl rounded-b-none">
+              <div className="h-full w-full dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 border-b-0 flex items-center justify-center rounded-3xl rounded-b-none">
                 
               </div>
             )}
           </div>
-          <div className="flex justify-between items-center bg-white/5 rounded-3xl rounded-t-none p-3">          
+          <div className="flex justify-between items-center dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 border-t-0 rounded-3xl rounded-t-none p-3">          
             <h1 className="text-2xl w-full font-bold my-2 text-center">{artist.name}</h1>
           </div>
         </div>    
 
         {/* MAİN */}
         <div className="lg:w-2/3 ">          
-          <div className='flex justify-between items-center mb-6 bg-white/5 rounded-3xl p-3'>  
+          <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3'>  
             {showTurkish ? (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
-                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:bg-white/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'İptal' : 'Düzenle'}
               </button>
             ) : (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
-                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:bg-white/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'Close Edit' : 'Edit'}
               </button>
             )}
             {showTurkish ? (
-              <button onClick={() => setShowTurkish(false)} className="bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Languages size={18} /> English</button>
+              <button onClick={() => setShowTurkish(false)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Languages size={18} /> English</button>
             ) : (
-              <button onClick={() => setShowTurkish(true)} className="bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Languages size={18} /> Türkçe</button>
+              <button onClick={() => setShowTurkish(true)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Languages size={18} /> Türkçe</button>
             )}
             {showTurkish ? (
-              <Link href={`/ai`} className="ai hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> Yapay Zeka</Link>
+              <Link href={`/ai`} className="ai hover:dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> Yapay Zeka</Link>
             ) : (
-              <Link href={`/ai`} className="ai hover:bg-white/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> AI</Link>
+              <Link href={`/ai`} className="ai hover:dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> AI</Link>
             )}
           </div>
 
@@ -676,7 +677,7 @@ export default function ArtistDetailPage() {
               <div className='flex justify-between items-center mb-4'>
                 <h2 className="text-2xl font-bold">Hakkında</h2>
                 {showTurkish === true && (
-                  <button onClick={() => setShowTurkish(false)} className="bg-white/5 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden"><Languages size={18} /> English</button>
+                  <button onClick={() => setShowTurkish(false)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden"><Languages size={18} /> English</button>
                 )}
 
                 <div className="">
@@ -689,7 +690,7 @@ export default function ArtistDetailPage() {
               </div>
               <div 
                 ref={aboutContentRef}
-                className="text-justify text-neutral-200 max-w-none" 
+                className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" 
                 dangerouslySetInnerHTML={{ __html: parsedContentAbout || artist.content_tr }} 
               />
             </div>
@@ -698,7 +699,7 @@ export default function ArtistDetailPage() {
               <div className='flex justify-between items-center mb-4'>
                 <h2 className="text-2xl font-bold">About</h2>
                 {showTurkish === false && (
-                  <button onClick={() => setShowTurkish(true)} className="bg-white/5 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden"><Languages size={18} /> Türkçe</button>
+                  <button onClick={() => setShowTurkish(true)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden"><Languages size={18} /> Türkçe</button>
                 )}
 
                 <div>
@@ -711,7 +712,7 @@ export default function ArtistDetailPage() {
               </div>
               <div 
                 ref={aboutContentRef}
-                className="text-justify text-neutral-200 max-w-none" 
+                className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" 
                 dangerouslySetInnerHTML={{ __html: parsedContentAbout || artist.content_en }} 
               />
             </div>
@@ -730,7 +731,7 @@ export default function ArtistDetailPage() {
               </div>
               <div 
                 ref={literaryContentRef}
-                className="text-justify text-neutral-200 max-w-none" 
+                className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" 
                 dangerouslySetInnerHTML={{ __html: parsedContentLiterary || artist.content_edb }} 
               />
             </div>
@@ -748,7 +749,7 @@ export default function ArtistDetailPage() {
               </div>
               <div 
                 ref={literaryContentRef}
-                className="text-justify text-neutral-200 max-w-none" 
+                className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" 
                 dangerouslySetInnerHTML={{ __html: parsedContentLiterary || artist.content_edb_en }} 
               />
             </div>
@@ -765,15 +766,15 @@ export default function ArtistDetailPage() {
               <ul className="hidden flex-wrap gap-6 justify-between 2xl:flex">
                 {artist.books.slice(0, 3).map(book => (
                   <Link key={book.id} href={`/eser/${book.id}`}>
-                    <li className="bg-white/5 p-3 rounded-3xl flex flex-col">
+                    <li className="dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl flex flex-col">
                       {book.image ? (
-                        <Image width={150} height={250} src={book.image} className="bg-white/5 w-[282px] h-[350px] relative rounded-xl" alt={book.name}></Image>
+                        <Image width={150} height={250} src={book.image} className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl" alt={book.name}></Image>
                       ) : (
-                        <span className="bg-white/5 w-[282px] h-[350px] relative rounded-xl"></span>
+                        <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl"></span>
                       )}
                       <div className="px-1">
-                        <h3 className="mt-4 mb-1 text-white font-medium text-xl">{book.name}</h3>
-                        <p className="text-base text-justify text-neutral-400">{artist.name}</p>
+                        <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">{book.name}</h3>
+                        <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{artist.name}</p>
                       </div>
                     </li> 
                   </Link>
@@ -783,15 +784,15 @@ export default function ArtistDetailPage() {
               <ul className="hidden flex-wrap gap-6 justify-between max-2xl:flex">
                 {artist.books.slice(0, 2).map(book => (
                   <Link key={book.id} href={`/eser/${book.id}`} className='max-sm:w-full'>
-                    <li className="bg-white/5 p-3 rounded-3xl flex flex-col max-sm:w-full">
+                    <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex flex-col max-sm:w-full">
                       {book.image ? (
-                        <Image width={150} height={250} src={book.image} className="bg-white/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl" alt={book.name}></Image>
+                        <Image width={150} height={250} src={book.image} className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl" alt={book.name}></Image>
                       ) : (
-                        <span className="bg-white/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl"></span>
+                        <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl"></span>
                       )}
                       <div className="px-1">
-                        <h3 className="mt-4 mb-1 text-white font-medium text-xl">{book.name}</h3>
-                        <p className="text-base text-justify text-neutral-400">{artist.name}</p>
+                        <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">{book.name}</h3>
+                        <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{artist.name}</p>
                       </div>
                     </li> 
                   </Link>
@@ -918,7 +919,7 @@ export default function ArtistDetailPage() {
           )}
           
           {session?.user && (
-            <div className="mb-6 hidden gap-4 text-sm text-gray-500 max-lg:flex">
+            <div className="mb-6 hidden gap-4 text-sm dark:text-neutral-400 text-neutral-500 max-lg:flex">
               <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {artist.lastUpdateUser.userName}</p>
               <p className='flex items-center gap-2 mb-2'><Clock size={20} /> {new Date(artist.updatedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
               <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {artist.views}</p>

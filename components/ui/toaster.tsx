@@ -125,7 +125,7 @@ export function Toaster() {
                 <div className="flex-1 min-w-0 space-y-1">
                   {title && (
                     <div 
-                      className="text-sm font-semibold truncate text-white"
+                      className="text-sm font-semibold truncate dark:text-white text-neutral-900"
                       style={{
                         animation: hasToasts 
                           ? `appleFadeIn 0.4s ease-out forwards ${0.2 + index * 0.1}s`
@@ -138,7 +138,7 @@ export function Toaster() {
                   )}
                   {description && (
                     <div 
-                      className="text-xs font-medium truncate text-neutral-500"
+                      className="text-xs font-medium truncate dark:text-neutral-400 text-neutral-500"
                       style={{
                         animation: hasToasts 
                           ? `appleFadeIn 0.4s ease-out forwards ${0.3 + index * 0.1}s`
