@@ -103,9 +103,9 @@ const getNotificationIcon = (type: string) => {
 
 const getNotificationColors = (type: string, isRead: boolean) => {
   const baseColors = {
-    iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-blue-500/40 to-purple-500/40',
+    iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-blue-500/40 to-purple-500/40',
     cardBg: isRead 
-      ? 'bg-white/5 hover:bg-white/10' 
+      ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
       : 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 hover:from-blue-500/30 hover:to-purple-500/30 border border-blue-500/30'
   }
 
@@ -113,38 +113,38 @@ const getNotificationColors = (type: string, isRead: boolean) => {
     case 'BOOK_APPROVED':
     case 'ARTIST_APPROVED':
       return {
-        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-green-500/40 to-emerald-500/40',
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-green-500/40 to-emerald-500/40',
         cardBg: isRead 
-          ? 'bg-white/5 hover:bg-white/10' 
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
           : 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 hover:from-green-500/30 hover:to-emerald-500/30'
       }
     case 'BOOK_REJECTED':
     case 'ARTIST_REJECTED':
       return {
-        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-red-500/40 to-pink-500/40',
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-red-500/40 to-pink-500/40',
         cardBg: isRead 
-          ? 'bg-white/5 hover:bg-white/10' 
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
           : 'bg-gradient-to-r from-red-500/20 to-pink-500/20 hover:from-red-500/30 hover:to-pink-500/30'
       }
     case 'BADGE_EARNED':
       return {
-        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-yellow-500/40 to-orange-500/40',
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-yellow-500/40 to-orange-500/40',
         cardBg: isRead 
-          ? 'bg-white/5 hover:bg-white/10' 
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
           : 'bg-gradient-to-r from-yellow-500/20 to-orange-500/20 hover:from-yellow-500/30 hover:to-orange-500/30'
       }
     case 'SUPPORT_RESPONSE':
       return {
-        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-indigo-500/40 to-cyan-500/40',
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-indigo-500/40 to-cyan-500/40',
         cardBg: isRead 
-          ? 'bg-white/5 hover:bg-white/10' 
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
           : 'bg-gradient-to-r from-indigo-500/20 to-cyan-500/20 hover:from-indigo-500/30 hover:to-cyan-500/30'
       }
     case 'ADMIN':
       return {
-        iconBg: isRead ? 'bg-white/10' : 'bg-gradient-to-br from-purple-500/40 to-violet-500/40',
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-purple-500/40 to-violet-500/40',
         cardBg: isRead 
-          ? 'bg-white/5 hover:bg-white/10' 
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
           : 'bg-gradient-to-r from-purple-500/20 to-violet-500/20 hover:from-purple-500/30 hover:to-violet-500/30'
       }
     default:
@@ -198,7 +198,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
         onInteractOutside={onClose}
       >
         <Card
-          className="w-full bg-black backdrop-blur-3xl border-white/10 border p-5 rounded-xl shadow-2xl"
+          className="w-full dark:bg-black/50 bg-white/50 backdrop-blur-3xl border-white/10 border p-5 rounded-xl shadow-2xl"
           style={{
             backdropFilter: 'blur(64px)',
             WebkitBackdropFilter: 'blur(64px)',
@@ -206,8 +206,8 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
         >
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center space-x-2">
-              <Bell className="w-5 h-5 text-white" />
-              <h3 className="font-semibold text-white text-lg">Bildirimler</h3>
+              <Bell className="w-5 h-5 dark:text-white" />
+              <h3 className="font-semibold dark:text-white text-lg">Bildirimler</h3>
             </div>
             {notifications.length > 0 && (
               <button
@@ -233,11 +233,11 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
           <ScrollArea className="h-[450px]">
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Bell className="w-12 h-12 text-white mb-3" />
-                <p className="text-white text-sm">
+                <Bell className="w-12 h-12 dark:text-white mb-3" />
+                <p className="dark:text-white text-sm">
                   Henüz bildiriminiz yok
                 </p>
-                <p className="text-neutral-500 text-xs mt-1">
+                <p className="dark:text-neutral-400 text-neutral-400 text-xs mt-1">
                   Yeni aktiviteler olduğunda burada görünecek
                 </p>
               </div>
@@ -257,7 +257,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                         <div className={`p-2 rounded-full flex-shrink-0 ${colors.iconBg}`}>
                           <IconComponent 
                             className={`w-4 h-4 ${
-                              notification.isRead ? 'text-white/70' : 'text-white'
+                              notification.isRead ? 'dark:text-white/70 text-black/70' : 'dark:text-white'
                             }`} 
                           />
                         </div>
@@ -267,11 +267,11 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                           {/* Başlık ve Tarih */}
                           <div className="mb-2">
                             <h4 className={`font-medium text-sm leading-tight ${
-                              notification.isRead ? 'text-white/80' : 'text-white'
+                              notification.isRead ? 'dark:text-white/80 text-black/80' : 'dark::text-white'
                             }`}>
                               {notification.title}
                             </h4>
-                            <p className="text-xs text-neutral-400 mt-1">
+                            <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
                               {formatDistance(new Date(notification.createdAt), new Date(), {
                                 addSuffix: true,
                                 locale: tr,
@@ -281,7 +281,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                           
                           {/* Mesaj İçeriği */}
                           <p className={`text-sm leading-relaxed ${
-                            notification.isRead ? 'text-neutral-400' : 'text-neutral-300'
+                            notification.isRead ? 'dark:text-neutral-500 text-neutral-600' : 'dark:text-neutral-400 text-neutral-500'
                           }`}>
                             {notification.message}
                           </p>

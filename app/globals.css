@@ -268,10 +268,7 @@
 
 /* Mobile Bottom Navigation Padding */
 @media (max-width: 1024px) {
-  body {
-    padding-bottom: 100px;
-    padding-top: 20px; /* Toaster için üst boşluk */
-  }
+
   
   /* Additional padding for pages that might need extra space */
   main {

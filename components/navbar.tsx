@@ -262,12 +262,12 @@ export default function Navbar({ session }: { session: Session | null }) {
                                       </div>
                                     </PopoverTrigger>
                                     <PopoverContent 
-                                        className="w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden backdrop-blur-3xl p-0"
+                                        className="w-48 dark:bg-white/5 bg-black/5 rounded-xl shadow-lg border-2 dark:border-white/5 border-black/5 overflow-hidden backdrop-blur-3xl p-0"
                                         align="end"
                                     >
                                         <Link 
                                             href={`/kullanicilar/${session.user.id}`}
-                                            className="block px-4 py-3 border-b border-white/5 bg-white/5 transition"
+                                            className="block px-4 py-3 border-b-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 transition"
                                         >
                                             <div className="flex items-center gap-2">
                                                 <Image
@@ -278,8 +278,8 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                     className="rounded-full"
                                                 />
                                                 <div>
-                                                    <h4 className="text-sm font-semibold text-white">{formatName(session?.user?.name)}</h4>
-                                                    <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
+                                                    <h4 className="text-sm font-semibold dark:text-white">{formatName(session?.user?.name)}</h4>
+                                                    <p className="text-xs dark:text-neutral-400 text-neutral-500">#{session.user.id?.slice(-11) || 'user'}</p>
                                                 </div>
                                             </div>
                                         </Link>
@@ -287,7 +287,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                             {session.user.isAdmin && (
                                                 <Link 
                                                     href="/admin" 
-                                                    className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                                    className="px-3 py-1.5 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full"
                                                 >
                                                     <Shield size={16} />
                                                     Admin Panel
@@ -295,13 +295,13 @@ export default function Navbar({ session }: { session: Session | null }) {
                                             )}
                                             <Link 
                                                 href="/ayarlar" 
-                                                className="px-3 py-1.5 text-sm text-white hover:bg-white/5 transition flex items-center gap-2 rounded-md w-full"
+                                                className="px-3 py-1.5 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full"
                                             >
                                                 <Settings size={16} />
                                                 Ayarlar
                                             </Link>
                                         </div>
-                                        <div className="border-t border-white/5">
+                                        <div className="border-t-2 dark:border-white/5 border-black/5">
                                             <button
                                                 onClick={() => signOut()}
                                                 className="w-full px-3 py-1.5 text-sm outline-0 text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
@@ -627,7 +627,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                 {/* Notification Bell for mobile when logged in */}
                 {session?.user?.image && (
                     <div className="fixed top-4 right-4 z-40">
-                        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-xl rounded-full border-2 dark:border-white/5 border-black/5">
+                        <div className="backdrop-blur-xl rounded-full border-2 dark:border-white/10 border-black/10">
                             <NotificationBell />
                         </div>
                     </div>
