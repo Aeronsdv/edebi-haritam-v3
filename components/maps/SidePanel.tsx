@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { Search, MapPin, X } from 'lucide-react';
 import { MarkerCategory } from '@prisma/client';
 import Link from 'next/link';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface Marker {
   id: string;
@@ -67,113 +70,190 @@ export default function SidePanel({
   };
 
   return (
-    <div className="w-80 h-full overflow-y-auto">
-      <div className='bg-white/5 rounded-3xl p-4 shadow-lg'>
-        <h2 className="text-xl font-bold mb-4">Filtreler</h2>
-        
-        {/* Arama Formu */}
-        <form onSubmit={handleSearchSubmit} className="mb-4">
-          <div className="flex items-center border-2 border-white/5 rounded-xl overflow-hidden">
-            <input
-              type="text"
-              placeholder="Yer veya rota ara..."
-              className="flex-1 px-4 py-2 outline-none"
-              value={searchInputValue}
-              onChange={(e) => setSearchInputValue(e.target.value)}
-            />
-            <button type="submit" className="bg-blue-500 text-white rounded-r-xl p-3">
-              <Search size={20} />
-            </button>
-          </div>
-        </form>
-        
-        {/* Kategoriler */}
-        <div>
-          <h3 className="font-semibold mb-2">Kategoriler</h3>
-          <div className="space-y-2">
-            {categories.map((category) => (
-              <label key={category} className="flex items-center space-x-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={selectedCategories.includes(category)}
-                  onChange={() => onCategoryToggle(category)}
-                  className="rounded"
-                />
-                <span>{getCategoryDisplayName(category)}</span>
-              </label>
-            ))}
-          </div>
-        </div>
-      </div>
-            
-      <div className="bg-white/5 rounded-3xl p-4 mt-6 shadow-lg">
-        <h2 className="text-xl font-bold mb-4">Rotalar</h2>
-        {/* Seçilen Rota Detayları */}
-        {selectedRoute && (
-          <div className="mb-6 p-3 px-4 bg-blue-500/15 !border-blue-500/15 rounded-xl border-2">
-            <div className="flex justify-between items-center mb-1">
-              <h3 className="font-bold text-blue-700">{selectedRoute.title}</h3>
-              <button 
-                onClick={() => onRouteSelect('')} 
-                className="text-xs text-blue-700 hover:underline"
+    <div className="w-80 h-full overflow-y-auto space-y-6">
+      {/* Filtreler Kartı */}
+      <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-xl dark:border-white/5 border-black/5">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex dark:text-white text-neutral-90 items-center gap-2 text-lg">
+            <Filter size={20} />
+            Filtreler
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Arama Formu */}
+          <form onSubmit={handleSearchSubmit} className="space-y-2">
+            <div className="relative gap-1 flex items-center">
+              <Button 
+                type="submit" 
+                size="sm" 
+                className="rounded-xl dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 "
               >
-                <X size={20} />
-              </button>
+                <Search size={14} />
+              </Button>
+              <Input
+                type="text"
+                placeholder="Yer veya rota ara..."
+                value={searchInputValue}
+                onChange={(e) => setSearchInputValue(e.target.value)}
+                className="rounded-xl bg-background/50"
+              />
+              
             </div>
-            <p className="text-sm text-justify mb-2">{selectedRoute.description}</p>
-            <div className="max-h-40 overflow-y-auto">
-              <h4 className="text-sm font-semibold mb-1 text-neutral-500">Rota Noktaları:</h4>
-              <ul className="space-y-1">
-                {selectedRoute.markers.map((marker, index) => (
-                  <li key={marker.id} className="flex items-center text-xs">
-                    <MapPin size={14} className="mr-1 text-blue-600" />
-                    <span>{index + 1}. {marker.title}</span>
-                  </li>
-                ))}
-              </ul>
+          </form>
+          
+          {/* Kategoriler */}
+          <div className="space-y-3">
+            <h3 className="font-semibold text-sm dark:text-neutral-400 text-neutral-500 uppercase tracking-wide">Kategoriler</h3>
+            <div className="space-y-2">
+              {categories.map((category) => (
+                <label key={category} className="flex items-center space-x-3 cursor-pointer group">
+                  <div className="relative">
+                    <input
+                      type="checkbox"
+                      checked={selectedCategories.includes(category)}
+                      onChange={() => onCategoryToggle(category)}
+                      className="sr-only"
+                    />
+                    <div className={`w-5 h-5 rounded-lg transition-all duration-200 flex items-center justify-center ${
+                      selectedCategories.includes(category)
+                        ? 'bg-primary border-primary shadow-md'
+                        : 'dark:bg-white/5 bg-black/5'
+                    }`}>
+                      {selectedCategories.includes(category) && (
+                        <svg
+                          className="w-3 h-3 text-primary-foreground"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={3}
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+                  <span className="text-sm group-hover:text-primary transition-colors">
+                    {getCategoryDisplayName(category)}
+                  </span>
+                </label>
+              ))}
             </div>
           </div>
-        )}
-        
-        {/* Rota Oluştur Butonu */}
-        <button
-          onClick={navigateToCreateRoute}
-          className="w-full bg-white/5 text-white py-3 px-4 font-medium rounded-xl mb-10 hover:bg-blue-500 transition-colors"
-        >
-          Rota Oluştur
-        </button>
-        
-        {/* Popüler Rotalar */}
-        <div>
-          <h3 className="font-semibold mb-2">Popüler Rotalar</h3>
-          {popularRoutes && popularRoutes.length > 0 ? (
-            <div className="space-y-4">
-              {popularRoutes.slice(0, 5).map((route) => (
-                <div 
-                  key={route.id} 
-                  className={`border-2 border-white/5 rounded-xl p-3 px-4 hover:bg-white/5 hover:!border-white/5 cursor-pointer transition-colors ${
-                    selectedRoute?.id === route.id ? 'bg-blue-500/15 !border-blue-500/15' : ''
-                  }`}
-                  onClick={() => onRouteSelect(route.id)}
-                >
-                  <h4 className="font-medium">{route.title}</h4>
-                  <div className="flex justify-between text-sm text-neutral-500 mt-3">
-                    <span>{route.markers?.length || 0} nokta</span>
-                    <span>{route.views} görüntülenme</span>
+        </CardContent>
+      </Card>
+            
+      {/* Rotalar Kartı */}
+      <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-xl dark:border-white/5 border-black/5">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg dark:text-white text-neutral-900">
+            <Route size={20} />
+            Rotalar
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Seçilen Rota Detayları */}
+          {selectedRoute && (
+            <Card className="bg-blue-500/5 border-0">
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start mb-3">
+                  <h3 className="font-semibold dark:text-white text-neutral-900">{selectedRoute.title}</h3>
+                  <Button 
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onRouteSelect('')}
+                    className="h-8 w-8 p-0 dark:hover:bg-white/5 hover:bg-black/5"
+                  >
+                    <X size={16} />
+                  </Button>
+                </div>
+                <p className="text-sm dark:text-neutral-400 text-neutral-500 mb-3 leading-relaxed">
+                  {selectedRoute.description}
+                </p>
+                <div className="max-h-32 overflow-y-auto">
+                  <h4 className="text-xs font-semibold mb-2 dark:text-neutral-400 text-neutral-500 uppercase tracking-wide">
+                    Rota Noktaları
+                  </h4>
+                  <div className="space-y-1">
+                    {selectedRoute.markers.map((marker, index) => (
+                      <div key={marker.id} className="flex items-center gap-2 text-xs">
+                        <div className="w-5 h-5 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center text-primary font-semibold">
+                          {index + 1}
+                        </div>
+                        <span className="truncate">{marker.title}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))}
-              {popularRoutes.length > 5 && (
-                <Link href="/harita/rotalar" className="text-blue-500 hover:underline mt-2 block text-center">
-                  Tüm rotaları görüntüle
-                </Link>
-              )}
-            </div>
-          ) : (
-            <p className="text-neutral-500">Henüz popüler rota bulunmuyor.</p>
+              </CardContent>
+            </Card>
           )}
-        </div>
-      </div>
+          
+          {/* Rota Oluştur Butonu */}
+          <Button
+            onClick={navigateToCreateRoute}
+            className="w-full rounded-xl dark:bg-blue-600 bg-blue-600 dark:hover:bg-white/5 hover:bg-black/5 dark:text-white text-white hover:text-neutral-900"
+            variant="default"
+          >
+            <Plus size={16} className="mr-2" />
+            Rota Oluştur
+          </Button>
+          
+          {/* Popüler Rotalar */}
+          <div className="space-y-3">
+            <h3 className="font-semibold text-sm dark:text-neutral-400 text-neutral-500 uppercase tracking-wide">
+              Popüler Rotalar
+            </h3>
+            {popularRoutes && popularRoutes.length > 0 ? (
+              <div className="space-y-3">
+                {popularRoutes.slice(0, 5).map((route) => (
+                  <Card 
+                    key={route.id} 
+                    className={`cursor-pointer transition-all duration-200 rounded-xl ${
+                      selectedRoute?.id === route.id 
+                        ? 'bg-blue-500/5 border-0' 
+                        : 'dark:bg-white/5 bg-black/5 border-0'
+                    }`}
+                    onClick={() => onRouteSelect(route.id)}
+                  >
+                    <CardContent className="p-4">
+                      <h4 className="font-medium dark:text-white text-sm mb-2 truncate">{route.title}</h4>
+                      <div className="flex justify-between items-center text-xs dark:text-neutral-400 text-neutral-500">
+                        <div className="flex items-center gap-1">
+                          <MapPin size={12} />
+                          <span>{route.markers?.length || 0} nokta</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Eye size={12} />
+                          <span>{route.views}</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+                {popularRoutes.length > 5 && (
+                  <div className="text-center pt-2">
+                    <Link 
+                      href="/harita/rotalar" 
+                      className="text-primary hover:text-primary/80 text-sm font-medium transition-colors"
+                    >
+                      Tüm rotaları görüntüle →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Route size={32} className="mx-auto dark:text-neutral-400 text-neutral-500/50 mb-2" />
+                <p className="text-sm dark:text-neutral-400 text-neutral-500">Henüz popüler rota bulunmuyor.</p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

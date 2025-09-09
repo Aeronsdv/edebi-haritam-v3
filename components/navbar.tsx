@@ -5,7 +5,7 @@ import Link from "next/link"
 import Image from "next/image";
 import { signIn, signOut } from "next-auth/react";
 import { Session } from "next-auth";
-
+import ai from "@/public/ai.gif"
 import { cn } from "@/lib/utils"
 import {
   NavigationMenu,
@@ -617,7 +617,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                     onClick={() => signIn("google")}
                                     className="flex flex-col items-center gap-1 p-3 rounded-xl hover:bg-white/5 transition-all duration-200 group"
                                 >
-                                    <LogIn size={20} className="text-white group-hover:text-blue-400 transition-colors" />
+                                    <LogIn size={20} className="dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors" />
                                 </button>
                             )}
                         </div>
@@ -625,12 +625,26 @@ export default function Navbar({ session }: { session: Session | null }) {
                 </div>
 
                 {/* Notification Bell for mobile when logged in */}
-                {session?.user?.image && (
+                {session?.user?.image ? (
                     <div className="fixed top-4 right-4 z-40">
                         <div className="backdrop-blur-xl rounded-full border-2 dark:border-white/10 border-black/10">
                             <NotificationBell />
                         </div>
                     </div>
+                ) : (
+                    <Link href="/edebi-asistan" className="fixed top-4 right-4 z-40">
+                        <div className="fixed top-4 right-4 z-40">
+                            <div className="backdrop-blur-xl rounded-full border-2 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10">
+                                <Image
+                                src={ai}
+                                alt="Logo"
+                                width={40}
+                                height={40}
+                                className="rounded-full p-2"
+                                />
+                            </div>
+                        </div>
+                    </Link>
                 )}
             </div>
         </>

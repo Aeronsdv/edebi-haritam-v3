@@ -1,0 +1,214 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { SiteDataService } from '@/lib/site-data';
+import { WebSearchService } from '@/lib/web-search';
+import { GoogleGenAI } from "@google/genai";
+
+// Google Gemini AI configuration
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const ai = new GoogleGenAI({
+  apiKey: GEMINI_API_KEY
+});
+
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+async function getSiteData() {
+  try {
+    return await SiteDataService.getSiteMapData();
+  } catch (error) {
+    console.error('Site data error:', error);
+    return {
+      pages: [],
+      stats: {
+        artists: 0,
+        books: 0,
+        collections: 0,
+        users: 0,
+        routes: 0,
+        news: 0
+      },
+      recentContent: {
+        artists: [],
+        books: [],
+        collections: [],
+        news: []
+      }
+    };
+  }
+}
+
+interface SearchResult {
+  title: string;
+  url: string;
+  snippet: string;
+  source?: string;
+}
+
+async function searchWeb(query: string): Promise<SearchResult[]> {
+  try {
+    return await WebSearchService.searchWeb(query, 3);
+  } catch (error) {
+    console.error('Web search error:', error);
+    return [];
+  }
+}
+
+async function callGemini(messages: Message[], siteData: any) {
+  const systemMessage = `
+Sen Edebi Haritam sitesinin AI asistanısın. Görevin kullanıcılara site hakkında bilgi vermek ve onlara yardım etmek.
+
+Site Hakkında Detaylı Bilgiler:
+${JSON.stringify(siteData.pages, null, 2)}
+
+Site İstatistikleri:
+- Toplam Sanatçı: ${siteData.stats.artists}
+- Toplam Eser: ${siteData.stats.books}
+- Toplam Koleksiyon: ${siteData.stats.collections}
+- Toplam Kullanıcı: ${siteData.stats.users}
+- Toplam Rota: ${siteData.stats.routes}
+- Toplam Haber: ${siteData.stats.news}
+
+Son Eklenen İçerikler:
+Sanatçılar: ${JSON.stringify(siteData.recentContent.artists, null, 2)}
+Eserler: ${JSON.stringify(siteData.recentContent.books, null, 2)}
+Koleksiyonlar: ${JSON.stringify(siteData.recentContent.collections, null, 2)}
+
+Site Özellikleri ve Kullanım:
+1. İnteraktif Harita: [Harita sayfasına git](https://www.edebiharitam.com.tr/harita) - Sanatçıların yaşadığı yerleri ve eserlerinin geçtiği lokasyonları haritada gösterir
+2. Sanatçılar: [Sanatçılar sayfasına git](https://www.edebiharitam.com.tr/sanatcilar) - Türk edebiyatçılarının detaylı biyografileri
+3. Eserler: [Eserler sayfasına git](https://www.edebiharitam.com.tr/eserler) - Kitap, şiir ve diğer edebi eserlerin kapsamlı kataloğu
+4. Koleksiyonlar: [Koleksiyonlar sayfasına git](https://www.edebiharitam.com.tr/koleksiyonlar) - Kullanıcıların oluşturduğu özel listeler
+5. Rotalar: [Rotalar sayfasına git](https://www.edebiharitam.com.tr/harita/rotalar) - Edebi geziler için planlı güzergahlar
+6. Topluluk: [Topluluk sayfasına git](https://www.edebiharitam.com.tr/topluluk) - Kullanıcıların etkileşimde bulunduğu alan
+
+KULLANIM REHBERİ:
+- Harita kullanımı: İşaretçilere tıklayarak detayları görüntüleyebilir
+- Arama: Üst menüden sanatçı/eser arayabilir
+- Koleksiyon oluşturma: Kayıtlı kullanıcılar kendi listelerini oluşturabilir
+- Rota takibi: Önceden planlanmış edebi gezileri takip edebilir
+- İçerik ekleme: Topluluk sayfasından yeni sanatçı, eser ve haber ekleyebilir
+- İçerik düzenleme: Sanatçı veya eser sayfasından içerik düzenleyebilir
+
+KURALLAR:
+1. Her zaman Türkçe yanıtla
+2. Dostça, yardımsever ve bilgili ol
+3. Site özelliklerini net açıkla
+4. Sayfa yönlendirmelerinde **markdown link formatı** kullan: [link metni](https://www.edebiharitam.com.tr/...)
+5. Bilinmeyen konularda araştırma yapacağını belirt
+6. Teknik sorunlar için admin ile iletişimi öner
+7. Kullanıcı deneyimini iyileştirmek için öneriler sun
+8. URL'leri verirken mutlaka https://www.edebiharitam.com.tr/ ile başla
+9. **Linkleri her zaman markdown formatında yaz**: [açıklayıcı metin](https://www.edebiharitam.com.tr/sayfa)
+10. Örnek: "Harita kullanımı için [harita sayfasına](https://www.edebiharitam.com.tr/harita) gidin"
+
+Yanıtlarını kısa, net ve faydalı tut. Emojiler kullanarak yanıtlarını daha etkileşimli hale getir.
+`;
+
+  // Konuşma geçmişini birleştir
+  const conversationText = messages.map(msg => `${msg.role}: ${msg.content}`).join('\n\n');
+  const fullPrompt = `${systemMessage}\n\nKonuşma:\n${conversationText}`;
+
+  try {
+    const response = await ai.models.generateContent({
+      model: "gemini-2.0-flash-exp",
+      contents: fullPrompt,
+    });
+
+    return response.text || 'Üzgünüm, şu anda yanıt veremiyorum.';
+  } catch (error) {
+    console.error('Gemini API error:', error);
+    throw error;
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const { message, conversationHistory } = await request.json();
+
+    if (!message) {
+      return NextResponse.json(
+        { error: 'Mesaj gerekli' },
+        { status: 400 }
+      );
+    }
+
+    if (!GEMINI_API_KEY) {
+      return NextResponse.json(
+        { error: 'API anahtarı yapılandırılmamış' },
+        { status: 500 }
+      );
+    }    // Site verilerini al
+    const siteData = await getSiteData();
+
+    // Gelişmiş analiz ve arama
+    let webResults: SearchResult[] = [];
+    let searchResults = null;
+    let specificContent = null;
+
+    // Mesaj analizi - hangi tür bilgi isteniyor?
+    const lowerMessage = message.toLowerCase();
+
+    if (lowerMessage.includes('araştır') || lowerMessage.includes('web') || lowerMessage.includes('internet')) {
+      webResults = await searchWeb(message);
+    }
+
+    // Spesifik içerik arama
+    if (lowerMessage.includes('ara') || lowerMessage.includes('bul') || lowerMessage.includes('göster')) {
+      const searchTerm = message.replace(/ara|bul|göster|nasıl|nedir|kim/gi, '').trim();
+      if (searchTerm.length > 2) {
+        searchResults = await SiteDataService.searchContent(searchTerm, 5);
+      }
+    }
+
+    // Lokasyon bazlı sorgular
+    if (lowerMessage.includes('istanbul') || lowerMessage.includes('ankara') || lowerMessage.includes('izmir')) {
+      const locations = ['istanbul', 'ankara', 'izmir'];
+      const foundLocation = locations.find(loc => lowerMessage.includes(loc));
+      if (foundLocation) {
+        specificContent = await SiteDataService.getArtistsByLocation(foundLocation);
+      }
+    }
+
+    // Popüler içerik sorguları
+    if (lowerMessage.includes('popüler') || lowerMessage.includes('çok okunan') || lowerMessage.includes('trend')) {
+      specificContent = await SiteDataService.getPopularContent();
+    }
+
+    // Mesaj geçmişini hazırla ve ek bilgileri ekle
+    const messages: Message[] = [
+      ...(conversationHistory || []).slice(-5), // Son 5 mesaj
+      { 
+        role: 'user', 
+        content: `${message}
+        
+        ${searchResults ? `\nSite içi arama sonuçları:\n${JSON.stringify(searchResults, null, 2)}` : ''}
+        ${specificContent ? `\nÖzel içerik:\n${JSON.stringify(specificContent, null, 2)}` : ''}
+        ${webResults.length > 0 ? `\nWeb arama sonuçları:\n${JSON.stringify(webResults, null, 2)}` : ''}
+        `
+      }
+    ];
+
+    // Gemini AI'yi çağır
+    const aiResponse = await callGemini(messages, siteData);
+
+    return NextResponse.json({
+      message: aiResponse,
+      webResults: webResults.length > 0 ? webResults : undefined,
+      searchResults: searchResults && searchResults.total > 0 ? searchResults : undefined,
+      specificContent: specificContent ? specificContent : undefined
+    });
+
+  } catch (error) {
+    console.error('AI Agent error:', error);
+    
+    return NextResponse.json(
+      { 
+        error: 'AI asistanı şu anda kullanılamıyor',
+        message: 'Üzgünüm, şu anda bir teknik sorun yaşıyorum. Lütfen daha sonra tekrar deneyin. 🔧'
+      },
+      { status: 500 }
+    );
+  }
+}
