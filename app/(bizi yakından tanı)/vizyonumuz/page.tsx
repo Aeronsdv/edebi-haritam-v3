@@ -4,7 +4,7 @@ export default async function About() {
   return (
     <>
         <div className="pb-24">
-            <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] pr-10 pl-10 max-sm:pl-2.5 max-sm:pr-2.5">
+            <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
             <h4 className="text-4xl font-semibold text-white text-center mb-6">Vizyonumuz</h4>
             <p className="text-justify">
                     İstanbul Edebiyatçılar Haritası,

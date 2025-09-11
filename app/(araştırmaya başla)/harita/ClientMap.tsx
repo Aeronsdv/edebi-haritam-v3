@@ -153,24 +153,31 @@ export default function ClientMap() {
   };
 
   return (
-    <div className="flex mx-auto max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 gap-6">
-      <div className="flex-1">
-        <MapComponent 
-          markers={filteredMarkers} 
-          isLoading={isLoading} 
-          selectedRoute={selectedRoute}
-        />
+    <div className="w-full max-w-[98.6rem] mx-auto">
+      <div className="flex flex-col lg:flex-row gap-6 h-full">
+        {/* Harita Bölümü */}
+        <div className="flex-1 order-2 lg:order-1">
+          <MapComponent 
+            markers={filteredMarkers} 
+            isLoading={isLoading} 
+            selectedRoute={selectedRoute}
+          />
+        </div>
+        
+        {/* Side Panel Bölümü */}
+        <div className="w-full lg:w-80 order-1 lg:order-2">
+          <SidePanel 
+            categories={Object.values(MarkerCategory)}
+            selectedCategories={selectedCategories}
+            onCategoryToggle={handleCategoryToggle}
+            onSearch={handleSearch}
+            searchTerm={searchTerm}
+            popularRoutes={routes}
+            onRouteSelect={handleRouteSelect}
+            selectedRoute={selectedRoute}
+          />
+        </div>
       </div>
-      <SidePanel 
-        categories={Object.values(MarkerCategory)}
-        selectedCategories={selectedCategories}
-        onCategoryToggle={handleCategoryToggle}
-        onSearch={handleSearch}
-        searchTerm={searchTerm}
-        popularRoutes={routes}
-        onRouteSelect={handleRouteSelect}
-        selectedRoute={selectedRoute}
-      />
     </div>
   );
 }

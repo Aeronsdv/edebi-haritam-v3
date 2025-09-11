@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: "Edebî Haritam - İstanbul Edebiyatçılar Haritası",
   description: "İstanbul'un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.",
   keywords: ["edebiyat", "istanbul", "sanatçı", "kitap", "şiir", "roman", "türk edebiyatı"],
-  authors: [{ name: "Edebî Haritam Team" }],
+  authors: [{ name: "Aent Studio" }],
   creator: "Edebî Haritam",
   publisher: "Edebî Haritam",
   formatDetection: {

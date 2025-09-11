@@ -138,12 +138,7 @@ export default function RotalarPage() {
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
         {/* Header */}
         <div className="flex items-center justify-center gap-4 mb-8 w-full">
-          <div className="flex flex-col items-center">
-            <h4 className="text-4xl font-semibold text-white text-center mb-2">Rotalar</h4>
-            <p className="text-neutral-400">
-              Toplam {routes.length} rota bulundu
-            </p>
-          </div>
+          <h4 className="text-4xl font-semibold text-white text-center">Rotalar</h4>
         </div>
 
         <div className='w-full flex flex-col gap-8'>

@@ -621,7 +621,7 @@ export default function Home() {
             className="w-full"
           >
             <div>
-              <div className="-mr-10 -ml-10">
+              <div className="">
                 <ClientMap />
               </div>
 

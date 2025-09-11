@@ -13,7 +13,7 @@ export default async function About() {
 
   return (
     <div className="pb-24">
-        <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-2.5 max-sm:pr-2.5">
+        <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
             <div className="aboutbg rounded-3xl flex flex-wrap items-center w-full relative justify-between border-3 border-white/5">
                 <div className=" py-20 max-md:pb-10 px-3 flex-col flex-[0_0_52%] max-md:flex-[0_0_100%] relative">
                     <h3 className="font-semibold text-3xl mb-1 max-md:text-center">Karmaşadan Uzak, Potansiyele Yakın!</h3>

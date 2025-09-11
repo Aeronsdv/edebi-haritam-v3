@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { Search, MapPin, X } from 'lucide-react';
+import { Search, MapPin, X, Filter, Route, Plus, Eye } from 'lucide-react';
 import { MarkerCategory } from '@prisma/client';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,7 +70,7 @@ export default function SidePanel({
   };
 
   return (
-    <div className="w-80 h-full overflow-y-auto space-y-6">
+    <div className="w-full lg:w-80 h-auto lg:h-full overflow-y-auto space-y-4 lg:space-y-6">
       {/* Filtreler Kartı */}
       <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-xl dark:border-white/5 border-black/5">
         <CardHeader className="pb-4">
@@ -86,7 +86,7 @@ export default function SidePanel({
               <Button 
                 type="submit" 
                 size="sm" 
-                className="rounded-xl dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 "
+                className="rounded-xl dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 flex-shrink-0"
               >
                 <Search size={14} />
               </Button>
@@ -95,7 +95,7 @@ export default function SidePanel({
                 placeholder="Yer veya rota ara..."
                 value={searchInputValue}
                 onChange={(e) => setSearchInputValue(e.target.value)}
-                className="rounded-xl bg-background/50"
+                className="rounded-xl bg-background/50 flex-1 min-w-0"
               />
               
             </div>
@@ -104,10 +104,10 @@ export default function SidePanel({
           {/* Kategoriler */}
           <div className="space-y-3">
             <h3 className="font-semibold text-sm dark:text-neutral-400 text-neutral-500 uppercase tracking-wide">Kategoriler</h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
               {categories.map((category) => (
-                <label key={category} className="flex items-center space-x-3 cursor-pointer group">
-                  <div className="relative">
+                <label key={category} className="flex items-center space-x-3 cursor-pointer group p-2 rounded-lg hover:bg-white/5 transition-colors">
+                  <div className="relative flex-shrink-0">
                     <input
                       type="checkbox"
                       checked={selectedCategories.includes(category)}
@@ -136,7 +136,7 @@ export default function SidePanel({
                       )}
                     </div>
                   </div>
-                  <span className="text-sm group-hover:text-primary transition-colors">
+                  <span className="text-sm group-hover:text-primary transition-colors truncate">
                     {getCategoryDisplayName(category)}
                   </span>
                 </label>
@@ -209,41 +209,42 @@ export default function SidePanel({
             </h3>
             {popularRoutes && popularRoutes.length > 0 ? (
               <div className="space-y-3">
-                {popularRoutes.slice(0, 5).map((route) => (
-                  <Card 
-                    key={route.id} 
-                    className={`cursor-pointer transition-all duration-200 rounded-xl ${
-                      selectedRoute?.id === route.id 
-                        ? 'bg-blue-500/5 border-0' 
-                        : 'dark:bg-white/5 bg-black/5 border-0'
-                    }`}
-                    onClick={() => onRouteSelect(route.id)}
-                  >
-                    <CardContent className="p-4">
-                      <h4 className="font-medium dark:text-white text-sm mb-2 truncate">{route.title}</h4>
-                      <div className="flex justify-between items-center text-xs dark:text-neutral-400 text-neutral-500">
-                        <div className="flex items-center gap-1">
-                          <MapPin size={12} />
-                          <span>{route.markers?.length || 0} nokta</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Eye size={12} />
-                          <span>{route.views}</span>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-                {popularRoutes.length > 5 && (
-                  <div className="text-center pt-2">
-                    <Link 
-                      href="/harita/rotalar" 
-                      className="text-primary hover:text-primary/80 text-sm font-medium transition-colors"
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                  {popularRoutes.slice(0, 5).map((route) => (
+                    <Card 
+                      key={route.id} 
+                      className={`cursor-pointer transition-all duration-200 rounded-xl ${
+                        selectedRoute?.id === route.id 
+                          ? 'bg-blue-500/5 border-0' 
+                          : 'dark:bg-white/5 bg-black/5 border-0'
+                      }`}
+                      onClick={() => onRouteSelect(route.id)}
                     >
-                      Tüm rotaları görüntüle →
-                    </Link>
-                  </div>
-                )}
+                      <CardContent className="p-4">
+                        <h4 className="font-medium dark:text-white text-sm mb-2 truncate">{route.title}</h4>
+                        <div className="flex justify-between items-center text-xs dark:text-neutral-400 text-neutral-500">
+                          <div className="flex items-center gap-1">
+                            <MapPin size={12} />
+                            <span>{route.markers?.length || 0} nokta</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Eye size={12} />
+                            <span>{route.views}</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+                
+                <div className="text-center pt-2">
+                  <Link 
+                    href="/harita/rotalar" 
+                    className="text-primary hover:text-primary/80 text-sm font-medium transition-colors"
+                  >
+                   Tüm rotaları görüntüle
+                  </Link>
+                </div>
               </div>
             ) : (
               <div className="text-center py-8">

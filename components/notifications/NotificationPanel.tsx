@@ -198,7 +198,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
         onInteractOutside={onClose}
       >
         <Card
-          className="w-full dark:bg-black/50 bg-white/50 backdrop-blur-3xl border-white/10 border p-5 rounded-xl shadow-2xl"
+          className="w-full dark:bg-black/50 bg-white/50 backdrop-blur-3xl dark:border-white/10 border-black/10 border-2 p-5 rounded-xl shadow-2xl"
           style={{
             backdropFilter: 'blur(64px)',
             WebkitBackdropFilter: 'blur(64px)',
@@ -224,7 +224,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                     console.error('Failed to mark all notifications as read:', error);
                   }
                 }}
-                className="text-xs text-blue-400 hover:text-blue-300 transition-colors px-2 py-1 rounded-md hover:bg-blue-500/20"
+                className="text-xs text-blue-400 hover:text-blue-300 transition-colors font-medium px-2 py-1 rounded-md hover:bg-blue-500/20"
               >
                 Tümünü Okundu İşaretle
               </button>

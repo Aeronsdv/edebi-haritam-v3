@@ -84,12 +84,12 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
   const routeColor = '#3B82F6'; // Mavi renk
 
   return (
-    <div style={{ height: "75vh" }} className="flex mx-auto items-center justify-center">
+    <div className="h-[50vh] sm:h-[60vh] lg:h-[75vh] w-full">
       <MapContainer
         center={[41.1, 29]}
         zoom={11}
         style={{ height: "100%", width: "100%" }}
-        className='z-1 rounded-3xl'
+        className="z-1 rounded-xl sm:rounded-2xl lg:rounded-3xl"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
@@ -108,22 +108,22 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
               },
             }}
           >
-            <Popup>
-              <div>
-                <h3 className="text-lg font-bold">{marker.title}</h3>
-                <p>{marker.description}</p>
+            <Popup className="leaflet-popup-mobile">
+              <div className="max-w-xs">
+                <h3 className="text-base sm:text-lg font-bold mb-2">{marker.title}</h3>
+                <p className="text-sm mb-3 line-clamp-3">{marker.description}</p>
                 {marker.image && (
                   <Image 
                     src={marker.image} 
                     alt={marker.title} 
                     className="mt-2 max-w-full h-auto rounded"
-                    style={{ maxHeight: "150px" }}
-                    width={150}
-                    height={150}
+                    style={{ maxHeight: "120px" }}
+                    width={120}
+                    height={120}
                   />
                 )}
                 <button
-                  className="mt-2 px-4 py-2 bg-blue-500 text-white rounded"
+                  className="mt-3 px-3 py-2 text-sm bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors w-full"
                   onClick={() => window.location.href = `/markers/${marker.id}`}
                 >
                   Detayları Görüntüle
@@ -153,11 +153,11 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
                   iconAnchor: [12, 12]
                 })}
               >
-                <Popup>
-                  <div>
-                    <span className="text-sm font-semibold text-blue-600">Rota Noktası #{index + 1}</span>
-                    <h3 className="text-lg font-bold">{marker.title}</h3>
-                    <p>{marker.description}</p>
+                <Popup className="leaflet-popup-mobile">
+                  <div className="max-w-xs">
+                    <span className="text-xs sm:text-sm font-semibold text-blue-600 mb-1 block">Rota Noktası #{index + 1}</span>
+                    <h3 className="text-base sm:text-lg font-bold mb-2">{marker.title}</h3>
+                    <p className="text-sm line-clamp-2">{marker.description}</p>
                   </div>
                 </Popup>
               </Marker>

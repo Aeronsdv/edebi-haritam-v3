@@ -468,7 +468,7 @@ export default function ArtistDetailPage() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8 flex justify-center items-center h-64">
+      <div className="container mx-auto px-5 py-6 flex justify-center items-center h-64">
         <div className="loader">Yükleniyor...</div>
       </div>
     );
@@ -487,7 +487,7 @@ export default function ArtistDetailPage() {
 
   if (!artist) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-5 py-6">
         <div className="text-center py-10">
           <p className="dark:text-neutral-400 text-neutral-500">Sanatçı bulunamadı.</p>
         </div>
@@ -496,7 +496,7 @@ export default function ArtistDetailPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 ">
+    <div className="container mx-auto px-5 py-6 ">
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="md:w-1/3 sticky top-8 self-start hidden lg:block">
           <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl mb-9'>
@@ -820,7 +820,7 @@ export default function ArtistDetailPage() {
                 <MapContainer
                   center={artist.markers.length > 0 ? [artist.markers[0].lat, artist.markers[0].lng] : [39.9334, 32.8597]}
                   zoom={10}
-                  className="w-full h-[400px]"
+                  className="w-full h-[400px] z-0"
                 >
                   <TileLayer
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

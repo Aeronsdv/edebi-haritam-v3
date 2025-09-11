@@ -62,9 +62,9 @@ export function Toaster() {
         className={cn(
           "fixed z-[100]",
           // Desktop: sol alt, Mobile: sol üst
-          "bottom-4 left-4 lg:bottom-4 lg:left-4",
-          "lg:top-auto lg:bottom-4",
-          "top-4 left-4 lg:top-auto",
+          "bottom-5 left-5 lg:bottom-5 lg:left-5",
+          "lg:top-auto lg:bottom-5",
+          "top-5 left-5 lg:top-auto",
           "dark:bg-white/5 bg-black/5 backdrop-blur-md rounded-full border-2 dark:border-white/5 border-black/5",
           "shadow-2xl shadow-black/40 flex items-center overflow-hidden",
           "transition-all ease-[cubic-bezier(0.175,0.885,0.32,1.275)]", // Apple spring easing

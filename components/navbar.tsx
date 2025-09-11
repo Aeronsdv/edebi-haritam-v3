@@ -262,7 +262,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                       </div>
                                     </PopoverTrigger>
                                     <PopoverContent 
-                                        className="w-48 dark:bg-white/5 bg-black/5 rounded-xl shadow-lg border-2 dark:border-white/5 border-black/5 overflow-hidden backdrop-blur-3xl p-0"
+                                        className="w-48 dark:bg-black/50 bg-white/50 rounded-xl shadow-lg border-2 dark:border-white/10 border-black/10 overflow-hidden backdrop-blur-3xl p-0"
                                         align="end"
                                     >
                                         <Link 
@@ -301,7 +301,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 Ayarlar
                                             </Link>
                                         </div>
-                                        <div className="border-t-2 dark:border-white/5 border-black/5">
+                                        <div className="border-t-2 dark:border-white/10 border-black/10">
                                             <button
                                                 onClick={() => signOut()}
                                                 className="w-full px-3 py-1.5 text-sm outline-0 text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
@@ -335,7 +335,7 @@ export default function Navbar({ session }: { session: Session | null }) {
             {/* Mobile Navbar */}
             <div className="lg:hidden">
                 {/* Bottom Navigation - Island Morphic Design */}
-                <div className="fixed bottom-4 left-4 right-4 z-50">
+                <div className="fixed bottom-5 left-5 right-5 z-50">
                     <div className="dark:bg-white/5 bg-black/5 backdrop-blur-3xl rounded-3xl border-2 dark:border-white/5 border-black/5 shadow-2xl py-3">
                         <div className="flex items-center justify-around">
                             {/* Ana Sayfa */}
@@ -364,12 +364,12 @@ export default function Navbar({ session }: { session: Session | null }) {
                                     </button>
                                 </SheetTrigger>
                                 <SheetPortal>
-                                    <SheetOverlay className="!bg-black/80 backdrop-blur-sm" />
-                                    <SheetContent side="right" className="w-80 !bg-black/95 backdrop-blur-xl border-l border-white/10 p-0">
+                                    <SheetOverlay className="dark:!bg-black/80  backdrop-blur-sm" />
+                                    <SheetContent side="right" className="w-80 dark:!bg-black/95 !bg-white/95 backdrop-blur-xl border-l-2 dark:border-white/10 border-black/10 p-0">
                                         <SheetHeader className="p-6 border-b border-white/10">
                                             {/* User Profile Section - Mobile */}
                                             {session?.user?.image ? (
-                                                <div className="p-4 bg-white/5 rounded-lg">
+                                                <div className="p-4 dark:bg-white/5 bg-black/5 rounded-lg">
                                                     <Link 
                                                         href={`/kullanicilar/${session.user.id}`}
                                                         className="flex items-center gap-3"
@@ -383,8 +383,8 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                             className="rounded-full"
                                                         />
                                                         <div>
-                                                            <h4 className="text-white font-semibold">{formatName(session?.user?.name)}</h4>
-                                                            <p className="text-xs text-zinc-400">#{session.user.id?.slice(-11) || 'user'}</p>
+                                                            <h4 className="dark:text-white text-neutral-900 font-semibold">{formatName(session?.user?.name)}</h4>
+                                                            <p className="text-xs dark:text-neutral-400 text-neutral-500">#{session.user.id?.slice(-11) || 'user'}</p>
                                                         </div>
                                                     </Link>
                                                 </div>
@@ -409,7 +409,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 <div>
                                                     <button
                                                         onClick={() => toggleSection('discover')}
-                                                        className="w-full flex items-center justify-between p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                        className="w-full flex items-center justify-between p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                     >
                                                         <span className="font-medium">Araştırmaya Başla</span>
                                                         {openSection === 'discover' ? (
@@ -424,11 +424,11 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                                 <Link
                                                                     key={item.title}
                                                                     href={item.href}
-                                                                    className="block p-3 text-sm text-white hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                                    className="block p-3 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                                     onClick={() => setIsOpen(false)}
                                                                 >
                                                                     <div className="font-medium">{item.title}</div>
-                                                                    <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                                    <div className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">{item.description}</div>
                                                                 </Link>
                                                             ))}
                                                         </div>
@@ -439,7 +439,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 <div>
                                                     <button
                                                         onClick={() => toggleSection('institutional')}
-                                                        className="w-full flex items-center justify-between p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                        className="w-full flex items-center justify-between p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                     >
                                                         <span className="font-medium">Bizi Yakından Tanı</span>
                                                         {openSection === 'institutional' ? (
@@ -454,11 +454,11 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                                 <Link
                                                                     key={item.title}
                                                                     href={item.href}
-                                                                    className="block p-3 text-sm text-white hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                                    className="block p-3 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                                     onClick={() => setIsOpen(false)}
                                                                 >
                                                                     <div className="font-medium">{item.title}</div>
-                                                                    <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                                    <div className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">{item.description}</div>
                                                                 </Link>
                                                             ))}
                                                         </div>
@@ -469,7 +469,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 <div>
                                                     <button
                                                         onClick={() => toggleSection('another')}
-                                                        className="w-full flex items-center justify-between p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                        className="w-full flex items-center justify-between p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                     >
                                                         <span className="font-medium">Keşfet</span>
                                                         {openSection === 'another' ? (
@@ -484,11 +484,11 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                                 <Link
                                                                     key={item.title}
                                                                     href={item.href}
-                                                                    className="block p-3 text-sm text-white hover:text-white hover:bg-white/5 rounded-lg transition"
+                                                                    className="block p-3 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                                     onClick={() => setIsOpen(false)}
                                                                 >
                                                                     <div className="font-medium">{item.title}</div>
-                                                                    <div className="text-xs text-zinc-400 mt-1">{item.description}</div>
+                                                                    <div className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">{item.description}</div>
                                                                 </Link>
                                                             ))}
                                                         </div>
@@ -498,7 +498,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 {/* İletişim */}
                                                 <Link
                                                     href="/iletisim"
-                                                    className="block p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                    className="block p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                     onClick={() => setIsOpen(false)}
                                                 >
                                                     <span className="font-medium">İletişim</span>
@@ -512,7 +512,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 {session.user.isAdmin && (
                                                     <Link 
                                                         href="/admin" 
-                                                        className="flex items-center gap-3 p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                        className="flex items-center gap-3 p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                         onClick={() => setIsOpen(false)}
                                                     >
                                                         <Shield size={18} />
@@ -521,7 +521,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 )}
                                                 <Link 
                                                     href="/ayarlar" 
-                                                    className="flex items-center gap-3 p-3 text-white hover:bg-white/5 rounded-lg transition"
+                                                    className="flex items-center gap-3 p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                     onClick={() => setIsOpen(false)}
                                                 >
                                                     <Settings size={18} />
@@ -561,7 +561,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                         </button>
                                     </PopoverTrigger>
                                     <PopoverContent 
-                                        className="w-48 bg-white/5 rounded-xl shadow-lg border border-white/5 overflow-hidden backdrop-blur-xl p-0 mb-6 -mx-4"
+                                        className="w-48 dark:bg-black/50 bg-white/50 rounded-xl shadow-lg border-2 dark:border-white/10 border-black/10 overflow-hidden backdrop-blur-xl p-0 mb-6 -mx-4"
                                         align="end"
                                         side="top"
                                     >
@@ -601,7 +601,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 Ayarlar
                                             </Link>
                                         </div>
-                                        <div className="border-t-2 dark:border-white/5 border-black/5">
+                                        <div className="border-t-2 dark:border-white/10 border-black/10">
                                             <button
                                                 onClick={() => signOut()}
                                                 className="w-full px-3 py-1.5 text-sm outline-0 text-red-500 hover:bg-red-500/5 transition flex items-center gap-2"
@@ -626,14 +626,14 @@ export default function Navbar({ session }: { session: Session | null }) {
 
                 {/* Notification Bell for mobile when logged in */}
                 {session?.user?.image ? (
-                    <div className="fixed top-4 right-4 z-40">
+                    <div className="fixed top-5 right-5 z-40">
                         <div className="backdrop-blur-xl rounded-full border-2 dark:border-white/10 border-black/10">
                             <NotificationBell />
                         </div>
                     </div>
                 ) : (
-                    <Link href="/edebi-asistan" className="fixed top-4 right-4 z-40">
-                        <div className="fixed top-4 right-4 z-40">
+                    <Link href="/edebi-asistan" className="fixed top-5 right-5 z-40">
+                        <div className="fixed top-5 right-5 z-40">
                             <div className="backdrop-blur-xl rounded-full border-2 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10">
                                 <Image
                                 src={ai}

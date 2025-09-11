@@ -90,7 +90,7 @@ export default function BookDetailPage() {
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-8 flex justify-center items-center h-64">
+      <div className="container mx-auto px-5 py-6 flex justify-center items-center h-64">
         <div className="loader">Yükleniyor...</div>
       </div>
     );
@@ -109,7 +109,7 @@ export default function BookDetailPage() {
 
   if (!book) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-5 py-6">
         <div className="text-center py-10">
           <p className="dark:text-neuytral-400 text-neutral-500">Kitap bulunamadı.</p>
         </div>
@@ -239,7 +239,7 @@ export default function BookDetailPage() {
   );
 
   return (    
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-5 py-6">
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sidebar */}
         <div className={`md:w-1/3 sticky top-8 self-start hidden lg:block ${isEditing ? 'max-w-[250px]' : ''}`}>
