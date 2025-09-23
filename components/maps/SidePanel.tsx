@@ -35,6 +35,7 @@ interface SidePanelProps {
   popularRoutes: Route[];
   onRouteSelect: (routeId: string) => void;
   selectedRoute: Route | null;
+  isLoading?: boolean;
 }
 
 export default function SidePanel({
@@ -45,7 +46,8 @@ export default function SidePanel({
   onSearch,
   popularRoutes,
   onRouteSelect,
-  selectedRoute
+  selectedRoute,
+  isLoading = false
 }: SidePanelProps) {
   const [searchInputValue, setSearchInputValue] = useState(searchTerm);
 
@@ -69,6 +71,30 @@ export default function SidePanel({
     }
   };
 
+  // Skeleton loader component for popular routes
+  const RoutesSkeleton = () => (
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Card 
+            key={index} 
+            className="dark:bg-white/5 rounded-xl bg-black/5 border-0 animate-pulse"
+          >
+            <CardContent className="p-4">
+              <div className="h-4 bg-black/20 dark:bg-white/20 rounded-md mb-2"></div>
+              <div className="flex justify-between items-center">
+                <div className="h-3 bg-black/10 dark:bg-white/10 rounded-md w-16"></div>
+                <div className="h-3 bg-black/10 dark:bg-white/10 rounded-md w-12"></div>
+              </div>
+            </CardContent>
+            
+          </Card>
+          
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <div className="w-full lg:w-80 h-auto lg:h-full overflow-y-auto space-y-4 lg:space-y-6">
       {/* Filtreler Kartı */}
@@ -87,6 +113,7 @@ export default function SidePanel({
                 type="submit" 
                 size="sm" 
                 className="rounded-xl dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 flex-shrink-0"
+                disabled={isLoading}
               >
                 <Search size={14} />
               </Button>
@@ -96,6 +123,7 @@ export default function SidePanel({
                 value={searchInputValue}
                 onChange={(e) => setSearchInputValue(e.target.value)}
                 className="rounded-xl bg-background/50 flex-1 min-w-0"
+                disabled={isLoading}
               />
               
             </div>
@@ -113,6 +141,7 @@ export default function SidePanel({
                       checked={selectedCategories.includes(category)}
                       onChange={() => onCategoryToggle(category)}
                       className="sr-only"
+                      disabled={isLoading}
                     />
                     <div className={`w-5 h-5 rounded-lg transition-all duration-200 flex items-center justify-center ${
                       selectedCategories.includes(category)
@@ -197,6 +226,7 @@ export default function SidePanel({
             onClick={navigateToCreateRoute}
             className="w-full rounded-xl dark:bg-blue-600 bg-blue-600 dark:hover:bg-white/5 hover:bg-black/5 dark:text-white text-white hover:text-neutral-900"
             variant="default"
+            disabled={isLoading}
           >
             <Plus size={16} className="mr-2" />
             Rota Oluştur
@@ -207,7 +237,9 @@ export default function SidePanel({
             <h3 className="font-semibold text-sm dark:text-neutral-400 text-neutral-500 uppercase tracking-wide">
               Popüler Rotalar
             </h3>
-            {popularRoutes && popularRoutes.length > 0 ? (
+            {isLoading ? (
+              <RoutesSkeleton />
+            ) : popularRoutes && popularRoutes.length > 0 ? (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
                   {popularRoutes.slice(0, 5).map((route) => (

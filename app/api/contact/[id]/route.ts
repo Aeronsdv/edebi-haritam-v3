@@ -76,15 +76,20 @@ export async function POST(
         where: { id: contactId },
         data: { status: "IN_PROGRESS" },
       });
+    } else if (contact.status === "IN_PROGRESS" && isFromUser) {
+      await prisma.contact.update({
+        where: { id: contactId },
+        data: { status: "OPEN" },
+      });
+    }
 
-      // Send notification to the contact owner if they are registered
-      if (contact.userId && !isFromUser) {
-        await sendContactReplyNotification({
-          userId: contact.userId,
-          contactId,
-          contactTitle: contact.title
-        });
-      }
+    // Send notification to the contact owner if they are registered (for any admin reply)
+    if (contact.userId && !isFromUser) {
+      await sendContactReplyNotification({
+        userId: contact.userId,
+        contactId,
+        contactTitle: contact.title
+      });
     }
 
     return NextResponse.json({

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import BackButton from "@/components/BackButton";
-import { MapPin, Users, Calendar, Eye, Route as RouteIcon, Navigation } from "lucide-react";
+import { MapPin, Users, Calendar, Eye, Route as RouteIcon, Navigation, CircleAlert } from "lucide-react";
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import dynamic from "next/dynamic";
 import { MarkerCategory } from '@prisma/client';
@@ -107,11 +107,11 @@ export default function RotaDetayPage() {
 
   const getCategoryColor = (category: MarkerCategory) => {
     const colors: { [key in MarkerCategory]: string } = {
-      [MarkerCategory.LIVING_PLACE]: 'bg-green-500/15 !text-green-500',
+      [MarkerCategory.LIVING_PLACE]: 'bg-gray-500/15 !text-gray-500',
       [MarkerCategory.BURIAL_PLACE]: 'bg-gray-500/15 !text-gray-500',
-      [MarkerCategory.WORKING_PLACE]: 'bg-blue-500/15 !text-blue-500',
-      [MarkerCategory.EDUCATION_RECEIVED]: 'bg-yellow-500/15 !text-yellow-500',
-      [MarkerCategory.EDUCATION_GIVEN]: 'bg-purple-500/15 !text-purple-500'
+      [MarkerCategory.WORKING_PLACE]: 'bg-gray-500/15 !text-gray-500',
+      [MarkerCategory.EDUCATION_RECEIVED]: 'bg-gray-500/15 !text-gray-500',
+      [MarkerCategory.EDUCATION_GIVEN]: 'bg-gray-500/15 !text-gray-500'
     };
     return colors[category] || 'bg-gray-500/15';
   };
@@ -153,36 +153,141 @@ export default function RotaDetayPage() {
       alert('Koordinatlar panoya kopyalandı!');
     });
   };
+
+  // Skeleton loader components
+  const HeaderSkeleton = () => (
+    <div className="flex items-center gap-4 mb-8 w-full animate-pulse">
+      <div className="w-12 h-12 bg-blue-500 rounded-xl"></div>
+      <div>
+        <div className="h-8 bg-black/20 dark:bg-white/20 rounded-md mb-2 w-80"></div>
+        <div className="flex items-center gap-4">
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-20"></div>
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-24"></div>
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-16 max-md:hidden"></div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const RouteInfoSkeleton = () => (
+    <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 animate-pulse">
+      <div className="flex items-center gap-2 mb-4">
+        <div className="w-5 h-5 bg-black/20 dark:bg-white/20 rounded"></div>
+        <div className="h-6 bg-black/20 dark:bg-white/20 rounded-md w-32"></div>
+      </div>
+      
+      <div className="space-y-4">
+        <div>
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-20 mb-2"></div>
+          <div className="h-16 bg-black/5 dark:bg-white/5 rounded-md"></div>
+        </div>
+        
+        <div>
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-16 mb-2"></div>
+          <div className="h-4 bg-black/5 dark:bg-white/5 rounded-md w-24"></div>
+        </div>
+        
+        <div>
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-28 mb-2"></div>
+          <div className="h-4 bg-black/5 dark:bg-white/5 rounded-md w-40"></div>
+        </div>
+      </div>
+
+      <div className="mt-6 pt-6 border-tborder-white/10 space-y-3">
+        <div className="h-12 bg-blue-500 rounded-xl"></div>
+        <div className="h-12 bg-black/5 dark:bg-white/5 rounded-xl"></div>
+      </div>
+    </div>
+  );
+
+  const RouteMarkersSkeleton = () => (
+    <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 animate-pulse">
+      <div className="mb-4">
+        <div className="h-6 bg-black/20 dark:bg-white/20 rounded-md w-32 mb-1"></div>
+        <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-48"></div>
+      </div>
+      
+      <div className="space-y-4">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="flex items-start gap-4 p-4 dark:bg-white/5 bg-black/5 rounded-xl">
+            <div className="w-8 h-8 bg-blue-500 rounded-full flex-shrink-0"></div>
+            <div className="flex9ol0-1 min-w-0">
+              <div className="h-5 bg-black/20 dark:bg-white/20 rounded-md mb-1 w-3/4"></div>
+              <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md mb-2"></div>
+              <div className="flex items-center justify-between">
+                <div className="h-6 bg-black/10 dark:bg-white/10 rounded-md w-24"></div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const MapSkeleton = () => (
+    <div className="rounded-t-3xl rounded-b-4xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden animate-pulse">
+      <div className="p-6 dark:border-white/5 border-black/5">
+        <div className="h-6 bg-black/5 dark:bg-white/5 rounded-md w-32 mb-1"></div>
+        <div className="h-4 bg-black/5 dark:bg-white/5 rounded-md w-64"></div>
+      </div>
+      <div className="p-3 pt-0">
+        <div className="h-[50vh] sm:h-[60vh] lg:h-[75vh] w-full bg-gray-200 dark:bg-gray-800 rounded-xl relative">
+          <div className="absolute inset-0 bg-gradient-to-br from-gray-300 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-xl"></div>
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="absolute w-6 h-6 bg-blue-400 dark:bg-blue-600 rounded-full"
+              style={{
+                top: `${20 + (index * 15)}%`,
+                left: `${25 + (index * 10)}%`,
+                animationDelay: `${index * 200}ms`
+              }}
+            />
+          ))}
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="bg-white dark:bg-gray-900 px-6 py-3 rounded-2xl shadow-lg">
+              <div className="flex items-center gap-3">
+                <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                <span className="text-gray-700 dark:text-gray-300 font-medium">Harita yükleniyor...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   if (loading) {
     return (
       <div className="pb-24">
         <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-          <div className="flex items-center gap-4 mb-8 w-full">
-            <BackButton />
-            <h4 className="text-4xl font-semibold text-white">Rota Detayı</h4>
-          </div>
-          <div className="flex justify-center items-center h-64">
-            <div className="loader text-white">Yükleniyor...</div>
+          <HeaderSkeleton />
+          
+          <div className="w-full space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-1">
+                <RouteInfoSkeleton />
+              </div>
+              <div className="lg:col-span-2">
+                <RouteMarkersSkeleton />
+              </div>
+            </div>
           </div>
         </section>
       </div>
     );
   }
-  if (error || !route) {
+  if (error) {
     return (
-      <div className="pb-24">
-        <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-          <div className="flex items-center gap-4 mb-8 w-full">
-            <BackButton />
-            <h4 className="text-4xl font-semibold text-white">Rota Bulunamadı</h4>
-          </div>
-          <div className="bg-red-500/10 text-red-600 px-6 py-3 rounded-xl">
-            {error || 'Bu rota bulunamadı veya silinmiş olabilir.'}
-          </div>
-        </section>
+      <div className="container mx-auto px-5 lg:-mt-20">
+        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+          <CircleAlert size={20} />
+          {error}
+        </div>
       </div>
     );
   }
+  
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
@@ -190,19 +295,19 @@ export default function RotaDetayPage() {
         <div className="flex items-center gap-4 mb-8 w-full">
           <BackButton />
           <div>
-            <h4 className="text-4xl font-semibold text-white mb-2">{route.title}</h4>
-            <div className="flex items-center gap-4 text-neutral-400">
+            <h4 className="text-4xl font-semibold dark:text-white mb-2">{route?.title}</h4>
+            <div className="flex items-center gap-4 dark:text-neutral-400 text-neutral-500">
               <div className="flex items-center gap-1">
                 <MapPin className="w-4 h-4" />
-                <span>{route.markers.length} durak</span>
+                <span>{route?.markers.length} durak</span>
               </div>
               <div className="flex items-center gap-1">
                 <Eye className="w-4 h-4" />
-                <span>{route.views} görüntülenme</span>
+                <span>{route?.views} görüntülenme</span>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 max-md:hidden">
                 <Users className="w-4 h-4" />
-                <span>{route.user.name || 'Anonim'}</span>
+                <span>{route?.user.name || 'Anonim'}</span>
               </div>
             </div>
           </div>
@@ -212,36 +317,36 @@ export default function RotaDetayPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Route Info */}
             <div className="lg:col-span-1">
-              <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
+              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
                 <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                   <RouteIcon className="w-5 h-5" />
                   Rota Bilgileri
                 </h3>
                 
                 <div className="space-y-4">
-                  {route.description && (
+                  {route?.description && (
                     <div>
-                      <h4 className="font-medium text-neutral-300 mb-2">Açıklama:</h4>
-                      <p className="text-neutral-400">{route.description}</p>
+                      <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Açıklama:</h4>
+                      <p className="dark:text-neutral-400 text-neutral-500">{route?.description}</p>
                     </div>
                   )}
                   
                   <div>
-                    <h4 className="font-medium text-neutral-300 mb-2">Oluşturan:</h4>
-                    <p className="text-neutral-400">{route.user.name || 'Anonim'}</p>
+                    <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Oluşturan:</h4>
+                    <p className="dark:text-neutral-400 text-neutral-500">{route?.user.name || 'Anonim'}</p>
                   </div>
                   
                   <div>
-                    <h4 className="font-medium text-neutral-300 mb-2">Oluşturulma Tarihi:</h4>
-                    <p className="text-neutral-400 flex items-center gap-1">
+                    <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Oluşturulma Tarihi:</h4>
+                    <p className="dark:text-neutral-400 text-neutral-500 flex items-center gap-1">
                       <Calendar className="w-4 h-4" />
-                      {formatDate(route.createdAt)}
+                      {route && formatDate(route.createdAt)}
                     </p>
                   </div>
-                    {route.updatedAt !== route.createdAt && (
+                    {route && route.updatedAt !== route.createdAt && (
                     <div>
-                      <h4 className="font-medium text-neutral-300 mb-2">Son Güncelleme:</h4>
-                      <p className="text-neutral-400">{formatDate(route.updatedAt)}</p>
+                      <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Son Güncelleme:</h4>
+                      <p className="dark:text-neutral-400 text-neutral-500">{formatDate(route.updatedAt)}</p>
                     </div>
                   )}
                 </div>
@@ -257,7 +362,7 @@ export default function RotaDetayPage() {
                   </button>
                   <button
                     onClick={copyRouteCoordinates}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-white rounded-xl transition-colors font-medium"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 dark:bg-white/5 bg-black/5 hover:bg-white/10 dark:text-white rounded-xl transition-colors font-medium"
                   >
                     <MapPin className="w-5 h-5" />
                     Koordinatları Al
@@ -268,39 +373,39 @@ export default function RotaDetayPage() {
 
             {/* Route Markers */}
             <div className="lg:col-span-2">
-              <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
+              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
                 <div className="mb-4">
                   <h3 className="text-xl font-semibold">Rota Durakları</h3>
-                  <p className="text-neutral-400 mt-1">
-                    Bu rotada toplam {route.markers.length} durak bulunmaktadır
+                <p className="dark:text-neutral-400 text-neutral-500 mt-1">
+                    Bu rotada toplam {route?.markers.length} durak bulunmaktadır
                   </p>
                 </div>
                 
                 <div className="space-y-4 max-h-96 overflow-y-auto">
-                  {route.markers.map((marker, index) => (
+                  {route?.markers.map((marker, index) => (
                     <div
                       key={marker.id}
-                      className="flex items-start gap-4 p-4 bg-white/5 rounded-xl"
+                      className="flex items-start gap-4 p-4 dark:bg-white/5 bg-black/5 rounded-xl"
                     >
                       <div className="flex-shrink-0">
-                        <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-sm font-bold">
+                        <div className="w-8 h-8 bg-blue-600 text-white  rounded-full flex items-center justify-center text-sm font-bold">
                           {index + 1}
                         </div>
                       </div>
                       
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-white mb-1">
+                        <h4 className="font-semibold dark:text-white mb-1">
                           {marker.title}
                         </h4>
-                        <p className="text-neutral-400 text-sm mb-2">
+                        <p className="dark:text-neutral-400 text-neutral-500 text-sm mb-2">
                           {marker.description}
                         </p>
                           <div className="flex items-center justify-between">
-                          <span className={`text-xs px-2 py-1 rounded-md ${getCategoryColor(marker.category)} font-medium`}>
+                          <span className={`text-xs px-2 py-1 rounded-md dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 font-medium`}>
                             {getCategoryName(marker.category)}
                           </span>
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-neutral-500">
+                          <div className="flex items-center gap-1">
+                            <span className="text-xs dark:text-neutral-400 text-neutral-500">
                               {marker.lat.toFixed(6)}, {marker.lng.toFixed(6)}
                             </span>
                             <button
@@ -308,10 +413,10 @@ export default function RotaDetayPage() {
                                 const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${marker.lat},${marker.lng}`;
                                 window.open(googleMapsUrl, '_blank');
                               }}
-                              className="text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                              className="text-xs text-blue-500 hover:text-blue-600 transition-colors"
                               title="Google Maps'te görüntüle"
                             >
-                              🗺️
+                              <MapPin className="w-4 h-4 inline" />
                             </button>
                           </div>
                         </div>
@@ -324,25 +429,24 @@ export default function RotaDetayPage() {
           </div>
 
           {/* Route Map */}
-          <div className="rounded-t-3xl rounded-b-4xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden">
-            <div className="p-6 border-white/5">
+          <div className="rounded-t-3xl rounded-b-4xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden">
+            <div className="p-6 dark:border-white/5 border-black/5">
               <h3 className="text-xl font-semibold">Rota Haritası</h3>
-              <p className="text-neutral-400 mt-1">
+              <p className="dark:text-neutral-400 text-neutral-500 mt-1">
                 Rotadaki durakların harita üzerindeki konumları ve güzergah
               </p>
             </div>
             <div className="p-3 pt-0">                  
                 <MapComponent 
-                
-                markers={route.markers}
+                markers={route?.markers || []}
                 isLoading={false}
-                selectedRoute={{
+                selectedRoute={route ? {
                   id: route.id,
                   name: route.title,
                   description: route.description || '',
                   views: route.views,
                   markers: route.markers
-                }}
+                } : null}
               />
             </div>
           </div>

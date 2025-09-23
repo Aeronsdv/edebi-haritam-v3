@@ -88,6 +88,17 @@ export default function BooksPage() {
 
   const sortedBooks = getFilteredAndSortedBooks();
 
+  // Skeleton loader component
+  const BookSkeleton = () => (
+    <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl animate-pulse">
+      <div className="relative h-[400px] md:h-[300px] lg:h-[400px] w-full bg-black/5 dark:bg-white/5 rounded-xl mb-4"></div>
+      <div className="px-1">
+        <div className="h-6 bg-black/20 dark:bg-white/20 rounded-md mb-2"></div>
+        <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-3/4"></div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
@@ -101,6 +112,7 @@ export default function BooksPage() {
                   className="w-full p-3 g-transparent rounded-xl dark:text-white text-neutral-900"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
+                  disabled={loading}
                 />
               </div>
               
@@ -109,8 +121,8 @@ export default function BooksPage() {
                   className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-full md:w-48"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  disabled={loading}
                 >
-                  <option value="a-z" className="dark:bg-neutral-900 ">Filtre Seç</option>
                   <option value="popular" className="dark:bg-neutral-900 ">En çok görüntülenen</option>
                   <option value="newest" className="dark:bg-neutral-900 ">En yeni</option>
                   <option value="a-z" className="dark:bg-neutral-900 ">A&#39;dan Z&#39;ye</option>
@@ -121,8 +133,10 @@ export default function BooksPage() {
 
             <div>
                 {loading ? (
-                    <div className="flex justify-center items-center h-64">
-                      <div className="loader">Yükleniyor...</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                      {Array.from({ length: 4 }).map((_, index) => (
+                        <BookSkeleton key={index} />
+                      ))}
                     </div>
                 ) : error ? (
                     <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
@@ -154,6 +168,10 @@ export default function BooksPage() {
                                   alt={book.name}
                                   fill
                                   className="dark:bg-white/5 bg-black/5 max-sm:w-full relative rounded-xl object-cover"
+                                  priority={false}
+                                  loading="lazy"
+                                  placeholder="blur"
+                                  blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
                                 />
                               ) : (
                                 <div className="h-full w-full flex items-center justify-center dark:bg-white/5 bg-black/5 rounded-xl">

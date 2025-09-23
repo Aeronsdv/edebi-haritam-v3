@@ -175,6 +175,7 @@ export default function ClientMap() {
             popularRoutes={routes}
             onRouteSelect={handleRouteSelect}
             selectedRoute={selectedRoute}
+            isLoading={isLoading}
           />
         </div>
       </div>

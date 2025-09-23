@@ -466,17 +466,87 @@ export default function ArtistDetailPage() {
     </form>
   );
 
+  // Skeleton loader components
+  const SidebarSkeleton = () => (
+    <div className="md:w-1/3 sticky top-8 self-start hidden lg:block animate-pulse">
+      <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl mb-9'>
+        <div className="h-64 w-full mb-4 bg-black/5 dark:bg-white/5 rounded-3xl rounded-b-none"></div>
+        <div className="h-8 bg-black/5 dark:bg-white/5 rounded-md mb-4 mx-4"></div>
+      </div>
+      
+      <div className="mb-9 relative">
+        <div className="h-6 bg-black/20 dark:bg-white/20 rounded-md mb-2 text-center"></div>
+        <div className="rounded-3xl overflow-hidden h-64 bg-black/10 dark:bg-white/10"></div>
+      </div>
+
+      <div className="mb-9">
+        <div className="h-6 bg-black/20 dark:bg-white/20 rounded-md mb-2 text-center"></div>
+        <div className="space-y-2">
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md"></div>
+          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-3/4"></div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const MobileHeaderSkeleton = () => (
+    <div className="lg:hidden animate-pulse">
+      <div className="h-64 w-full bg-black/5 dark:bg-white/5 rounded-3xl rounded-b-none"></div>
+      <div className="flex justify-between items-center dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 border-t-0 rounded-3xl rounded-t-none p-3">          
+        <div className="h-8 bg-black/5 dark:bg-white/5 rounded-md w-3/4 mx-auto"></div>
+      </div>
+    </div>
+  );
+
+  const ContentSkeleton = () => (
+    <div className="lg:w-2/3 animate-pulse">
+      <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3'>           
+        <div className="h-12 bg-black/5 dark:bg-white/5 rounded-xl w-24"></div>
+        <div className="h-12 bg-black/5 dark:bg-white/5 rounded-xl w-24 max-sm:hidden"></div>
+        <div className="h-12 bg-black/5 dark:bg-white/5 rounded-xl w-32"></div>
+      </div>
+
+      {[1, 2, 3].map((section) => (
+        <div key={section} className="mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <div className="h-8 bg-black/20 dark:bg-white/5 rounded-md w-1/4"></div>
+            <div className="h-8 bg-black/20 dark:bg-white/5 rounded-md w-16"></div>
+          </div>
+          <div className="space-y-2">
+            <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md"></div>
+            <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md"></div>
+            <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-4/5"></div>
+            <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-3/5"></div>
+          </div>
+        </div>
+      ))}
+
+      <div className="mb-8">
+        <div className="h-8 bg-black/20 dark:bg-white/20 rounded-md mb-4 w-1/4"></div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="h-32 bg-black/10 dark:bg-white/10 rounded-xl"></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
   if (loading) {
     return (
-      <div className="container mx-auto px-5 py-6 flex justify-center items-center h-64">
-        <div className="loader">Yükleniyor...</div>
+      <div className="container mx-auto px-5 py-6">
+        <div className="flex flex-col lg:flex-row gap-8">
+          <SidebarSkeleton />
+          <MobileHeaderSkeleton />
+          <ContentSkeleton />
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 lg:-mt-20">
+      <div className="container mx-auto px-5 lg:-mt-20">
         <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
           <CircleAlert size={20} />
           {error}
@@ -507,6 +577,9 @@ export default function ArtistDetailPage() {
                   alt={artist.name}
                   fill
                   className="object-cover rounded-3xl rounded-b-none"
+                  priority={true}
+                  placeholder="blur"
+                  blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
                 />
               ) : (
                 <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center rounded-3xl rounded-b-none">
@@ -626,6 +699,9 @@ export default function ArtistDetailPage() {
                 alt={artist.name}
                 fill
                 className="object-cover rounded-3xl rounded-b-none"
+                priority={true}
+                placeholder="blur"
+                blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
               />
             ) : (
               <div className="h-full w-full dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 border-b-0 flex items-center justify-center rounded-3xl rounded-b-none">
@@ -644,7 +720,7 @@ export default function ArtistDetailPage() {
             {showTurkish ? (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
-                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 transition-all items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'İptal' : 'Düzenle'}
               </button>
@@ -878,6 +954,10 @@ export default function ArtistDetailPage() {
                       alt={`${artist.name} - ${index + 1}`}
                       fill
                       className="object-cover rounded-3xl hover:scale-150 hover:z-50 transition-all"
+                      priority={false}
+                      loading="lazy"
+                      placeholder="blur"
+                      blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
                     />
                   </div>
                 ))

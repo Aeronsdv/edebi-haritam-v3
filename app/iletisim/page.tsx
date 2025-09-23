@@ -214,7 +214,7 @@ export default function ContactPage() {
                   <MDEditor
                     value={formData.content}
                     onChange={(value) => setFormData({ ...formData, content: value || "" })}
-                    preview="edit"
+                    preview="live"
                     hideToolbar={false}
                     data-color-mode="dark"
                     height={300}

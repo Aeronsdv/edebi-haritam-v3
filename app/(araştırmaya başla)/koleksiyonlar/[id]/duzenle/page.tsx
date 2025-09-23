@@ -302,7 +302,8 @@ export default function CollectionEditPage() {
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        <div className="w-full">        <div className="flex items-center justify-between mb-6">
+        <div className="w-full">        
+          <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
               <BackButton />
               <h4 className="text-4xl font-semibold text-white">{collection.title}</h4>
@@ -319,7 +320,7 @@ export default function CollectionEditPage() {
               </TabsList>
               <Button 
                 onClick={handleDeleteCollection}
-                className="bg-red-500/15 text-red-500 hover:bg-red-600 hover:text-white font-medium border-2 border-red-500/15 rounded-3xl"
+                className="dark:bg-red-500/15 dark:text-red-500 dark:hover:bg-red-600 dark:hover:text-white font-medium border-2 border-red-500/15 rounded-3xl"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}

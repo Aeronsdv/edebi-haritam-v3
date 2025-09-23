@@ -21,7 +21,7 @@ const BackButton = ({ fallbackUrl = "/" }: BackButtonProps) => {
   return (
     <button
       onClick={handleBack}
-      className="p-3 flex items-center gap-2 bg-blue-500/10 text-white rounded-xl hover:bg-blue-600 transition"
+      className="p-3 flex items-center gap-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
     >
       <CircleArrowLeft />
     </button>

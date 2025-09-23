@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, memo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
@@ -71,11 +71,41 @@ function MapBounds({ markers }: { markers: Marker[] }) {
   return null;
 }
 
-export default function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) {
+function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) {
   const [, setSelectedMarker] = useState<Marker | null>(null);
+  const [visibleMarkers, setVisibleMarkers] = useState<Marker[]>([]);
+
+  // Optimize marker rendering - only show visible markers when there are many
+  useEffect(() => {
+    if (markers.length > 100) {
+      // For large datasets, implement viewport-based filtering
+      setVisibleMarkers(markers.slice(0, 50)); // Limit to first 50 for now
+    } else {
+      setVisibleMarkers(markers);
+    }
+  }, [markers]);
+
+  // Map skeleton loader component
+  const MapSkeleton = () => (
+    <div className="w-full h-full relative rounded-3xl overflow-hidden">
+      <div className="absolute inset-0">
+        <div className="absolute inset-0 bg-black/10 dark:bg-white/10"></div>
+        
+        {/* Loading overlay */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="bg-white dark:bg-black px-6 py-3 rounded-2xl shadow-lg">
+            <div className="flex items-center gap-3">
+              <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+              <span className="text-gray-700 dark:text-gray-300 font-medium">Harita yükleniyor...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 
   if (isLoading) {
-    return <div className="flex items-center justify-center h-full">Harita yükleniyor...</div>;
+    return <MapSkeleton />;
   }
 
   // Rota için marker noktalarını ve çizgi rengi belirleme
@@ -90,14 +120,22 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
         zoom={11}
         style={{ height: "100%", width: "100%" }}
         className="z-1 rounded-xl sm:rounded-2xl lg:rounded-3xl"
+        preferCanvas={true}
+        zoomControl={true}
+        scrollWheelZoom={true}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={18}
+          tileSize={256}
+          updateWhenIdle={false}
+          updateWhenZooming={false}
+          keepBuffer={2}
         />
         
-        {/* Tüm işaretçileri göster */}
-        {markers.map((marker) => (
+        {/* Tüm işaretçileri göster - optimized rendering */}
+        {visibleMarkers.map((marker) => (
           <Marker
             key={marker.id}
             position={[marker.lat, marker.lng]}
@@ -120,6 +158,9 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
                     style={{ maxHeight: "120px" }}
                     width={120}
                     height={120}
+                    loading="lazy"
+                    placeholder="blur"
+                    blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
                   />
                 )}
                 <button
@@ -132,7 +173,7 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
             </Popup>
           </Marker>
         ))}
-        <MapBounds markers={markers} />
+        <MapBounds markers={visibleMarkers} />
         {/* Seçilen rota varsa, noktaları çizgi ile birleştir */}
         {selectedRoute && routePositions.length > 1 && (
           <>
@@ -171,3 +212,12 @@ export default function MapComponent({ markers, isLoading, selectedRoute }: MapC
     </div>
   );
 }
+
+// Memo ile optimize edilmiş export
+export default memo(MapComponent, (prevProps, nextProps) => {
+  return (
+    prevProps.isLoading === nextProps.isLoading &&
+    prevProps.markers.length === nextProps.markers.length &&
+    prevProps.selectedRoute?.id === nextProps.selectedRoute?.id
+  );
+});
