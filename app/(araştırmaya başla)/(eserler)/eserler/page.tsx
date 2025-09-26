@@ -3,7 +3,14 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Book, CircleAlert } from 'lucide-react';
+import { Book, CircleAlert, Globe } from 'lucide-react';
+import GoogleBooksModal from '@/components/GoogleBooksModal';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface Book {
   id: string;
@@ -40,6 +47,7 @@ export default function BooksPage() {
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('a-z');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showGoogleBooksModal, setShowGoogleBooksModal] = useState(false);
 
   useEffect(() => {
     const fetchBooks = async () => {
@@ -100,34 +108,102 @@ export default function BooksPage() {
   );
 
   return (
-    <div className="pb-24">
-      <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+    <TooltipProvider delayDuration={1}>
+      <div className="pb-24">
+        <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
         <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-8">Eserler</h4>
+
         <div className='w-full flex flex-col gap-8'>
-            <div className='flex flex-col md:flex-row gap-4'>
+            {/* Desktop Layout */}
+            <div className='hidden md:flex flex-row gap-4'>
+              {/* Web'de Ara Butonu - Desktop */}
+              <div className='flex justify-start'>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => setShowGoogleBooksModal(true)}
+                      className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl hover:dark:bg-white/10 hover:bg-black/10 transition-all"
+                    >
+                      <Globe className="w-6 h-6 text-blue-600" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Web'de Ara - Google Books veritabanından kitap arayın</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+
+              {/* Arama Çubuğu - Desktop */}
               <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
                 <input
                   type="text"
                   placeholder="Kitap veya yazar ara..."
-                  className="w-full p-3 g-transparent rounded-xl dark:text-white text-neutral-900"
+                  className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   disabled={loading}
                 />
               </div>
               
-              <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl '>
+              {/* Filtre - Desktop */}
+              <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl'>
                 <select 
-                  className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-full md:w-48"
+                  className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-48"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   disabled={loading}
                 >
-                  <option value="popular" className="dark:bg-neutral-900 ">En çok görüntülenen</option>
-                  <option value="newest" className="dark:bg-neutral-900 ">En yeni</option>
-                  <option value="a-z" className="dark:bg-neutral-900 ">A&#39;dan Z&#39;ye</option>
-                  <option value="z-a" className="dark:bg-neutral-900 ">Z&#39;den A&#39;ya</option>
+                  <option value="popular" className="dark:bg-neutral-900">En çok görüntülenen</option>
+                  <option value="newest" className="dark:bg-neutral-900">En yeni</option>
+                  <option value="a-z" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
+                  <option value="z-a" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
                 </select>
+              </div>
+            </div>
+
+            {/* Mobile Layout */}
+            <div className='flex md:hidden flex-col gap-4'>
+              {/* Arama Çubuğu - Mobile */}
+              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
+                <input
+                  type="text"
+                  placeholder="Kitap veya yazar ara..."
+                  className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  disabled={loading}
+                />
+              </div>
+
+              {/* Web'de Ara + Filtre - Mobile */}
+              <div className='flex flex-row gap-4'>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => setShowGoogleBooksModal(true)}
+                      className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl hover:dark:bg-white/10 hover:bg-black/10 transition-all flex-shrink-0"
+                    >
+                      <Globe className="w-6 h-6 text-blue-600" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Web'de Ara - Google Books veritabanından kitap arayın</p>
+                  </TooltipContent>
+                </Tooltip>
+
+                <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl flex-1'>
+                  <select 
+                    className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-full"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as SortOption)}
+                    disabled={loading}
+                  >
+                    <option value="popular" className="dark:bg-neutral-900">En çok görüntülenen</option>
+                    <option value="newest" className="dark:bg-neutral-900">En yeni</option>
+                    <option value="a-z" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
+                    <option value="z-a" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -192,6 +268,13 @@ export default function BooksPage() {
             </div>
         </div>
       </section>
+      
+      {/* Google Books Modal */}
+      <GoogleBooksModal
+        open={showGoogleBooksModal}
+        onOpenChange={setShowGoogleBooksModal}
+      />
     </div>
+    </TooltipProvider>
   );
 }
