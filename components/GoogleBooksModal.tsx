@@ -104,7 +104,7 @@ export default function GoogleBooksModal({
 
     try {
       const response = await fetch(
-        `/api/google-books?q=${encodeURIComponent(query)}&startIndex=${index}&maxResults=20`
+        `/api/book/web?q=${encodeURIComponent(query)}&startIndex=${index}&maxResults=20`
       );
 
       if (!response.ok) {

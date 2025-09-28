@@ -101,7 +101,7 @@ export default function GoogleBookDetail({
     const fetchBookDetails = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`/api/google-books/${googleBookId}`);
+        const response = await fetch(`/api/book/${googleBookId}/web`);
         
         if (!response.ok) {
           throw new Error('Kitap detayları yüklenirken bir hata oluştu');
@@ -182,14 +182,14 @@ export default function GoogleBookDetail({
         {/* Sol taraf - Kitap resmi ve temel bilgiler */}
         <div className="md:w-1/3 sticky top-8 self-start">
           {/* Kitap resmi */}
-          <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4 mb-6">
+          <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3 mb-6">
             <div className="relative h-[500px] w-full mb-4">
               {getBookImage(book) ? (
                 <Image
                   src={getBookImage(book)!}
                   alt={`${book.volumeInfo.title} kitap kapağı`}
                   fill
-                  className="rounded-2xl object-cover"
+                  className="rounded-xl object-cover"
                   priority={true}
                 />
               ) : (
