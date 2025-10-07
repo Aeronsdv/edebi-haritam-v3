@@ -93,28 +93,28 @@ export default function PopularCollections() {
     return (
         <div className="pb-24">
             <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-                <h4 className="text-4xl font-semibold text-white text-center mb-8">Popüler Koleksiyonlar</h4>
+                <h4 className="text-4xl font-semibold dark:text-white text-center mb-8">Popüler Koleksiyonlar</h4>
                 <div className='w-full flex flex-col gap-8'>
                     <div className='flex flex-col md:flex-row gap-4'>
-                        <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl flex-1'>
+                        <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
                             <input
                                 type="text"
                                 placeholder="Koleksiyon ara..."
-                                className="w-full p-3 bg-transparent rounded-xl text-white"
+                                className="w-full p-3 bg-transparent rounded-xl dark:text-white"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
                         
-                        <div className='bg-white/5 border-2 border-white/5 p-3 rounded-3xl'>
+                        <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
                             <select 
-                                className="p-3 bg-white/5 rounded-xl text-white w-full md:w-48"
+                                className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white w-full md:w-48"
                                 value={sortBy}
                                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                             >
-                                <option value="popular" className="bg-neutral-800">En çok görüntülenen</option>
-                                <option value="a-z" className="bg-neutral-800">A&#39;dan Z&#39;ye</option>
-                                <option value="z-a" className="bg-neutral-800">Z&#39;den A&#39;ya</option>
+                                <option value="popular" className="dark:bg-neutral-900">En çok görüntülenen</option>
+                                <option value="a-z" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
+                                <option value="z-a" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
                             </select>
                         </div>
                     </div>
@@ -130,7 +130,7 @@ export default function PopularCollections() {
                                 <h3 className="text-xl font-semibold mb-2">
                                     {collections.length === 0 ? "Henüz koleksiyon oluşturulmamış" : "Arama kriterlerinize uygun koleksiyon bulunamadı"}
                                 </h3>
-                                <p className="text-neutral-400">
+                                <p className="dark:text-neutral-400 text-neutral-500">
                                     {collections.length === 0
                                         ? "İlk koleksiyonu oluşturmak için koleksiyon sayfasına gidin."
                                         : "Farklı arama terimleri veya filtreler deneyebilirsiniz."
@@ -141,14 +141,14 @@ export default function PopularCollections() {
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {sortedCollections.map((collection) => (
                                     <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
-                                        <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105">
+                                        <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105">
                                             {/* Header */}
                                             <div className="mb-4">
-                                                <h2 className="text-xl font-semibold text-white mb-2 transition-colors">
+                                                <h2 className="text-xl font-semibold dark:text-white mb-2 transition-colors">
                                                     {collection.title}
                                                 </h2>
                                                 {collection.description && (
-                                                    <p className="text-neutral-400 text-sm line-clamp-3 leading-relaxed">
+                                                    <p className="dark:text-neutral-400 text-neutral-500 text-sm line-clamp-3 leading-relaxed">
                                                         {collection.description}
                                                     </p>
                                                 )}
@@ -156,17 +156,17 @@ export default function PopularCollections() {
 
                                             {/* Stats */}
                                             <div className="grid grid-cols-3 gap-3 mb-5">
-                                                <div className="bg-white/5 rounded-xl p-3 text-center">
-                                                    <div className="text-white font-semibold text-lg">{collection._count.routes}</div>
-                                                    <div className="text-neutral-400 text-xs">Rota</div>
+                                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                                                    <div className="dark:text-white font-semibold text-lg">{collection._count.routes}</div>
+                                                    <div className="dark:text-neutral-400 text-neutral-500 text-xs">Rota</div>
                                                 </div>
-                                                <div className="bg-white/5 rounded-xl p-3 text-center">
-                                                    <div className="text-white font-semibold text-lg">{collection._count.artists}</div>
-                                                    <div className="text-neutral-400 text-xs">Sanatçı</div>
+                                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                                                    <div className="dark:text-white font-semibold text-lg">{collection._count.artists}</div>
+                                                    <div className="dark:text-neutral-400 text-neutral-500 text-xs">Sanatçı</div>
                                                 </div>
-                                                <div className="bg-white/5 rounded-xl p-3 text-center">
-                                                    <div className="text-white font-semibold text-lg">{collection._count.books}</div>
-                                                    <div className="text-neutral-400 text-xs">Eser</div>
+                                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                                                    <div className="dark:text-white font-semibold text-lg">{collection._count.books}</div>
+                                                    <div className="dark:text-neutral-400 text-neutral-500 text-xs">Eser</div>
                                                 </div>
                                             </div>
 
@@ -183,18 +183,18 @@ export default function PopularCollections() {
                                                         />
                                                     ) : (
                                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                                                            <span className="text-white text-sm font-medium">
+                                                            <span className="dark:text-white text-sm font-medium">
                                                                 {(collection.user.name || "A")[0].toUpperCase()}
                                                             </span>
                                                         </div>
                                                     )}
                                                     <div>
-                                                        <div className="text-white text-sm font-medium">
+                                                        <div className="dark:text-white text-sm font-medium">
                                                             {collection.user.name || "Anonim Kullanıcı"}
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-1 text-neutral-400 text-sm">
+                                                <div className="flex items-center gap-1 dark:text-neutral-400 text-neutral-500 text-sm">
                                                     <Eye className="w-4 h-4" />
                                                     <span>{collection.views}</span>
                                                 </div>
@@ -209,7 +209,7 @@ export default function PopularCollections() {
                             <div className="flex justify-center gap-2 mt-8">
                                 {pagination.currentPage > 1 && (
                                     <Button 
-                                        variant="outline"
+                                        variant="default"
                                         onClick={() => fetchCollections(pagination.currentPage - 1)}
                                     >
                                         Önceki
@@ -222,7 +222,7 @@ export default function PopularCollections() {
                                 
                                 {pagination.hasMore && (
                                     <Button 
-                                        variant="outline"
+                                        variant="default"
                                         onClick={() => fetchCollections(pagination.currentPage + 1)}
                                     >
                                         Sonraki
@@ -232,6 +232,7 @@ export default function PopularCollections() {
                         )}
                     </div>
                 </div>
+                
             </section>
         </div>
     );

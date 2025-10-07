@@ -180,7 +180,7 @@ export default function GoogleBookDetail({
     <div className="container mx-auto px-5 py-6">
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sol taraf - Kitap resmi ve temel bilgiler */}
-        <div className="md:w-1/3 sticky top-8 self-start">
+        <div className="lg:w-1/3 lg:sticky lg:top-8 lg:self-start">
           {/* Kitap resmi */}
           <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3 mb-6">
             <div className="relative h-[500px] w-full mb-4">

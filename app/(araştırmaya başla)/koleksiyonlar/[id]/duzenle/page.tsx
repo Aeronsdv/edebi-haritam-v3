@@ -10,6 +10,7 @@ import BackButton from "@/components/BackButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
+import { CircleAlert, Search, Plus, Trash2, Check, X } from "lucide-react";
 
 interface Collection {
   id: string;
@@ -51,6 +52,17 @@ export default function CollectionEditPage() {
   const [availableRoutes, setAvailableRoutes] = useState<AvailableItem[]>([]);
   const [availableArtists, setAvailableArtists] = useState<AvailableItem[]>([]);
   const [availableBooks, setAvailableBooks] = useState<AvailableItem[]>([]);
+  
+  // Selection states for batch operations
+  const [selectedRoutes, setSelectedRoutes] = useState<Set<string>>(new Set());
+  const [selectedArtists, setSelectedArtists] = useState<Set<string>>(new Set());
+  const [selectedBooks, setSelectedBooks] = useState<Set<string>>(new Set());
+  
+  // Search states
+  const [routeSearch, setRouteSearch] = useState("");
+  const [artistSearch, setArtistSearch] = useState("");
+  const [bookSearch, setBookSearch] = useState("");
+  
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -237,6 +249,23 @@ export default function CollectionEditPage() {
   };
 
   const handleRemoveItem = async (type: string, itemId: string) => {
+    // Optimistic UI update - immediately remove from UI
+    if (collection) {
+      const updatedCollection = { ...collection };
+      switch(type) {
+        case 'route':
+          updatedCollection.routes = updatedCollection.routes.filter(r => r.id !== itemId);
+          break;
+        case 'artist':
+          updatedCollection.artists = updatedCollection.artists.filter(a => a.id !== itemId);
+          break;
+        case 'book':
+          updatedCollection.books = updatedCollection.books.filter(b => b.id !== itemId);
+          break;
+      }
+      setCollection(updatedCollection);
+    }
+
     setActionLoading(true);
 
     try {
@@ -245,17 +274,20 @@ export default function CollectionEditPage() {
       });
 
       if (!response.ok) {
+        // Revert optimistic update on error
+        await fetchCollection();
         const errorData = await response.json();
         throw new Error(errorData.error || "Öğe çıkarılamadı");
       }
 
       toast({
         title: "Başarılı",
-        description: "Değişiklikler kaydedildi",
+        description: "Öğe başarıyla çıkarıldı",
       });
 
-      await fetchCollection();
+      // Refresh available items to show the removed item as available again
       await fetchAvailableItems();
+
     } catch (error) {
       toast({
         title: "Hata",
@@ -275,6 +307,160 @@ export default function CollectionEditPage() {
     }));
   };
 
+  // Batch operation functions
+  const handleBatchAdd = async (type: 'routes' | 'artists' | 'books') => {
+    setActionLoading(true);
+    let selectedIds: Set<string>;
+    
+    switch(type) {
+      case 'routes':
+        selectedIds = selectedRoutes;
+        break;
+      case 'artists':
+        selectedIds = selectedArtists;
+        break;
+      case 'books':
+        selectedIds = selectedBooks;
+        break;
+    }
+
+    if (selectedIds.size === 0) {
+      toast({
+        title: "Uyarı",
+        description: "Lütfen en az bir öğe seçin",
+        variant: "destructive",
+      });
+      setActionLoading(false);
+      return;
+    }
+
+    // Optimistic UI update - immediately add to collection
+    if (collection) {
+      const updatedCollection = { ...collection };
+      switch(type) {
+        case 'routes':
+          const routesToAdd = availableRoutes.filter(r => selectedIds.has(r.id)).map(r => ({
+            id: r.id,
+            title: r.title || '',
+            description: r.description || ''
+          }));
+          updatedCollection.routes = [...updatedCollection.routes, ...routesToAdd];
+          break;
+        case 'artists':
+          const artistsToAdd = availableArtists.filter(a => selectedIds.has(a.id)).map(a => ({
+            id: a.id,
+            name: a.name || ''
+          }));
+          updatedCollection.artists = [...updatedCollection.artists, ...artistsToAdd];
+          break;
+        case 'books':
+          const booksToAdd = availableBooks.filter(b => selectedIds.has(b.id)).map(b => ({
+            id: b.id,
+            name: b.name || ''
+          }));
+          updatedCollection.books = [...updatedCollection.books, ...booksToAdd];
+          break;
+      }
+      setCollection(updatedCollection);
+    }
+
+    // Clear selections immediately
+    switch(type) {
+      case 'routes':
+        setSelectedRoutes(new Set());
+        break;
+      case 'artists':
+        setSelectedArtists(new Set());
+        break;
+      case 'books':
+        setSelectedBooks(new Set());
+        break;
+    }
+
+    try {
+      const promises = Array.from(selectedIds).map(itemId => 
+        fetch(`/api/collections/${collectionId}/items`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ 
+            type: type.slice(0, -1), // Remove 's' from the end
+            itemId 
+          }),
+        })
+      );
+
+      await Promise.all(promises);
+
+      toast({
+        title: "Başarılı",
+        description: `${selectedIds.size} öğe başarıyla eklendi`,
+      });
+
+      // Refresh available items to remove the added items from available list
+      await fetchAvailableItems();
+
+    } catch (error) {
+      // Revert optimistic update on error
+      await fetchCollection();
+      toast({
+        title: "Hata",
+        description: "Öğeler eklenirken bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleItemSelection = (type: 'routes' | 'artists' | 'books', itemId: string, isSelected: boolean) => {
+    let setFunction: React.Dispatch<React.SetStateAction<Set<string>>>;
+    
+    switch(type) {
+      case 'routes':
+        setFunction = setSelectedRoutes;
+        break;
+      case 'artists':
+        setFunction = setSelectedArtists;
+        break;
+      case 'books':
+        setFunction = setSelectedBooks;
+        break;
+    }
+
+    setFunction(prev => {
+      const newSet = new Set(prev);
+      if (isSelected) {
+        newSet.add(itemId);
+      } else {
+        newSet.delete(itemId);
+      }
+      return newSet;
+    });
+  };
+
+  // Filter functions
+  const getFilteredRoutes = () => {
+    return availableRoutes.filter(route => 
+      route.title?.toLowerCase().includes(routeSearch.toLowerCase()) ||
+      route.description?.toLowerCase().includes(routeSearch.toLowerCase())
+    );
+  };
+
+  const getFilteredArtists = () => {
+    return availableArtists.filter(artist => 
+      artist.name?.toLowerCase().includes(artistSearch.toLowerCase())
+    );
+  };
+
+  const getFilteredBooks = () => {
+    return availableBooks.filter(book => 
+      book.name?.toLowerCase().includes(bookSearch.toLowerCase()) ||
+      book.artist?.name?.toLowerCase().includes(bookSearch.toLowerCase())
+    );
+  };
+
   if (status === "loading" || loading) {
     return (
       <div className="pb-24">
@@ -289,12 +475,11 @@ export default function CollectionEditPage() {
 
   if (!collection) {
     return (
-      <div className="pb-24">
-        <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-          <div className="flex justify-center items-center w-full h-64">
-            <p className="text-red-400">Koleksiyon bulunamadı</p>
-          </div>
-        </section>
+      <div className="container mx-auto px-5 lg:-mt-20">
+        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+          <CircleAlert size={20} />
+          Koleksiyon bulunamadı
+        </div>
       </div>
     );
   }
@@ -306,21 +491,21 @@ export default function CollectionEditPage() {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
               <BackButton />
-              <h4 className="text-4xl font-semibold text-white">{collection.title}</h4>
+              <h4 className="text-4xl font-semibold dark:text-white">{collection.title}</h4>
             </div>
           </div>
 
           <Tabs defaultValue="details" className="w-full">
             <div className="flex items-center justify-between mb-4">
-              <TabsList className="bg-white/5 p-2 rounded-3xl border-2 border-white/5">
-                <TabsTrigger value="details" className="data-[state=active]:bg-blue-600 text-white data-[state=active]:text-white">Detaylar</TabsTrigger>
-                <TabsTrigger value="routes" className="data-[state=active]:bg-blue-600 text-white data-[state=active]:text-white ">Rotalar</TabsTrigger>
-                <TabsTrigger value="artists" className="data-[state=active]:bg-blue-600 text-white data-[state=active]:text-white ">Sanatçılar</TabsTrigger>
-                <TabsTrigger value="books" className="data-[state=active]:bg-blue-600 text-white data-[state=active]:text-white ">Eserler</TabsTrigger>
+              <TabsList className="dark:bg-white/5 bg-black/5 p-2 rounded-3xl border-2 dark:border-white/5 border-black/5">
+                <TabsTrigger value="details" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white">Detaylar</TabsTrigger>
+                <TabsTrigger value="routes" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Rotalar</TabsTrigger>
+                <TabsTrigger value="artists" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Sanatçılar</TabsTrigger>
+                <TabsTrigger value="books" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Eserler</TabsTrigger>
               </TabsList>
               <Button 
                 onClick={handleDeleteCollection}
-                className="dark:bg-red-500/15 dark:text-red-500 dark:hover:bg-red-600 dark:hover:text-white font-medium border-2 border-red-500/15 rounded-3xl"
+                className="!bg-red-500/15 text-red-500 hover:!bg-red-600 hover:text-white font-medium border-2 border-red-500/15 rounded-3xl"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
@@ -328,7 +513,7 @@ export default function CollectionEditPage() {
             </div>
 
             <TabsContent value="details" className="mt-4">
-              <Card className="bg-white/5 border-2 border-white/5">
+              <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                 <CardHeader>
                   <CardTitle>Koleksiyon Detayları</CardTitle>
                   <CardDescription>Koleksiyon bilgilerini düzenleyin</CardDescription>
@@ -336,7 +521,7 @@ export default function CollectionEditPage() {
                 <CardContent>
                   <form onSubmit={handleUpdateCollection} className="space-y-4">
                     <div className="space-y-2 flex flex-col">
-                      <label htmlFor="title" className="text-sm font-medium text-white">
+                      <label htmlFor="title" className="text-sm font-medium dark:text-white">
                         Başlık
                       </label>
                       <Input
@@ -346,13 +531,13 @@ export default function CollectionEditPage() {
                         onChange={handleInputChange}
                         required
                         maxLength={30}
-                        className="bg-white/5 text-neutral-400"
+                        className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500"
                         disabled={actionLoading}
                       />
                     </div>
 
                     <div className="space-y-2 flex flex-col">
-                      <label htmlFor="description" className="text-sm font-medium text-white">
+                      <label htmlFor="description" className="text-sm font-medium dark:text-white">
                         Açıklama
                       </label>
                       <Textarea
@@ -362,14 +547,14 @@ export default function CollectionEditPage() {
                         onChange={handleInputChange}
                         rows={4}
                         maxLength={300}
-                        className="bg-white/5 text-neutral-400"
+                        className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500"
                         disabled={actionLoading}
                       />
                     </div>
 
                     <Button 
                       type="submit" 
-                      className="bg-blue-600 hover:bg-blue-700"
+                      className="!bg-blue-600 hover:!bg-blue-700 text-white"
                       disabled={actionLoading}
                     >
                       {actionLoading ? "Güncelleniyor..." : "Güncelle"}
@@ -380,178 +565,384 @@ export default function CollectionEditPage() {
             </TabsContent>
 
             <TabsContent value="routes" className="mt-4">
-              <Card className="bg-white/5 border-white/5">
-                <CardHeader>
-                  <CardTitle>Rotalar</CardTitle>
-                  <CardDescription>Koleksiyondaki rotalar</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {collection.routes.length > 0 ? (
-                      <div className="grid gap-4">                      
-                        {collection.routes.map((route) => (
-                          <div key={route.id} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border-0">
-                            <div className="flex flex-col">
-                              <span className="text-white font-medium">{route.title}</span>
-                              <span className="text-neutral-400 font-medium">{route.description}</span>
+              <div className="grid lg:grid-cols-2 gap-6">
+                {/* Current Routes */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      Koleksiyondaki Rotalar
+                    </CardTitle>
+                    <CardDescription>Şu anda koleksiyonda bulunan rotalar</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {collection.routes.length > 0 ? (
+                        collection.routes.map((route) => (
+                          <div key={route.id} className="flex items-center justify-between p-4 dark:bg-white/5 bg-black/5 rounded-xl">
+                            <div className="flex-1">
+                              <h3 className="dark:text-white font-medium">{route.title}</h3>
+                              {route.description && (
+                                <p className="dark:text-neutral-400 text-neutral-500 text-sm mt-1">{route.description}</p>
+                              )}
                             </div>
-
-                            <div className="flex gap-2">
-                              <Button 
-                                onClick={() => handleRemoveItem('route', route.id)}
-                                className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium"
-                                disabled={actionLoading}
-                              >
-                                Sil
-                              </Button>
-                            </div>
-                          </div>                      
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-neutral-400">Henüz rota eklenmemiş</p>
-                    )}
-
-                    {availableRoutes.length > 0 && (
-                      <div className="border-t-2 border-white/5 pt-4 mt-4">
-                        <div className="flex gap-2">
-                          <select 
-                            className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm"
-                            onChange={(e) => {
-                              if (e.target.value) {
-                                handleAddItem('route', e.target.value);
-                                e.target.value = '';
-                              }
-                            }}
-                            disabled={actionLoading}
-                          >
-                            <option value="" className="text-white bg-neutral-800">Rota seçin...</option>
-                            {availableRoutes.map((route) => (
-                              <option className="text-white bg-neutral-800" key={route.id} value={route.id}>
-                                {route.title}
-                              </option>
-                            ))}
-                          </select>
+                            <Button 
+                              onClick={() => handleRemoveItem('route', route.id)}
+                              className="!bg-red-500/15 !text-red-500 hover:!bg-red-500 hover:!text-white border-0 h-8 px-3"
+                              disabled={actionLoading}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="dark:text-neutral-400 text-neutral-500">Henüz rota eklenmemiş</p>
                         </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Available Routes to Add */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      Eklenebilir Rotalar
+                    </CardTitle>
+                    <CardDescription>Koleksiyona eklemek için rotalar seçin</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {/* Search */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+                        <Input
+                          placeholder="Rota ara..."
+                          value={routeSearch}
+                          onChange={(e) => setRouteSearch(e.target.value)}
+                          className="pl-10 dark:bg-white/5 bg-black/5 rounded-xl"
+                        />
                       </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+
+                      {/* Selection Actions */}
+                      {selectedRoutes.size > 0 && (
+                        <div className="flex items-center justify-between p-3 bg-blue-500/15 rounded-xl">
+                          <span className="text-blue-500 font-medium">
+                            {selectedRoutes.size} rota seçildi
+                          </span>
+                          <div className="flex gap-2">
+                            <Button
+                              onClick={() => setSelectedRoutes(new Set())}
+                              className="!bg-transparent !text-blue-500 hover:!bg-blue-500/20 border-0 h-8 px-3"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              onClick={() => handleBatchAdd('routes')}
+                              disabled={actionLoading}
+                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3"
+                            >
+                              {actionLoading ? "Ekleniyor..." : "Ekle"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Routes List */}
+                      <div className="space-y-2 max-h-96 overflow-y-auto">
+                        {getFilteredRoutes().length > 0 ? (
+                          getFilteredRoutes().map((route) => (
+                            <div 
+                              key={route.id} 
+                              className={`p-3 rounded-xl cursor-pointer transition-all ${
+                                selectedRoutes.has(route.id)
+                                  ? 'bg-blue-500/15'
+                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10'
+                              }`}
+                              onClick={() => handleItemSelection('routes', route.id, !selectedRoutes.has(route.id))}
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                                  selectedRoutes.has(route.id) 
+                                    ? 'bg-blue-500 border-blue-500' 
+                                    : 'border-neutral-400'
+                                }`}>
+                                  {selectedRoutes.has(route.id) && (
+                                    <Check className="w-3 h-3 text-white" />
+                                  )}
+                                </div>
+                                <div className="flex-1">
+                                  <h3 className="dark:text-white font-medium text-sm">{route.title}</h3>
+                                  {route.description && (
+                                    <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-1">{route.description}</p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-center py-8">
+                            <p className="text-neutral-400">
+                              {routeSearch ? "Arama kriterinize uygun rota bulunamadı" : "Eklenebilir rota bulunamadı"}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="artists" className="mt-4">
-              <Card className="bg-white/5 border-white/5">
-                <CardHeader>
-                  <CardTitle>Sanatçılar</CardTitle>
-                  <CardDescription>Koleksiyondaki sanatçılar</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {collection.artists.length > 0 ? (
-                      <div className="grid gap-4">
-                        {collection.artists.map((artist) => (
-                          <div key={artist.id} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border-0">
-                            <span className="text-white font-medium">{artist.name}</span>
-                            <div className="flex gap-2">
-                              <Button 
-                                onClick={() => handleRemoveItem('artist', artist.id)}
-                                className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium"
-                                disabled={actionLoading}
-                              >
-                                Sil
-                              </Button>
+              <div className="grid lg:grid-cols-2 gap-6">
+                {/* Current Artists */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      Koleksiyondaki Sanatçılar
+                    </CardTitle>
+                    <CardDescription>Şu anda koleksiyonda bulunan sanatçılar</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {collection.artists.length > 0 ? (
+                        collection.artists.map((artist) => (
+                          <div key={artist.id} className="flex items-center justify-between p-4 dark:bg-white/5 bg-black/5 rounded-xl">
+                            <div className="flex-1">
+                              <h3 className="dark:text-white font-medium">{artist.name}</h3>
                             </div>
-                          </div>                      
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-neutral-400">Henüz sanatçı eklenmemiş</p>
-                    )}
-
-                    {availableArtists.length > 0 && (
-                      <div className="border-t-2 border-white/5 pt-4 mt-4">
-                        <div className="flex gap-2">
-                          <select 
-                            className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm"
-                            onChange={(e) => {
-                              if (e.target.value) {
-                                handleAddItem('artist', e.target.value);
-                                e.target.value = '';
-                              }
-                            }}
-                            disabled={actionLoading}
-                          >
-                            <option className="text-white bg-neutral-800" value="">Sanatçı seçin...</option>
-                            {availableArtists.map((artist) => (
-                              <option key={artist.id} value={artist.id} className="text-white bg-neutral-800">
-                                {artist.name}
-                              </option>
-                            ))}
-                          </select>
+                            <Button 
+                              onClick={() => handleRemoveItem('artist', artist.id)}
+                              className="!bg-red-500/15 !text-red-500 hover:!bg-red-500 hover:!text-white border-0 h-8 px-3"
+                              disabled={actionLoading}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="dark:text-neutral-400 text-neutral-500">Henüz sanatçı eklenmemiş</p>
                         </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Available Artists to Add */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      Eklenebilir Sanatçılar
+                    </CardTitle>
+                    <CardDescription>Koleksiyona eklemek için sanatçılar seçin</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {/* Search */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+                        <Input
+                          placeholder="Sanatçı ara..."
+                          value={artistSearch}
+                          onChange={(e) => setArtistSearch(e.target.value)}
+                          className="pl-10 dark:bg-white/5 bg-black/5 rounded-xl"
+                        />
                       </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+
+                      {/* Selection Actions */}
+                      {selectedArtists.size > 0 && (
+                        <div className="flex items-center justify-between p-3 bg-blue-500/15 rounded-xl">
+                          <span className="text-blue-500 font-medium">
+                            {selectedArtists.size} sanatçı seçildi
+                          </span>
+                          <div className="flex gap-2">
+                            <Button
+                              onClick={() => setSelectedArtists(new Set())}
+                              className="!bg-transparent !text-blue-500 hover:!bg-blue-500/15 border-0 h-8 px-3"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              onClick={() => handleBatchAdd('artists')}
+                              disabled={actionLoading}
+                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3"
+                            >
+                              {actionLoading ? "Ekleniyor..." : "Ekle"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Artists List */}
+                      <div className="space-y-2 max-h-96 overflow-y-auto">
+                        {getFilteredArtists().length > 0 ? (
+                          getFilteredArtists().map((artist) => (
+                            <div 
+                              key={artist.id} 
+                              className={`p-3 rounded-xl cursor-pointer transition-all ${
+                                selectedArtists.has(artist.id)
+                                  ? 'bg-blue-500/15'
+                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10'
+                              }`}
+                              onClick={() => handleItemSelection('artists', artist.id, !selectedArtists.has(artist.id))}
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                                  selectedArtists.has(artist.id) 
+                                    ? 'bg-blue-500 border-blue-500' 
+                                    : 'border-neutral-400'
+                                }`}>
+                                  {selectedArtists.has(artist.id) && (
+                                    <Check className="w-3 h-3 text-white" />
+                                  )}
+                                </div>
+                                <div className="flex-1">
+                                  <h3 className="dark:text-white font-medium text-sm">{artist.name}</h3>
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-center py-8">
+                            <p className="text-neutral-400">
+                              {artistSearch ? "Arama kriterinize uygun sanatçı bulunamadı" : "Eklenebilir sanatçı bulunamadı"}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="books" className="mt-4">
-              <Card className="bg-white/5 border-white/5">
-                <CardHeader>
-                  <CardTitle>Eserler</CardTitle>
-                  <CardDescription>Koleksiyondaki eserler</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {collection.books.length > 0 ? (
-                      <div className="grid gap-4">
-                        {collection.books.map((book) => (
-                          <div key={book.id} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border-0">
-                            <span className="text-white font-medium">{book.name}</span>
-                            <div className="flex gap-2">
-                              <Button 
-                                onClick={() => handleRemoveItem('book', book.id)}
-                                className="bg-red-500/15 text-red-600 hover:bg-red-500 hover:text-white font-medium"
-                                disabled={actionLoading}
-                              >
-                                Sil
-                              </Button>
+              <div className="grid lg:grid-cols-2 gap-6">
+                {/* Current Books */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      Koleksiyondaki Eserler
+                    </CardTitle>
+                    <CardDescription>Şu anda koleksiyonda bulunan eserler</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {collection.books.length > 0 ? (
+                        collection.books.map((book) => (
+                          <div key={book.id} className="flex items-center justify-between p-4 dark:bg-white/5 bg-black/5 rounded-xl">
+                            <div className="flex-1">
+                              <h3 className="dark:text-white font-medium">{book.name}</h3>
                             </div>
-                          </div>                      
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-neutral-400">Henüz eser eklenmemiş</p>
-                    )}
-
-                    {availableBooks.length > 0 && (
-                      <div className="border-t-2 border-white/5 pt-4 mt-4">
-                        <div className="flex gap-2">
-                          <select 
-                            className="flex h-10 w-full rounded-md text-white bg-white/5 border-white/5 px-3 py-2 text-sm"
-                            onChange={(e) => {
-                              if (e.target.value) {
-                                handleAddItem('book', e.target.value);
-                                e.target.value = '';
-                              }
-                            }}
-                            disabled={actionLoading}
-                          >
-                            <option value="" className="text-white bg-neutral-800">Eser seçin...</option>
-                            {availableBooks.map((book) => (                              
-                              <option key={book.id} value={book.id} className="text-white bg-neutral-800">
-                                {book.name}
-                              </option>
-                            ))}
-                          </select>
+                            <Button 
+                              onClick={() => handleRemoveItem('book', book.id)}
+                              className="!bg-red-500/15 !text-red-500 hover:!bg-red-500 hover:!text-white border-0 h-8 px-3"
+                              disabled={actionLoading}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="dark:text-neutral-400 text-neutral-500">Henüz eser eklenmemiş</p>
                         </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Available Books to Add */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      Eklenebilir Eserler
+                    </CardTitle>
+                    <CardDescription>Koleksiyona eklemek için eserler seçin</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {/* Search */}
+                      <div className="relative">
+                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+                        <Input
+                          placeholder="Eser ara..."
+                          value={bookSearch}
+                          onChange={(e) => setBookSearch(e.target.value)}
+                          className="pl-10 dark:bg-white/5 bg-black/5 rounded-xl"
+                        />
                       </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+
+                      {/* Selection Actions */}
+                      {selectedBooks.size > 0 && (
+                        <div className="flex items-center justify-between p-3 bg-blue-500/15 rounded-xl">
+                          <span className="text-blue-500 font-medium">
+                            {selectedBooks.size} eser seçildi
+                          </span>
+                          <div className="flex gap-2">
+                            <Button
+                              onClick={() => setSelectedBooks(new Set())}
+                              className="!bg-transparent !text-blue-500 hover:!bg-blue-500/15 border-0 h-8 px-3"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              onClick={() => handleBatchAdd('books')}
+                              disabled={actionLoading}
+                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3"
+                            >
+                              {actionLoading ? "Ekleniyor..." : "Ekle"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Books List */}
+                      <div className="space-y-2 max-h-96 overflow-y-auto">
+                        {getFilteredBooks().length > 0 ? (
+                          getFilteredBooks().map((book) => (
+                            <div 
+                              key={book.id} 
+                              className={`p-3 rounded-xl cursor-pointer transition-all ${
+                                selectedBooks.has(book.id)
+                                  ? 'bg-blue-500/15'
+                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10'
+                              }`}
+                              onClick={() => handleItemSelection('books', book.id, !selectedBooks.has(book.id))}
+                            >
+                              <div className="flex items-center gap-3">
+                                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                                  selectedBooks.has(book.id) 
+                                    ? 'bg-blue-500 border-blue-500' 
+                                    : 'border-neutral-400'
+                                }`}>
+                                  {selectedBooks.has(book.id) && (
+                                    <Check className="w-3 h-3 text-white" />
+                                  )}
+                                </div>
+                                <div className="flex-1">
+                                  <h3 className="dark:text-white font-medium text-sm">{book.name}</h3>
+                                  {book.artist?.name && (
+                                    <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-1">{book.artist.name}</p>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-center py-8">
+                            <p className="text-neutral-400">
+                              {bookSearch ? "Arama kriterinize uygun eser bulunamadı" : "Eklenebilir eser bulunamadı"}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
           </Tabs>
         </div>

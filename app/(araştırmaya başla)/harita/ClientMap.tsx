@@ -153,10 +153,10 @@ export default function ClientMap() {
   };
 
   return (
-    <div className="w-full max-w-[98.6rem] mx-auto">
+    <div className="w-full max-w-[98.6rem] mx-auto relative">
       <div className="flex flex-col lg:flex-row gap-6 h-full">
         {/* Harita Bölümü */}
-        <div className="flex-1 order-2 lg:order-1">
+        <div className="flex-1 order-2 lg:order-1 relative z-0">
           <MapComponent 
             markers={filteredMarkers} 
             isLoading={isLoading} 
@@ -165,7 +165,7 @@ export default function ClientMap() {
         </div>
         
         {/* Side Panel Bölümü */}
-        <div className="w-full lg:w-80 order-1 lg:order-2">
+        <div className="w-full lg:w-80 order-1 lg:order-2 relative z-10">
           <SidePanel 
             categories={Object.values(MarkerCategory)}
             selectedCategories={selectedCategories}

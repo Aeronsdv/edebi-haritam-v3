@@ -114,12 +114,12 @@ function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) 
   const routeColor = '#3B82F6'; // Mavi renk
 
   return (
-    <div className="h-[50vh] sm:h-[60vh] lg:h-[75vh] w-full">
+    <div className="h-[50vh] sm:h-[60vh] lg:h-[75vh] w-full relative">
       <MapContainer
         center={[41.1, 29]}
         zoom={11}
         style={{ height: "100%", width: "100%" }}
-        className="z-1 rounded-xl sm:rounded-2xl lg:rounded-3xl"
+        className="z-0 rounded-xl sm:rounded-2xl lg:rounded-3xl"
         preferCanvas={true}
         zoomControl={true}
         scrollWheelZoom={true}
