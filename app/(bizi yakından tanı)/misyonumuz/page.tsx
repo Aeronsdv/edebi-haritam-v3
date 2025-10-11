@@ -5,7 +5,7 @@ export default async function About() {
     <>
         <div className="pb-24">
             <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-            <h4 className="text-4xl font-semibold text-white text-center mb-6">Misyonumuz</h4>
+            <h4 className="text-4xl font-semibold dark:text-white text-center mb-6">Misyonumuz</h4>
             <p className="text-justify">
                 Sitemiz, İstanbul&#39;un dört bir yanında
                 yetişen yazarları bir araya getirerek,

@@ -5,7 +5,7 @@ export default async function About() {
     <>
         <div className="pb-24">
             <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-            <h4 className="text-4xl font-semibold text-white text-center mb-6">Vizyonumuz</h4>
+            <h4 className="text-4xl font-semibold dark:text-white text-center mb-6">Vizyonumuz</h4>
             <p className="text-justify">
                     İstanbul Edebiyatçılar Haritası,
                     zengin kültürel mirasıyla dikkat çeken
@@ -20,7 +20,7 @@ export default async function About() {
                 <br/>
                 <h3 className="text-xl mb-2"><strong>İstanbul&#39;un Derinliklerine Yolculuk:</strong>
                 </h3>
-                <p className="text-neutral-300 text-justify">
+                <p className="dark:text-neutral-400 text-neutral-500 text-justify">
                     İstanbul&#39;un tarihini, mimarisini ve
                     gizemini kucaklayarak, edebiyatın
                     sihirli dünyasında bu şehrin
@@ -33,7 +33,7 @@ export default async function About() {
                 </p>
                 <br/>
                 <h3 className="text-xl mb-2"><strong>Edebiyatın Birleştirici Gücü:</strong></h3>
-                <p className="text-neutral-300 text-justify">
+                <p className="dark:text-neutral-400 text-neutral-500 text-justify">
                     Edebiyatın insanları bir araya getiren
                     güçlü bir araç olduğuna inanıyoruz.
                     İstanbul Edebiyatçılar Haritası
@@ -43,7 +43,7 @@ export default async function About() {
                 </p>
                 <br/>
                 <h3 className="text-xl mb-2"><strong>Yaratıcılığın Desteklenmesi:</strong></h3>
-                <p className="text-neutral-300 text-justify">
+                <p className="dark:text-neutral-400 text-neutral-500 text-justify">
                     Edebiyatımıza damga vuran
                     edebiyatçılarımızın yapay zekayı
                     da kullanarak İstanbul&#39;un değişik
@@ -60,7 +60,7 @@ export default async function About() {
                 </p>
                 <br/>
                 <h3 className="text-xl mb-2"><strong>Edebiyatseverlerle Etkileşim:</strong></h3>
-                <p className="text-neutral-300 text-justify">
+                <p className="dark:text-neutral-400 text-neutral-500 text-justify">
                     Edebiyatseverleri sitemize
                     çekerek, İstanbul edebiyatının
                     zenginliklerini keşfetmeye ve

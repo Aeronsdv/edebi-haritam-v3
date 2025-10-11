@@ -45,17 +45,17 @@ export default function EdebiAsistanPage() {
 
   // Custom markdown components
   const markdownComponents = {
-    h1: ({children}: any) => <h1 className="text-lg font-bold text-white mb-2">{children}</h1>,
-    h2: ({children}: any) => <h2 className="text-base font-semibold text-white mb-2">{children}</h2>,
-    h3: ({children}: any) => <h3 className="text-sm font-medium text-white mb-1">{children}</h3>,
-    p: ({children}: any) => <p className="text-sm leading-relaxed text-white mb-2 last:mb-0">{children}</p>,
-    strong: ({children}: any) => <strong className="font-semibold text-white">{children}</strong>,
-    em: ({children}: any) => <em className="italic text-white">{children}</em>,
+    h1: ({children}: any) => <h1 className="text-lg font-bold dark:text-white mb-2">{children}</h1>,
+    h2: ({children}: any) => <h2 className="text-base font-semibold dark:text-white mb-2">{children}</h2>,
+    h3: ({children}: any) => <h3 className="text-sm font-medium dark:text-white mb-1">{children}</h3>,
+    p: ({children}: any) => <p className="text-sm leading-relaxed dark:text-white mb-2 last:mb-0">{children}</p>,
+    strong: ({children}: any) => <strong className="font-semibold dark:text-white">{children}</strong>,
+    em: ({children}: any) => <em className="italic dark:text-white">{children}</em>,
     ul: ({children}: any) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
     ol: ({children}: any) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
-    li: ({children}: any) => <li className="text-sm text-white">{children}</li>,
+    li: ({children}: any) => <li className="text-sm dark:text-white">{children}</li>,
     blockquote: ({children}: any) => (
-      <blockquote className="border-l-2 border-blue-400 pl-3 py-1 bg-white/5 rounded-r text-sm text-white mb-2">
+      <blockquote className="border-l-2 border-blue-400 pl-3 py-1 bg-white/5 rounded-r text-sm dark:text-white mb-2">
         {children}
       </blockquote>
     ),
@@ -171,13 +171,13 @@ export default function EdebiAsistanPage() {
         {/* Header */}
         <div className="flex flex-row items-center justify-between gap-4 mb-4 w-full">
           <div className="flex flex-col items-start">
-            <h4 className="text-4xl font-semibold text-white text-center">
+            <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center">
               Edebi Asistan
             </h4>
           </div>
             {/* Status Bar */}             
             <motion.div 
-            className="bg-white/5 backdrop-blur-3xl border-2 border-white/5 rounded-3xl overflow-hidden"
+            className="dark:bg-white/5 bg-black/5 backdrop-blur-3xl border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden"
             layout
             transition={{ 
               type: "tween", 
@@ -236,7 +236,7 @@ export default function EdebiAsistanPage() {
                     }}
                   />                  
                   <motion.span 
-                    className="text-sm font-medium text-white"
+                    className="text-sm font-medium dark:text-white text-neutral-900"
                     key={agentStatus}
                     initial={{ opacity: 0, y: -1, scale: 0.99 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -257,7 +257,7 @@ export default function EdebiAsistanPage() {
                 <AnimatePresence mode="wait">
                   {isLoading && (                      
                     <motion.div 
-                      className="flex items-center gap-2 text-xs text-neutral-400"
+                      className="flex items-center gap-2 text-xs dark:text-neutral-400 text-neutral-500"
                       initial={{ opacity: 0, x: -8, scale: 0.98 }}
                       animate={{ opacity: 1, x: 0, scale: 1 }}
                       exit={{ opacity: 0, x: 8, scale: 0.98 }}
@@ -273,7 +273,7 @@ export default function EdebiAsistanPage() {
                       }}
                     ><div className="flex gap-1">                        
                     <motion.div 
-                          className="w-1 h-1 bg-neutral-400 rounded-full"
+                          className="w-1 h-1 dark:bg-neutral-400 bg-neutral-500 rounded-full"
                           animate={{ y: [0, -2, 0] }}
                           transition={{ 
                             duration: 1.6, 
@@ -289,7 +289,7 @@ export default function EdebiAsistanPage() {
                           }}
                         />
                         <motion.div 
-                          className="w-1 h-1 bg-neutral-400 rounded-full"
+                          className="w-1 h-1 dark:bg-neutral-400 bg-neutral-500 rounded-full"
                           animate={{ y: [0, -2, 0] }}
                           transition={{ 
                             duration: 1.6, 
@@ -305,7 +305,7 @@ export default function EdebiAsistanPage() {
                           }}
                         />
                         <motion.div 
-                          className="w-1 h-1 bg-neutral-400 rounded-full"
+                          className="w-1 h-1 dark:bg-neutral-400 bg-neutral-500 rounded-full"
                           animate={{ y: [0, -2, 0] }}
                           transition={{ 
                             duration: 1.6, 
@@ -329,7 +329,7 @@ export default function EdebiAsistanPage() {
                 {(agentStatus === 'researching' || agentStatus === 'thinking' || agentStatus === 'finalizing') && (                  
                   <motion.div 
                     key={agentStatus}
-                    className="mt-3 text-xs text-center text-neutral-400"
+                    className="mt-3 text-xs text-center dark:text-neutral-400 text-neutral-500"
                     initial={{ 
                       opacity: 0, 
                       y: 8,
@@ -367,8 +367,9 @@ export default function EdebiAsistanPage() {
         </div>
         <div className='w-full flex flex-col gap-8'>          
           {/* Chat Card */}
-          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden">
-            {/* Messages Area */}            <div 
+          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden">
+            {/* Messages Area */}            
+            <div 
               ref={chatContainerRef}
               className="h-[600px] p-6 overflow-y-auto space-y-4 scroll-smooth
                 [&::-webkit-scrollbar]:w-2
@@ -409,8 +410,8 @@ export default function EdebiAsistanPage() {
                 >                    
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center overflow-hidden ${
                       message.role === 'user' 
-                        ? 'text-white' 
-                        : 'bg-blue-500 text-white'
+                        ? 'dark:text-white text-neutral-900' 
+                        : 'bg-blue-500 dark:text-white text-white'
                     }`}>
                       {message.role === 'user' ? (
                         session?.user?.image ? (
@@ -428,8 +429,8 @@ export default function EdebiAsistanPage() {
                     </div>
                       <div className={`max-w-[80%] p-4 rounded-xl ${
                       message.role === 'user'
-                        ? 'bg-blue-500 text-white'
-                        : 'bg-white/5 backdrop-blur-sm text-white'
+                        ? 'bg-blue-500 dark:text-white text-white'
+                        : 'dark:bg-white/5 bg-black/5 backdrop-blur-sm dark:text-white text-neutral-900'
                     }`}>                        <motion.div 
                         className="text-sm leading-relaxed"
                         initial={{ opacity: 0 }}
@@ -448,14 +449,14 @@ export default function EdebiAsistanPage() {
                             {message.content}
                           </ReactMarkdown>
                         ) : (
-                          <p className="text-sm leading-relaxed whitespace-pre-wrap text-white">
+                          <p className="text-sm leading-relaxed whitespace-pre-wrap dark:text-white">
                             {message.content}
                           </p>
                         )}
                       </motion.div>
                       <motion.div 
                         className={`text-xs mt-2 ${
-                          message.role === 'user' ? 'text-blue-100' : 'text-neutral-400'
+                          message.role === 'user' ? 'text-blue-100' : 'dark:text-neutral-400 text-neutral-500'
                         }`}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -494,10 +495,10 @@ export default function EdebiAsistanPage() {
                   }}
                   className="flex items-start gap-3"
                 >
-                  <div className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-blue-500 dark:text-white text-white flex items-center justify-center">
                     <Bot size={16} />
                   </div>                 
-                  <div className="bg-white/5 backdrop-blur-sm border-white/5 p-4 rounded-lg">
+                  <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm dark:border-white/5 border-black/5 p-4 rounded-lg">
                     <div className="flex items-center gap-2">
                       <motion.div 
                         className="w-2 h-2 bg-blue-500 rounded-full"
@@ -563,24 +564,24 @@ export default function EdebiAsistanPage() {
                   onChange={(e) => setInput(e.target.value)}
                   placeholder="Sorunuzu yazın... (örn: Harita nasıl kullanılır?)"
                   disabled={isLoading}
-                  className="flex-1 p-3 rounded-xl border-2 border-white/5 text-white placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 p-3 rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-transparent bg-white dark:text-white text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   maxLength={500}
                 />
                 <Button 
                   type="submit" 
                   disabled={isLoading || !input.trim()}
-                  className="p-6 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                  className="p-6 !bg-blue-500 hover:!bg-blue-600 dark:text-white text-white rounded-xl"
                 >
                   <Send size={18} />
                 </Button>
               </form>
-              <div className="text-xs text-neutral-400 mt-2 text-center">
+              <div className="text-xs dark:text-neutral-400 text-neutral-500 mt-2 text-center">
                Edebi Asistan hata yapabilir. Önemli bilgileri kontrol edin.
               </div>
             </div>
           </div>            {/* Quick Questions */}
           <div>
-            <h3 className="text-xl font-semibold text-white mb-4">💡 Hızlı Sorular</h3>
+            <h3 className="text-xl font-semibold dark:text-white text-neutral-900 mb-4">💡 Hızlı Sorular</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {[
                 "Edebi Haritam sitesi ne işe yarar?",
@@ -601,7 +602,7 @@ export default function EdebiAsistanPage() {
               ].map((question, index) => (
                 <button
                   key={index}
-                  className="text-left justify-start h-auto p-3 text-sm bg-white/5 border-2 border-white/10 rounded-xl text-white hover:bg-white/10 hover:border-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="text-left justify-start h-auto p-3 text-sm dark:bg-white/5 bg-black/5 border-2 dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 hover:border-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => setInput(question)}
                   disabled={isLoading}
                 >
@@ -612,8 +613,8 @@ export default function EdebiAsistanPage() {
           </div>
 
           {/* Features */}
-          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
-            <h3 className="text-xl font-semibold text-white mb-6">🚀 AI Asistan Özellikleri</h3>
+          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
+            <h3 className="text-xl font-semibold dark:text-white text-neutral-900 mb-6">🚀 AI Asistan Özellikleri</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
@@ -621,8 +622,8 @@ export default function EdebiAsistanPage() {
                     🗺️
                   </div>
                   <div>
-                    <h4 className="font-medium text-white mb-1">Site Rehberi</h4>
-                    <p className="text-sm text-neutral-400">Site haritası ve sayfalar hakkında detaylı bilgi</p>
+                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Site Rehberi</h4>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Site haritası ve sayfalar hakkında detaylı bilgi</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -630,8 +631,8 @@ export default function EdebiAsistanPage() {
                     🔍
                   </div>
                   <div>
-                    <h4 className="font-medium text-white mb-1">Akıllı Arama</h4>
-                    <p className="text-sm text-neutral-400">Site içi ve web araması ile kapsamlı sonuçlar</p>
+                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Akıllı Arama</h4>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Site içi ve web araması ile kapsamlı sonuçlar</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -639,8 +640,8 @@ export default function EdebiAsistanPage() {
                     📚
                   </div>
                   <div>
-                    <h4 className="font-medium text-white mb-1">İçerik Bilgisi</h4>
-                    <p className="text-sm text-neutral-400">Sanatçılar, eserler ve koleksiyonlar hakkında bilgi</p>
+                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">İçerik Bilgisi</h4>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Sanatçılar, eserler ve koleksiyonlar hakkında bilgi</p>
                   </div>
                 </div>
               </div>
@@ -650,8 +651,8 @@ export default function EdebiAsistanPage() {
                     📍
                   </div>
                   <div>
-                    <h4 className="font-medium text-white mb-1">Lokasyon Bilgisi</h4>
-                    <p className="text-sm text-neutral-400">Şehir bazında sanatçı ve eser bilgileri</p>
+                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Lokasyon Bilgisi</h4>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Şehir bazında sanatçı ve eser bilgileri</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -659,8 +660,8 @@ export default function EdebiAsistanPage() {
                     📈
                   </div>
                   <div>
-                    <h4 className="font-medium text-white mb-1">Trend Analizi</h4>
-                    <p className="text-sm text-neutral-400">Popüler içerikler ve istatistikler</p>
+                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Trend Analizi</h4>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Popüler içerikler ve istatistikler</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -668,8 +669,8 @@ export default function EdebiAsistanPage() {
                     🌐
                   </div>
                   <div>
-                    <h4 className="font-medium text-white mb-1">Web Araştırması</h4>
-                    <p className="text-sm text-neutral-400">Güncel edebiyat bilgileri için web araması</p>
+                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Web Araştırması</h4>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Güncel edebiyat bilgileri için web araması</p>
                   </div>
                 </div>
               </div>

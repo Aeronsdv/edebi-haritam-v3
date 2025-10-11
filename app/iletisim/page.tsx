@@ -9,6 +9,7 @@ import MDEditor from "@uiw/react-md-editor";
 import { useToast } from "@/components/ui/use-toast";
 import { motion } from "framer-motion";
 import { MessageCircle, Clock } from "lucide-react";
+import { useTheme } from "next-themes";
 
 const ALL_CATEGORIES = [
   { value: "GENERAL", label: "Genel İletişim" },
@@ -27,6 +28,7 @@ export default function ContactPage() {
   const { data: session } = useSession();
   const router = useRouter();
   const { toast } = useToast();
+  const { theme } = useTheme();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   // Kullanıcının giriş durumuna göre kategorileri belirle
@@ -94,7 +96,7 @@ export default function ContactPage() {
     }
   };
   return (
-    <div className="mx-auto max-w-[98.6rem] px-10 max-sm:px-5 pb-24">
+    <div className="mx-auto max-w-[98.6rem] px-10 max-sm:px-5 pb-24 max-2xl:mt-20">
       {/* Hero Section */}
       <motion.section 
         className="text-center mb-8"
@@ -102,10 +104,10 @@ export default function ContactPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1.5, delay: 0.3 }}
       >
-        <div className="flex items-center gap-3 justify-center mb-4">
-          <h1 className="text-4xl font-bold text-white">İletişim</h1>
+        <div className="flex items-center gap-3 justify-center mb-2">
+          <h1 className="text-4xl font-bold dark:text-white">İletişim</h1>
         </div>
-        <p className="text-lg text-neutral-300 max-w-2xl mx-auto">
+        <p className="text-lg dark:text-neutral-400 text-neutral-500 max-w-2xl mx-auto">
           Bizimle iletişime geçin, görüş ve önerilerinizi paylaşın
         </p>
       </motion.section>
@@ -118,11 +120,11 @@ export default function ContactPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1.5, delay: 0.5 }}
         >
-          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-8">
+          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-8">
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Başlık */}
               <div>
-                <label htmlFor="title" className="block text-sm font-semibold text-white mb-2">
+                <label htmlFor="title" className="block text-sm font-semibold dark:text-white mb-2">
                   Başlık <span className="text-red-400">*</span>
                 </label>
                 <Input
@@ -132,24 +134,24 @@ export default function ContactPage() {
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="Mesajınızın konusu"
                   required
-                  className="w-full bg-white/5 border-white/5 text-white placeholder:text-neutral-400 focus:border-blue-500"
+                  className="w-full dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:placeholder:text-neutral-400 placeholder:text-neutral-500 focus:border-blue-500"
                 />
               </div>
 
               {/* Kategori */}
               <div>
-                <label htmlFor="category" className="block text-sm font-semibold text-white mb-2">
+                <label htmlFor="category" className="block text-sm font-semibold dark:text-white mb-2">
                   Kategori <span className="text-red-400">*</span>
                 </label>
                 <select
                   id="category"
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full p-3 bg-white/5 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white"
+                  className="w-full p-3 dark:bg-white/5 bg-black/5 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:text-white"
                   required
                 >
                   {availableCategories.map((cat) => (
-                    <option key={cat.value} value={cat.value} className="bg-gray-800 text-white">
+                    <option key={cat.value} value={cat.value} className="bg-neutral-800 dark:text-white">
                       {cat.label}
                     </option>
                   ))}
@@ -159,7 +161,7 @@ export default function ContactPage() {
               {/* İsim ve Email */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-semibold text-white mb-2">
+                  <label htmlFor="name" className="block text-sm font-semibold dark:text-white mb-2">
                     İsim <span className="text-red-400">*</span>
                   </label>
                   <Input
@@ -170,19 +172,19 @@ export default function ContactPage() {
                     placeholder="Adınız Soyadınız"
                     required
                     readOnly={!!session?.user?.name}
-                    className={`w-full bg-white/5 text-white placeholder:text-neutral-400 focus:border-blue-500 ${
+                    className={`w-full dark:bg-white/5 bg-black/5 dark:text-white dark:placeholder:text-neutral-400 placeholder:text-neutral-500 focus:border-blue-500 ${
                       session?.user?.name ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   />
                   {session?.user?.name && (
-                    <p className="text-xs text-neutral-400 mt-1">
+                    <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
                       Kayıtlı kullanıcı bilginiz otomatik doldurulmuştur
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="email" className="block text-sm font-semibold text-white mb-2">
+                  <label htmlFor="email" className="block text-sm font-semibold dark:text-white mb-2">
                     E-posta <span className="text-red-400">*</span>
                   </label>
                   <Input
@@ -193,12 +195,12 @@ export default function ContactPage() {
                     placeholder="ornek@email.com"
                     required
                     readOnly={!!session?.user?.email}
-                    className={`w-full bg-white/5 border-white/20 text-white placeholder:text-neutral-400 focus:border-blue-500 ${
+                    className={`w-full dark:bg-white/5 bg-black/5 border-white/20 dark:text-white dark:placeholder:text-neutral-400 placeholder:text-neutral-500 focus:border-blue-500 ${
                       session?.user?.email ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   />
                   {session?.user?.email && (
-                    <p className="text-xs text-neutral-400 mt-1">
+                    <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
                       Kayıtlı kullanıcı bilginiz otomatik doldurulmuştur
                     </p>
                   )}
@@ -210,17 +212,17 @@ export default function ContactPage() {
                 <label className="block text-sm font-semibold text-white mb-2">
                   Mesaj İçeriği <span className="text-red-400">*</span>
                 </label>
-                <div className="border border-white/20 rounded-md overflow-hidden bg-white/5">
+                <div className="border border-white/20 rounded-md overflow-hidden dark:bg-white/5 bg-black/5">
                   <MDEditor
                     value={formData.content}
                     onChange={(value) => setFormData({ ...formData, content: value || "" })}
                     preview="live"
                     hideToolbar={false}
-                    data-color-mode="dark"
+                    data-color-mode={theme === "dark" ? "dark" : "light"}
                     height={300}
                   />
                 </div>
-                <p className="text-xs text-neutral-400 mt-1">
+                <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
                   Markdown formatını kullanarak mesajınızı yazabilirsiniz
                 </p>
               </div>
@@ -230,7 +232,7 @@ export default function ContactPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-blue-600 hover:bg-white/5 text-white  font-semibold py-3 px-6 rounded-md transition duration-300 "
+                  className="w-full bg-blue-600 hover:dark:bg-white/5 hover:bg-black/5 hover:text-neutral-900 text-white  font-semibold py-3 px-6 rounded-md transition duration-300 "
                 >
                   {isSubmitting ? "Gönderiliyor..." : "Mesajı Gönder"}
                 </Button>
@@ -247,32 +249,32 @@ export default function ContactPage() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 1.5, delay: 0.7 }}
           >
-            <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
+            <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-blue-600">
                   <MessageCircle color="white" size={20} />
                 </div>
-                <h3 className="text-lg font-semibold text-white">Mesajlarım</h3>
+                <h3 className="text-lg font-semibold dark:text-white">Mesajlarım</h3>
               </div>
-              <p className="text-neutral-300 mb-4">
+              <p className="dark:text-neutral-400 text-neutral-500 mb-4">
                 Gönderdiğiniz mesajları takip etmek ve geçmiş iletişimlerinizi görüntülemek için:
               </p>
               <Button 
                 onClick={() => router.push('/iletisim/mesajlarim')}
-                className="w-full bg-white/5 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-300"
+                  className="w-full bg-blue-600 hover:dark:bg-white/5 hover:bg-black/5 hover:text-neutral-900 text-white  font-semibold py-3 px-6 rounded-md transition duration-300 "
               >
                 Mesajlarımı Görüntüle
               </Button>
             </div>
 
-            <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl p-6">
+            <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-2 rounded-xl bg-green-600">
                   <Clock color="white" size={20} />
                 </div>
-                <h3 className="text-lg font-semibold text-white">Yanıt Süresi</h3>
+                <h3 className="text-lg font-semibold dark:text-white">Yanıt Süresi</h3>
               </div>
-              <p className="text-neutral-300">
+              <p className="dark:text-neutral-400 text-neutral-500">
                 Mesajlarınıza genellikle 24-48 saat içerisinde yanıt vermeye çalışıyoruz.
               </p>
             </div>

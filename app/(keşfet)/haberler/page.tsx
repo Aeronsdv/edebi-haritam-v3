@@ -29,57 +29,85 @@ export default async function NewsPage() {
 
     return (
         <div className="container mx-auto px-4 py-8">
-            <h1 className="text-4xl font-semibold text-white text-center mb-4">Haberler</h1>
+            {/* Header Section */}
+            <div className="text-center mb-12">
+                <h1 className="text-5xl font-bold dark:text-white text-neutral-900 mb-3">Haberler</h1>
+                <p className="dark:text-neutral-400 text-neutral-500 text-lg">Edebi dünyadan en güncel haberler ve gelişmeler</p>
+            </div>
             
-            <div className="space-y-6 flex flex-col">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {news.map((item) => (
                     <Link key={item.id} href={`/haberler/${item.slug}`}>
-                        <div className="relative">
-                            <Card className="ml-22 bg-white/5 border-2 border-white/5 transform transition-all ease-in-out hover:shadow-xl overflow-visible new">
-                                <div className="flex flex-row items-center relative">
-                                    {item.image && (
-                                        <div className="absolute -left-22 w-[275px] h-[150px] z-10 new-image transition-all ease-in-out">
-                                            <div className="w-full h-full rounded-xl shadow-lg overflow-hidden border-4 border-white ">
-                                                <Image
-                                                    src={item.image}
-                                                    alt={item.title}
-                                                    fill
-                                                    className="object-cover rounded-xl"
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                    <div className="flex-1 pl-[210px] p-6 new-content transition-all ease-in-out">
-                                        <h2 className="text-2xl flex items-center justify-between font-semibold mb-4 line-clamp-2 text-white">
-                                            {item.title}
-                                            <span className="text-sm text-neutral-200 font-medium">{item.author.name || item.author.email}</span>
-                                        </h2>
-                                        <p className="text-neutral-400 mb-4 line-clamp-3">
-                                            {item.content.replace(/[#*`]/g, '').slice(0, 150)}...
-                                        </p>
-                                        <div className="text-sm text-neutral-400 flex justify-between items-center">
-                                            <span className="flex items-center gap-2">
-                                                {item.tags.split(",").map((tag) => (
-                                                    <span
-                                                        key={tag}
-                                                        className="px-3 py-2 bg-white/5 text-white rounded-xl text-sm"
-                                                    >
-                                                        <span className="text-blue-500 mr-0.5">#</span>{tag.trim()}
-                                                    </span>
-                                                ))}
+                        <Card className="group dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 overflow-hidden transition-all duration-300 h-full">
+                            {/* Image Section */}
+                            {item.image && (
+                                <div className="relative h-48 w-full overflow-hidden">
+                                    <Image
+                                        src={item.image}
+                                        alt={item.title}
+                                        fill
+                                        className="object-cover group-hover:scale-110 transition-transform duration-300"
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                                    
+                                    {/* Tags on Image */}
+                                    <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
+                                        {item.tags.split(",").slice(0, 2).map((tag) => (
+                                            <span
+                                                key={tag}
+                                                className="px-2 py-1 bg-blue-500/90 backdrop-blur-sm text-white rounded-lg text-xs font-medium"
+                                            >
+                                                #{tag.trim()}
                                             </span>
-                                            <span className="text-sm text-white flex items-center gap-1 font-normal bg-white/5 rounded-xl px-3 py-2">{new Date(item.createdAt).toLocaleDateString("tr-TR")} <Clock className="text-blue-500" size={14}></Clock></span>
-                                        </div>
+                                        ))}
                                     </div>
                                 </div>
-                            </Card>
-                        </div>
+                            )}
+                            
+                            {/* Content Section */}
+                            <div className="p-6 flex flex-col gap-3">
+                                {/* Title */}
+                                <h2 className="text-xl font-bold line-clamp-2 dark:text-white text-neutral-900 group-hover:text-blue-500 transition-colors">
+                                    {item.title}
+                                </h2>
+                                
+                                {/* Excerpt */}
+                                <p className="dark:text-neutral-400 text-neutral-500 line-clamp-3 text-sm leading-relaxed">
+                                    {item.content.replace(/[#*`]/g, '').slice(0, 150)}...
+                                </p>
+                                
+                                {/* Footer */}
+                                <div className="flex items-center justify-between mt-auto pt-4 border-t dark:border-white/5 border-black/5">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-8 h-8 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center">
+                                            <span className="text-xs font-semibold dark:text-white text-neutral-900">
+                                                {(item.author.name || item.author.email || 'A').charAt(0).toUpperCase()}
+                                            </span>
+                                        </div>
+                                        <span className="text-sm font-medium dark:text-white text-neutral-900">
+                                            {item.author.name || (item.author.email ? item.author.email.split('@')[0] : 'Anonim')}
+                                        </span>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-1.5 dark:bg-white/5 bg-black/5 rounded-lg px-3 py-1.5">
+                                        <Clock className="text-blue-500" size={14} />
+                                        <span className="text-xs font-medium dark:text-neutral-400 text-neutral-500">
+                                            {new Date(item.createdAt).toLocaleDateString("tr-TR")}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
                     </Link>
                 ))}
 
                 {news.length === 0 && (
-                    <div className="text-center py-12 text-gray-500">
-                        Henüz haber bulunmuyor.
+                    <div className="col-span-2 text-center py-16">
+                        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
+                            <Clock className="w-12 h-12 text-neutral-400" />
+                        </div>
+                        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-2">Henüz Haber Yok</h3>
+                        <p className="dark:text-neutral-400 text-neutral-500">Yakında yeni haberler eklenecek.</p>
                     </div>
                 )}
             </div>

@@ -59,56 +59,117 @@ export default async function NewsPage({ params }: Props) {
     const news = await getNews(slug);
 
     return (
-        <article className="container mx-auto px-4 py-8 max-w-4xl">
-            {news.image && (
-                <div className="relative w-full h-[400px] mb-6">
-                    <Image
-                        src={news.image}
-                        alt={news.title}
-                        fill
-                        className="object-cover rounded-3xl"
-                        priority
-                    />
-                </div>
-            )}
-
-            <div className="flex items-center justify-between mb-12">
-                <h1 className="text-4xl font-bold">{news.title}</h1>
-
-                <div className="flex items-center gap-3">
-                    {news.author.image && (
+        <article className="min-h-screen">
+            <div className="container mx-auto px-4 py-8 max-w-4xl">
+                {/* Hero Image Section */}
+                {news.image && (
+                    <div className="relative h-[500px] mb-8 rounded-3xl overflow-hidden">
                         <Image
-                            src={news.author.image}
-                            alt={news.author.name || ""}
-                            width={40}
-                            height={40}
-                            className="rounded-full"
+                            src={news.image}
+                            alt={news.title}
+                            fill
+                            className="object-cover"
+                            priority
                         />
-                    )}
-                    <div>
-                        <p className="font-medium">{news.author.name || news.author.email}</p>
-                        <p className="text-neutral-400">{new Date(news.createdAt).toLocaleDateString("tr-TR")}</p>
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                        
+                        {/* Title Overlay on Image */}
+                        <div className="absolute bottom-0 left-0 right-0 p-8">
+                            <div className="flex flex-wrap gap-2 mb-4">
+                                {news.tags.split(",").slice(0, 3).map((tag) => (
+                                    <span
+                                        key={tag}
+                                        className="px-3 py-1 bg-blue-500/90 backdrop-blur-sm text-white rounded-lg text-sm font-medium"
+                                    >
+                                        #{tag.trim()}
+                                    </span>
+                                ))}
+                            </div>
+                            <h1 className="text-5xl font-bold text-white drop-shadow-lg">{news.title}</h1>
+                        </div>
                     </div>
-                </div> 
-            </div>           
-            
-            <NewsContent content={news.content} />
+                )}
 
-            {news.tags && (
-                <div className="mt-6">
-                    <h3 className="font-semibold mb-2">Etiketler</h3>
-                    <div className="flex flex-wrap gap-2">
-                        {news.tags.split(",").map((tag) => (
-                            <span
-                                key={tag}
-                                className="px-3 py-2 bg-white/5 rounded-full text-sm"
-                            >
-                                <span className="text-blue-500 mr-0.5">#</span>{tag.trim()}
-                            </span>
-                        ))}
+            
+                {/* Title if no image */}
+                {!news.image && (
+                    <div className="mb-8">
+                        <h1 className="text-5xl font-bold dark:text-white text-neutral-900 mb-4">{news.title}</h1>
+                        <div className="flex flex-wrap gap-2">
+                            {news.tags.split(",").map((tag) => (
+                                <span
+                                    key={tag}
+                                    className="px-3 py-1 bg-blue-500 text-white rounded-lg text-sm font-medium"
+                                >
+                                    #{tag.trim()}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Author & Date Info */}
+                <div className="flex items-center justify-between mb-8 pb-6 border-b-2 dark:border-white/10 border-black/10">
+                    <div className="flex items-center gap-4">
+                        {news.author.image ? (
+                            <Image
+                                src={news.author.image}
+                                alt={news.author.name || "Yazar"}
+                                width={56}
+                                height={56}
+                                className="rounded-full"
+                            />
+                        ) : (
+                            <div className="w-14 h-14 rounded-full dark:bg-white/10 bg-black/10 flex items-center justify-center">
+                                <span className="text-xl font-bold dark:text-white text-neutral-900">
+                                    {(news.author.name || news.author.email || 'A').charAt(0).toUpperCase()}
+                                </span>
+                            </div>
+                        )}
+                        <div>
+                            <p className="font-semibold text-lg dark:text-white text-neutral-900">
+                                {news.author.name || (news.author.email ? news.author.email.split('@')[0] : 'Anonim')}
+                            </p>
+                            <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+                                {new Date(news.createdAt).toLocaleDateString("tr-TR", {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric'
+                                })}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    {/* Reading Time Estimate */}
+                    <div className="dark:bg-white/5 bg-black/5 px-4 py-2 rounded-xl">
+                        <p className="text-sm dark:text-neutral-400 text-neutral-500">
+                            {Math.ceil(news.content.split(' ').length / 200)} dk okuma
+                        </p>
                     </div>
                 </div>
-            )}
+
+                {/* Content Section */}
+                <div className="dark:bg-white/5 bg-black/5 rounded-3xl p-6 border-2 dark:border-white/5 border-black/5 backdrop-blur-sm mb-8">
+                    <NewsContent content={news.content} />
+                </div>
+
+                {/* Tags Section */}
+                {news.tags && (
+                    <div className="">
+                        <h3 className="text-lg font-semibold mb-4 dark:text-white text-neutral-900">Etiketler</h3>
+                        <div className="flex flex-wrap gap-2">
+                            {news.tags.split(",").map((tag) => (
+                                <span
+                                    key={tag}
+                                    className="px-4 py-2 dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl text-sm font-medium dark:text-white text-neutral-900 transition-colors cursor-pointer"
+                                >
+                                    <span className="text-blue-500 mr-1">#</span>{tag.trim()}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
         </article>
     );
 }

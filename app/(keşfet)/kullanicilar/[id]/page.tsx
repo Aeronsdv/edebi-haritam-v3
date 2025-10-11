@@ -109,19 +109,26 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
   const userLevel = userStats?.score ? Math.floor(userStats.score / 100) + 1 : 1;
 
   return (
-    <Card className="mb-8 overflow-hidden bg-white/5 backdrop-blur-sm border-2 border-white/5">
+    <Card className="mb-8 overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
       {/* Banner Section */}
-      <div className="relative h-56 bg-gradient-to-br from-blue-600/80 via-purple-600/80 to-indigo-600/80">
+      <div className="relative h-56 bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
         {/* Banner Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
+        <div className="absolute inset-0 opacity-20">
           <div className="w-full h-full" style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.6'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M0 0h40v40H0V0zm40 40h40v40H40V40z' fill-opacity='0.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
           }}></div>
+        </div>
+
+        {/* Edebi Haritam Text */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <h2 className="text-6xl font-bold text-white/10 tracking-wider">
+            Edebi Haritam
+          </h2>
         </div>
         
         {/* Profile Picture Overlay - Centered */}
         <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
-          <div className="relative w-32 h-32 rounded-full overflow-hidden bg-white/10 border-2 border-white/5 shadow-2xl backdrop-blur-sm">
+          <div className="relative w-32 h-32 rounded-full overflow-hidden dark:bg-white/10 bg-black/10 border-2 dark:border-white/5 border-black/5 shadow-2xl backdrop-blur-sm">
             {user.image ? (
               <Image
                 src={user.image}
@@ -158,7 +165,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
         {/* Admin Badge */}
         {user.isAdmin && (
           <div className="absolute top-4 left-4">
-            <Badge className="bg-white/5 text-white border-2 border-white/5 backdrop-blur-sm">Admin</Badge>
+            <Badge className="dark:bg-white/5 bg-black/5 text-white border-2 dark:border-white/5 border-black/5 backdrop-blur-sm">Admin</Badge>
           </div>
         )}
       </div>
@@ -168,9 +175,9 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
         <div className="text-center space-y-6">
           {/* User Name and Join Date */}
           <div>
-            <h1 className="text-3xl font-bold text-white mb-2">{user.name || 'İsimsiz Kullanıcı'}</h1>
+            <h1 className="text-3xl font-bold dark:text-white text-neutral-900 mb-2">{user.name || 'İsimsiz Kullanıcı'}</h1>
             <div className="flex items-center justify-center space-x-2">
-              <span className="text-sm text-neutral-300">
+              <span className="text-sm dark:text-neutral-300 text-neutral-600">
                 {new Date(user.createdAt).toLocaleDateString('tr-TR', { 
                   year: 'numeric', 
                   month: 'long',
@@ -192,11 +199,11 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
           {/* Bio with Markdown Support */}
           {user.bio ? (
             <div className=" max-w-2xl mx-auto">
-              <div className="text-neutral-300 leading-relaxed">
+              <div className="dark:text-neutral-300 text-neutral-600 leading-relaxed">
                 <ReactMarkdown
                   components={{
                     p: ({ children }) => <p className="mb-3">{children}</p>,
-                    strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+                    strong: ({ children }) => <strong className="font-semibold dark:text-white text-neutral-900">{children}</strong>,
                     em: ({ children }) => <em className="italic">{children}</em>,
                     a: ({ children, href }) => <a href={href} className="text-blue-400 hover:text-blue-300 underline transition-colors">{children}</a>,
                     ul: ({ children }) => <ul className="list-disc list-inside mb-3 space-y-1">{children}</ul>,
@@ -210,23 +217,23 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
             </div>
           ) : (
             <div className="max-w-2xl mx-auto">
-              <p className="text-neutral-400 italic">Bu kullanıcı henüz bir biyografi eklememiş.</p>
+              <p className="dark:text-neutral-400 text-neutral-500 italic">Bu kullanıcı henüz bir biyografi eklememiş.</p>
             </div>
           )}
           
           {/* Statistics Grid */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mt-8 max-w-lg mx-auto">
             <div className="text-center">
-              <div className="text-3xl font-bold text-white mb-1">{user._count.routes}</div>
-              <div className="text-sm text-neutral-300">Rota</div>
+              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{user._count.routes}</div>
+              <div className="text-sm dark:text-neutral-300 text-neutral-600">Rota</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-white mb-1">{user._count.collections}</div>
-              <div className="text-sm text-neutral-300">Koleksiyon</div>
+              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{user._count.collections}</div>
+              <div className="text-sm dark:text-neutral-300 text-neutral-600">Koleksiyon</div>
             </div>
             <div className="text-center md:col-span-1 col-span-2">
-              <div className="text-3xl font-bold text-white mb-1">{totalContributions}</div>
-              <div className="text-sm text-neutral-300">Toplam Katkı</div>
+              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{totalContributions}</div>
+              <div className="text-sm dark:text-neutral-300 text-neutral-600">Toplam Katkı</div>
             </div>
           </div>
         </div>
@@ -239,11 +246,11 @@ function RoutesTab({ routes }: { routes: any[] }) {
   if (routes.length === 0) {
     return (
       <div className="text-center py-16">
-        <div className="bg-white/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
+        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
           <MapPin className="w-12 h-12 text-neutral-400" />
         </div>
-        <h3 className="text-xl font-medium text-white mb-3">Henüz rota yok</h3>
-        <p className="text-neutral-300">Bu kullanıcı henüz hiç rota oluşturmamış.</p>
+        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz rota yok</h3>
+        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç rota oluşturmamış.</p>
       </div>
     );
   }
@@ -271,19 +278,19 @@ function RoutesTab({ routes }: { routes: any[] }) {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {routes.map((route) => (
         <Link key={route.id} href={`/harita/rotalar/${route.id}`}>
-          <div className="rounded-3xl bg-white/5 border-2 border-white/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all cursor-pointer">
+          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all cursor-pointer">
             <div className="p-6">
-              <h2 className="text-xl font-semibold mb-2 line-clamp-2 text-white">
+              <h2 className="text-xl font-semibold mb-2 line-clamp-2 dark:text-white text-neutral-900">
                 {route.title}
               </h2>
               {route.description && (
-                <p className="text-neutral-400 mb-4 text-base line-clamp-3">
+                <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3">
                   {route.description}
                 </p>
               )}
               
               {/* Route Stats */}
-              <div className="flex items-center gap-4 text-sm text-neutral-400 mb-4">
+              <div className="flex items-center gap-4 text-sm dark:text-neutral-400 text-neutral-500 mb-4">
                 <div className="flex items-center gap-1">
                   <MapPin className="w-4 h-4" />
                   <span>{route.markers?.length || 0} durak</span>
@@ -297,23 +304,23 @@ function RoutesTab({ routes }: { routes: any[] }) {
               {/* Markers Preview */}
               {route.markers && route.markers.length > 0 && (
                 <div className="space-y-2 mb-4">
-                  <h4 className="text-sm font-medium text-neutral-300">Duraklar:</h4>
+                  <h4 className="text-sm font-medium dark:text-neutral-300 text-neutral-600">Duraklar:</h4>
                   <div className="space-y-1">
                     {route.markers.slice(0, 3).map((marker: any, index: number) => (
                       <div key={marker.id} className="flex items-center gap-2 text-sm">
                         <span className="text-blue-400 font-mono">
                           {index + 1}.
                         </span>
-                        <span className="text-neutral-300 truncate">
+                        <span className="dark:text-neutral-300 text-neutral-600 truncate">
                           {marker.title}
                         </span>
-                        <span className="text-xs text-neutral-500 px-2 py-1 bg-white/10 rounded-md">
+                        <span className="text-xs dark:text-neutral-500 text-neutral-600 px-2 py-1 dark:bg-white/10 bg-black/10 rounded-md">
                           {getCategoryName(marker.category)}
                         </span>
                       </div>
                     ))}
                     {route.markers.length > 3 && (
-                      <div className="text-xs text-neutral-500 pl-6">
+                      <div className="text-xs dark:text-neutral-500 text-neutral-600 pl-6">
                         +{route.markers.length - 3} durak daha...
                       </div>
                     )}
@@ -322,8 +329,8 @@ function RoutesTab({ routes }: { routes: any[] }) {
               )}
 
               {/* Date */}
-              <div className="pt-4 border-t border-white/10 flex items-center justify-center">
-                <div className="flex items-center gap-1 text-xs text-neutral-500">
+              <div className="pt-4 border-t dark:border-white/10 border-black/10 flex items-center justify-center">
+                <div className="flex items-center gap-1 text-xs dark:text-neutral-500 text-neutral-600">
                   <Calendar className="w-3 h-3" />
                   <span>{formatDate(route.createdAt)}</span>
                 </div>
@@ -340,11 +347,11 @@ function CollectionsTab({ collections }: { collections: any[] }) {
   if (collections.length === 0) {
     return (
       <div className="text-center py-16">
-        <div className="bg-white/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
+        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
           <BookOpen className="w-12 h-12 text-neutral-400" />
         </div>
-        <h3 className="text-xl font-medium text-white mb-3">Henüz koleksiyon yok</h3>
-        <p className="text-neutral-300">Bu kullanıcı henüz hiç koleksiyon oluşturmamış.</p>
+        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz koleksiyon yok</h3>
+        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç koleksiyon oluşturmamış.</p>
       </div>
     );
   }
@@ -352,20 +359,20 @@ function CollectionsTab({ collections }: { collections: any[] }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {collections.map((collection) => (
-        <Card key={collection.id} className="bg-white/5 border-white/5 hover:scale-105 transition-all">
+        <Card key={collection.id} className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:scale-105 transition-all">
           <CardHeader>
-            <CardTitle className="text-white">{collection.title}</CardTitle>
-            <CardDescription className="text-neutral-400">{collection.description}</CardDescription>
+            <CardTitle className="dark:text-white text-neutral-900">{collection.title}</CardTitle>
+            <CardDescription className="dark:text-neutral-400 text-neutral-500">{collection.description}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex gap-4 text-sm text-neutral-400 mb-4">
+            <div className="flex gap-4 text-sm dark:text-neutral-400 text-neutral-500 mb-4">
               <span>{collection.routes?.length || 0} Rota</span>
               <span>{collection.artists?.length || 0} Sanatçı</span>
               <span>{collection.books?.length || 0} Eser</span>
             </div>
           </CardContent>
           <CardFooter>
-            <Button asChild variant="outline" className="w-full font-medium bg-blue-500/15 text-blue-500 border-0 hover:bg-white/5 hover:text-white">
+            <Button asChild variant="outline" className="w-full font-medium bg-blue-500/15 text-blue-500 border-0 dark:hover:bg-white/5 hover:bg-black/10 dark:hover:text-white hover:text-blue-600">
               <Link href={`/koleksiyonlar/${collection.id}`}>Görüntüle</Link>
             </Button>
           </CardFooter>
@@ -384,11 +391,11 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
   if (allEdits.length === 0) {
     return (
       <div className="text-center py-16">
-        <div className="bg-white/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
+        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
           <Edit className="w-12 h-12 text-neutral-400" />
         </div>
-        <h3 className="text-xl font-medium text-white mb-3">Henüz düzenleme yok</h3>
-        <p className="text-neutral-300">Bu kullanıcı henüz hiç içerik düzenlemesi yapmamış.</p>
+        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz düzenleme yok</h3>
+        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç içerik düzenlemesi yapmamış.</p>
       </div>
     );
   }
@@ -396,10 +403,10 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
   return (
     <div className="space-y-4">
       {allEdits.map((edit) => (
-        <Card key={`${edit.type}-${edit.id}`} className="bg-white/5 backdrop-blur-sm border-2 border-white/5">
+        <Card key={`${edit.type}-${edit.id}`} className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-lg text-white">
+              <CardTitle className="text-lg dark:text-white text-neutral-900">
                 {edit.type === 'artist' ? edit.artist.name : edit.book.name}
               </CardTitle>
               <Badge className={
@@ -411,7 +418,7 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
                  edit.status === 'REJECTED' ? 'Reddedildi' : 'Beklemede'}
               </Badge>
             </div>
-            <CardDescription className="text-neutral-300">
+            <CardDescription className="dark:text-neutral-300 text-neutral-600">
               {edit.type === 'artist' ? 'Sanatçı' : 'Eser'} düzenlemesi • {' '}
               {new Date(edit.createdAt).toLocaleDateString('tr-TR', {
                 year: 'numeric',
@@ -424,7 +431,7 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
           </CardHeader>
           {edit.userNotes && (
             <CardContent>
-              <p className="text-sm text-neutral-300">{edit.userNotes}</p>
+              <p className="text-sm dark:text-neutral-300 text-neutral-600">{edit.userNotes}</p>
             </CardContent>
           )}
         </Card>
@@ -451,24 +458,24 @@ export default async function UserProfilePage({
       <div className="container mx-auto px-4 py-8">
         <UserHeader user={user} isOwnProfile={isOwnProfile} />      
         <SlidingTabs defaultValue="routes" className="space-y-8">
-          <SlidingTabsList className="grid w-full grid-cols-3 bg-white/5 backdrop-blur-sm border-2 border-white/5 rounded-3xl p-2 gap-2 overflow-hidden">
+          <SlidingTabsList className="grid w-full grid-cols-3 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden">
             <SlidingTabsTrigger 
               value="routes" 
-              className="text-neutral-300 data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium hover:text-white hover:bg-white/5"
+              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
             >
               <MapPin className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
               <span className="transition-all duration-300">Rotalar ({user._count.routes})</span>
             </SlidingTabsTrigger>
             <SlidingTabsTrigger 
               value="collections" 
-              className="text-neutral-300 data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium hover:text-white hover:bg-white/5"
+              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
             >
               <BookOpen className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
               <span className="transition-all duration-300">Koleksiyonlar ({user._count.collections})</span>
             </SlidingTabsTrigger>
             <SlidingTabsTrigger 
               value="edits" 
-              className="text-neutral-300 data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium hover:text-white hover:bg-white/5"
+              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
             >
               <Edit className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
               <span className="transition-all duration-300">Düzenlemeler ({user._count.artistEdits + user._count.bookEdits})</span>

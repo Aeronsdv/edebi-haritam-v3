@@ -57,7 +57,7 @@ export function SlidingTabsList({ children, className }: SlidingTabsListProps) {
     <TabsList className={`relative ${className || ''}`}>
       {/* Sliding background indicator */}
       <div 
-        className="absolute inset-y-2 bg-blue-600/80 rounded-xl shadow-lg transition-all duration-500 ease-out z-0"
+        className="absolute inset-y-2 bg-blue-500 rounded-xl shadow-lg transition-all duration-500 ease-out z-0"
         style={indicatorStyle}
       />
       {children}
