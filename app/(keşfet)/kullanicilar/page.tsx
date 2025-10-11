@@ -1,42 +1,48 @@
-import { Suspense } from 'react';
-import { prisma } from '@/lib/prisma';
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Users, MapPin, BookOpen, Calendar, Search, Crown, BadgeCheck } from 'lucide-react';
+import { Users, MapPin, BookOpen, Calendar, Search, Crown, BadgeCheck, Send, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
-async function getUsers(searchQuery?: string) {
-  const users = await prisma.user.findMany({
-    where: searchQuery ? {
-      OR: [
-        { name: { contains: searchQuery } },
-        { bio: { contains: searchQuery } }
-      ]
-    } : {},
-    include: {
-      _count: {
-        select: {
-          routes: true,
-          collections: true,
-          artistEdits: true,
-          bookEdits: true
-        }
-      },
-      userStats: true
-    },
-    orderBy: {
-      createdAt: 'desc'
-    }
-  });
-
-  return users;
+interface User {
+  id: string;
+  name: string | null;
+  bio: string | null;
+  image: string | null;
+  isAdmin: boolean;
+  emailVerified: Date | null;
+  createdAt: Date;
+  userStats: Array<{
+    score: number;
+  }>;
+  _count: {
+    routes: number;
+    collections: number;
+    artistEdits: number;
+    bookEdits: number;
+  };
 }
 
-function UserCard({ user }: { user: any }) {
+interface ApiResponse {
+  success: boolean;
+  data: {
+    users: User[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+function UserCard({ user }: { user: User }) {
   const userStats = user.userStats[0];
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
   const userLevel = userStats?.score ? Math.floor(userStats.score / 100) + 1 : 1;
@@ -142,67 +148,167 @@ function UserCard({ user }: { user: any }) {
   );
 }
 
-function UserSearch({ searchQuery }: { searchQuery?: string }) {
-  return (
-    <form method="GET" className="mb-8">
-      <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl'>
-        <input
-          type="text"
-          name="q"
-          placeholder="Kullanıcı ara..."
-          defaultValue={searchQuery}
-          className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 placeholder:text-neutral-400 border-none outline-none"
-        />
-      </div>
-    </form>
-  );
-}
+export default function UsersPage() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
 
-async function UserList({ searchQuery }: { searchQuery?: string }) {
-  const users = await getUsers(searchQuery);
-  if (users.length === 0) {
-    return (
-      <div className="text-center py-10">
-        <Users className="w-12 h-12 mx-auto mb-4 text-blue-500" />
-        <h3 className="text-xl font-semibold dark:text-white text-neutral-900 mb-2">
-          {searchQuery ? 'Arama kriterlerinize uygun kullanıcı bulunamadı' : 'Henüz kullanıcı oluşturulmamış'}
-        </h3>
-        <p className="dark:text-neutral-400 text-neutral-500">
-          {searchQuery
-            ? 'Farklı arama terimleri deneyebilirsiniz.'
-            : 'İlk kullanıcı olmak için üye olun.'
-          }
-        </p>
-      </div>
-    );
-  }
+  const fetchUsers = async (page: number = 1, query: string = '', append: boolean = false) => {
+    try {
+      if (!append) setLoading(true);
+      else setLoadingMore(true);
 
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {users.map((user) => (
-        <UserCard key={user.id} user={user} />
-      ))}
-    </div>
-  );
-}
+      const params = new URLSearchParams({
+        page: page.toString(),
+        limit: '6'
+      });
+      
+      if (query.trim()) {
+        params.append('q', query.trim());
+      }
 
-export default async function UsersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const { q } = await searchParams;
-  const searchQuery = q;
+      const response = await fetch(`/api/users?${params}`);
+      const data: ApiResponse = await response.json();
+
+      if (data.success) {
+        if (append) {
+          setUsers(prev => [...prev, ...data.data.users]);
+        } else {
+          setUsers(data.data.users);
+        }
+        setTotalPages(data.data.pagination.totalPages);
+        setTotal(data.data.pagination.total);
+        setCurrentPage(page);
+      }
+    } catch (error) {
+      console.error('Kullanıcılar yüklenirken hata:', error);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  const handleSearch = () => {
+    setSearchQuery(searchInput);
+    setCurrentPage(1);
+    fetchUsers(1, searchInput, false);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSearch();
+    }
+  };
+
+  const handleClear = () => {
+    setSearchInput('');
+    setSearchQuery('');
+    setCurrentPage(1);
+    fetchUsers(1, '', false);
+  };
+
+  const loadMore = () => {
+    if (currentPage < totalPages && !loadingMore) {
+      fetchUsers(currentPage + 1, searchQuery, true);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers(1, '', false);
+  }, []);
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="text-center mb-8">
         <h1 className="text-4xl font-bold dark:text-white text-neutral-900">
           Kullanıcılar
         </h1>
+        <p className="dark:text-neutral-400 text-neutral-500 mt-2">
+          {total > 0 && `${total} kullanıcı`}
+        </p>
       </div>
 
-      <UserSearch searchQuery={searchQuery} />
-      <Suspense fallback={
+      {/* Desktop Search */}
+      <div className="hidden md:block mb-8">
+        <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl'>
+          <div className="flex items-center gap-3">
+            <Search className="w-5 h-5 dark:text-white/60 text-neutral-400 flex-shrink-0" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="Kullanıcı ara..."
+              className="flex-1 p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 placeholder:text-neutral-400 border-none outline-none"
+            />
+            {searchInput && (
+              <>
+                <Button
+                  onClick={handleClear}
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 dark:hover:bg-white/10 hover:bg-black/10 rounded-full"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+                <Button
+                  onClick={handleSearch}
+                  size="sm"
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl"
+                >
+                  <Send className="w-4 h-4 mr-2" />
+                  Gönder
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Search */}
+      <div className="md:hidden mb-8">
+        <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl'>
+          <div className="flex items-center gap-3 mb-3">
+            <Search className="w-5 h-5 dark:text-white/60 text-neutral-400 flex-shrink-0" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyPress={handleKeyPress}
+              placeholder="Kullanıcı ara..."
+              className="flex-1 p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 placeholder:text-neutral-400 border-none outline-none"
+            />
+          </div>
+          {searchInput && (
+            <div className="flex gap-2">
+              <Button
+                onClick={handleClear}
+                variant="outline"
+                size="sm"
+                className="flex-1 dark:border-white/20 border-black/20 dark:hover:bg-white/10 hover:bg-black/10"
+              >
+                Temizle
+              </Button>
+              <Button
+                onClick={handleSearch}
+                size="sm"
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                <Send className="w-4 h-4 mr-2" />
+                Gönder
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[...Array(6)].map((_, i) => (
             <Card key={i} className="animate-pulse dark:bg-white/5 bg-black/5 border dark:border-white/10 border-black/10">
@@ -237,9 +343,49 @@ export default async function UsersPage({
             </Card>
           ))}
         </div>
-      }>
-        <UserList searchQuery={searchQuery} />
-      </Suspense>
+      ) : users.length === 0 ? (
+        <div className="text-center py-10">
+          <Users className="w-12 h-12 mx-auto mb-4 text-blue-500" />
+          <h3 className="text-xl font-semibold dark:text-white text-neutral-900 mb-2">
+            {searchQuery ? 'Arama kriterlerinize uygun kullanıcı bulunamadı' : 'Henüz kullanıcı oluşturulmamış'}
+          </h3>
+          <p className="dark:text-neutral-400 text-neutral-500">
+            {searchQuery
+              ? 'Farklı arama terimleri deneyebilirsiniz.'
+              : 'İlk kullanıcı olmak için üye olun.'
+            }
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {users.map((user) => (
+              <UserCard key={user.id} user={user} />
+            ))}
+          </div>
+
+          {/* Load More Button */}
+          {currentPage < totalPages && (
+            <div className="flex justify-center mt-12">
+              <Button
+                onClick={loadMore}
+                disabled={loadingMore}
+                size="lg"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-2xl font-medium transition-all duration-200 disabled:opacity-50"
+              >
+                {loadingMore ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Yükleniyor...
+                  </>
+                ) : (
+                  'Daha Fazla Yükle'
+                )}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

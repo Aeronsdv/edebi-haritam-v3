@@ -493,11 +493,18 @@ export default function CollectionEditPage() {
               <BackButton />
               <h4 className="text-4xl font-semibold dark:text-white">{collection.title}</h4>
             </div>
+            <Button 
+                onClick={handleDeleteCollection}
+                className="!bg-red-500/15 !text-red-500 hover:!bg-red-600 hover:!text-white font-medium border-2 border-red-500/15 rounded-3xl lg:hidden"
+                disabled={actionLoading}
+              >
+                {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
+              </Button>
           </div>
 
           <Tabs defaultValue="details" className="w-full">
             <div className="flex items-center justify-between mb-4">
-              <TabsList className="dark:bg-white/5 bg-black/5 p-2 rounded-3xl border-2 dark:border-white/5 border-black/5">
+              <TabsList className="dark:bg-white/5 bg-black/5 p-2 rounded-3xl border-2 dark:border-white/5 border-black/5 max-md:w-full max-md:justify-between">
                 <TabsTrigger value="details" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white">Detaylar</TabsTrigger>
                 <TabsTrigger value="routes" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Rotalar</TabsTrigger>
                 <TabsTrigger value="artists" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Sanatçılar</TabsTrigger>
@@ -505,7 +512,7 @@ export default function CollectionEditPage() {
               </TabsList>
               <Button 
                 onClick={handleDeleteCollection}
-                className="!bg-red-500/15 text-red-500 hover:!bg-red-600 hover:text-white font-medium border-2 border-red-500/15 rounded-3xl"
+                className="!bg-red-500/15 !text-red-500 hover:!bg-red-600 hover:!text-white font-medium border-2 border-red-500/15 rounded-3xl max-md:hidden"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}

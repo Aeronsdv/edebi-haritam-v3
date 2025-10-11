@@ -8,6 +8,10 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const isPublished = searchParams.get('isPublished');
     const artistId = searchParams.get('artistId');
+    const search = searchParams.get('search') || '';
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '8');
+    const skip = (page - 1) * limit;
     
     const where: Prisma.BookWhereInput = {};
     
@@ -18,15 +22,57 @@ export async function GET(req: NextRequest) {
     if (artistId) {
       where.artistId = artistId;
     }
+
+    // Add search functionality
+    if (search) {
+      where.OR = [
+        { name: { contains: search } },
+        { content: { contains: search } },
+        { artist: { name: { contains: search } } }
+      ];
+    }
     
-    const books = await prisma.book.findMany({
-      where,
-      include: { artist: true }
+    const [books, total] = await Promise.all([
+      prisma.book.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: {
+          name: 'asc'
+        },
+        include: { artist: true }
+      }),
+      prisma.book.count({
+        where
+      })
+    ]);
+    
+    const totalPages = Math.ceil(total / limit);
+    
+    return NextResponse.json({
+      books: books || [],
+      pagination: {
+        total,
+        totalPages,
+        currentPage: page,
+        hasMore: page < totalPages,
+        page,
+        limit
+      }
     });
-    
-    return NextResponse.json(books);
   } catch (error) {
     console.error('Kitap listeleme hatası:', error);
-    return NextResponse.json({ error: 'Kitaplar listelenirken bir hata oluştu' }, { status: 500 });
+    return NextResponse.json({ 
+      books: [],
+      pagination: {
+        total: 0,
+        totalPages: 0,
+        currentPage: 1,
+        hasMore: false,
+        page: 1,
+        limit: 8
+      },
+      error: 'Kitaplar listelenirken bir hata oluştu' 
+    }, { status: 500 });
   }
 }

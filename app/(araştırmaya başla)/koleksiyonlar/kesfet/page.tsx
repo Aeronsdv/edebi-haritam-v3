@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Eye, PencilLine } from 'lucide-react';
+import { Eye, PencilLine, Search } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
 interface Collection {
@@ -37,55 +37,162 @@ export default function PopularCollections() {
     const [collections, setCollections] = useState<Collection[]>([]);
     const [pagination, setPagination] = useState<PaginationData | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [activeSearch, setActiveSearch] = useState(''); // Aktif arama terimi
     const [sortBy, setSortBy] = useState<SortOption>('popular');
 
-    const fetchCollections = async (page: number) => {
+    const fetchCollections = async (page: number = 1, append: boolean = false, searchQuery: string = activeSearch) => {
         try {
-            const response = await fetch(`/api/collections/popular?page=${page}`);
+            if (!append) {
+                setLoading(true);
+            } else {
+                setLoadingMore(true);
+            }
+            
+            const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
+            const response = await fetch(`/api/collections/popular?page=${page}&limit=6${searchParam}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
             const data = await response.json();
-            setCollections(data.collections);
-            setPagination(data.pagination);
+            
+            // Ensure data has the expected structure
+            if (!data.collections || !Array.isArray(data.collections)) {
+                console.error("Invalid response format:", data);
+                throw new Error("Invalid response format from server");
+            }
+            
+            if (append) {
+                setCollections(prev => [...prev, ...data.collections]);
+            } else {
+                setCollections(data.collections);
+            }
+            
+            setPagination(data.pagination || null);
         } catch (error) {
             console.error("Failed to fetch collections:", error);
+            // Set empty arrays in case of error
+            if (!append) {
+                setCollections([]);
+                setPagination(null);
+            }
         } finally {
             setLoading(false);
+            setLoadingMore(false);
         }
+    };
+
+    const loadMore = () => {
+        if (!loadingMore && pagination?.hasMore) {
+            fetchCollections(pagination.currentPage + 1, true);
+        }
+    };
+
+    // Arama fonksiyonu - Enter tuşuna basıldığında çalışır
+    const handleSearch = () => {
+        setActiveSearch(searchTerm);
+        setCollections([]);
+        setPagination(null);
+        fetchCollections(1, false, searchTerm);
+    };
+
+    // Enter tuşu event handler
+    const handleKeyPress = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') {
+            handleSearch();
+        }
+    };
+
+    // Aramayı temizle
+    const clearSearch = () => {
+        setSearchTerm('');
+        setActiveSearch('');
+        setCollections([]);
+        setPagination(null);
+        fetchCollections(1, false, '');
+    };
+
+    // Reset to first page when search or sort changes
+    const resetAndFetch = () => {
+        setCollections([]);
+        setPagination(null);
+        fetchCollections(1, false);
     };
 
     useEffect(() => {
         fetchCollections(1);
     }, []);
 
-    // Filtreleme ve sıralama işlemi
-    const getFilteredAndSortedCollections = () => {
-        // Önce arama terimine göre filtrele
-        const filtered = collections.filter(collection => 
-            collection.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            (collection.description && collection.description.toLowerCase().includes(searchTerm.toLowerCase()))
-        );
-        
-        // Sonra seçilen kritere göre sırala
+    // Sadece sıralama işlemi (arama artık server-side)
+    const getSortedCollections = () => {
         switch (sortBy) {
             case 'popular':
-                return [...filtered].sort((a, b) => (b.views || 0) - (a.views || 0));
+                return [...collections].sort((a, b) => (b.views || 0) - (a.views || 0));
             case 'a-z':
-                return [...filtered].sort((a, b) => a.title.localeCompare(b.title));
+                return [...collections].sort((a, b) => a.title.localeCompare(b.title));
             case 'z-a':
-                return [...filtered].sort((a, b) => b.title.localeCompare(a.title));
+                return [...collections].sort((a, b) => b.title.localeCompare(a.title));
             default:
-                return filtered;
+                return collections;
         }
     };
 
-    const sortedCollections = getFilteredAndSortedCollections();
+    const sortedCollections = getSortedCollections();
 
     if (loading) {
         return (
-            <div className="container mx-auto p-4">
-                <div className="flex items-center justify-center min-h-[400px]">
-                    <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-                </div>
+            <div className="pb-24">
+                <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
+                    <h4 className="text-4xl font-semibold dark:text-white text-center mb-8">Popüler Koleksiyonlar</h4>
+                    <div className='w-full flex flex-col gap-8'>
+                        <div className='flex flex-col md:flex-row gap-4'>
+                            
+                            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
+                                <div className="h-12 w-full md:w-48 bg-black/5 dark:bg-white/5 rounded-xl animate-pulse" />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {[1, 2, 3, 4, 5, 6].map((i) => (
+                                <div key={i} className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full">
+                                    {/* Header */}
+                                    <div className="mb-4">
+                                        <div className="h-6 w-3/4 bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                        <div className="h-4 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse mb-1" />
+                                    </div>
+
+                                    {/* Stats */}
+                                    <div className="grid grid-cols-3 gap-3 mb-5">
+                                        <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                            <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                            <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                        </div>
+                                        <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                            <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                            <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                        </div>
+                                        <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                            <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                            <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                        </div>
+                                    </div>
+
+                                    {/* Creator Info */}
+                                    <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 animate-md-pulse" />
+                                            <div className="h-4 w-24 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                        </div>
+                                        <div className="h-4 w-12 bg-black/10 dark:bg-white/5 rounded-md animate-pulse" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
             </div>
         );
     }
@@ -93,17 +200,47 @@ export default function PopularCollections() {
     return (
         <div className="pb-24">
             <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-                <h4 className="text-4xl font-semibold dark:text-white text-center mb-8">Popüler Koleksiyonlar</h4>
+                <h4 className="text-4xl font-semibold dark:text-white text-center mb-2">Popüler Koleksiyonlar</h4>
+                
+                {/* Show collection count */}
+                {pagination && collections.length > 0 && (
+                    <div className="text-center mb-8">
+                        <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+                            {pagination.total} koleksiyondan {collections.length} tanesi gösteriliyor
+                        </p>
+                    </div>
+                )}
+                
                 <div className='w-full flex flex-col gap-8'>
                     <div className='flex flex-col md:flex-row gap-4'>
                         <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-                            <input
-                                type="text"
-                                placeholder="Koleksiyon ara..."
-                                className="w-full p-3 bg-transparent rounded-xl dark:text-white"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
+                            <div className="flex gap-2">
+                                <input
+                                    type="text"
+                                    placeholder="Koleksiyonlarda ara..."
+                                    className="w-full p-3 bg-transparent rounded-xl dark:text-white"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    onKeyPress={handleKeyPress}
+                                />
+                                {searchTerm && (
+                                    <button
+                                        onClick={handleSearch}
+                                        className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
+                                    >
+                                        <Search className="w-4 h-4" />
+                                        Gönder
+                                    </button>
+                                )}
+                                {activeSearch && (
+                                    <button
+                                        onClick={clearSearch}
+                                        className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                                    >
+                                        Temizle
+                                    </button>
+                                )}
+                            </div>
                         </div>
                         
                         <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
@@ -128,12 +265,12 @@ export default function PopularCollections() {
                             <div className="text-center py-10">
                                 <PencilLine className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                                 <h3 className="text-xl font-semibold mb-2">
-                                    {collections.length === 0 ? "Henüz koleksiyon oluşturulmamış" : "Arama kriterlerinize uygun koleksiyon bulunamadı"}
+                                    {activeSearch ? `"${activeSearch}" için sonuç bulunamadı` : "Henüz koleksiyon oluşturulmamış"}
                                 </h3>
                                 <p className="dark:text-neutral-400 text-neutral-500">
-                                    {collections.length === 0
-                                        ? "İlk koleksiyonu oluşturmak için koleksiyon sayfasına gidin."
-                                        : "Farklı arama terimleri veya filtreler deneyebilirsiniz."
+                                    {activeSearch
+                                        ? "Farklı arama terimleri deneyebilir veya aramayı temizleyebilirsiniz."
+                                        : "İlk koleksiyonu oluşturmak için koleksiyon sayfasına gidin."
                                     }
                                 </p>
                             </div>
@@ -205,29 +342,56 @@ export default function PopularCollections() {
                             </div>
                         )}
 
-                        {pagination && pagination.totalPages > 1 && (
-                            <div className="flex justify-center gap-2 mt-8">
-                                {pagination.currentPage > 1 && (
-                                    <Button 
-                                        variant="default"
-                                        onClick={() => fetchCollections(pagination.currentPage - 1)}
-                                    >
-                                        Önceki
-                                    </Button>
-                                )}
-                                
-                                <span className="py-2 px-4">
-                                    Sayfa {pagination.currentPage} / {pagination.totalPages}
-                                </span>
-                                
-                                {pagination.hasMore && (
-                                    <Button 
-                                        variant="default"
-                                        onClick={() => fetchCollections(pagination.currentPage + 1)}
-                                    >
-                                        Sonraki
-                                    </Button>
-                                )}
+                        {/* Load More Section */}
+                        {pagination?.hasMore && (
+                            <div className="flex justify-center mt-8">
+                                <Button 
+                                    onClick={loadMore}
+                                    disabled={loadingMore}
+                                    className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl px-8 py-2"
+                                >
+                                    {loadingMore ? "Yükleniyor..." : "Daha Fazla Yükle"}
+                                </Button>
+                            </div>
+                        )}
+
+                        {/* Loading More Animation */}
+                        {loadingMore && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+                                {[1, 2, 3].map((i) => (
+                                    <div key={`loading-${i}`} className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full">
+                                        {/* Header */}
+                                        <div className="mb-4">
+                                            <div className="h-6 w-3/4 bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                            <div className="h-4 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse mb-1" />
+                                        </div>
+
+                                        {/* Stats */}
+                                        <div className="grid grid-cols-3 gap-3 mb-5">
+                                            <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                                <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                                <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                            <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                                <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                                <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                            <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                                <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                                <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                        </div>
+
+                                        {/* Creator Info */}
+                                        <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 animate-pulse" />
+                                                <div className="h-4 w-24 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                            <div className="h-4 w-12 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         )}
                     </div>

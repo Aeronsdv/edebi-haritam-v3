@@ -118,8 +118,80 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
     return (
       <div className="pb-24">
         <section className="flex flex-col mx-auto max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-          <div className="flex justify-center items-center h-64">
-            <div className="loader">Yükleniyor...</div>
+          {/* Header Skeleton */}
+          <div className="flex items-center gap-4 mb-8">
+            <div className="flex-1">
+              <div className="h-10 w-2/3 bg-neutral-200 dark:bg-white/10 rounded animate-pulse mb-2" />
+              <div className="h-5 w-full bg-neutral-200 dark:bg-white/10 rounded animate-pulse mb-1" />
+              <div className="h-5 w-4/5 bg-neutral-200 dark:bg-white/10 rounded animate-pulse mb-4" />
+              <div className="flex items-center gap-6">
+                <div className="h-5 w-32 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                <div className="h-5 w-28 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                <div className="h-5 w-36 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+              </div>
+            </div>
+            <div className="h-10 w-24 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+          </div>
+
+          {/* Stats Cards Skeleton */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="h-8 w-16 bg-neutral-200 dark:bg-white/10 rounded animate-pulse mb-2" />
+                      <div className="h-4 w-20 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                    </div>
+                    <div className="p-3 bg-blue-500/15 rounded-xl">
+                      <div className="w-6 h-6 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Tabs Skeleton */}
+          <div className="w-full">
+            <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-2 rounded-3xl mb-6 flex gap-2">
+              <div className="h-10 w-32 bg-neutral-200 dark:bg-white/10 rounded-xl animate-pulse" />
+              <div className="h-10 w-36 bg-neutral-200 dark:bg-white/10 rounded-xl animate-pulse" />
+              <div className="h-10 w-32 bg-neutral-200 dark:bg-white/10 rounded-xl animate-pulse" />
+            </div>
+
+            {/* Content Cards Skeleton */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden">
+                  <div className="p-6">
+                    <div className="h-6 w-3/4 bg-neutral-200 dark:bg-white/10 rounded animate-pulse mb-2" />
+                    <div className="h-4 w-full bg-neutral-200 dark:bg-white/10 rounded animate-pulse mb-1" />
+                    <div className="h-4 w-5/6 bg-neutral-200 dark:bg-white/10 rounded animate-pulse mb-4" />
+                    
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="h-4 w-20 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                      <div className="h-4 w-16 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                    </div>
+                    
+                    <div className="space-y-2 mb-4">
+                      <div className="h-4 w-24 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                      <div className="h-4 w-full bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                      <div className="h-4 w-full bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                      <div className="h-4 w-4/5 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                    </div>
+
+                    <div className="pt-4 border-t border-white/10 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                        <div className="h-4 w-24 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                      </div>
+                      <div className="h-4 w-20 bg-neutral-200 dark:bg-white/10 rounded animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       </div>
@@ -142,7 +214,7 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
       <div className="pb-24">
         <section className="flex flex-col mx-auto max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
           <div className="text-center py-10">
-            <p className="dark:dark:text-neutral-400 text-neutral-500 text-neutral-500">Koleksiyon bulunamadı.</p>
+            <p className="dark:text-neutral-400 text-neutral-500">Koleksiyon bulunamadı.</p>
           </div>
         </section>
       </div>
@@ -157,8 +229,8 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <div className="flex-1">
-            <h1 className="text-4xl font-semibold dark:dark:text-white mb-2">{collection.title}</h1>
-            <p className="dark:dark:text-neutral-400 text-neutral-500 text-neutral-500 mb-4">{collection.description}</p>
+            <h1 className="text-4xl font-semibold dark:text-white mb-2">{collection.title}</h1>
+            <p className="dark:text-neutral-400 text-neutral-500 mb-4">{collection.description}</p>
             <div className="flex items-center gap-6 text-sm dark:text-neutral-400 text-neutral-500">
               <div className="flex items-center gap-2">
                 <User size={16} />

@@ -5,13 +5,23 @@ export async function GET(request: NextRequest) {
     try {
         const { searchParams } = new URL(request.url);
         const page = parseInt(searchParams.get("page") || "1");
-        const take = 9; // items per page
-        const skip = (page - 1) * take;
+        const limit = parseInt(searchParams.get("limit") || "6");
+        const search = searchParams.get("search") || "";
+        const skip = (page - 1) * limit;
+
+        // Build where clause for search (SQLite compatible)
+        const whereClause = search ? {
+            OR: [
+                { title: { contains: search } },
+                { description: { contains: search } }
+            ]
+        } : {};
 
         const [collections, total] = await Promise.all([
             prisma.collection.findMany({
+                where: whereClause,
                 skip,
-                take,
+                take: limit,
                 orderBy: {
                     views: 'desc'
                 },
@@ -31,22 +41,37 @@ export async function GET(request: NextRequest) {
                     }
                 }
             }),
-            prisma.collection.count()
+            prisma.collection.count({
+                where: whereClause
+            })
         ]);
 
-        const totalPages = Math.ceil(total / take);
+        const totalPages = Math.ceil(total / limit);
 
         return NextResponse.json({
-            collections,
+            collections: collections || [],
             pagination: {
                 total,
                 totalPages,
                 currentPage: page,
-                hasMore: page < totalPages
+                hasMore: page < totalPages,
+                page,
+                limit
             }
         });
     } catch (error) {
-        console.error(error);
-        return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+        console.error("API Error:", error);
+        return NextResponse.json({ 
+            collections: [],
+            pagination: {
+                total: 0,
+                totalPages: 0,
+                currentPage: 1,
+                hasMore: false,
+                page: 1,
+                limit: 6
+            },
+            error: "Internal server error" 
+        }, { status: 500 });
     }
 }

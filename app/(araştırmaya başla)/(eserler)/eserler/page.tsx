@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Book, CircleAlert, Globe } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Book, CircleAlert, Globe, Search } from 'lucide-react';
 import GoogleBooksModal from '@/components/GoogleBooksModal';
 import {
   Tooltip,
@@ -39,62 +40,125 @@ interface Book {
   };
 }
 
+interface PaginationData {
+  total: number;
+  totalPages: number;
+  currentPage: number;
+  hasMore: boolean;
+}
+
+interface BooksResponse {
+  books: Book[];
+  pagination: PaginationData;
+}
+
 type SortOption = 'popular' | 'a-z' | 'z-a' | 'newest';
 
 export default function BooksPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState<PaginationData | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('a-z');
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeSearch, setActiveSearch] = useState(''); // Aktif arama terimi
   const [showGoogleBooksModal, setShowGoogleBooksModal] = useState(false);
 
-  useEffect(() => {
-    const fetchBooks = async () => {
-      try {
+  const fetchBooks = async (page: number = 1, append: boolean = false, searchQuery: string = activeSearch) => {
+    try {
+      if (!append) {
         setLoading(true);
-        const response = await fetch(`/api/book`);
-        
-        if (!response.ok) {
-          throw new Error('Kitaplar yüklenirken bir hata oluştu');
-        }
-        
-        const data = await response.json();
-        setBooks(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Bir hata oluştu');
-      } finally {
-        setLoading(false);
+      } else {
+        setLoadingMore(true);
       }
-    };
-
-    fetchBooks();
-  }, []);
-
-  // Filtreleme ve sıralama işlemi
-  const getFilteredAndSortedBooks = () => {
-    // Önce arama terimine göre filtrele
-    const filtered = books.filter(book => 
-      book.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (book.artist?.name && book.artist.name.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-    
-    // Sonra seçilen kritere göre sırala
-    switch (sortBy) {
-      case 'popular':
-        return [...filtered].sort((a, b) => (b.views || 0) - (a.views || 0));
-      case 'a-z':
-        return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-      case 'z-a':
-        return [...filtered].sort((a, b) => b.name.localeCompare(a.name));
-      case 'newest':
-        return [...filtered].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      default:
-        return filtered;
+      
+      const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
+      const response = await fetch(`/api/book?page=${page}&limit=8${searchParam}`);
+      
+      if (!response.ok) {
+        throw new Error('Kitaplar yüklenirken bir hata oluştu');
+      }
+      
+      const data: BooksResponse = await response.json();
+      
+      // Ensure data has the expected structure
+      if (!data.books || !Array.isArray(data.books)) {
+        console.error("Invalid response format:", data);
+        throw new Error("Invalid response format from server");
+      }
+      
+      if (append) {
+        setBooks(prev => [...prev, ...data.books]);
+      } else {
+        setBooks(data.books);
+      }
+      
+      setPagination(data.pagination || null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bir hata oluştu');
+      // Set empty arrays in case of error
+      if (!append) {
+        setBooks([]);
+        setPagination(null);
+      }
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
     }
   };
 
-  const sortedBooks = getFilteredAndSortedBooks();
+  const loadMore = () => {
+    if (!loadingMore && pagination?.hasMore) {
+      fetchBooks(pagination.currentPage + 1, true);
+    }
+  };
+
+  // Arama fonksiyonu - Enter tuşuna basıldığında çalışır
+  const handleSearch = () => {
+    setActiveSearch(searchTerm);
+    setBooks([]);
+    setPagination(null);
+    fetchBooks(1, false, searchTerm);
+  };
+
+  // Enter tuşu event handler
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
+  };
+
+  // Aramayı temizle
+  const clearSearch = () => {
+    setSearchTerm('');
+    setActiveSearch('');
+    setBooks([]);
+    setPagination(null);
+    fetchBooks(1, false, '');
+  };
+
+  useEffect(() => {
+    fetchBooks(1);
+  }, []);
+
+  // Sadece sıralama işlemi (arama artık server-side)
+  const getSortedBooks = () => {
+    switch (sortBy) {
+      case 'popular':
+        return [...books].sort((a, b) => (b.views || 0) - (a.views || 0));
+      case 'a-z':
+        return [...books].sort((a, b) => a.name.localeCompare(b.name));
+      case 'z-a':
+        return [...books].sort((a, b) => b.name.localeCompare(a.name));
+      case 'newest':
+        return [...books].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      default:
+        return books;
+    }
+  };
+
+  const sortedBooks = getSortedBooks();
 
   // Skeleton loader component
   const BookSkeleton = () => (
@@ -111,7 +175,16 @@ export default function BooksPage() {
     <TooltipProvider delayDuration={1}>
       <div className="pb-24">
         <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-8">Eserler</h4>
+        <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-2">Eserler</h4>
+
+        {/* Show book count */}
+        {pagination && books.length > 0 && (
+          <div className="text-center mb-8">
+            <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+              {pagination.total} eserden {books.length} tanesi gösteriliyor
+            </p>
+          </div>
+        )}
 
         <div className='w-full flex flex-col gap-8'>
             {/* Desktop Layout */}
@@ -135,14 +208,34 @@ export default function BooksPage() {
 
               {/* Arama Çubuğu - Desktop */}
               <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-                <input
-                  type="text"
-                  placeholder="Kitap veya yazar ara..."
-                  className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  disabled={loading}
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Tüm eserlerde ara... (Enter ile ara)"
+                    className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    disabled={loading}
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={handleSearch}
+                      className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
+                    >
+                      <Search className="w-4 h-4" />
+                      Gönder
+                    </button>
+                  )}
+                  {activeSearch && (
+                    <button
+                      onClick={clearSearch}
+                      className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                    >
+                      Temizle
+                    </button>
+                  )}
+                </div>
               </div>
               
               {/* Filtre - Desktop */}
@@ -165,14 +258,39 @@ export default function BooksPage() {
             <div className='flex md:hidden flex-col gap-4'>
               {/* Arama Çubuğu - Mobile */}
               <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-                <input
-                  type="text"
-                  placeholder="Kitap veya yazar ara..."
-                  className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  disabled={loading}
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Tüm eserlerde ara... (Enter ile ara)"
+                    className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    disabled={loading}
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={handleSearch}
+                      className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
+                    >
+                      <Search className="w-4 h-4" />
+                      Gönder
+                    </button>
+                  )}
+                  {activeSearch && (
+                    <button
+                      onClick={clearSearch}
+                      className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                    >
+                      Temizle
+                    </button>
+                  )}
+                </div>
+                {activeSearch && (
+                  <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-2 px-3">
+                    "{activeSearch}" için arama sonuçları
+                  </p>
+                )}
               </div>
 
               {/* Web'de Ara + Filtre - Mobile */}
@@ -223,12 +341,12 @@ export default function BooksPage() {
                     <div className="text-center py-10">
                       <Book className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                       <h3 className="text-xl font-semibold mb-2">
-                        {books.length === 0 ? "Henüz kitap oluşturulmamış" : "Arama kriterlerinize uygun kitap bulunamadı"}
+                        {activeSearch ? `"${activeSearch}" için sonuç bulunamadı` : "Henüz kitap oluşturulmamış"}
                       </h3>
                       <p className="dark:text-neutral-400 text-neutral-500">
-                        {books.length === 0
-                          ? "İlk kitabı oluşturmak için harita sayfasına gidin."
-                          : "Farklı arama terimleri veya filtreler deneyebilirsiniz."
+                        {activeSearch
+                          ? "Farklı arama terimleri deneyebilir veya aramayı temizleyebilirsiniz."
+                          : "İlk kitabı oluşturmak için harita sayfasına gidin."
                         }
                       </p>
                     </div>
@@ -264,6 +382,28 @@ export default function BooksPage() {
                         </Link>
                       ))}
                     </div>
+                )}
+
+                {/* Load More Section */}
+                {pagination?.hasMore && (
+                  <div className="flex justify-center mt-8">
+                    <Button 
+                      onClick={loadMore}
+                      disabled={loadingMore}
+                      className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl px-8 py-2"
+                    >
+                      {loadingMore ? "Yükleniyor..." : "Daha Fazla Yükle"}
+                    </Button>
+                  </div>
+                )}
+
+                {/* Loading More Animation */}
+                {loadingMore && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-6">
+                    {[1, 2, 3, 4].map((i) => (
+                      <BookSkeleton key={`loading-${i}`} />
+                    ))}
+                  </div>
                 )}
             </div>
         </div>

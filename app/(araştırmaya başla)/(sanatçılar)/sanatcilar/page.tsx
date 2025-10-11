@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Book, Eye, PencilLine } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Book, Eye, PencilLine, Search } from 'lucide-react';
 
 interface Artist {
   id: string;
@@ -31,59 +32,123 @@ interface Book {
   artistId: string;
 }
 
+interface PaginationData {
+  total: number;
+  totalPages: number;
+  currentPage: number;
+  hasMore: boolean;
+}
+
+interface ArtistsResponse {
+  artists: Artist[];
+  pagination: PaginationData;
+}
+
 type SortOption = 'popular' | 'a-z' | 'z-a';
 
 export default function ArtistsPage() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState<PaginationData | null>(null);
   const [filter, ] = useState<'all' | 'published'>('published');
   const [sortBy, setSortBy] = useState<SortOption>('a-z');
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeSearch, setActiveSearch] = useState(''); // Aktif arama terimi
 
-  useEffect(() => {
-    const fetchArtists = async () => {
-      try {
+  const fetchArtists = async (page: number = 1, append: boolean = false, searchQuery: string = activeSearch) => {
+    try {
+      if (!append) {
         setLoading(true);
-        const response = await fetch(`/api/artist?isPublished=true`);
-        
-        if (!response.ok) {
-          throw new Error('Sanatçılar yüklenirken bir hata oluştu');
-        }
-        
-        const data = await response.json();
-        setArtists(data);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Bir hata oluştu');
-      } finally {
-        setLoading(false);
+      } else {
+        setLoadingMore(true);
       }
-    };
-
-    fetchArtists();
-  }, [filter]);
-
-  // Filtreleme ve sıralama işlemi
-  const getFilteredAndSortedArtists = () => {
-    // Önce arama terimine göre filtrele
-    const filtered = artists.filter(artist => 
-      artist.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    
-    // Sonra seçilen kritere göre sırala
-    switch (sortBy) {
-      case 'popular':
-        return [...filtered].sort((a, b) => (b.views || 0) - (a.views || 0));
-      case 'a-z':
-        return [...filtered].sort((a, b) => a.name.localeCompare(b.name));
-      case 'z-a':
-        return [...filtered].sort((a, b) => b.name.localeCompare(a.name));
-      default:
-        return filtered;
+      
+      const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
+      const response = await fetch(`/api/artist?isPublished=true&page=${page}&limit=6${searchParam}`);
+      
+      if (!response.ok) {
+        throw new Error('Sanatçılar yüklenirken bir hata oluştu');
+      }
+      
+      const data: ArtistsResponse = await response.json();
+      
+      // Ensure data has the expected structure
+      if (!data.artists || !Array.isArray(data.artists)) {
+        console.error("Invalid response format:", data);
+        throw new Error("Invalid response format from server");
+      }
+      
+      if (append) {
+        setArtists(prev => [...prev, ...data.artists]);
+      } else {
+        setArtists(data.artists);
+      }
+      
+      setPagination(data.pagination || null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bir hata oluştu');
+      // Set empty arrays in case of error
+      if (!append) {
+        setArtists([]);
+        setPagination(null);
+      }
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
     }
   };
 
-  const sortedArtists = getFilteredAndSortedArtists();
+  const loadMore = () => {
+    if (!loadingMore && pagination?.hasMore) {
+      fetchArtists(pagination.currentPage + 1, true);
+    }
+  };
+
+  // Arama fonksiyonu - Enter tuşuna basıldığında çalışır
+  const handleSearch = () => {
+    setActiveSearch(searchTerm);
+    setArtists([]);
+    setPagination(null);
+    fetchArtists(1, false, searchTerm);
+  };
+
+  // Enter tuşu event handler
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
+  };
+
+  // Aramayı temizle
+  const clearSearch = () => {
+    setSearchTerm('');
+    setActiveSearch('');
+    setArtists([]);
+    setPagination(null);
+    fetchArtists(1, false, '');
+  };
+
+  useEffect(() => {
+    fetchArtists(1);
+  }, [filter]);
+
+  // Sadece sıralama işlemi (arama artık server-side)
+  const getSortedArtists = () => {
+    switch (sortBy) {
+      case 'popular':
+        return [...artists].sort((a, b) => (b.views || 0) - (a.views || 0));
+      case 'a-z':
+        return [...artists].sort((a, b) => a.name.localeCompare(b.name));
+      case 'z-a':
+        return [...artists].sort((a, b) => b.name.localeCompare(a.name));
+      default:
+        return artists;
+    }
+  };
+
+  const sortedArtists = getSortedArtists();
 
   // Skeleton loader component
   const ArtistSkeleton = () => (
@@ -107,18 +172,49 @@ export default function ArtistsPage() {
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-8">Sanatçılar</h4>
+        <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-2">Sanatçılar</h4>
+        
+        {/* Show artist count */}
+        {pagination && artists.length > 0 && (
+          <div className="text-center mb-8">
+            <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+              {pagination.total} sanatçıdan {artists.length} tanesi gösteriliyor
+            </p>
+          </div>
+        )}
+        
         <div className='w-full flex flex-col gap-8'>
             <div className='flex flex-col md:flex-row gap-4'>
               <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-                <input
-                  type="text"
-                  placeholder="Sanatçı ara..."
-                  className="w-full p-3 g-transparent rounded-xl dark:text-white text-neutral-900"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  disabled={loading}
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Sanatçılarda ara..."
+                    className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    disabled={loading}
+                  />
+                  {searchTerm && (
+                    <button
+                      onClick={handleSearch}
+                      className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
+                    >
+                      <Search className="w-4 h-4" />
+                      Gönder
+                    </button>
+                  )}
+                  {activeSearch && (
+                    <button
+                      onClick={clearSearch}
+                      className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                    >
+                      Temizle
+                    </button>
+                  )}
+                </div>
+                
               </div>
               
               <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
@@ -150,12 +246,12 @@ export default function ArtistsPage() {
                     <div className="text-center py-10">
                       <PencilLine className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                       <h3 className="text-xl font-semibold mb-2">
-                        {artists.length === 0 ? "Henüz sanatçı oluşturulmamış" : "Arama kriterlerinize uygun sanatçı bulunamadı"}
+                        {activeSearch ? `"${activeSearch}" için sonuç bulunamadı` : "Henüz sanatçı oluşturulmamış"}
                       </h3>
                       <p className="dark:text-neutral-400 text-neutral-500">
-                        {artists.length === 0
-                          ? "İlk sanatçıyı oluşturmak için harita sayfasına gidin."
-                          : "Farklı arama terimleri veya filtreler deneyebilirsiniz."
+                        {activeSearch
+                          ? "Farklı arama terimleri deneyebilir veya aramayı temizleyebilirsiniz."
+                          : "İlk sanatçıyı oluşturmak için harita sayfasına gidin."
                         }
                       </p>
                     </div>
@@ -205,6 +301,28 @@ export default function ArtistsPage() {
                         </Link>
                       ))}
                     </div>
+                )}
+
+                {/* Load More Section */}
+                {pagination?.hasMore && (
+                  <div className="flex justify-center mt-8">
+                    <Button 
+                      onClick={loadMore}
+                      disabled={loadingMore}
+                      className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl px-8 py-2"
+                    >
+                      {loadingMore ? "Yükleniyor..." : "Daha Fazla Yükle"}
+                    </Button>
+                  </div>
+                )}
+
+                {/* Loading More Animation */}
+                {loadingMore && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+                    {[1, 2, 3].map((i) => (
+                      <ArtistSkeleton key={`loading-${i}`} />
+                    ))}
+                  </div>
                 )}
             </div>
         </div>

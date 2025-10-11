@@ -10,18 +10,35 @@ export async function GET(request: NextRequest) {  try {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Search query'i al
+    // Search query'i ve pagination parametrelerini al
     const searchParams = request.nextUrl.searchParams;
     const search = searchParams.get("search") || "";
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "6");
+    const skip = (page - 1) * limit;
 
-    const collections = await prisma.collection.findMany({
-      where: {
-        userId: session.user.id,
+    const whereClause = {
+      userId: session.user.id,
+      ...(search && {
         OR: [
           { title: { contains: search } },
           { description: { contains: search } }
         ]
-      },      
+      })
+    };
+
+    // Toplam sayıyı al
+    const totalCount = await prisma.collection.count({
+      where: whereClause
+    });
+
+    const collections = await prisma.collection.findMany({
+      where: whereClause,
+      skip,
+      take: limit,
+      orderBy: {
+        createdAt: 'desc'
+      },
       include: {
         user: {
           select: {
@@ -39,7 +56,18 @@ export async function GET(request: NextRequest) {  try {
       }
     });
 
-    return NextResponse.json(collections);
+    const hasMore = skip + collections.length < totalCount;
+
+    return NextResponse.json({
+      collections,
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        hasMore,
+        totalPages: Math.ceil(totalCount / limit)
+      }
+    });
   } catch {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
