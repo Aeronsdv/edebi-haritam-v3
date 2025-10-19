@@ -50,6 +50,17 @@ enum NotificationType {
   @@map("notification_type")
 }
 
+enum UpdateCategory {
+  FEATURE       // Yeni Özellik
+  BUGFIX        // Hata Düzeltme
+  IMPROVEMENT   // İyileştirme
+  DESIGN        // Tasarım Değişikliği
+  PERFORMANCE   // Performans
+  SECURITY      // Güvenlik
+  CONTENT       // İçerik
+  OTHER         // Diğer
+}
+
 // ===========================================
 // KULLANICI YÖNETİMİ
 // ===========================================
@@ -98,6 +109,10 @@ model User {
   analyticsSessions AnalyticsSession[]
   analyticsPageViews AnalyticsPageView[]
   analyticsEvents AnalyticsEvent[]
+  
+  // Update Relations
+  siteUpdates    SiteUpdate[]
+  siteUpdateViews SiteUpdateView[]
 }
 
 model UserStat {
@@ -577,4 +592,50 @@ model AnalyticsMetric {
   
   @@index([date])
 }
+
+// ===========================================
+// GÜNCELLEME SİSTEMİ (CHANGELOG)
+// ===========================================
+
+model SiteUpdate {
+  id            String          @id @default(cuid())
+  title         String
+  slug          String          @unique
+  content       String          // Markdown formatında içerik
+  excerpt       String?         // Kısa özet
+  category      UpdateCategory
+  version       String?         // Versiyon numarası (örn: v1.2.0)
+  tags          String?         // Virgülle ayrılmış etiketler
+  isPublished   Boolean         @default(false)
+  isPinned      Boolean         @default(false) // Öne çıkan güncellemeler
+  views         Int             @default(0)
+  publishedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  // Relations
+  authorId      String
+  author        User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  updateViews   SiteUpdateView[]
+  
+  @@index([slug])
+  @@index([publishedAt])
+  @@index([category])
+}
+
+model SiteUpdateView {
+  id        String     @id @default(cuid())
+  updateId  String
+  userId    String
+  viewedAt  DateTime   @default(now())
+  
+  // Relations
+  update    SiteUpdate @relation(fields: [updateId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([updateId, userId, viewedAt])
+  @@index([updateId])
+  @@index([userId])
+}
+
 

@@ -97,7 +97,7 @@ const another: { title: string; href: string; description: string }[] = [
     },    
     {
         title: "Güncellemeler",
-        href: "/güncellemeler",
+        href: "/guncellemeler",
         description: "Güncellemeleri inceleyin.",
     },
     {

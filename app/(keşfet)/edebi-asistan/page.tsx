@@ -230,7 +230,7 @@ export default function EdebiAsistanPage() {
       setAgentStatus('finalizing');
       await new Promise(resolve => setTimeout(resolve, 800));
 
-      const response = await fetch('/api/ai-agent', {
+      const response = await fetch('/api/ai', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

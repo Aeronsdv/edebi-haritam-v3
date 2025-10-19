@@ -261,6 +261,16 @@ export default async function AdminLayout({
                       <div className="text-white/50 text-xs">{news.length}</div>
                     </div>
                   </Link>
+
+                  <Link href="/admin/manage/guncellemeler" className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-white/10 transition-all">
+                    <div className="w-10 h-10 bg-orange-500/20 rounded-xl flex items-center justify-center">
+                      <Calendar className="w-5 h-5 text-orange-400" />
+                    </div>
+                    <div className="text-center">
+                      <div className="text-white font-medium text-sm">Güncelleme</div>
+                      <div className="text-white/50 text-xs">Changelog</div>
+                    </div>
+                  </Link>
                 </div>
               </div>
 
