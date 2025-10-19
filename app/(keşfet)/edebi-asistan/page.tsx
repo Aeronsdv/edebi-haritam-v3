@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useSession } from 'next-auth/react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 interface Message {
   id: string;
@@ -45,27 +46,38 @@ export default function EdebiAsistanPage() {
 
   // Custom markdown components
   const markdownComponents = {
-    h1: ({children}: any) => <h1 className="text-lg font-bold dark:text-white mb-2">{children}</h1>,
-    h2: ({children}: any) => <h2 className="text-base font-semibold dark:text-white mb-2">{children}</h2>,
-    h3: ({children}: any) => <h3 className="text-sm font-medium dark:text-white mb-1">{children}</h3>,
-    p: ({children}: any) => <p className="text-sm leading-relaxed dark:text-white mb-2 last:mb-0">{children}</p>,
+    h1: ({children}: any) => <h1 className="text-xl font-bold dark:text-white mb-3 border-b border-white/10 pb-2">{children}</h1>,
+    h2: ({children}: any) => <h2 className="text-lg font-semibold dark:text-white mb-3 mt-4">{children}</h2>,
+    h3: ({children}: any) => <h3 className="text-base font-medium dark:text-white mb-2 mt-3">{children}</h3>,
+    h4: ({children}: any) => <h4 className="text-sm font-medium dark:text-white mb-2 mt-2">{children}</h4>,
+    h5: ({children}: any) => <h5 className="text-sm font-medium dark:text-white mb-1 mt-2">{children}</h5>,
+    h6: ({children}: any) => <h6 className="text-xs font-medium dark:text-white mb-1 mt-2">{children}</h6>,
+    p: ({children}: any) => <p className="text-sm leading-relaxed dark:text-white mb-3 last:mb-0">{children}</p>,
     strong: ({children}: any) => <strong className="font-semibold dark:text-white">{children}</strong>,
     em: ({children}: any) => <em className="italic dark:text-white">{children}</em>,
-    ul: ({children}: any) => <ul className="list-disc list-inside space-y-1 mb-2">{children}</ul>,
-    ol: ({children}: any) => <ol className="list-decimal list-inside space-y-1 mb-2">{children}</ol>,
-    li: ({children}: any) => <li className="text-sm dark:text-white">{children}</li>,
+    del: ({children}: any) => <del className="line-through dark:text-white opacity-70">{children}</del>,
+    hr: () => <hr className="border-white/20 my-4" />,
+    ul: ({children}: any) => <ul className="list-disc list-inside space-y-1 mb-3 ml-4">{children}</ul>,
+    ol: ({children}: any) => <ol className="list-decimal list-inside space-y-1 mb-3 ml-4">{children}</ol>,
+    li: ({children}: any) => <li className="text-sm dark:text-white leading-relaxed">{children}</li>,
     blockquote: ({children}: any) => (
-      <blockquote className="border-l-2 border-blue-400 pl-3 py-1 bg-white/5 rounded-r text-sm dark:text-white mb-2">
+      <blockquote className="border-l-4 border-blue-500 pl-4 py-2 dark:bg-white/5 bg-black/5 rounded-r-lg text-sm dark:text-white mb-3 italic">
         {children}
       </blockquote>
     ),
-    code: ({children}: any) => (
-      <code className="bg-white/10 px-1.5 py-0.5 rounded text-xs font-mono text-blue-200">
-        {children}
-      </code>
-    ),
+    code: ({children, className}: any) => {
+      const isInline = !className;
+      if (isInline) {
+        return (
+          <code className="bg-white/15 px-2 py-1 rounded text-xs font-mono text-blue-200 border border-white/10">
+            {children}
+          </code>
+        );
+      }
+      return children;
+    },
     pre: ({children}: any) => (
-      <pre className="bg-white/10 p-3 rounded-lg text-xs font-mono text-blue-200 overflow-x-auto mb-2">
+      <pre className="bg-white/10 p-4 rounded-lg text-xs font-mono text-blue-200 overflow-x-auto mb-3 border border-white/10">
         {children}
       </pre>
     ),
@@ -74,11 +86,97 @@ export default function EdebiAsistanPage() {
         href={href} 
         target="_blank" 
         rel="noopener noreferrer"
-        className="text-blue-300 hover:text-blue-200 underline"
+        className="text-blue-300 hover:text-blue-200 underline decoration-blue-300/50 hover:decoration-blue-200 transition-colors"
       >
         {children}
       </a>
-    )
+    ),
+    img: ({src, alt, title}: any) => (
+      <div className="my-4">
+        <img 
+          src={src} 
+          alt={alt}
+          title={title}
+          className="max-w-full h-auto rounded-lg border border-white/10"
+          loading="lazy"
+        />
+        {alt && <p className="text-xs text-neutral-400 mt-1 text-center italic">{alt}</p>}
+      </div>
+    ),
+    // Table components
+    table: ({children}: any) => (
+      <div className="overflow-x-auto my-4">
+        <table className="w-full border-collapse border border-white/20 rounded-lg overflow-hidden bg-white/5">
+          {children}
+        </table>
+      </div>
+    ),
+    thead: ({children}: any) => (
+      <thead className="bg-white/15">
+        {children}
+      </thead>
+    ),
+    tbody: ({children}: any) => (
+      <tbody className="divide-y divide-white/10">
+        {children}
+      </tbody>
+    ),
+    tr: ({children}: any) => (
+      <tr className="hover:bg-white/10 transition-colors duration-200">
+        {children}
+      </tr>
+    ),
+    th: ({children}: any) => (
+      <th className="px-4 py-3 text-left text-sm font-semibold dark:text-white border-r border-white/10 last:border-r-0 bg-white/5">
+        {children}
+      </th>
+    ),
+    td: ({children}: any) => (
+      <td className="px-4 py-3 text-sm dark:text-white border-r border-white/10 last:border-r-0">
+        {children}
+      </td>
+    ),
+    // Task list items
+    input: ({type, checked, disabled}: any) => {
+      if (type === 'checkbox') {
+        return (
+          <input 
+            type="checkbox" 
+            checked={checked} 
+            disabled={disabled}
+            className="mr-2 rounded border-white/20 bg-white/10 text-blue-500 focus:ring-blue-500"
+            readOnly
+          />
+        );
+      }
+      return null;
+    },
+    // Details/Summary for expandable content
+    details: ({children, open}: any) => (
+      <details className="border border-white/20 rounded-lg p-3 mb-3 bg-white/5" open={open}>
+        {children}
+      </details>
+    ),
+    summary: ({children}: any) => (
+      <summary className="cursor-pointer font-medium dark:text-white hover:text-blue-300 transition-colors">
+        {children}
+      </summary>
+    ),
+    // Mark/highlight text
+    mark: ({children}: any) => (
+      <mark className="bg-yellow-300/30 text-yellow-100 px-1 rounded">
+        {children}
+      </mark>
+    ),
+    // Keyboard key styling
+    kbd: ({children}: any) => (
+      <kbd className="bg-white/20 border border-white/30 rounded px-1.5 py-0.5 text-xs font-mono dark:text-white">
+        {children}
+      </kbd>
+    ),
+    // Subscript and superscript
+    sub: ({children}: any) => <sub className="text-xs">{children}</sub>,
+    sup: ({children}: any) => <sup className="text-xs">{children}</sup>,
   };
 
   // Initialize welcome message when session loads
@@ -427,7 +525,7 @@ export default function EdebiAsistanPage() {
                         <Bot size={20} />
                       )}
                     </div>
-                      <div className={`max-w-[80%] p-4 rounded-xl ${
+                      <div className={`max-w-[80%] p-4 rounded-3xl ${
                       message.role === 'user'
                         ? 'bg-blue-500 dark:text-white text-white'
                         : 'dark:bg-white/5 bg-black/5 backdrop-blur-sm dark:text-white text-neutral-900'
@@ -445,7 +543,10 @@ export default function EdebiAsistanPage() {
                           transform: "translateZ(0)"
                         }}
                       >                        {message.role === 'assistant' ? (
-                          <ReactMarkdown components={markdownComponents}>
+                          <ReactMarkdown 
+                            components={markdownComponents}
+                            remarkPlugins={[remarkGfm]}
+                          >
                             {message.content}
                           </ReactMarkdown>
                         ) : (

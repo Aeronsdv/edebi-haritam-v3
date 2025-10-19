@@ -19,7 +19,7 @@ import {
 
 import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
-import { Settings, LogOut, ChevronDown, ChevronRight, Home, Users, MapPin, LogIn, AlignJustify, Shield } from "lucide-react";
+import { Settings, LogOut, ChevronDown, ChevronRight, Home, Users, MapPin, LogIn, AlignJustify, Shield, Crown } from "lucide-react";
 import { NotificationBell } from "./notifications/NotificationBell";
 import {
   Popover,
@@ -35,6 +35,7 @@ import {
   SheetOverlay,
   SheetPortal,
 } from "@/components/ui/sheet"
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 const discover: { title: string; href: string; description: string }[] = [
@@ -252,13 +253,20 @@ export default function Navbar({ session }: { session: Session | null }) {
                                         <h4 className="dark:text-white text-neutral-900 font-semibold">
                                             {formatName(session?.user?.name)}
                                         </h4>
-                                        <Image
-                                            src={session.user.image}
-                                            alt="Profil Resmi"
-                                            width={40}
-                                            height={40}
-                                            className="rounded-full"
-                                        />
+                                        <div className="relative">
+                                            <Image
+                                                src={session.user.image}
+                                                alt="Profil Resmi"
+                                                width={40}
+                                                height={40}
+                                                className="rounded-full"
+                                            />
+                                            {session.user.isAdmin && (
+                                                <div className="absolute -top-1 -right-1 w-4 h-4 rotate-30">
+                                                    <Crown size={16} className="text-yellow-500 fill-yellow-500" />
+                                                </div>
+                                            )}
+                                        </div>
                                       </div>
                                     </PopoverTrigger>
                                     <PopoverContent 
@@ -367,6 +375,9 @@ export default function Navbar({ session }: { session: Session | null }) {
                                     <SheetOverlay className="dark:!bg-black/80  backdrop-blur-sm" />
                                     <SheetContent side="right" className="w-80 dark:!bg-black/95 !bg-white/95 backdrop-blur-xl border-l-2 dark:border-white/10 border-black/10 p-0">
                                         <SheetHeader className="p-6 border-b border-white/10">
+                                            <VisuallyHidden>
+                                                <SheetTitle>Navigasyon Menüsü</SheetTitle>
+                                            </VisuallyHidden>
                                             {/* User Profile Section - Mobile */}
                                             {session?.user?.image ? (
                                                 <div className="p-4 dark:bg-white/5 bg-black/5 rounded-lg">
@@ -375,13 +386,20 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                         className="flex items-center gap-3"
                                                         onClick={() => setIsOpen(false)}
                                                     >
-                                                        <Image
-                                                            src={session.user.image}
-                                                            alt="Profil Resmi"
-                                                            width={48}
-                                                            height={48}
-                                                            className="rounded-full"
-                                                        />
+                                                        <div className="relative">
+                                                            <Image
+                                                                src={session.user.image}
+                                                                alt="Profil Resmi"
+                                                                width={48}
+                                                                height={48}
+                                                                className="rounded-full"
+                                                            />
+                                                            {session.user.isAdmin && (
+                                                                <div className="absolute -top-1 -right-1 w-5 h-5 rotate-30">
+                                                                    <Crown size={20} className="text-yellow-500 fill-yellow-500" />
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                         <div>
                                                             <h4 className="dark:text-white text-neutral-900 font-semibold">{formatName(session?.user?.name)}</h4>
                                                             <p className="text-xs dark:text-neutral-400 text-neutral-500">#{session.user.id?.slice(-11) || 'user'}</p>
@@ -557,6 +575,11 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                     height={24}
                                                     className="rounded-full group-hover:scale-110 transition-transform"
                                                 />
+                                                {session.user.isAdmin && (
+                                                    <div className="absolute -top-1 -right-1 w-3 h-3 rotate-30">
+                                                        <Crown size={12} className="text-yellow-500 fill-yellow-500" />
+                                                    </div>
+                                                )}
                                             </div>
                                         </button>
                                     </PopoverTrigger>

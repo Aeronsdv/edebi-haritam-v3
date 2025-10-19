@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { SlidingTabs, SlidingTabsList, SlidingTabsTrigger, SlidingTabsContent } from '@/components/ui/sliding-tabs';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap } from 'lucide-react';
+import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 // Badge icon mapping
@@ -109,7 +109,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
   const userLevel = userStats?.score ? Math.floor(userStats.score / 100) + 1 : 1;
 
   return (
-    <Card className="mb-8 overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
+    <Card className="mb-8 overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 ">
       {/* Banner Section */}
       <div className="relative h-56 bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
         {/* Banner Background Pattern */}
@@ -175,7 +175,12 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
         <div className="text-center space-y-6">
           {/* User Name and Join Date */}
           <div>
-            <h1 className="text-3xl font-bold dark:text-white text-neutral-900 mb-2">{user.name || 'İsimsiz Kullanıcı'}</h1>
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <h1 className="text-3xl font-bold dark:text-white text-neutral-900">{user.name || 'İsimsiz Kullanıcı'}</h1>
+              {user.emailVerified && (
+                <BadgeCheck size={28} className="text-white fill-blue-500 flex-shrink-0" />
+              )}
+            </div>
             <div className="flex items-center justify-center space-x-2">
               <span className="text-sm dark:text-neutral-300 text-neutral-600">
                 {new Date(user.createdAt).toLocaleDateString('tr-TR', { 
@@ -455,7 +460,7 @@ export default async function UserProfilePage({
 
   const isOwnProfile = session?.user?.id === user.id;  return (
     <TooltipProvider delayDuration={100}>
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-5 py-8">
         <UserHeader user={user} isOwnProfile={isOwnProfile} />      
         <SlidingTabs defaultValue="routes" className="space-y-8">
           <SlidingTabsList className="grid w-full grid-cols-3 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden">
