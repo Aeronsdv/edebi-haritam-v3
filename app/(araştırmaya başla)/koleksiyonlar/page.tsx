@@ -165,7 +165,7 @@ export default function CollectionsPage() {
   if (error) {
     return (
       <div className="container mx-auto px-5 lg:-mt-20">
-        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+        <div className="dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 border-red-100 dark:text-red-400 text-red-700 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
           <CircleAlert size={20} />
           {error}
         </div>
@@ -254,7 +254,7 @@ export default function CollectionsPage() {
                 </div>
               </CardContent>
               <CardFooter>
-                <Button asChild variant="outline" className="w-full font-medium bg-blue-500/15 text-blue-500 border-0 dark:hover:bg-white/5 hover:bg-black/5 dark:hover:text-white">
+                <Button asChild variant="outline" className="w-full font-medium border-0 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700">
                   <Link href={`/koleksiyonlar/${collection.id}/duzenle`}>Görüntüle</Link>
                 </Button>
               </CardFooter>

@@ -476,7 +476,7 @@ export default function CollectionEditPage() {
   if (!collection) {
     return (
       <div className="container mx-auto px-5 lg:-mt-20">
-        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+        <div className="dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 border-red-100 dark:text-red-400 text-red-700 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
           <CircleAlert size={20} />
           Koleksiyon bulunamadı
         </div>
@@ -495,7 +495,7 @@ export default function CollectionEditPage() {
             </div>
             <Button 
                 onClick={handleDeleteCollection}
-                className="!bg-red-500/15 !text-red-500 hover:!bg-red-600 hover:!text-white font-medium border-2 border-red-500/15 rounded-3xl lg:hidden"
+                className="dark:!bg-red-500/20 dark:!text-red-400 !text-red-700   font-medium border-2 dark:border-red-500/15 border-red-100 rounded-3xl lg:hidden"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
@@ -512,7 +512,7 @@ export default function CollectionEditPage() {
               </TabsList>
               <Button 
                 onClick={handleDeleteCollection}
-                className="!bg-red-500/15 !text-red-500 hover:!bg-red-600 hover:!text-white font-medium border-2 border-red-500/15 rounded-3xl max-md:hidden"
+                className="dark:!bg-red-500/20 !bg-red-100 dark:!text-red-400 !text-red-700 font-medium border-2 !border-red-500/20  rounded-3xl max-md:hidden"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}

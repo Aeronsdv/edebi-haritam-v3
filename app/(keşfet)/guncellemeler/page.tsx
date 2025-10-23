@@ -36,7 +36,7 @@ export default function GuncellemelerPage() {
         {/* Mobil görünüm seçici */}
         <div className="lg:hidden mb-6 flex gap-2 justify-center">
           <Button
-            variant={mobileView === 'calendar' ? 'default' : 'outline'}
+            variant="default"
             onClick={() => setMobileView('calendar')}
             className="flex-1 max-w-xs"
           >
@@ -44,7 +44,7 @@ export default function GuncellemelerPage() {
             Takvim
           </Button>
           <Button
-            variant={mobileView === 'list' ? 'default' : 'outline'}
+            variant="default"
             onClick={() => setMobileView('list')}
             className="flex-1 max-w-xs"
           >

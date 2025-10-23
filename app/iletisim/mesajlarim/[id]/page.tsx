@@ -34,9 +34,9 @@ interface ContactDetail {
 }
 
 const STATUS_LABELS = {
-  OPEN: { label: "Açık", color: "bg-green-500/15 text-green-500 border-none", icon: CheckCircle },
-  IN_PROGRESS: { label: "İşlemde", color: "bg-yellow-500/15 text-yellow-500 border-none", icon: Clock },
-  CLOSED: { label: "Kapalı", color: "bg-red-500/15 text-red-500 border-none", icon: AlertCircle },
+  OPEN: { label: "Açık", color: "dark:bg-green-500/20 bg-green-100 dark:text-green-400 text-green-700 border-none", icon: CheckCircle },
+  IN_PROGRESS: { label: "İşlemde", color: "dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700 border-none", icon: Clock },
+  CLOSED: { label: "Kapalı", color: "dark:bg-red-500/20 bg-red-100 dark:text-red-400 text-red-700 border-none", icon: AlertCircle },
 };
 
 const CATEGORY_LABELS = {
@@ -234,13 +234,13 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
 
           {/* Bilgilendirme Banner */}
           {contact.status === "OPEN" && contact.messages.length === 0 && (
-            <div className="bg-yellow-500/10 border border-yellow-500/20 p-4 rounded-xl flex items-start gap-3">
+            <div className="dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700 border-2 dark:border-yellow-500/20 border-yellow-100 p-4 rounded-xl flex items-start gap-3">
               <Clock size={20} className="text-yellow-600 dark:text-yellow-400 flex-shrink-0 mt-0.5" />
               <div className="text-sm">
-                <p className="font-medium text-yellow-700 dark:text-yellow-300 mb-1">
+                <p className="font-medium dark:text-white text-yellow-700 mb-1">
                   Mesajınız değerlendiriliyor
                 </p>
-                <p className="text-yellow-600 dark:text-yellow-400">
+                <p className="dark:text-white text-yellow-700">
                   Destek ekibimiz en kısa sürede (genellikle 24-48 saat içinde) size geri dönüş yapacaktır.
                 </p>
               </div>
@@ -278,7 +278,7 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
                 <div className={`rounded-2xl border-2 ${
                   message.isFromUser 
                     ? 'dark:border-white/5 border-black/5 ml-0 sm:ml-8 lg:ml-16' 
-                    : 'border-blue-500/30 mr-0 sm:mr-8 lg:mr-16 bg-transparent'
+                    : 'dark:border-blue-500/20 border-blue-100 mr-0 sm:mr-8 lg:mr-16 bg-transparent'
                 } backdrop-blur-3xl p-5 lg:p-6`}>
                   <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-4">
                     <div className="flex items-center gap-3">
@@ -291,9 +291,9 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
                       <div>
                         <div className="font-semibold text-foreground">{message.authorName}</div>
                         <div className={`text-xs font-medium ${
-                          message.isFromUser ? 'text-neutral-500' : 'text-blue-600 dark:text-blue-400'
+                          message.isFromUser ? 'dark:text-neutral-400 text-neutral-500' : 'text-blue-700 dark:text-blue-400'
                         }`}>
-                          {message.isFromUser ? "Sizden" : "Destek Ekibinden"}
+                          {message.isFromUser ? "Siz" : "Destek Ekibi"}
                         </div>
                       </div>
                     </div>
@@ -324,11 +324,11 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
           transition={{ duration: 1.5, delay: 0.9 }}
         >
           <div className="flex items-center gap-3 mb-5">
-            <div className="p-2 rounded-lg bg-blue-500/10">
+            <div className="p-2 rounded-lg dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700">
               <Send size={20} className="text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-foreground">
+              <h3 className="text-lg font-semibold dark:text-white text-neutral-900">
                 Yanıt Yazın
               </h3>
               <p className="text-sm dark:text-neutral-400 text-neutral-500">

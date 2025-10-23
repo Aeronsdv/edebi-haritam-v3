@@ -199,7 +199,7 @@ export default function ArtistsPage() {
                   {searchTerm && (
                     <button
                       onClick={handleSearch}
-                      className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
+                      className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-2"
                     >
                       <Search className="w-4 h-4" />
                       Gönder

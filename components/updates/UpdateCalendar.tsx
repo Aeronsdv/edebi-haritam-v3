@@ -122,7 +122,7 @@ export function UpdateCalendar({ onDateSelect, selectedDate }: UpdateCalendarPro
   const days = getDaysInMonth(currentDate);
 
   return (
-    <div className="bg-black/5 dark:bg-white/5 rounded-3xl border-2 dark:border-white/5 border-black/5 shadow-lg p-6">
+    <div className="bg-black/5 dark:bg-white/5 rounded-3xl border-2 dark:border-white/5 border-black/5 p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white">
@@ -156,28 +156,6 @@ export function UpdateCalendar({ onDateSelect, selectedDate }: UpdateCalendarPro
         </div>
       </div>
 
-      {/* İstatistikler */}
-      {calendarData && (
-        <div className="grid grid-cols-2 gap-4 mb-6 p-4 bg-black/5 dark:bg-white/5 rounded-xl">
-          <div>
-            <div className="text-sm text-neutral-500 dark:text-neutral-400">
-              Toplam Güncelleme
-            </div>
-            <div className="text-2xl font-bold text-blue-500 dark:text-blue-400">
-              {calendarData.stats.totalUpdates}
-            </div>
-          </div>
-          <div>
-            <div className="text-sm text-neutral-500 dark:text-neutral-400">
-              Aktif Günler
-            </div>
-            <div className="text-2xl font-bold text-blue-500 dark:text-blue-400">
-              {calendarData.stats.daysWithUpdates}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Gün isimleri */}
       <div className="grid grid-cols-7 gap-2 mb-2">
         {dayNames.map((day) => (
@@ -208,9 +186,9 @@ export function UpdateCalendar({ onDateSelect, selectedDate }: UpdateCalendarPro
                 {
                   'text-neutral-500 dark:text-neutral-400 cursor-not-allowed': !date,
                   'bg-black/5 dark:bg-white/5 text-neutral-900 dark:text-white': date && !hasUpdates,
-                  'dark:bg-blue-900/30 dark:hover:bg-blue-900/40 bg-blue-100 hover:bg-blue-200 dark:text-blue-300 text-blue-700 cursor-pointer': date && hasUpdates,
+                  'dark:bg-blue-500/20 dark:hover:bg-blue-500/30 bg-blue-100 hover:bg-blue-200 dark:text-blue-400 text-blue-800 cursor-pointer': date && hasUpdates,
                   'ring-2 ring-blue-500': isSelected(date),
-                  'dark:!bg-orange-900/30 dark:hover:!bg-orange-900/40 !bg-orange-100 hover:!bg-orange-200 dark:!text-orange-300 !text-orange-700': isToday(date),
+                  'dark:!bg-orange-500/20 dark:hover:!bg-orange-500/30 !bg-orange-100 hover:!bg-orange-200 dark:!text-orange-400 !text-orange-800': isToday(date),
                 }
               )}
             >
@@ -222,7 +200,7 @@ export function UpdateCalendar({ onDateSelect, selectedDate }: UpdateCalendarPro
                       {Array.from({ length: Math.min(updateCount, 3) }).map((_, i) => (
                         <div
                           key={i}
-                          className={cn('w-1 h-1 rounded-full', isToday(date) ? 'bg-orange-500' : 'bg-blue-500')}
+                          className={cn('w-1 h-1 rounded-full', isToday(date) ? 'bg-orange-800 dark:bg-orange-400' : 'bg-blue-800 dark:bg-blue-400')}
                         />
                       ))}
                     </div>
@@ -233,13 +211,6 @@ export function UpdateCalendar({ onDateSelect, selectedDate }: UpdateCalendarPro
           );
         })}
       </div>
-
-      {/* Loading overlay */}
-      {loading && (
-        <div className="absolute inset-0 bg-black/5 dark:bg-white/5 rounded-3xl flex items-center justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
-        </div>
-      )}
     </div>
   );
 }

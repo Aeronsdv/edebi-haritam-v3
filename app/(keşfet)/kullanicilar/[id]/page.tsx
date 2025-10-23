@@ -377,7 +377,7 @@ function CollectionsTab({ collections }: { collections: any[] }) {
             </div>
           </CardContent>
           <CardFooter>
-            <Button asChild variant="outline" className="w-full font-medium bg-blue-500/15 text-blue-500 border-0 dark:hover:bg-white/5 hover:bg-black/10 dark:hover:text-white hover:text-blue-600">
+            <Button asChild variant="outline" className="w-full font-medium dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 border-0 dark:hover:bg-white/5 hover:bg-black/10 dark:hover:text-white hover:text-blue-600">
               <Link href={`/koleksiyonlar/${collection.id}`}>Görüntüle</Link>
             </Button>
           </CardFooter>
@@ -415,9 +415,9 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
                 {edit.type === 'artist' ? edit.artist.name : edit.book.name}
               </CardTitle>
               <Badge className={
-                edit.status === 'APPROVED' ? 'bg-green-500/15 text-green-500' :
-                edit.status === 'REJECTED' ? 'bg-red-500/15 text-red-500' : 
-                'bg-yellow-500/20 text-yellow-300 border-yellow-400/30'
+                edit.status === 'APPROVED' ? 'dark:bg-green-500/20 bg-green-100 dark:text-green-400 text-green-700' :
+                edit.status === 'REJECTED' ? 'dark:bg-red-500/20 bg-red-100 dark:text-red-400 text-red-700' : 
+                'dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700'
               }>
                 {edit.status === 'APPROVED' ? 'Onaylandı' :
                  edit.status === 'REJECTED' ? 'Reddedildi' : 'Beklemede'}

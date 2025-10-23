@@ -26,9 +26,9 @@ interface Contact {
 }
 
 const STATUS_LABELS = {
-  OPEN: { label: "Açık", color: "dark:bg-green-500/15 bg-green-500/10 dark:text-green-500 text-green-600 border-none", icon: CheckCircle },
-  IN_PROGRESS: { label: "İşlemde", color: "dark:bg-yellow-500/15 bg-yellow-500/10 dark:text-yellow-500 text-yellow-600 border-none", icon: Clock },
-  CLOSED: { label: "Kapalı", color: "dark:bg-red-500/15 bg-red-500/10 dark:text-red-500 text-red-600 border-none", icon: AlertCircle },
+  OPEN: { label: "Açık", color: "dark:bg-green-500/20 bg-green-100 dark:text-green-400 text-green-700 border-none", icon: CheckCircle },
+  IN_PROGRESS: { label: "İşlemde", color: "dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700 border-none", icon: Clock },
+  CLOSED: { label: "Kapalı", color: "dark:bg-red-500/20 bg-red-100 dark:text-red-400 text-red-700 border-none", icon: AlertCircle },
 };
 
 const CATEGORY_LABELS = {
@@ -175,26 +175,26 @@ export default function MyContactsPage() {
 
                   {/* Son mesaj önizlemesi */}
                   {contact.messages.length > 0 && (
-                    <div className="bg-blue-500/10 p-4 rounded-xl mt-4">
-                      <div className="text-sm font-medium mb-2 text-blue-600 dark:text-blue-300">
+                    <div className="dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 p-4 rounded-xl mt-4">
+                      <div className="text-sm font-medium mb-2 dark:text-white text-blue-700">
                         Son yanıt - {contact.messages[contact.messages.length - 1].authorName}
-                        <span className="ml-2 px-2 py-1 bg-blue-500/20 text-blue-600 dark:text-blue-300 rounded-full text-xs">
+                        <span className="ml-2 px-2 py-1 dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 rounded-full text-xs">
                           {contact.messages[contact.messages.length - 1].isFromUser ? "Siz" : "Destek Ekibi"}
                         </span>
                       </div>
-                      <div className="text-sm text-blue-700 dark:text-blue-200 line-clamp-2 mb-2">
+                      <div className="text-sm dark:text-white text-blue-700 line-clamp-2 mb-2">
                         {contact.messages[contact.messages.length - 1].content.substring(0, 150)}
                         {contact.messages[contact.messages.length - 1].content.length > 150 && "..."}
                       </div>
-                      <div className="text-xs text-blue-600 dark:text-blue-400">
+                      <div className="text-xs dark:text-neutral-400 text-neutral-500">
                         {formatDate(contact.messages[contact.messages.length - 1].createdAt)}
                       </div>
                     </div>
                   )}
 
                   {contact.messages.length === 0 && contact.status === "OPEN" && (
-                    <div className="bg-yellow-500/10 p-4 rounded-xl mt-4">
-                      <div className="text-sm text-yellow-700 dark:text-yellow-300 flex items-center gap-2">
+                    <div className="dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700 p-4 rounded-xl mt-4">
+                      <div className="text-sm dark:text-white text-yellow-700 flex items-center gap-2">
                         <Clock size={16} />
                         Mesajınız henüz yanıtlanmadı. Genellikle 24-48 saat içerisinde yanıt verilmektedir.
                       </div>

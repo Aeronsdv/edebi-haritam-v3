@@ -180,7 +180,7 @@ export default function BookDetailPage() {
   if (error) {
     return (
       <div className="container mx-auto px-5 lg:-mt-20">
-        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+        <div className="dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 border-red-100 dark:text-red-400 text-red-700 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
           <CircleAlert size={20} />
           {error}
         </div>
@@ -243,7 +243,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_section" 
           defaultValue={book.content_section || ""}
-          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -251,7 +251,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_critism" 
           defaultValue={book.content_critism || ""}
-          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -259,7 +259,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_edb" 
           defaultValue={book.content_edb || ""}
-          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -267,7 +267,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content" 
           defaultValue={book.content || ""}
-          className="w-full p-2 px-3 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -275,7 +275,7 @@ export default function BookDetailPage() {
         <textarea 
           name="content_info" 
           defaultValue={book.content_info || ""}
-          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
@@ -283,14 +283,14 @@ export default function BookDetailPage() {
         <textarea 
           name="content_summary" 
           defaultValue={book.content_summary || ""}
-          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
         <textarea 
           name="userNotes" 
-          className="w-full p-2 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500" 
           placeholder="Yaptığınız değişiklikler hakkında notlar..."
         />
       </div>
@@ -298,21 +298,21 @@ export default function BookDetailPage() {
         <button 
           type="button"
           onClick={() => setIsEditing(false)}
-          className="bg-neutral-800 text-white px-4 py-3 font-medium rounded-xl hover:bg-neutral-600"
+          className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 px-4 py-3 font-medium rounded-xl"
           disabled={isSubmitting}
         >
           İptal
         </button>
         <button 
           type="submit"
-          className="bg-blue-500 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-600"
+          className="bg-blue-600 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-700"
           disabled={isSubmitting}
         >
           {isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
         </button>
       </div>
       {editError && (
-        <div className="mt-4 p-3 bg-red-500/15 text-red-500 rounded-xl">
+        <div className="mt-4 p-3 dark:bg-red-500/20 dark:text-red-400 text-red-700 rounded-xl">
           {editError}
         </div>
       )}
@@ -378,7 +378,7 @@ export default function BookDetailPage() {
                     <span className="dark:text-neutral-400 text-neutral-500">
                       {showTurkish ? 'Yazar' : 'Author'}:
                     </span>
-                    <Link href={`/sanatci/${book.artistId}`} className="font-medium text-blue-500 hover:underline">
+                    <Link href={`/sanatci/${book.artistId}`} className="font-medium dark:text-blue-400 text-blue-500 hover:underline">
                       {book.artist.name}
                     </Link>
                   </div>
@@ -422,18 +422,18 @@ export default function BookDetailPage() {
                 
         {/* Main Content */}
         <div className="lg:w-2/3">
-          <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3'>           
+          <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3 transition-all'>           
             {showTurkish ? (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
-                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold transition-all flex gap-2 items-center`}
+                className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold transition-all flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'İptal' : 'Düzenle'}
               </button>
             ) : (
               <button 
                 onClick={() => setIsEditing(!isEditing)} 
-                className={`${isEditing ? 'bg-blue-500/15 text-blue-500' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+                className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'Close Edit' : 'Edit'}
               </button>
@@ -490,7 +490,7 @@ export default function BookDetailPage() {
                         <span className="dark:text-neutral-400 text-neutral-500">
                           {showTurkish ? 'Yazar' : 'Author'}:
                         </span>
-                        <Link href={`/sanatci/${book.artistId}`} className="font-medium text-blue-500 hover:underline">
+                        <Link href={`/sanatci/${book.artistId}`} className="font-medium dark:text-blue-400 text-blue-500 hover:underline">
                           {book.artist.name}
                         </Link>
                       </div>
@@ -552,7 +552,7 @@ export default function BookDetailPage() {
               {book.artist && (
                 <div className="mb-8">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Yazarın Diğer Kitapları' : 'Other Books by Author'}</h2>
-                  <Link href={`/sanatci/${book.artistId}`} className="text-blue-500 hover:underline mb-4 block">
+                  <Link href={`/sanatci/${book.artistId}`} className="dark:text-blue-400 text-blue-500 hover:underline mb-4 block font-medium">
                     {showTurkish ? 'Tüm kitapları gör' : 'See all books'}
                   </Link>
                 </div>

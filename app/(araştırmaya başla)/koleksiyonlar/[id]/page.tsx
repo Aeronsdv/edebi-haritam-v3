@@ -201,7 +201,7 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
   if (error) {
     return (
       <div className="container mx-auto px-5 lg:-mt-20">
-        <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+        <div className="dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 border-red-100 dark:text-red-400 text-red-700 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
           <CircleAlert size={20} />
           {error}
         </div>
@@ -262,8 +262,8 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
                   <p className="text-2xl font-semibold dark:text-white">{collection._count.routes}</p>
                   <p className="dark:text-neutral-400 text-neutral-500">Rota</p>
                 </div>
-                <div className="p-3 bg-blue-500/15 rounded-xl">
-                  <MapPin className="text-blue-500" size={24} />
+                <div className="p-3 dark:bg-blue-500/20 bg-blue-100 rounded-xl">
+                  <MapPin className="dark:text-blue-500 text-blue-700" size={24} />
                 </div>
               </div>
             </CardContent>
@@ -276,8 +276,8 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
                   <p className="text-2xl font-semibold dark:text-white">{collection._count.artists}</p>
                   <p className="dark:text-neutral-400 text-neutral-500">Sanatçı</p>
                 </div>
-                <div className="p-3 bg-blue-500/15 rounded-xl">
-                  <Users className="text-blue-500" size={24} />
+                <div className="p-3 dark:bg-blue-500/20 bg-blue-100 rounded-xl">
+                  <Users className="dark:text-blue-500 text-blue-700" size={24} />
                 </div>
               </div>
             </CardContent>
@@ -290,8 +290,8 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
                   <p className="text-2xl font-semibold dark:text-white">{collection._count.books}</p>
                   <p className="dark:text-neutral-400 text-neutral-500">Eser</p>
                 </div>
-                <div className="p-3 bg-blue-500/15 rounded-xl">
-                  <BookOpen className="text-blue-500" size={24} />
+                <div className="p-3 dark:bg-blue-500/20 bg-blue-100 rounded-xl">
+                  <BookOpen className="dark:text-blue-500 text-blue-700" size={24} />
                 </div>
               </div>
             </CardContent>
