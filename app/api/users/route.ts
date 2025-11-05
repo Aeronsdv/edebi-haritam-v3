@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
           bio: true,
           image: true,
           isAdmin: true,
-          emailVerified: true,
+          verified: true,
           createdAt: true,
           userStats: {
             select: {

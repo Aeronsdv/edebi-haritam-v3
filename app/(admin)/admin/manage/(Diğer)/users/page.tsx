@@ -13,7 +13,8 @@ import {
   Award,
   Settings,
   Search,
-  Filter
+  Filter,
+  BadgeCheck
 } from "lucide-react";
 import UserManageActions from "@/components/admin/UserManageActions";
 import Image from "next/image";
@@ -126,6 +127,9 @@ export default async function UsersManagePage() {
                     <h3 className="font-semibold text-lg">
                       {user.name || "İsimsiz Kullanıcı"}
                     </h3>
+                    {user.verified && (
+                      <BadgeCheck size={20} className="text-white fill-blue-500 flex-shrink-0" />
+                    )}
                     {user.isAdmin && (
                       <Badge className="bg-blue-500 text-white text-xs">
                         Admin

@@ -41,12 +41,15 @@ const BookList = () => {
   useEffect(() => {
     const fetchBooks = async () => {
       try {
-        const response = await fetch('/api/book');
+        // Admin için tüm eserleri getir (yüksek limit ile)
+        const response = await fetch('/api/book?limit=10000');
         if (!response.ok) {
           throw new Error('Eserler getirilemedi');
         }
-        const data: Book[] = await response.json();
-        const booksWithSelection = data.map(book => ({
+        const data = await response.json();
+        // API'den dönen veri { books: [...], pagination: {...} } formatında
+        const booksList: Book[] = data.books || [];
+        const booksWithSelection = booksList.map(book => ({
           ...book,
           selected: false
         }));
@@ -58,12 +61,14 @@ const BookList = () => {
 
     const fetchArtists = async () => {
       try {
-        const response = await fetch('/api/artist');
+        // Admin için tüm sanatçıları getir (yüksek limit ile)
+        const response = await fetch('/api/artist?limit=10000');
         if (!response.ok) {
           throw new Error('Sanatçılar getirilemedi');
         }
         const data = await response.json();
-        setArtists(data);
+        // API'den dönen veri { artists: [...], pagination: {...} } formatında
+        setArtists(data.artists || []);
       } catch (error) {
         console.error('Sanatçı verisi alınırken hata oluştu:', error);
       }

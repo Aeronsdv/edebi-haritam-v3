@@ -16,7 +16,7 @@ interface User {
   bio: string | null;
   image: string | null;
   isAdmin: boolean;
-  emailVerified: Date | null;
+  verified: boolean;
   createdAt: Date;
   userStats: Array<{
     score: number;
@@ -77,7 +77,7 @@ function UserCard({ user }: { user: User }) {
                   <CardTitle className="text-xl font-semibold dark:text-white text-neutral-900 truncate">
                     {user.name || 'İsimsiz Kullanıcı'}
                   </CardTitle>
-                  {user.emailVerified && (
+                  {user.verified && (
                     <BadgeCheck size={24} className="text-white fill-blue-500 flex-shrink-0" />
                   )}
                 </div>

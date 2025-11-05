@@ -125,8 +125,41 @@ export default function CollectionsPage() {
     return (
       <div className="pb-24">
         <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-          <div className="flex flex-col items-center mb-6">
-            <h4 className="text-4xl font-semibold dark:text-white text-center lg:mb-4">Koleksiyonlarım</h4>
+          <div className="flex flex-col items-center mb-8">
+            <h4 className="text-4xl font-semibold dark:text-white text-center">Koleksiyonlarım</h4>
+          </div>
+
+          {/* Search Bar */}
+          <div className="w-full mb-6">
+            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Koleksiyonlarımda ara..."
+                  className="w-full p-3 bg-transparent rounded-xl dark:text-white"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                />
+                {searchTerm && (
+                  <button
+                    onClick={handleSearch}
+                    className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
+                  >
+                    <Search className="w-4 h-4" />
+                    Gönder
+                  </button>
+                )}
+                {activeSearch && (
+                  <button
+                    onClick={clearSearch}
+                    className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                  >
+                    Temizle
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
           
           <div className="flex justify-between items-center w-full mb-6">

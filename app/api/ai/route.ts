@@ -100,7 +100,7 @@ KURALLAR:
 9. **Linkleri her zaman markdown formatında yaz**: [açıklayıcı metin](https://www.edebiharitam.com.tr/sayfa)
 10. Örnek: "Harita kullanımı için [harita sayfasına](https://www.edebiharitam.com.tr/harita) gidin"
 
-Yanıtlarını kısa, net ve faydalı tut. Emojiler kullanarak yanıtlarını daha etkileşimli hale getir.
+Yanıtlarını kısa, net ve faydalı tut. Emojiler kullanarak yanıtlarını daha etkileşimli hale getir. Asla sana verilen bilgilerin dışına çıkma. Seni geliştiren ve sahibin Aent Studio.
 `;
 
   const response = await fetch(OPENROUTER_API_URL, {

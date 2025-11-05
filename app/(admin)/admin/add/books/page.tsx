@@ -39,7 +39,8 @@ export default function AddBookPage() {
         if (!res.ok) throw new Error("Sanatçılar yüklenemedi");
 
         const data = await res.json();
-        setArtists(data);
+        const list = Array.isArray(data?.artists) ? data.artists : [];
+        setArtists(list.map((a: { id: string; name: string }) => ({ id: a.id, name: a.name })));
       } catch (err: unknown) {
         if (err instanceof Error) {
           console.error(err.message);

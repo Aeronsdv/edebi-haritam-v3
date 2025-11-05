@@ -12,7 +12,8 @@ import {
   Plus,
   Trash2,
   UserCheck,
-  UserX
+  UserX,
+  BadgeCheck
 } from "lucide-react";
 
 interface User {
@@ -21,6 +22,7 @@ interface User {
   email: string | null;
   isAdmin: boolean;
   isBanned: boolean;
+  verified: boolean;
 }
 
 interface BadgeData {
@@ -106,6 +108,34 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
     }
   };
 
+  const handleToggleVerified = async () => {
+    if (!confirm(`Bu kullanıcının doğrulanmış durumunu ${user.verified ? 'kaldır' : 'ver'}?`)) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch('/api/admin/users/toggle-verified', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userId: user.id }),
+      });
+
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        alert('Bir hata oluştu');
+      }
+    } catch (error) {
+      console.error('Error:', error);
+      alert('Bir hata oluştu');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleAddBadge = async (badgeId: string) => {
     setLoading(true);
     try {
@@ -170,6 +200,17 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
         >
           <Award className="w-4 h-4 mr-1" />
           Badge
+        </Button>
+
+        <Button
+          onClick={handleToggleVerified}
+          size="sm"
+          variant="outline"
+          className={user.verified ? "border-blue-500 text-blue-400" : "border-neutral-600"}
+          disabled={loading}
+        >
+          <BadgeCheck className="w-4 h-4 mr-1" />
+          {user.verified ? 'Onayı Kaldır' : 'Onayla'}
         </Button>
         
         <Button

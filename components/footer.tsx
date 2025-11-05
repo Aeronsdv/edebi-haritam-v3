@@ -47,7 +47,7 @@ const Footer = () => {
                 </div>
             </div>
 
-           <div className="border-t-2 max-md:mb-[100px] dark:border-white/5 border-black/5 w-full mt-15 pt-5 mb-5 flex justify-between items-center max-lg:flex-col max-lg:gap-2 max-sm:text-sm">
+           <div className="border-t-2 max-md:mb-[125px] dark:border-white/5 border-black/5 w-full mt-15 pt-5 mb-5 flex justify-between items-center max-lg:flex-col max-lg:gap-2 max-sm:text-sm">
                 <p className="text-center lg:text-left">© 2022 - {new Date().getFullYear()} <strong>Edebi Haritam</strong>, Tüm Hakları Saklıdır.</p>
 
                 <p><strong><Link target="_blank" href="https://aentstudio.com.tr">Aent Studio</Link></strong> tarafından 💙 ile geliştirildi.</p>

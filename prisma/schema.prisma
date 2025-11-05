@@ -69,10 +69,11 @@ model User {
   id            String           @id @default(cuid())
   name          String?
   email         String?          @unique
-  emailVerified Boolean          @default(false)
+  emailVerified DateTime?
   image         String?
   isAdmin       Boolean          @default(false)
   isBanned      Boolean          @default(false)
+  verified      Boolean          @default(false)
   bio           String?
   banner        String?
   createdAt     DateTime         @default(now())

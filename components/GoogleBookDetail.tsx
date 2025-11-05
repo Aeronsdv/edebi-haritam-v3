@@ -158,7 +158,7 @@ export default function GoogleBookDetail({
 
   if (error) {
     return (
-      <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 p-4 rounded-xl">
+      <div className="dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 border-red-100 dark:text-red-400 text-red-700 p-4 rounded-xl">
         <div className="flex items-center gap-2">
           <CircleAlert className="w-5 h-5" />
           {error}
@@ -381,7 +381,7 @@ export default function GoogleBookDetail({
                   {book.volumeInfo.categories.map((category, index) => (
                     <span
                       key={index}
-                      className="px-3 py-1 bg-blue-500/10 text-blue-600 rounded-full text-sm font-medium"
+                      className="px-3 py-1.5 dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 rounded-full text-sm font-medium"
                     >
                       {category}
                     </span>

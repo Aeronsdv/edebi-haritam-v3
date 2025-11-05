@@ -175,16 +175,17 @@ export default function BooksPage() {
     <TooltipProvider delayDuration={1}>
       <div className="pb-24">
         <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-2">Eserler</h4>
-
-        {/* Show book count */}
-        {pagination && books.length > 0 && (
-          <div className="text-center mb-8">
-            <p className="dark:text-neutral-400 text-neutral-500 text-sm">
-              {pagination.total} eserden {books.length} tanesi gösteriliyor
-            </p>
-          </div>
-        )}
+        <div className='flex flex-col items-center mb-8'>
+          <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-2">Eserler</h4>
+          {/* Show book count */}
+          {pagination && books.length > 0 && (
+            <div className="text-center">
+              <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+                {pagination.total} eserden {books.length} tanesi gösteriliyor
+              </p>
+            </div>
+          )}        
+        </div>
 
         <div className='w-full flex flex-col gap-8'>
             {/* Desktop Layout */}
@@ -212,7 +213,7 @@ export default function BooksPage() {
                   <input
                     type="text"
                     placeholder="Tüm eserlerde ara... (Enter ile ara)"
-                    className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
+                    className="w-full focus:outline-none dark:focus:bg-white/5 focus:bg-black/5 transition-all p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyPress={handleKeyPress}
@@ -221,7 +222,7 @@ export default function BooksPage() {
                   {searchTerm && (
                     <button
                       onClick={handleSearch}
-                      className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
+                      className="px-4 py-2 text-sm dark:bg-blue-600 bg-blue-600 text-white dark:hover:bg-blue-700 hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-2"
                     >
                       <Search className="w-4 h-4" />
                       Gönder
@@ -230,7 +231,7 @@ export default function BooksPage() {
                   {activeSearch && (
                     <button
                       onClick={clearSearch}
-                      className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl transition-colors"
                     >
                       Temizle
                     </button>
@@ -262,7 +263,7 @@ export default function BooksPage() {
                   <input
                     type="text"
                     placeholder="Tüm eserlerde ara... (Enter ile ara)"
-                    className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
+                    className="w-full focus:outline-none dark:focus:bg-white/5 focus:bg-black/5 transition-all p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyPress={handleKeyPress}
@@ -271,7 +272,7 @@ export default function BooksPage() {
                   {searchTerm && (
                     <button
                       onClick={handleSearch}
-                      className="px-4 py-2 text-sm bg-blue-100 text-white hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-2"
+                      className="px-4 py-2 text-sm dark:bg-blue-600 bg-blue-600 text-white dark:hover:bg-blue-700 hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-2"
                     >
                       <Search className="w-4 h-4" />
                       Gönder
@@ -280,7 +281,7 @@ export default function BooksPage() {
                   {activeSearch && (
                     <button
                       onClick={clearSearch}
-                      className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl transition-colors"
                     >
                       Temizle
                     </button>
@@ -333,7 +334,7 @@ export default function BooksPage() {
                       ))}
                     </div>
                 ) : error ? (
-                    <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
+                    <div className="dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 border-red-100 dark:text-red-400 text-red-700 px-4 py-3 rounded-xl text-medium flex items-center gap-1">
                       <CircleAlert size={20} />
                       {error}
                     </div>

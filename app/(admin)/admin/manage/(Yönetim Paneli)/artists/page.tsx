@@ -34,13 +34,16 @@ const ArtistList = () => {
   useEffect(() => {
     const fetchArtists = async () => {
       try {
-        const response = await fetch('/api/artist');
+        // Admin için tüm sanatçıları getir (yüksek limit ile)
+        const response = await fetch('/api/artist?limit=10000');
         if (!response.ok) {
           throw new Error('Sanatçılar getirilemedi');
         }
-        const data: Artist[] = await response.json();
+        const data = await response.json();
+        // API'den dönen veri { artists: [...], pagination: {...} } formatında
+        const artistsList: Artist[] = data.artists || [];
         // Tüm sanatçılar için seçim durumu ekle
-        const artistsWithSelection = data.map(artist => ({
+        const artistsWithSelection = artistsList.map(artist => ({
           ...artist,
           selected: false
         }));

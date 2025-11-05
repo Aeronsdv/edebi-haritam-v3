@@ -177,7 +177,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
           <div>
             <div className="flex items-center justify-center gap-2 mb-2">
               <h1 className="text-3xl font-bold dark:text-white text-neutral-900">{user.name || 'İsimsiz Kullanıcı'}</h1>
-              {user.emailVerified && (
+              {user.verified && (
                 <BadgeCheck size={28} className="text-white fill-blue-500 flex-shrink-0" />
               )}
             </div>

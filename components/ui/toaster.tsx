@@ -71,7 +71,7 @@ export function Toaster() {
           "transform-gpu will-change-transform",
           hasToasts || isAnimating
             ? "w-[340px] h-[68px] px-5 duration-700" 
-            : "w-[73px] h-[44px] px-4 duration-500"
+            : "w-[75px] h-[44px] px-4 duration-500"
         )}
         style={{
           transform: hasToasts || isAnimating ? 'scale(1)' : 'scale(0.98)',

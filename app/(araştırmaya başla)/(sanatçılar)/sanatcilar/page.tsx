@@ -172,16 +172,18 @@ export default function ArtistsPage() {
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-2">Sanatçılar</h4>
-        
-        {/* Show artist count */}
-        {pagination && artists.length > 0 && (
-          <div className="text-center mb-8">
-            <p className="dark:text-neutral-400 text-neutral-500 text-sm">
-              {pagination.total} sanatçıdan {artists.length} tanesi gösteriliyor
-            </p>
-          </div>
-        )}
+        <div className='flex flex-col items-center mb-8'>
+          <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center mb-2">Sanatçılar</h4>
+          
+          {/* Show artist count */}
+          {pagination && artists.length > 0 && (
+            <div className="text-center">
+              <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+                {pagination.total} sanatçıdan {artists.length} tanesi gösteriliyor
+              </p>
+            </div>
+          )}        
+        </div>
         
         <div className='w-full flex flex-col gap-8'>
             <div className='flex flex-col md:flex-row gap-4'>
@@ -190,7 +192,7 @@ export default function ArtistsPage() {
                   <input
                     type="text"
                     placeholder="Sanatçılarda ara..."
-                    className="w-full p-3 bg-transparent rounded-xl dark:text-white text-neutral-900"
+                    className="w-full focus:outline-none dark:focus:bg-white/5 focus:bg-black/5 transition-all p-3 bg-transparent rounded-xl dark:text-white text-neutral-900"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onKeyPress={handleKeyPress}
