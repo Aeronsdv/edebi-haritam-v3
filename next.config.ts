@@ -1,5 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    serverComponentsExternalPackages: ["iyzipay"],
+  },
+  webpack: (config, { isServer }) => {
+    if (isServer) {
+      config.externals = Array.isArray(config.externals) ? config.externals : config.externals ? [config.externals] : [];
+      if (!config.externals.includes("iyzipay")) {
+        config.externals.push("iyzipay");
+      }
+    }
+    return config;
+  },
   images: {
     remotePatterns: [
       {
@@ -11,7 +23,7 @@ const nextConfig = {
         hostname: "books.google.com", // Google Books HTTP resimlerine izin ver
       },
       {
-        protocol: "https", 
+        protocol: "https",
         hostname: "books.google.com", // Google Books HTTPS resimlerine izin ver
       },
     ],

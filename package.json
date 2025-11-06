@@ -44,6 +44,7 @@
     "date-fns": "^4.1.0",
     "formidable": "^3.5.2",
     "framer-motion": "^12.9.2",
+    "iyzipay": "^2.0.64",
     "leaflet": "^1.9.4",
     "leaflet-defaulticon-compatibility": "^0.1.2",
     "lodash": "^4.17.21",

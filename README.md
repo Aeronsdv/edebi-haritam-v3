@@ -159,6 +159,21 @@ NEXTAUTH_URL="http://localhost:3000"
 OPENAI_API_KEY="your-openai-api-key"
 ```
 
+### 💳 Iyzico Sandbox Test Ödemesi
+
+Iyzico entegrasyonunu test etmek için aşağıdaki ortam değişkenlerini `.env.local` dosyanıza ekleyin:
+
+```env
+# Iyzico
+IYZICO_API_KEY="sandbox-api-key"
+IYZICO_SECRET_KEY="sandbox-secret-key"
+# Opsiyonel: farklı bir endpoint veya callback adresi kullanmak isterseniz
+# IYZICO_URI="https://sandbox-api.iyzipay.com"
+# IYZICO_CALLBACK_URL="http://localhost:3000/api/payments/iyzico/callback"
+```
+
+Geliştirme sunucusu çalışırken [http://localhost:3000/test](http://localhost:3000/test) adresini açarak test ödeme formunu çalıştırabilirsiniz. Form, sandbox ortamında örnek kart bilgileriyle ödeme akışını tamamlamanızı sağlar. Ödeme sonrası callback sonuçları terminal/ sunucu loglarına düşer.
+
 4. **Veritabanını ayarlayın**
 ```bash
 npx prisma generate
