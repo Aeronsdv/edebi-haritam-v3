@@ -1,8 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ["iyzipay"],
-  },
+  serverExternalPackages: ["iyzipay"],
   webpack: (config, { isServer }) => {
     if (isServer) {
       config.externals = Array.isArray(config.externals) ? config.externals : config.externals ? [config.externals] : [];
