@@ -87,6 +87,7 @@ model User {
   routes        Route[]
   collections   Collection[]
   news          News[]
+  posts         Post[]
   
   // Edit Relations
   artistEdits   ArtistEdit[]
@@ -639,4 +640,50 @@ model SiteUpdateView {
   @@index([userId])
 }
 
+
+
+
+// ===========================================
+// TOPLULUK (POST/TAG/ANKET) SİSTEMİ
+// ===========================================
+
+model Post {
+  id        String   @id @default(cuid())
+  content   String
+  image     String?
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tags      Tag[]    @relation("PostTags")
+  poll      Poll?
+}
+
+model Tag {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  usageCount  Int      @default(0)
+  posts       Post[]   @relation("PostTags")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Poll {
+  id        String       @id @default(cuid())
+  question  String
+  postId    String       @unique
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options   PollOption[]
+  expiresAt DateTime?
+  createdAt DateTime     @default(now())
+}
+
+model PollOption {
+  id        String @id @default(cuid())
+  label     String
+  votes     Int    @default(0)
+  pollId    String
+  poll      Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+}
 
