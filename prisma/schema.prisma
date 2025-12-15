@@ -114,6 +114,10 @@ model User {
   // Update Relations
   siteUpdates    SiteUpdate[]
   siteUpdateViews SiteUpdateView[]
+
+  // Community Relations
+  posts          Post[]
+  pollVotes      PollVote[]
 }
 
 model UserStat {
@@ -639,4 +643,69 @@ model SiteUpdateView {
   @@index([userId])
 }
 
+
+
+// ===========================================
+// TOPLULUK SİSTEMİ
+// ===========================================
+
+model Post {
+  id          String    @id @default(cuid())
+  content     String
+  image       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  tags        Tag[]     @relation("PostTags")
+  poll        Poll?
+  
+  // Stats
+  likesCount  Int       @default(0)
+  repostsCount Int      @default(0)
+  commentsCount Int     @default(0)
+  bookmarksCount Int    @default(0)
+  sharesCount Int       @default(0)
+}
+
+model Tag {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  usageCount  Int       @default(0)
+  posts       Post[]    @relation("PostTags")
+}
+
+model Poll {
+  id          String       @id @default(cuid())
+  question    String
+  endDate     DateTime?
+  postId      String       @unique
+  post        Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options     PollOption[]
+  votes       PollVote[]
+  totalVotes  Int          @default(0)
+}
+
+model PollOption {
+  id          String     @id @default(cuid())
+  label       String
+  pollId      String
+  poll        Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes       PollVote[]
+  voteCount   Int        @default(0)
+}
+
+model PollVote {
+  id          String     @id @default(cuid())
+  userId      String
+  pollId      String
+  optionId    String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  poll        Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option      PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, pollId])
+}
 
