@@ -87,6 +87,7 @@ model User {
   routes        Route[]
   collections   Collection[]
   news          News[]
+  posts         Post[]           // Yeni eklenen
   
   // Edit Relations
   artistEdits   ArtistEdit[]
@@ -232,6 +233,63 @@ model Image {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// ===========================================
+// TOPLULUK (POST/FEED) SİSTEMİ - YENİ
+// ===========================================
+
+model Post {
+  id        String   @id @default(cuid())
+  content   String
+  image     String?  // Optional image URL
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Author
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  // Relations
+  hashtags  Hashtag[]
+  poll      Poll?
+  
+  // Stats
+  likes     Int      @default(0)
+  reposts   Int      @default(0)
+  views     Int      @default(0)
+  bookmarks Int      @default(0)
+  shares    Int      @default(0)
+  comments  Int      @default(0) // Şimdilik sayaç olarak
+  
+  @@index([authorId])
+}
+
+model Hashtag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  count     Int      @default(0)
+  posts     Post[]
+  lastUsed  DateTime @default(now())
+}
+
+model Poll {
+  id        String       @id @default(cuid())
+  question  String
+  postId    String       @unique
+  post      Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options   PollOption[]
+  expiresAt DateTime?
+  totalVotes Int         @default(0)
+}
+
+model PollOption {
+  id        String   @id @default(cuid())
+  label     String
+  votes     Int      @default(0)
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+}
+
 // ===========================================
 // EDİT SİSTEMİ
 // ===========================================
@@ -638,5 +696,3 @@ model SiteUpdateView {
   @@index([updateId])
   @@index([userId])
 }
-
-

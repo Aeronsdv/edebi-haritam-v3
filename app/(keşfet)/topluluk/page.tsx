@@ -1,13 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { PencilLine, Brain, ChevronRight, Languages, Volume1, Book, Eye, Group, MapPin, Users, Sparkle, Sparkles, Handshake, Calendar, Map, ChevronUp, ChevronDown, ChartLine, SendHorizontal, Mic, Smile, Hash, Image as ImageIcon, LibraryBig, Compass, Megaphone, FolderKanban, TrainFrontTunnel, Settings, Heart, Repeat2, MessageCircle, Bookmark, Share2, BarChart3 } from "lucide-react";
+import { PencilLine, Brain, ChevronRight, Languages, Volume1, Book, Eye, Group, MapPin, Users, Sparkle, Sparkles, Handshake, Calendar, Map, ChevronUp, ChevronDown, ChartLine, SendHorizontal, Mic, Smile, Hash, Image as ImageIcon, LibraryBig, Compass, Megaphone, FolderKanban, TrainFrontTunnel, Settings, Heart, Repeat2, MessageCircle, Bookmark, Share2, BarChart3, Loader2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import hero from "@/public/hero.svg";
 import { motion } from 'framer-motion';
 import ai from "@/public/ai.gif"
 import dynamic from 'next/dynamic';
+import { useSession } from "next-auth/react";
+import CreatePost from "./_components/CreatePost";
+import { getPosts } from "@/app/actions/community";
 
 // Harita bileşenini dinamik olarak yükle (SSR hatalarını önlemek için)
 const ClientMap = dynamic(
@@ -19,6 +22,9 @@ const ClientMap = dynamic(
 );
 
 export default function Home() {
+  const { data: session } = useSession();
+  const [posts, setPosts] = React.useState<any[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
 
   const quickModes = ["Standart", "Soru", "Etkinlik"];
   const tasks = [
@@ -26,90 +32,55 @@ export default function Home() {
     { title: "Yeni bir başlık ekle", progress: 20, points: 140, progressLabel: "3/15" },
     { title: "Bir kitap ekle", progress: 34, points: 25, progressLabel: "1/3" },
   ];
-  const feedPosts = [
-    {
-      id: "announcement",
-      author: {
-        name: "Edebi Haritam",
-        username: "Topluluk Ekibi",
-        userId: "edebiharitam",
-        initials: "EH",
-        gradient: "from-sky-500 to-indigo-500",
-        timeAgo: "4 saat önce",
-      },
-      content:
-        "Bu akşam 21.00'de “Şiiri Şehirde Okumak” canlı yayınımız var. Şehirde şiir deneyimlerini konuşmak ve sizden gelen seçkileri dinlemek için canlı yayına bekleriz.",
-      tags: ["CanlıYayın", "Şiir", "Topluluk"],
-      poll: {
-        question: "Canlı yayında hangi formatı dinlemek istersin?",
-        options: [
-          { label: "Şehri Şiirle Geziyoruz", percentage: 52 },
-          { label: "Sizden Gelen Seçkiler", percentage: 34 },
-          { label: "Atölye Notları", percentage: 14 },
-        ],
-        totalVotes: 286,
-        timeRemaining: "6 saat kaldı",
-      },
-      stats: { likes: 412, reposts: 44, comments: 133, bookmarks: 68, shares: 45 },
-    },
-    {
-      id: "route-update",
-      author: {
-        name: "Elif Naz Gür",
-        username: "Harita Editörü",
-        userId: "elifnaz",
-        initials: "EN",
-        gradient: "from-rose-500 to-amber-400",
-        timeAgo: "45 dakika önce",
-      },
-      content:
-        "Galata şiir yürüyüşümüzden taze notlar! En çok ilgi gören durak “Şehzadebaşı Sohbetleri” oldu. Rota taslağını paylaştım, #İstanbulŞiiri etiketiyle fikirlerinizi bırakın!",
-      media: {
-        type: "image",
-        url: "https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&w=1200&q=80",
-        alt: "Galata şiir yürüyüşü",
-      },
-      tags: ["Galata", "Şiir", "RotaGüncellemesi"],
-      stats: { likes: 186, reposts: 32, comments: 58, bookmarks: 24, shares: 18 },
-    },
-    {
-      id: "workshop",
-      author: {
-        name: "Edebiyat Atölyesi",
-        username: "Atölye",
-        userId: "edebiyatatolyesi",
-        initials: "EA",
-        gradient: "from-amber-500 to-rose-500",
-        timeAgo: "2 saat önce",
-      },
-      content:
-        "Haftasonu “İstanbul Öykülerinde Mekân” oturumundan tartıştığımız başlıkları derledim. Notlara katkı bırakabilirsiniz!",
-      tags: ["AtölyeNotları", "MekanOkuması"],
-      highlights: {
-        collections: [
-          {
-            title: "Şehrin Ritmi",
-            meta: "24 içerik",
-            image: "https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=80",
-          },
-          {
-            title: "Kent Hafızası - Üsküdar",
-            meta: "15 içerik",
-            image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=600&q=80",
-          },
-        ],
-        works: [
-          { title: "Surların Ardında", detail: "Nazlı Uğur" },
-          { title: "Siyah Beyaz Tramvay", detail: "Deniz Konuk" },
-        ],
-        artists: [
-          { title: "Zehra Kalkan", detail: "Kent fotoğrafçısı" },
-          { title: "Arif Akyüz", detail: "Sesli anlatıcı" },
-        ],
-      },
-      stats: { likes: 142, reposts: 27, comments: 57, bookmarks: 19, shares: 12 },
-    },
-  ];
+
+  const fetchPosts = async () => {
+    try {
+      setIsLoading(true);
+      const data = await getPosts();
+      // Map DB posts to UI format
+      const mappedPosts = data.map(post => ({
+        id: post.id,
+        author: {
+          name: post.author.name || "Anonim",
+          username: post.author.email?.split('@')[0] || "anonim",
+          userId: post.author.email?.split('@')[0] || "anonim",
+          initials: post.author.name?.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() || "AN",
+          gradient: "from-blue-500 to-indigo-500", // Default gradient
+          timeAgo: new Date(post.createdAt).toLocaleDateString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+        },
+        content: post.content,
+        media: post.image ? { url: post.image, alt: "Post görseli", type: "image" } : undefined,
+        tags: post.hashtags.map((h: any) => h.name),
+        poll: post.poll ? {
+          question: post.poll.question,
+          options: post.poll.options.map((opt: any) => ({
+            label: opt.label,
+            percentage: post.poll?.totalVotes && post.poll.totalVotes > 0 
+              ? Math.round((opt.votes / post.poll.totalVotes) * 100) 
+              : 0
+          })),
+          totalVotes: post.poll.totalVotes,
+          timeRemaining: "Devam ediyor"
+        } : undefined,
+        stats: {
+          likes: post.likes,
+          reposts: post.reposts,
+          comments: post.comments,
+          bookmarks: post.bookmarks,
+          shares: post.shares
+        }
+      }));
+      setPosts(mappedPosts);
+    } catch (error) {
+      console.error("Failed to fetch posts:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchPosts();
+  }, []);
 
   return (
     <>
@@ -246,57 +217,23 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Gönderi */}
+              {/* Gönderi Oluşturma Alanı */}
               <div className="w-full">
-                <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-6 flex flex-col gap-5 backdrop-blur-lg shadow-lg shadow-black/5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-lg">
-                      EH
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="text-xs uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Hızlı paylaşımlar</span>
-                      <p className="text-sm text-neutral-600 dark:text-neutral-300">Gözlemlerini, kaynak önerilerini veya rota güncellemelerini toplulukla paylaş.</p>
-                    </div>
+                {session?.user ? (
+                  <CreatePost 
+                    user={{
+                      name: session.user.name || "Kullanıcı",
+                      initials: session.user.name?.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() || "B",
+                      image: session.user.image
+                    }}
+                    onPostCreated={fetchPosts}
+                  />
+                ) : (
+                  <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-6 flex flex-col gap-3 backdrop-blur-lg shadow-lg shadow-black/5 text-center">
+                    <p className="text-neutral-600 dark:text-neutral-300">Paylaşım yapmak için giriş yapmalısınız.</p>
+                    <Link href="/giris" className="text-blue-500 font-semibold hover:underline">Giriş Yap</Link>
                   </div>
-
-                  <div className="rounded-2xl dark:bg-white/5 bg-black/5 px-4 py-3">
-                    <textarea
-                      className="w-full bg-transparent resize-none outline-none text-base text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 min-h-[120px]"
-                      placeholder="Bugün İstanbul'un hangi köşesinde edebiyatla karşılaştın?"
-                      aria-label="Topluluk paylaşımı yaz"
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-4 text-sm">
-                      <button type="button" className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 dark:font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                        <ImageIcon className="w-4 h-4" />
-                        Görsel
-                      </button>
-
-                      <button type="button" className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 dark:font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                        <Hash className="w-4 h-4" />
-                        Etiket
-                      </button>
-
-                      <button type="button" className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 dark:font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                        <BarChart3 className="w-4 h-4" />
-                        Anket
-                      </button>
-
-                    </div>
-
-                    <div className="flex items-center justify- gap-3">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-xl text-sm font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
-                      >
-                        Paylaş
-                        <SendHorizontal className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Navbar */}
@@ -328,164 +265,174 @@ export default function Home() {
 
               {/* Akış */}
               <div className="flex flex-col gap-6">
-                {feedPosts.map((post) => (
-                  <article key={post.id} className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-6 flex flex-col gap-5 backdrop-blur-lg shadow-lg shadow-black/5">
-                    <header className="flex gap-4">
-                      <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${post.author.gradient} flex items-center justify-center text-white font-semibold text-lg`}>
-                        {post.author.initials}
-                      </div>
-                      <div className="flex-1 flex flex-col gap-2">
-                        <div className="flex items-start justify-between gap-4 flex-wrap">
-                          <div className="flex flex-col gap-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-base font-semibold">{post.author.name}</span>
-                              <span className="text-sm text-neutral-500 dark:text-neutral-400">{post.author.username}</span>
+                {isLoading ? (
+                  <div className="flex justify-center p-10">
+                    <Loader2 className="animate-spin text-neutral-400" size={32} />
+                  </div>
+                ) : posts.length > 0 ? (
+                  posts.map((post) => (
+                    <article key={post.id} className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-6 flex flex-col gap-5 backdrop-blur-lg shadow-lg shadow-black/5">
+                      <header className="flex gap-4">
+                        <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${post.author.gradient} flex items-center justify-center text-white font-semibold text-lg`}>
+                          {post.author.initials}
+                        </div>
+                        <div className="flex-1 flex flex-col gap-2">
+                          <div className="flex items-start justify-between gap-4 flex-wrap">
+                            <div className="flex flex-col gap-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-base font-semibold">{post.author.name}</span>
+                                <span className="text-sm text-neutral-500 dark:text-neutral-400">{post.author.username}</span>
+                              </div>
+                              <span className="text-sm text-neutral-500 dark:text-neutral-400">@{post.author.userId}</span>
                             </div>
-                            <span className="text-sm text-neutral-500 dark:text-neutral-400">@{post.author.userId}</span>
+                            <span className="text-sm text-neutral-500 dark:text-neutral-400 whitespace-nowrap">{post.author.timeAgo}</span>
                           </div>
-                          <span className="text-sm text-neutral-500 dark:text-neutral-400 whitespace-nowrap">{post.author.timeAgo}</span>
                         </div>
-                      </div>
-                    </header>
-
-                    <p className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100">
-                      {post.content}
-                    </p>
-
-                    {post.media && (
-                      <div className="w-full h-64 rounded-2xl overflow-hidden relative">
-                        <div
-                          className="absolute inset-0 bg-cover bg-center"
-                          style={{ backgroundImage: `url(${post.media.url})` }}
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-                        <span className="sr-only">{post.media.alt}</span>
-                      </div>
-                    )}
-
-                    {post.poll && (
-                      <div className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-3">
-                        <div className="flex items-center justify-between">
-                          <p className="font-semibold"> {post.poll.question} </p>
-                          <span className="text-xs uppercase tracking-wide text-blue-500">Anket</span>
+                      </header>
+  
+                      <p className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap">
+                        {post.content}
+                      </p>
+  
+                      {post.media && (
+                        <div className="w-full h-64 rounded-2xl overflow-hidden relative">
+                          <div
+                            className="absolute inset-0 bg-cover bg-center"
+                            style={{ backgroundImage: `url(${post.media.url})` }}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                          <span className="sr-only">{post.media.alt}</span>
                         </div>
-                        <div className="flex flex-col gap-3">
-                          {post.poll.options.map((option) => (
-                            <div key={option.label} className="flex flex-col gap-2">
-                              <button type="button" className="w-full flex items-center justify-between text-sm font-medium text-left px-4 py-2 rounded-xl dark:bg-white/5 bg-black/5 hover:scale-[1.01] transition-transform">
-                                <span>{option.label}</span>
-                                <span>{option.percentage}%</span>
-                              </button>
-                              <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                                <div className="h-full rounded-full bg-blue-500" style={{ width: `${option.percentage}%` }} />
+                      )}
+  
+                      {post.poll && (
+                        <div className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-3">
+                          <div className="flex items-center justify-between">
+                            <p className="font-semibold"> {post.poll.question} </p>
+                            <span className="text-xs uppercase tracking-wide text-blue-500">Anket</span>
+                          </div>
+                          <div className="flex flex-col gap-3">
+                            {post.poll.options.map((option: any) => (
+                              <div key={option.label} className="flex flex-col gap-2">
+                                <button type="button" className="w-full flex items-center justify-between text-sm font-medium text-left px-4 py-2 rounded-xl dark:bg-white/5 bg-black/5 hover:scale-[1.01] transition-transform">
+                                  <span>{option.label}</span>
+                                  <span>{option.percentage}%</span>
+                                </button>
+                                <div className="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                                  <div className="h-full rounded-full bg-blue-500" style={{ width: `${option.percentage}%` }} />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <span className="text-xs text-neutral-500 dark:text-neutral-400">{post.poll.totalVotes} oy · {post.poll.timeRemaining}</span>
+                        </div>
+                      )}
+  
+                      {post.highlights && (
+                        <div className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-4">
+                          {post.highlights.collections && (
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Öne çıkan koleksiyonlar</span>
+                                <button type="button" className="text-xs font-medium text-blue-500 hover:text-blue-400">Tümü</button>
+                              </div>
+                              <div className="grid grid-cols-2 gap-3">
+                                {post.highlights.collections.map((collection: any) => (
+                                  <div key={collection.title} className="relative rounded-2xl overflow-hidden h-32">
+                                    <div
+                                      className="absolute inset-0 bg-cover bg-center"
+                                      style={{ backgroundImage: `url(${collection.image})` }}
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/10" />
+                                    <div className="relative z-10 h-full w-full p-3 flex flex-col justify-end text-white">
+                                      <span className="text-sm font-semibold">{collection.title}</span>
+                                      <span className="text-xs text-white/80">{collection.meta}</span>
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             </div>
+                          )}
+  
+                          {post.highlights.works && (
+                            <div className="space-y-3">
+                              <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Öne çıkan eserler</span>
+                              <div className="grid gap-2">
+                                {post.highlights.works.map((work: any) => (
+                                  <div key={work.title} className="rounded-2xl dark:bg-white/5 bg-black/5 px-4 py-3">
+                                    <p className="text-sm font-semibold">{work.title}</p>
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400">{work.detail}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+  
+                          {post.highlights.artists && (
+                            <div className="space-y-3">
+                              <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Öne çıkan sanatçılar</span>
+                              <div className="grid gap-2">
+                                {post.highlights.artists.map((artist: any) => (
+                                  <div key={artist.title} className="rounded-2xl dark:bg-white/5 bg-black/5 px-4 py-3 flex items-center justify-between">
+                                    <div>
+                                      <p className="text-sm font-semibold">{artist.title}</p>
+                                      <p className="text-xs text-neutral-500 dark:text-neutral-400">{artist.detail}</p>
+                                    </div>
+                                    <span className="text-xs text-blue-500 font-medium">Takip</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+  
+                      {post.tags && post.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-4">
+                          {post.tags.map((tag: string) => (
+                            <button key={tag} type="button" className="text-sm font-semibold text-blue-500 hover:text-blue-400 transition-colors">
+                              #{tag}
+                            </button>
                           ))}
                         </div>
-                        <span className="text-xs text-neutral-500 dark:text-neutral-400">{post.poll.totalVotes} oy · {post.poll.timeRemaining}</span>
-                      </div>
-                    )}
-
-                    {post.highlights && (
-                      <div className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-4">
-                        {post.highlights.collections && (
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Öne çıkan koleksiyonlar</span>
-                              <button type="button" className="text-xs font-medium text-blue-500 hover:text-blue-400">Tümü</button>
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                              {post.highlights.collections.map((collection) => (
-                                <div key={collection.title} className="relative rounded-2xl overflow-hidden h-32">
-                                  <div
-                                    className="absolute inset-0 bg-cover bg-center"
-                                    style={{ backgroundImage: `url(${collection.image})` }}
-                                  />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-black/10" />
-                                  <div className="relative z-10 h-full w-full p-3 flex flex-col justify-end text-white">
-                                    <span className="text-sm font-semibold">{collection.title}</span>
-                                    <span className="text-xs text-white/80">{collection.meta}</span>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {post.highlights.works && (
-                          <div className="space-y-3">
-                            <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Öne çıkan eserler</span>
-                            <div className="grid gap-2">
-                              {post.highlights.works.map((work) => (
-                                <div key={work.title} className="rounded-2xl dark:bg-white/5 bg-black/5 px-4 py-3">
-                                  <p className="text-sm font-semibold">{work.title}</p>
-                                  <p className="text-xs text-neutral-500 dark:text-neutral-400">{work.detail}</p>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {post.highlights.artists && (
-                          <div className="space-y-3">
-                            <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Öne çıkan sanatçılar</span>
-                            <div className="grid gap-2">
-                              {post.highlights.artists.map((artist) => (
-                                <div key={artist.title} className="rounded-2xl dark:bg-white/5 bg-black/5 px-4 py-3 flex items-center justify-between">
-                                  <div>
-                                    <p className="text-sm font-semibold">{artist.title}</p>
-                                    <p className="text-xs text-neutral-500 dark:text-neutral-400">{artist.detail}</p>
-                                  </div>
-                                  <span className="text-xs text-blue-500 font-medium">Takip</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {post.tags && (
-                      <div className="flex flex-wrap gap-4">
-                        {post.tags.map((tag) => (
-                          <button key={tag} type="button" className="text-sm font-semibold text-blue-500 hover:text-blue-400 transition-colors">
-                            #{tag}
+                      )}
+  
+                      <div className="h-px bg-black/10 dark:bg-white/10" />
+  
+                      <div className="flex items-center justify-between flex-wrap gap-4 text-sm">
+                        <div className="flex items-center gap-6">
+                          <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                            <Heart className="w-4 h-4" />
+                            <span>{post.stats.likes}</span>
                           </button>
-                        ))}
+                          <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                            <Repeat2 className="w-4 h-4" />
+                            <span>{post.stats.reposts}</span>
+                          </button>
+                          <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                            <MessageCircle className="w-4 h-4" />
+                            <span>{post.stats.comments}</span>
+                          </button>
+                        </div>
+  
+                        <div className="flex items-center gap-6">
+                          <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                            <Bookmark className="w-4 h-4" />
+                            <span>{post.stats.bookmarks}</span>
+                          </button>
+                          <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                            <Share2 className="w-4 h-4" />
+                            <span>{post.stats.shares}</span>
+                          </button>
+                        </div>
                       </div>
-                    )}
-
-                    <div className="h-px bg-black/10 dark:bg-white/10" />
-
-                    <div className="flex items-center justify-between flex-wrap gap-4 text-sm">
-                      <div className="flex items-center gap-6">
-                        <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
-                          <Heart className="w-4 h-4" />
-                          <span>{post.stats.likes}</span>
-                        </button>
-                        <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
-                          <Repeat2 className="w-4 h-4" />
-                          <span>{post.stats.reposts}</span>
-                        </button>
-                        <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
-                          <MessageCircle className="w-4 h-4" />
-                          <span>{post.stats.comments}</span>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-6">
-                        <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
-                          <Bookmark className="w-4 h-4" />
-                          <span>{post.stats.bookmarks}</span>
-                        </button>
-                        <button type="button" className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors">
-                          <Share2 className="w-4 h-4" />
-                          <span>{post.stats.shares}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  ))
+                ) : (
+                  <div className="text-center py-10 text-neutral-500">
+                    Henüz paylaşım yapılmamış. İlk paylaşımı sen yap!
+                  </div>
+                )}
               </div>
             </div>
 
