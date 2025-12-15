@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
+import { AchievementManager, AchievementEventType } from '@/lib/achievements/manager';
 
 type ViewType = 'artist' | 'book' | 'route' | 'collection';
 
@@ -200,7 +201,24 @@ export async function POST(request: NextRequest) {
       incrementViewPromise
     ]);
 
-    return NextResponse.json(updatedEntity, { status: 200 });
+    // Track achievement
+    let achievementEventType: AchievementEventType | null = null;
+    switch (type) {
+      case 'artist': achievementEventType = 'VIEW_ARTIST'; break;
+      case 'book': achievementEventType = 'VIEW_BOOK'; break;
+      case 'route': achievementEventType = 'VIEW_ROUTE'; break;
+      case 'collection': achievementEventType = 'VIEW_COLLECTION'; break;
+    }
+
+    let unlockedAchievements = [];
+    if (achievementEventType) {
+      unlockedAchievements = await AchievementManager.trackEvent(user.id, achievementEventType);
+    }
+
+    return NextResponse.json({ 
+      ...updatedEntity, 
+      unlockedAchievements 
+    }, { status: 200 });
   } catch (error) {
     console.error('Görüntülenme sayısı güncellenirken hata oluştu:', error);
     return NextResponse.json(

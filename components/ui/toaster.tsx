@@ -58,7 +58,7 @@ export function Toaster() {
   return (
     <ToastProvider>
       {/* Dynamic Island benzeri container - Apple Spring Physics */}
-      <div 
+      <div
         className={cn(
           "fixed z-[100]",
           // Desktop: sol alt, Mobile: sol üst
@@ -70,7 +70,7 @@ export function Toaster() {
           "transition-all ease-[cubic-bezier(0.175,0.885,0.32,1.275)]", // Apple spring easing
           "transform-gpu will-change-transform",
           hasToasts || isAnimating
-            ? "w-[340px] h-[68px] px-5 duration-700" 
+            ? "w-[340px] h-[68px] px-5 duration-700"
             : "w-[75px] h-[44px] px-4 duration-500"
         )}
         style={{
@@ -81,8 +81,8 @@ export function Toaster() {
         <div className={cn(
           "dark:text-white text-neutral-900 font-semibold whitespace-nowrap select-none flex items-center",
           "transition-all duration-400 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]",
-          hasToasts || isAnimating 
-            ? "text-base opacity-100 scale-100 translate-x-0" 
+          hasToasts || isAnimating
+            ? "text-base opacity-100 scale-100 translate-x-0"
             : "text-sm opacity-95 scale-100 translate-x-0"
         )}>
           <span>{formatTimeWithColon(time).hours}</span>
@@ -98,8 +98,8 @@ export function Toaster() {
         {/* Separator - Apple tarzı */}
         <div className={cn(
           "mx-4 w-[1px] bg-white/10 transition-all duration-300",
-          hasToasts || isAnimating 
-            ? "h-8 opacity-100 scale-y-100" 
+          hasToasts || isAnimating
+            ? "h-8 opacity-100 scale-y-100"
             : "h-0 opacity-0 scale-y-0"
         )} />
 
@@ -108,26 +108,26 @@ export function Toaster() {
           "flex-1 text-white overflow-hidden",
           "transition-all duration-500 ease-[cubic-bezier(0.175,0.885,0.32,1.275)]",
           hasToasts || isAnimating
-            ? "opacity-100 scale-100 translate-x-0 max-w-full" 
+            ? "opacity-100 scale-100 translate-x-0 max-w-full"
             : "opacity-0 scale-90 translate-x-6 max-w-0"
         )}>
           {toasts.map(function ({ id, title, description, action, ...props }, index) {
             return (
-              <div 
-                key={id} 
+              <div
+                key={id}
                 className="flex items-center justify-between"
                 style={{
-                  animation: hasToasts 
+                  animation: hasToasts
                     ? `appleSlideIn 0.6s ease-[cubic-bezier(0.175,0.885,0.32,1.275)] forwards ${index * 0.1}s`
                     : 'none'
                 }}
               >
                 <div className="flex-1 min-w-0 space-y-1">
                   {title && (
-                    <div 
+                    <div
                       className="text-sm font-semibold truncate dark:text-white text-neutral-900"
                       style={{
-                        animation: hasToasts 
+                        animation: hasToasts
                           ? `appleFadeIn 0.4s ease-out forwards ${0.2 + index * 0.1}s`
                           : 'none',
                         opacity: 0
@@ -137,10 +137,10 @@ export function Toaster() {
                     </div>
                   )}
                   {description && (
-                    <div 
+                    <div
                       className="text-xs font-medium truncate dark:text-neutral-400 text-neutral-500"
                       style={{
-                        animation: hasToasts 
+                        animation: hasToasts
                           ? `appleFadeIn 0.4s ease-out forwards ${0.3 + index * 0.1}s`
                           : 'none',
                         opacity: 0
@@ -151,10 +151,10 @@ export function Toaster() {
                   )}
                 </div>
                 {action && (
-                  <div 
+                  <div
                     className="ml-3 flex-shrink-0"
                     style={{
-                      animation: hasToasts 
+                      animation: hasToasts
                         ? `appleScaleIn 0.5s ease-[cubic-bezier(0.175,0.885,0.32,1.275)] forwards ${0.4 + index * 0.1}s`
                         : 'none',
                       opacity: 0,

@@ -72,7 +72,7 @@ function UserCard({ user }: { user: User }) {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between">
-              <div>                
+              <div>
                 <div className="flex items-center gap-1">
                   <CardTitle className="text-xl font-semibold dark:text-white text-neutral-900 truncate">
                     {user.name || 'İsimsiz Kullanıcı'}
@@ -83,18 +83,18 @@ function UserCard({ user }: { user: User }) {
                 </div>
                 <div className="text-sm dark:text-neutral-300 text-neutral-600 mt-1 flex items-center gap-2">
                   <span>
-                    {new Date(user.createdAt).toLocaleDateString('tr-TR', { 
-                      year: 'numeric', 
-                      month: 'short', 
-                      day: 'numeric' 
+                    {new Date(user.createdAt).toLocaleDateString('tr-TR', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric'
                     })}
                   </span>
                 </div>
               </div>
-              
+
             </div>
           </div>
-        </div>          
+        </div>
         <div className="text-sm dark:text-neutral-300 text-neutral-600 mt-4 leading-relaxed">
           {user.bio && typeof user.bio === 'string' && user.bio.trim() ? (
             <div className="markdown-content">
@@ -117,7 +117,7 @@ function UserCard({ user }: { user: User }) {
           )}
         </div>
       </CardHeader>
-      
+
       <CardContent className="pt-0">
         <div className="grid grid-cols-2 gap-3 mb-6">
           <div className="flex items-center space-x-2 text-sm dark:text-neutral-300 text-neutral-600">
@@ -132,12 +132,12 @@ function UserCard({ user }: { user: User }) {
             <span className="font-medium dark:text-white text-neutral-900">{totalContributions}</span>
             <span>katkı</span>
           </div>
-          <div className="flex items-center space-x-2 text-sm dark:text-neutral-300 text-neutral-600">                  
+          <div className="flex items-center space-x-2 text-sm dark:text-neutral-300 text-neutral-600">
             <span className="font-medium dark:text-white text-neutral-900">{userLevel}</span>
             <span>Seviye</span>
           </div>
         </div>
-        
+
         <Link href={`/kullanicilar/${user.id}`}>
           <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white border-0 rounded-xl font-medium transition-all duration-200">
             Profili Görüntüle
@@ -167,7 +167,7 @@ export default function UsersPage() {
         page: page.toString(),
         limit: '6'
       });
-      
+
       if (query.trim()) {
         params.append('q', query.trim());
       }

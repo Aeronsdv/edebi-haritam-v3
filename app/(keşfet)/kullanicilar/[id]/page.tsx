@@ -9,7 +9,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { SlidingTabs, SlidingTabsList, SlidingTabsTrigger, SlidingTabsContent } from '@/components/ui/sliding-tabs';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck } from 'lucide-react';
+import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
+import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 // Badge icon mapping
@@ -28,11 +29,11 @@ const BadgeIcons: { [key: string]: any } = {
 function UserBadge({ userBadge }: { userBadge: any }) {
   const { badge } = userBadge;
   const IconComponent = BadgeIcons[badge.icon] || Award;
-  
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div 
+        <div
           className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium ${badge.color} ${badge.textColor} cursor-help transition-all duration-200 hover:scale-105 hover:shadow-lg`}
         >
           <IconComponent className="w-3 h-3 mr-1" />
@@ -51,6 +52,7 @@ async function getUser(userId: string) {
     where: { id: userId },
     include: {
       userStats: true,
+      userAchievements: true,
       userBadges: {
         include: {
           badge: true
@@ -100,7 +102,11 @@ async function getUser(userId: string) {
     }
   });
 
-  return user;
+  const allAchievements = await prisma.achievement.findMany({
+    where: { isHidden: false }
+  });
+
+  return { user, allAchievements };
 }
 
 function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }) {
@@ -125,7 +131,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
             Edebi Haritam
           </h2>
         </div>
-        
+
         {/* Profile Picture Overlay - Centered */}
         <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
           <div className="relative w-32 h-32 rounded-full overflow-hidden dark:bg-white/10 bg-black/10 border-2 dark:border-white/5 border-black/5 shadow-2xl backdrop-blur-sm">
@@ -169,7 +175,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
           </div>
         )}
       </div>
-      
+
       <CardContent className="pt-20 pb-8">
         {/* Centered User Info */}
         <div className="text-center space-y-6">
@@ -183,8 +189,8 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
             </div>
             <div className="flex items-center justify-center space-x-2">
               <span className="text-sm dark:text-neutral-300 text-neutral-600">
-                {new Date(user.createdAt).toLocaleDateString('tr-TR', { 
-                  year: 'numeric', 
+                {new Date(user.createdAt).toLocaleDateString('tr-TR', {
+                  year: 'numeric',
                   month: 'long',
                   day: 'numeric'
                 })} tarihinde katıldı
@@ -200,7 +206,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
               ))}
             </div>
           )}
-          
+
           {/* Bio with Markdown Support */}
           {user.bio ? (
             <div className=" max-w-2xl mx-auto">
@@ -225,7 +231,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
               <p className="dark:text-neutral-400 text-neutral-500 italic">Bu kullanıcı henüz bir biyografi eklememiş.</p>
             </div>
           )}
-          
+
           {/* Statistics Grid */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mt-8 max-w-lg mx-auto">
             <div className="text-center">
@@ -293,7 +299,7 @@ function RoutesTab({ routes }: { routes: any[] }) {
                   {route.description}
                 </p>
               )}
-              
+
               {/* Route Stats */}
               <div className="flex items-center gap-4 text-sm dark:text-neutral-400 text-neutral-500 mb-4">
                 <div className="flex items-center gap-1">
@@ -305,7 +311,7 @@ function RoutesTab({ routes }: { routes: any[] }) {
                   <span>{route._count?.routeViews || 0}</span>
                 </div>
               </div>
-              
+
               {/* Markers Preview */}
               {route.markers && route.markers.length > 0 && (
                 <div className="space-y-2 mb-4">
@@ -416,11 +422,11 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
               </CardTitle>
               <Badge className={
                 edit.status === 'APPROVED' ? 'dark:bg-green-500/20 bg-green-100 dark:text-green-400 text-green-700' :
-                edit.status === 'REJECTED' ? 'dark:bg-red-500/20 bg-red-100 dark:text-red-400 text-red-700' : 
-                'dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700'
+                  edit.status === 'REJECTED' ? 'dark:bg-red-500/20 bg-red-100 dark:text-red-400 text-red-700' :
+                    'dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700'
               }>
                 {edit.status === 'APPROVED' ? 'Onaylandı' :
-                 edit.status === 'REJECTED' ? 'Reddedildi' : 'Beklemede'}
+                  edit.status === 'REJECTED' ? 'Reddedildi' : 'Beklemede'}
               </Badge>
             </div>
             <CardDescription className="dark:text-neutral-300 text-neutral-600">
@@ -452,40 +458,69 @@ export default async function UserProfilePage({
 }) {
   const resolvedParams = await params;
   const session = await getServerSession(authOptions);
-  const user = await getUser(resolvedParams.id);
+  const { user, allAchievements } = await getUser(resolvedParams.id);
 
   if (!user) {
     notFound();
   }
 
-  const isOwnProfile = session?.user?.id === user.id;  return (
+  const isOwnProfile = session?.user?.id === user.id; return (
     <TooltipProvider delayDuration={100}>
       <div className="container mx-auto px-5 py-8">
-        <UserHeader user={user} isOwnProfile={isOwnProfile} />      
-        <SlidingTabs defaultValue="routes" className="space-y-8">
-          <SlidingTabsList className="grid w-full grid-cols-3 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden">
-            <SlidingTabsTrigger 
-              value="routes" 
+        <UserHeader user={user} isOwnProfile={isOwnProfile} />
+        <SlidingTabs defaultValue="achievements" className="space-y-8">
+          <SlidingTabsList className="grid w-full grid-cols-4 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden">
+            <SlidingTabsTrigger
+              value="achievements"
+              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
+            >
+              <Trophy className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
+              <span className="transition-all duration-300">Başarımlar</span>
+            </SlidingTabsTrigger>
+            <SlidingTabsTrigger
+              value="routes"
               className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
             >
               <MapPin className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
               <span className="transition-all duration-300">Rotalar ({user._count.routes})</span>
             </SlidingTabsTrigger>
-            <SlidingTabsTrigger 
-              value="collections" 
+            <SlidingTabsTrigger
+              value="collections"
               className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
             >
               <BookOpen className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
               <span className="transition-all duration-300">Koleksiyonlar ({user._count.collections})</span>
             </SlidingTabsTrigger>
-            <SlidingTabsTrigger 
-              value="edits" 
+            <SlidingTabsTrigger
+              value="edits"
               className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
             >
               <Edit className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
               <span className="transition-all duration-300">Düzenlemeler ({user._count.artistEdits + user._count.bookEdits})</span>
             </SlidingTabsTrigger>
           </SlidingTabsList>
+
+          <SlidingTabsContent value="achievements">
+            <UserAchievementsSection 
+              achievements={allAchievements}
+              userAchievements={user.userAchievements}
+              userStats={user.userStats[0] || {
+                id: user.id,
+                score: 0,
+                achievementScore: 0,
+                viewedArtists: 0,
+                viewedBooks: 0,
+                viewedRoutes: 0,
+                viewedCollections: 0,
+                createdRoutes: 0,
+                createdCollections: 0,
+                loginStreak: 0,
+                lastLoginDate: new Date(),
+                createdAt: new Date(),
+                updatedAt: new Date()
+              }}
+            />
+          </SlidingTabsContent>
 
           <SlidingTabsContent value="routes">
             <RoutesTab routes={user.routes} />

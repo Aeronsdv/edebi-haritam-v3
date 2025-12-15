@@ -6,13 +6,13 @@ import { Card } from '../ui/card'
 import { formatDistance } from 'date-fns'
 import { tr } from 'date-fns/locale'
 import * as Popover from '@radix-ui/react-popover'
-import { 
-  Bell, 
-  Heart, 
-  MessageSquare, 
-  UserPlus, 
-  Award, 
-  AlertCircle, 
+import {
+  Bell,
+  Heart,
+  MessageSquare,
+  UserPlus,
+  Award,
+  AlertCircle,
   MapPin,
   BookOpen,
   Users,
@@ -54,12 +54,13 @@ const getNotificationIcon = (type: string) => {
     case 'ARTIST_REJECTED':
       return XCircle
     case 'BADGE_EARNED':
+    case 'ACHIEVEMENT_UNLOCKED':
       return Award
     case 'SUPPORT_RESPONSE':
       return HeadphonesIcon
     case 'ADMIN':
       return Settings
-    
+
     // Eski uyumluluk için Türkçe ve İngilizce değerler
     case 'LIKE':
     case 'BEĞENİ':
@@ -104,8 +105,8 @@ const getNotificationIcon = (type: string) => {
 const getNotificationColors = (type: string, isRead: boolean) => {
   const baseColors = {
     iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-blue-500/40 to-purple-500/40',
-    cardBg: isRead 
-      ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
+    cardBg: isRead
+      ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
       : 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 hover:from-blue-500/30 hover:to-purple-500/30 border border-blue-500/30'
   }
 
@@ -114,37 +115,38 @@ const getNotificationColors = (type: string, isRead: boolean) => {
     case 'ARTIST_APPROVED':
       return {
         iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-green-500/40 to-emerald-500/40',
-        cardBg: isRead 
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
           : 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 hover:from-green-500/30 hover:to-emerald-500/30'
       }
     case 'BOOK_REJECTED':
     case 'ARTIST_REJECTED':
       return {
         iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-red-500/40 to-pink-500/40',
-        cardBg: isRead 
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
           : 'bg-gradient-to-r from-red-500/20 to-pink-500/20 hover:from-red-500/30 hover:to-pink-500/30'
       }
     case 'BADGE_EARNED':
+    case 'ACHIEVEMENT_UNLOCKED':
       return {
         iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-yellow-500/40 to-orange-500/40',
-        cardBg: isRead 
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
           : 'bg-gradient-to-r from-yellow-500/20 to-orange-500/20 hover:from-yellow-500/30 hover:to-orange-500/30'
       }
     case 'SUPPORT_RESPONSE':
       return {
         iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-indigo-500/40 to-cyan-500/40',
-        cardBg: isRead 
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
           : 'bg-gradient-to-r from-indigo-500/20 to-cyan-500/20 hover:from-indigo-500/30 hover:to-cyan-500/30'
       }
     case 'ADMIN':
       return {
         iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-purple-500/40 to-violet-500/40',
-        cardBg: isRead 
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10' 
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
           : 'bg-gradient-to-r from-purple-500/20 to-violet-500/20 hover:from-purple-500/30 hover:to-violet-500/30'
       }
     default:
@@ -154,6 +156,9 @@ const getNotificationColors = (type: string, isRead: boolean) => {
 
 export function NotificationPanel({ onClose, onNotificationRead, onAllNotificationsRead, onNotificationDeleted, open }: NotificationPanelProps) {
   const [notifications, setNotifications] = useState<Notification[]>([])
+
+  const hasNotifications = notifications.length > 0
+  const allNotificationsRead = hasNotifications && notifications.every((notification) => notification.isRead)
 
   useEffect(() => {
     fetchNotifications()
@@ -166,6 +171,30 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
       setNotifications(data)
     } catch (error) {
       console.error('Failed to fetch notifications:', error)
+    }
+  }
+
+  const handleMarkAllRead = async () => {
+    try {
+      await fetch('/api/notifications/mark-all-read', {
+        method: 'POST',
+      })
+      onAllNotificationsRead()
+      fetchNotifications()
+    } catch (error) {
+      console.error('Failed to mark all notifications as read:', error)
+    }
+  }
+
+  const handleDeleteAll = async () => {
+    try {
+      await fetch('/api/notifications', {
+        method: 'DELETE',
+      })
+      onAllNotificationsRead()
+      setNotifications([])
+    } catch (error) {
+      console.error('Failed to delete all notifications:', error)
     }
   }
 
@@ -209,25 +238,22 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
               <Bell className="w-5 h-5 dark:text-white" />
               <h3 className="font-semibold dark:text-white text-lg">Bildirimler</h3>
             </div>
-            {notifications.length > 0 && (
-              <button
-                onClick={async () => {
-                  try {
-                    await fetch('/api/notifications/mark-all-read', {
-                      method: 'POST',
-                    });
-                    // Önce UI'ı güncelle (senkron)
-                    onAllNotificationsRead();
-                    // Sonra notification listesini güncelle
-                    fetchNotifications();
-                  } catch (error) {
-                    console.error('Failed to mark all notifications as read:', error);
-                  }
-                }}
-                className="text-xs text-blue-400 hover:text-blue-300 transition-colors font-medium px-2 py-1 rounded-md hover:bg-blue-500/20"
-              >
-                Tümünü Okundu İşaretle
-              </button>
+            {hasNotifications && (
+              allNotificationsRead ? (
+                <button
+                  onClick={handleDeleteAll}
+                  className="text-xs text-red-400 hover:text-red-300 transition-colors font-medium px-2 py-1 rounded-md hover:bg-red-500/20"
+                >
+                  Tümünü Sil
+                </button>
+              ) : (
+                <button
+                  onClick={handleMarkAllRead}
+                  className="text-xs text-blue-400 hover:text-blue-300 transition-colors font-medium px-2 py-1 rounded-md hover:bg-blue-500/20"
+                >
+                  Tümünü Okundu İşaretle
+                </button>
+              )
             )}
           </div>
           <ScrollArea className="h-[450px]">
@@ -255,20 +281,18 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                       <div className="flex items-start space-x-3">
                         {/* Ikon - Sol tarafta arka plan ile */}
                         <div className={`p-2 rounded-full flex-shrink-0 ${colors.iconBg}`}>
-                          <IconComponent 
-                            className={`w-4 h-4 ${
-                              notification.isRead ? 'dark:text-white/70 text-black/70' : 'dark:text-white'
-                            }`} 
+                          <IconComponent
+                            className={`w-4 h-4 ${notification.isRead ? 'dark:text-white/70 text-black/70' : 'dark:text-white'
+                              }`}
                           />
                         </div>
-                        
+
                         {/* İçerik - Sağ tarafta */}
                         <div className="flex-1 min-w-0">
                           {/* Başlık ve Tarih */}
                           <div className="mb-2">
-                            <h4 className={`font-medium text-sm leading-tight ${
-                              notification.isRead ? 'dark:text-white/80 text-black/80' : 'dark::text-white'
-                            }`}>
+                            <h4 className={`font-medium text-sm leading-tight ${notification.isRead ? 'dark:text-white/80 text-black/80' : 'dark::text-white'
+                              }`}>
                               {notification.title}
                             </h4>
                             <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
@@ -278,18 +302,17 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                               })}
                             </p>
                           </div>
-                          
+
                           {/* Mesaj İçeriği */}
-                          <p className={`text-sm leading-relaxed ${
-                            notification.isRead ? 'dark:text-neutral-500 text-neutral-600' : 'dark:text-neutral-400 text-neutral-500'
-                          }`}>
+                          <p className={`text-sm leading-relaxed ${notification.isRead ? 'dark:text-neutral-500 text-neutral-600' : 'dark:text-neutral-400 text-neutral-500'
+                            }`}>
                             {notification.message}
                           </p>
                         </div>
                       </div>
-                      
-                     <div className='flex items-center'>
-                       {/* Silme Butonu */}
+
+                      <div className='flex items-center'>
+                        {/* Silme Butonu */}
                         <button
                           onClick={async (e) => {
                             e.stopPropagation();
@@ -312,12 +335,12 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                           </svg>
                         </button>
-                        
+
                         {/* Okunmamış bildirim için nokta */}
                         {!notification.isRead && (
                           <div className="absolute top-3.5 right-8 w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
                         )}
-                     </div>
+                      </div>
                     </div>
                   )
                 })}

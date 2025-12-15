@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { AchievementManager } from "@/lib/achievements/manager";
 
 // Koleksiyonları getir
 export async function GET(request: NextRequest) {  try {
@@ -94,6 +95,9 @@ export async function POST(request: NextRequest) {  try {
         userId: session.user.id
       }
     });
+
+    // Track achievement
+    await AchievementManager.trackEvent(session.user.id, 'CREATE_COLLECTION');
 
     return NextResponse.json(collection);
   } catch {

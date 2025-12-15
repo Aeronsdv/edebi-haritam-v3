@@ -42,7 +42,7 @@ interface Artist {
 export default function BookDetailPage() {
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);  
+  const [error, setError] = useState<string | null>(null);
   const [showTurkish, setShowTurkish] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,11 +58,11 @@ export default function BookDetailPage() {
       try {
         setLoading(true);
         const response = await fetch(`/api/book/${bookId}`);
-        
+
         if (!response.ok) {
           throw new Error('Eser bilgileri yüklenirken bir hata oluştu');
         }
-        
+
         const data = await response.json();
         setBook(data);
       } catch (err) {
@@ -84,7 +84,7 @@ export default function BookDetailPage() {
         await incrementBookView(bookId);
       }
     };
-    
+
     recordView();
   }, [bookId, session, incrementBookView]);
 
@@ -95,7 +95,7 @@ export default function BookDetailPage() {
         <div className="h-[500px] w-full mb-4 bg-black/5 dark:bg-white/5 rounded-3xl rounded-b-none"></div>
         <div className="h-8 bg-black/5 dark:bg-white/5 rounded-md mb-4 mx-4"></div>
       </div>
-      
+
       <div className="mb-6 mt-6">
         <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4 animate-pulse">
           <div className="h-6 bg-black/5 dark:bg-white/5 rounded-md mb-4"></div>
@@ -121,7 +121,7 @@ export default function BookDetailPage() {
   const MobileHeaderSkeleton = () => (
     <div className="lg:hidden rounded-3xl animate-pulse">
       <div className="h-[500px] w-full bg-black/5 dark:bg-white/5 rounded-3xl rounded-b-none"></div>
-      <div className="flex justify-between items-center dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-t-0 bg-black/5 rounded-3xl rounded-t-none p-3">          
+      <div className="flex justify-between items-center dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-t-0 bg-black/5 rounded-3xl rounded-t-none p-3">
         <div className="h-8 bg-black/5 dark:bg-white/5 rounded-md w-3/4 mx-auto"></div>
       </div>
     </div>
@@ -129,7 +129,7 @@ export default function BookDetailPage() {
 
   const ContentSkeleton = () => (
     <div className="lg:w-2/3 animate-pulse">
-      <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3'>           
+      <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3'>
         <div className="h-12 bg-black/5 dark:bg-white/5 rounded-xl w-24"></div>
         <div className="h-12 bg-black/5 dark:bg-white/5 rounded-xl w-24 max-sm:hidden"></div>
         <div className="h-12 bg-black/5 dark:bg-white/5 rounded-xl w-32"></div>
@@ -202,9 +202,9 @@ export default function BookDetailPage() {
     e.preventDefault();
     setIsSubmitting(true);
     setEditError(null);
-    
+
     const formData = new FormData(e.currentTarget);
-    
+
     try {
       const response = await fetch(`/api/book/${bookId}/edit`, {
         method: "POST",
@@ -240,62 +240,62 @@ export default function BookDetailPage() {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label className="block text-2xl font-bold mb-2">Bölüm İçeriği</label>
-        <textarea 
-          name="content_section" 
+        <textarea
+          name="content_section"
           defaultValue={book.content_section || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Eleştiri İçeriği</label>
-        <textarea 
-          name="content_critism" 
+        <textarea
+          name="content_critism"
           defaultValue={book.content_critism || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Edebi İçerik</label>
-        <textarea 
-          name="content_edb" 
+        <textarea
+          name="content_edb"
           defaultValue={book.content_edb || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">İçerik</label>
-        <textarea 
-          name="content" 
+        <textarea
+          name="content"
           defaultValue={book.content || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Bilgi</label>
-        <textarea 
-          name="content_info" 
+        <textarea
+          name="content_info"
           defaultValue={book.content_info || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Özet</label>
-        <textarea 
-          name="content_summary" 
+        <textarea
+          name="content_summary"
           defaultValue={book.content_summary || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500" 
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
         />
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
-        <textarea 
-          name="userNotes" 
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500" 
+        <textarea
+          name="userNotes"
+          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500"
           placeholder="Yaptığınız değişiklikler hakkında notlar..."
         />
       </div>
       <div className="flex justify-end gap-4">
-        <button 
+        <button
           type="button"
           onClick={() => setIsEditing(false)}
           className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 px-4 py-3 font-medium rounded-xl"
@@ -303,7 +303,7 @@ export default function BookDetailPage() {
         >
           İptal
         </button>
-        <button 
+        <button
           type="submit"
           className="bg-blue-600 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-700"
           disabled={isSubmitting}
@@ -319,7 +319,7 @@ export default function BookDetailPage() {
     </form>
   );
 
-  return (    
+  return (
     <div className="container mx-auto px-5 py-6">
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sidebar */}
@@ -338,14 +338,14 @@ export default function BookDetailPage() {
                 />
               ) : (
                 <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center rounded-3xl rounded-b-none">
-                  
+
                 </div>
               )}
             </div>
-            
+
             <h1 className="text-2xl font-bold mb-4 text-center pb-4 dark:text-white text-neutral-900">{book.name}</h1>
           </div>
-          
+
           <div className="mb-6 mt-6">
             <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
               {showTurkish ? (
@@ -353,7 +353,7 @@ export default function BookDetailPage() {
               ) : (
                 <h2 className="text-xl font-semibold mb-4 dark:text-white text-neutral-900">Book Information</h2>
               )}
-              
+
               <div className="space-y-3">
                 {book.book_type && (
                   <div className="flex justify-between">
@@ -363,7 +363,7 @@ export default function BookDetailPage() {
                     <span className="font-medium">{book.book_type}</span>
                   </div>
                 )}
-                
+
                 {book.book_date && (
                   <div className="flex justify-between">
                     <span className="dark:text-neutral-400 text-neutral-500">
@@ -372,7 +372,7 @@ export default function BookDetailPage() {
                     <span className="font-medium">{book.book_date}</span>
                   </div>
                 )}
-                
+
                 {book.artist && (
                   <div className="flex justify-between">
                     <span className="dark:text-neutral-400 text-neutral-500">
@@ -386,7 +386,7 @@ export default function BookDetailPage() {
               </div>
             </div>
           </div>
-          
+
           {session?.user && (
             <div className="mb-6 text-sm dark:text-neutral-400 text-neutral-500">
               <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {book.lastUpdateUser.userName}</p>
@@ -415,24 +415,24 @@ export default function BookDetailPage() {
               </div>
             )}
           </div>
-          <div className="flex justify-between items-center dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-t-0 bg-black/5 rounded-3xl rounded-t-none p-3">          
+          <div className="flex justify-between items-center dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-t-0 bg-black/5 rounded-3xl rounded-t-none p-3">
             <h1 className="text-2xl w-full font-bold my-2 text-center">{book.name}</h1>
           </div>
         </div>
-                
+
         {/* Main Content */}
         <div className="lg:w-2/3">
-          <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3 transition-all'>           
+          <div className='flex justify-between items-center mb-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-3 transition-all'>
             {showTurkish ? (
-              <button 
-                onClick={() => setIsEditing(!isEditing)} 
+              <button
+                onClick={() => setIsEditing(!isEditing)}
                 className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold transition-all flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'İptal' : 'Düzenle'}
               </button>
             ) : (
-              <button 
-                onClick={() => setIsEditing(!isEditing)} 
+              <button
+                onClick={() => setIsEditing(!isEditing)}
                 className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
               >
                 <Pencil size={18} /> {isEditing ? 'Close Edit' : 'Edit'}
@@ -456,7 +456,7 @@ export default function BookDetailPage() {
               <EditForm />
             </div>
           ) : (
-            <>            
+            <>
               {/* Mobile book info and content sections */}
               <div className="lg:hidden mb-6">
                 <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
@@ -465,7 +465,7 @@ export default function BookDetailPage() {
                   ) : (
                     <h2 className="text-xl font-semibold mb-4">Book Information</h2>
                   )}
-                  
+
                   <div className="space-y-3">
                     {book.book_type && (
                       <div className="flex justify-between">
@@ -475,7 +475,7 @@ export default function BookDetailPage() {
                         <span className="font-medium">{book.book_type}</span>
                       </div>
                     )}
-                    
+
                     {book.book_date && (
                       <div className="flex justify-between">
                         <span className="dark:text-neutral-400 text-neutral-500">
@@ -484,7 +484,7 @@ export default function BookDetailPage() {
                         <span className="font-medium">{book.book_date}</span>
                       </div>
                     )}
-                    
+
                     {book.artist && (
                       <div className="flex justify-between">
                         <span className="dark:text-neutral-400 text-neutral-500">
@@ -512,35 +512,35 @@ export default function BookDetailPage() {
                   <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content }} />
                 </div>
               )}
-              
+
               {book.content_info && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Kitap Hakkında' : 'About the Book'}</h2>
                   <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_info }} />
                 </div>
               )}
-              
+
               {book.content_summary && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Özet' : 'Summary'}</h2>
                   <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_summary }} />
                 </div>
               )}
-              
+
               {book.content_section && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Bölümler' : 'Sections'}</h2>
                   <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_section }} />
                 </div>
               )}
-              
+
               {book.content_critism && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Eleştiriler' : 'Critiques'}</h2>
                   <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_critism }} />
                 </div>
               )}
-              
+
               {book.content_edb && (
                 <div className="mb-8 ">
                   <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Edebi Değeri' : 'Literary Value'}</h2>
@@ -557,7 +557,7 @@ export default function BookDetailPage() {
                   </Link>
                 </div>
               )}
-              
+
               {session?.user && (
                 <div className="mb-6 hidden gap-4 text-sm dark:text-neutral-400 text-neutral-500 max-lg:flex">
                   <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {book.lastUpdateUser.userName}</p>

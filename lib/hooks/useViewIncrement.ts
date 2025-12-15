@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { useAchievementToast } from './useAchievementToast';
 
 type ViewType = 'artist' | 'book' | 'route' | 'collection';
 
@@ -12,6 +13,7 @@ interface ViewResult {
 export function useViewIncrement() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { showAchievementToast } = useAchievementToast();
 
   const incrementView = useCallback(async (type: ViewType, id: string): Promise<ViewResult> => {
     setLoading(true);
@@ -29,6 +31,11 @@ export function useViewIncrement() {
       const data = await response.json();
       
       if (response.ok) {
+        if (data.unlockedAchievements && Array.isArray(data.unlockedAchievements)) {
+          data.unlockedAchievements.forEach((achievement: any) => {
+            showAchievementToast(achievement);
+          });
+        }
         return { success: true, message: data.message };
       } else {
         setError(data.error);
@@ -41,7 +48,7 @@ export function useViewIncrement() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showAchievementToast]);
 
   const incrementArtistView = useCallback(async (artistId: string): Promise<ViewResult> => {
     return incrementView('artist', artistId);
