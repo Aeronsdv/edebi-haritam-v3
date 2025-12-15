@@ -87,6 +87,7 @@ model User {
   routes        Route[]
   collections   Collection[]
   news          News[]
+  posts         Post[]
   
   // Edit Relations
   artistEdits   ArtistEdit[]
@@ -639,4 +640,65 @@ model SiteUpdateView {
   @@index([userId])
 }
 
+// ===========================================
+// TOPLULUK SİSTEMİ (POSTS)
+// ===========================================
 
+model Post {
+  id        String   @id @default(cuid())
+  content   String
+  mediaUrl  String?  // For images
+  mediaType String?  // 'image', 'video' etc.
+  
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  
+  tags      PostTag[]
+  poll      Poll?
+  
+  // Stats
+  likes     Int      @default(0)
+  reposts   Int      @default(0)
+  comments  Int      @default(0)
+  bookmarks Int      @default(0)
+  shares    Int      @default(0)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique // hashtag name without #
+  usageCount Int      @default(0)
+  posts     PostTag[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model PostTag {
+  postId    String
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  
+  @@id([postId, tagId])
+}
+
+model Poll {
+  id        String   @id @default(cuid())
+  question  String
+  postId    String   @unique
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options   PollOption[]
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model PollOption {
+  id        String   @id @default(cuid())
+  label     String
+  votes     Int      @default(0)
+  pollId    String
+  poll      Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+}
