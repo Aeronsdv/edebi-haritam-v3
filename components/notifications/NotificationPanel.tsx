@@ -161,14 +161,36 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
   const allNotificationsRead = hasNotifications && notifications.every((notification) => notification.isRead)
 
   useEffect(() => {
-    fetchNotifications()
-  }, [])
+    let isCancelled = false
 
-  const fetchNotifications = async () => {
+    const load = async () => {
+      await fetchNotifications(isCancelled)
+    }
+
+    // Always load once on mount to avoid stale data
+    load()
+
+    // Live polling only while popover open
+    if (open) {
+      const intervalId = setInterval(load, 10000)
+      return () => {
+        isCancelled = true
+        clearInterval(intervalId)
+      }
+    }
+
+    return () => {
+      isCancelled = true
+    }
+  }, [open])
+
+  const fetchNotifications = async (isCancelled?: boolean) => {
     try {
       const response = await fetch('/api/notifications')
       const data = await response.json()
-      setNotifications(data)
+      if (!isCancelled) {
+        setNotifications(data)
+      }
     } catch (error) {
       console.error('Failed to fetch notifications:', error)
     }
@@ -206,6 +228,11 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
         })
         // Önce UI'ı güncelle (senkron)
         onNotificationRead()
+        setNotifications((prev) =>
+          prev.map((item) =>
+            item.id === notification.id ? { ...item, isRead: true } : item
+          )
+        )
         // Sonra notification listesini güncelle
         fetchNotifications()
       } catch (error) {
@@ -323,6 +350,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                               });
                               // Önce UI'ı güncelle (senkron)
                               onNotificationDeleted(wasUnread);
+                              setNotifications((prev) => prev.filter((item) => item.id !== notification.id))
                               // Sonra notification listesini güncelle
                               fetchNotifications();
                             } catch (error) {

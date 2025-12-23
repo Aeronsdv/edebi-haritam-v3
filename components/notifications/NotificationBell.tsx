@@ -12,6 +12,11 @@ export function NotificationBell() {
 
   useEffect(() => {
     fetchUnreadCount()
+    const intervalId = setInterval(fetchUnreadCount, 15000)
+
+    return () => {
+      clearInterval(intervalId)
+    }
   }, [])
 
   const fetchUnreadCount = async () => {

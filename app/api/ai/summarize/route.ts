@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
 
     // Context'e göre farklı prompt'lar
     const contextPrompts: Record<string, string> = {
-      'güncelleme': 'Bu bir site güncellemesi/changelog içeriğidir. Yapılan değişiklikleri, eklenen özellikleri ve düzeltilen hataları özetle.',
+      'güncelleme': 'Bu bir site güncellemesi/changelog içeriğidir. Yapılan değişiklikleri, eklenen özellikleri ve düzeltilen hataları özetle. Kullanıcıya faydalı olacak kısımları özete koy.',
       'haber': 'Bu bir haber içeriğidir. Ana konuyu, önemli detayları ve sonucu özetle.',
       'makale': 'Bu bir makale içeriğidir. Ana tezi, önemli argümanları ve sonucu özetle.',
       'eser': 'Bu bir edebi eser açıklamasıdır. Eserin konusunu, temalarını ve önemli özelliklerini özetle.',
