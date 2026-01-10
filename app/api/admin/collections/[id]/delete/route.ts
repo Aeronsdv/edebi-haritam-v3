@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-logger";
 
 // Admin için koleksiyonu sil
 export async function DELETE(
@@ -35,8 +36,20 @@ export async function DELETE(
       return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
     }
 
+    const collectionName = collection.title;
+
     await prisma.collection.delete({
       where: { id }
+    });
+
+    // Log activity
+    await logActivity({
+      userId: session.user.id,
+      action: "ADMIN_COLLECTION_DELETE",
+      entityType: "COLLECTION",
+      entityId: id,
+      entityName: collectionName,
+      isAdmin: true,
     });
 
     return NextResponse.json({ success: true });

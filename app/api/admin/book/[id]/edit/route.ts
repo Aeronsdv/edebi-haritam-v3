@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 // Kitap güncelleme
 export async function PUT(
@@ -60,6 +61,16 @@ export async function PUT(
         lastUpdateUser: { userId: user.id, userName: user.name, userMail: user.email },
         updatedAt: new Date()
       }
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_BOOK_EDIT",
+      entityType: "BOOK",
+      entityId: book.id,
+      entityName: book.name,
+      isAdmin: true,
     });
 
     // UserStat güncelleyelim

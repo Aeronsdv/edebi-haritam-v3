@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 // Artist güncelleme
 export async function PUT(
@@ -44,6 +45,16 @@ export async function PUT(
         lastUpdateUser: { userId: user.id, userName: user.name, userMail: user.email },
         updatedAt: new Date()
       }
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_ARTIST_EDIT",
+      entityType: "ARTIST",
+      entityId: artist.id,
+      entityName: artist.name,
+      isAdmin: true,
     });
 
     // UserStat güncelleyelim

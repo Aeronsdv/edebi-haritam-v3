@@ -167,6 +167,9 @@ model User {
   // Update Relations
   siteUpdates     SiteUpdate[]
   siteUpdateViews SiteUpdateView[]
+
+  // Activity Log Relations
+  activityLogs ActivityLog[]
 }
 
 model UserStat {
@@ -700,4 +703,93 @@ model SiteUpdateView {
   @@unique([updateId, userId, viewedAt])
   @@index([updateId])
   @@index([userId])
+}
+
+// ===========================================
+// AKTİVİTE LOG SİSTEMİ
+// ===========================================
+
+enum ActivityAction {
+  // Kullanıcı Aktiviteleri
+  USER_ARTIST_EDIT
+  USER_BOOK_EDIT
+  USER_COLLECTION_ADD
+  USER_COLLECTION_EDIT
+  USER_COLLECTION_DELETE
+  USER_ROUTE_ADD
+  USER_CONTACT_SEND
+
+  // Admin Aktiviteleri - Sanatçı
+  ADMIN_ARTIST_ADD
+  ADMIN_ARTIST_EDIT
+  ADMIN_ARTIST_DELETE
+
+  // Admin Aktiviteleri - Eser
+  ADMIN_BOOK_ADD
+  ADMIN_BOOK_EDIT
+  ADMIN_BOOK_DELETE
+
+  // Admin Aktiviteleri - Koleksiyon
+  ADMIN_COLLECTION_EDIT
+  ADMIN_COLLECTION_DELETE
+
+  // Admin Aktiviteleri - Rota
+  ADMIN_ROUTE_EDIT
+  ADMIN_ROUTE_DELETE
+
+  // Admin Aktiviteleri - Marker
+  ADMIN_MARKER_ADD
+  ADMIN_MARKER_EDIT
+  ADMIN_MARKER_DELETE
+
+  // Admin Aktiviteleri - Rozet
+  ADMIN_BADGE_ADD
+  ADMIN_BADGE_EDIT
+  ADMIN_BADGE_DELETE
+
+  // Admin Aktiviteleri - Haber
+  ADMIN_NEWS_ADD
+  ADMIN_NEWS_EDIT
+  ADMIN_NEWS_DELETE
+
+  // Admin Aktiviteleri - Güncelleme
+  ADMIN_UPDATE_ADD
+  ADMIN_UPDATE_EDIT
+  ADMIN_UPDATE_DELETE
+}
+
+enum ActivityEntityType {
+  USER
+  ARTIST
+  BOOK
+  COLLECTION
+  ROUTE
+  MARKER
+  BADGE
+  NEWS
+  UPDATE
+  CONTACT
+}
+
+model ActivityLog {
+  id         String             @id @default(cuid())
+  userId     String
+  action     ActivityAction
+  entityType ActivityEntityType
+  entityId   String?
+  entityName String?            // Entity'nin adı (Artist adı, Book adı vb.)
+  isAdmin    Boolean            @default(false)
+  metadata   Json?              // Ek bilgiler (eski değer, yeni değer vb.)
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime           @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([action])
+  @@index([entityType])
+  @@index([createdAt])
+  @@index([isAdmin])
 }

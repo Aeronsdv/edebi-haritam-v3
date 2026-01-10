@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function GET(
   request: NextRequest,
@@ -116,6 +117,15 @@ export async function PUT(
       data: { title, description },
     });
 
+    // Log activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_COLLECTION_EDIT",
+      entityType: "COLLECTION",
+      entityId: id,
+      entityName: title,
+    });
+
     return NextResponse.json(collection);
   } catch (error) {
     console.error("Koleksiyon güncelleme hatası:", error);
@@ -148,8 +158,19 @@ export async function DELETE(
       return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
     }
 
+    const collectionName = collection.title;
+
     await prisma.collection.delete({
       where: { id }
+    });
+
+    // Log activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_COLLECTION_DELETE",
+      entityType: "COLLECTION",
+      entityId: id,
+      entityName: collectionName,
     });
 
     return NextResponse.json({ success: true });

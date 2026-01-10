@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { logActivity } from '@/lib/activity-logger';
 
 // GET - Tüm badge'leri getir
 export async function GET() {
@@ -70,6 +71,23 @@ export async function POST(request: NextRequest) {
         textColor: textColor || 'text-white'
       }
     });
+
+    // Get user id for logging
+    const adminUser = await prisma.user.findUnique({
+      where: { email: session.user.email },
+      select: { id: true }
+    });
+
+    if (adminUser) {
+      await logActivity({
+        userId: adminUser.id,
+        action: "ADMIN_BADGE_ADD",
+        entityType: "BADGE",
+        entityId: badge.id,
+        entityName: badge.name,
+        isAdmin: true,
+      });
+    }
 
     return NextResponse.json({ badge });
   } catch (error) {

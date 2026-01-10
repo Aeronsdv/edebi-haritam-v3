@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
@@ -34,6 +35,16 @@ export async function POST(req: Request) {
                 slug,
                 authorId: user.id,
             },
+        });
+
+        // Log activity
+        await logActivity({
+            userId: user.id,
+            action: "ADMIN_NEWS_ADD",
+            entityType: "NEWS",
+            entityId: news.id,
+            entityName: news.title,
+            isAdmin: true,
         });
 
         return NextResponse.json(news);

@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { AchievementManager } from '@/lib/achievements/manager';
+import { logActivity } from '@/lib/activity-logger';
 
 // Tüm rotaları getir
 export async function GET() {
@@ -83,6 +84,15 @@ export async function POST(request: NextRequest) {
 
     // Track achievement
     await AchievementManager.trackEvent(userId, 'CREATE_ROUTE');
+
+    // Log activity
+    await logActivity({
+      userId: userId,
+      action: "USER_ROUTE_ADD",
+      entityType: "ROUTE",
+      entityId: route.id,
+      entityName: data.title,
+    });
     
     return NextResponse.json(route, { status: 201 });
   } catch (error) {

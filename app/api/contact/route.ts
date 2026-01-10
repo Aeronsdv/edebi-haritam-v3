@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -47,6 +48,17 @@ export async function POST(req: NextRequest) {
         userId: session?.user?.id || null,
       },
     });
+
+    // Log activity
+    if (session?.user?.id) {
+      await logActivity({
+        userId: session.user.id,
+        action: "USER_CONTACT_SEND",
+        entityType: "CONTACT",
+        entityId: contact.id,
+        entityName: title.trim(),
+      });
+    }
 
     return NextResponse.json({
       success: true,

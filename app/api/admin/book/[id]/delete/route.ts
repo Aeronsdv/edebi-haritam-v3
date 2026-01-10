@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 // Kitap silme
 export async function DELETE(
@@ -62,6 +63,16 @@ export async function DELETE(
       await prisma.book.delete({
         where: { id }
       });
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_BOOK_DELETE",
+      entityType: "BOOK",
+      entityId: id,
+      entityName: book.name,
+      isAdmin: true,
     });
 
     return NextResponse.json({ message: 'Kitap başarıyla silindi' });

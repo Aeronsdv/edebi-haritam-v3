@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 export async function GET(
     req: NextRequest,
@@ -68,6 +69,16 @@ export async function PATCH(
             data,
         });
 
+        // Log activity
+        await logActivity({
+            userId: user.id,
+            action: "ADMIN_NEWS_EDIT",
+            entityType: "NEWS",
+            entityId: news.id,
+            entityName: news.title,
+            isAdmin: true,
+        });
+
         return NextResponse.json(news);
     } catch (error) {
         console.error("Error updating news:", error);
@@ -98,9 +109,27 @@ export async function DELETE(
     }
 
     try {
+        // Get news info before delete
+        const news = await prisma.news.findUnique({
+            where: { id },
+            select: { title: true }
+        });
+
         await prisma.news.delete({
             where: { id },
         });
+
+        // Log activity
+        if (news) {
+            await logActivity({
+                userId: user.id,
+                action: "ADMIN_NEWS_DELETE",
+                entityType: "NEWS",
+                entityId: id,
+                entityName: news.title,
+                isAdmin: true,
+            });
+        }
 
         return NextResponse.json({ success: true });
     } catch (error) {

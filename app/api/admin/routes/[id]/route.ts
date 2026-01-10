@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function PATCH(
   req: NextRequest,
@@ -35,6 +36,16 @@ export async function PATCH(
         description: description?.trim() || null,
         updatedAt: new Date(),
       },
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_ROUTE_EDIT",
+      entityType: "ROUTE",
+      entityId: route.id,
+      entityName: route.title,
+      isAdmin: true,
     });
 
     return NextResponse.json(route);
@@ -134,6 +145,16 @@ export async function DELETE(
       });
 
       return route;
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_ROUTE_DELETE",
+      entityType: "ROUTE",
+      entityId: params.id,
+      entityName: existingRoute.title,
+      isAdmin: true,
     });
 
     return NextResponse.json({ 

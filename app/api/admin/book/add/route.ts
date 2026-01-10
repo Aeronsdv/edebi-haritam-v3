@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 // Kitap Ekleme
 export async function POST(req: NextRequest) {
@@ -54,6 +55,16 @@ export async function POST(req: NextRequest) {
         isPublished: isPublished || false,
         lastUpdateUser: { userId: user.id, userName: user.name }
       }
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_BOOK_ADD",
+      entityType: "BOOK",
+      entityId: book.id,
+      entityName: book.name,
+      isAdmin: true,
     });
 
     return NextResponse.json(book, { status: 201 });

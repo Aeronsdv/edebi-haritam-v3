@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 /**
  * GET /api/updates
@@ -257,6 +258,16 @@ export async function POST(request: NextRequest) {
           }
         }
       }
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_UPDATE_ADD",
+      entityType: "UPDATE",
+      entityId: update.id,
+      entityName: update.title,
+      isAdmin: true,
     });
 
     return NextResponse.json({

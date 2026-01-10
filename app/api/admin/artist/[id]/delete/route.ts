@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 // Artist silme
 export async function DELETE(
@@ -81,6 +82,16 @@ export async function DELETE(
       await prisma.artist.delete({
         where: { id }
       });
+    });
+
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_ARTIST_DELETE",
+      entityType: "ARTIST",
+      entityId: id,
+      entityName: artist.name,
+      isAdmin: true,
     });
 
     return NextResponse.json({ message: 'Sanatçı ve ilişkili tüm kayıtlar (kitaplar, düzenlemeler, marker\'lar) başarıyla silindi' });

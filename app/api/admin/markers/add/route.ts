@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { logActivity } from '@/lib/activity-logger';
 
 // Yeni işaretçi oluştur
 export async function POST(request: NextRequest) {
@@ -36,6 +37,23 @@ export async function POST(request: NextRequest) {
         artistId: data.artistId || null, // Artist ID eklendi
       },
     });
+
+    // Get user id for logging
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email || '' },
+      select: { id: true }
+    });
+
+    if (user) {
+      await logActivity({
+        userId: user.id,
+        action: "ADMIN_MARKER_ADD",
+        entityType: "MARKER",
+        entityId: marker.id,
+        entityName: marker.title,
+        isAdmin: true,
+      });
+    }
     
     return NextResponse.json(marker, { status: 201 });
   } catch (error) {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { logActivity } from '@/lib/activity-logger';
 
 // Marker sil
 export async function DELETE(
@@ -32,10 +33,28 @@ export async function DELETE(
       );
     }
 
+    // Get marker info before delete
+    const marker = await prisma.marker.findUnique({
+      where: { id: markerId },
+      select: { title: true }
+    });
+
     // Marker'ı sil
     await prisma.marker.delete({
       where: { id: markerId },
     });
+
+    // Log activity
+    if (session?.user?.id && marker) {
+      await logActivity({
+        userId: session.user.id,
+        action: "ADMIN_MARKER_DELETE",
+        entityType: "MARKER",
+        entityId: markerId,
+        entityName: marker.title,
+        isAdmin: true,
+      });
+    }
 
     return NextResponse.json({ 
       success: true, 

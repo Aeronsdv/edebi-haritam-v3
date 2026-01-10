@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { logActivity } from '@/lib/activity-logger';
 
 /**
  * GET /api/updates/[slug]
@@ -132,6 +133,16 @@ export async function PUT(
       }
     });
 
+    // Log activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_UPDATE_EDIT",
+      entityType: "UPDATE",
+      entityId: update.id,
+      entityName: update.title,
+      isAdmin: true,
+    });
+
     return NextResponse.json({
       success: true,
       update
@@ -175,9 +186,27 @@ export async function DELETE(
       );
     }
 
+    // Get update info before delete
+    const updateToDelete = await prisma.siteUpdate.findUnique({
+      where: { slug: params.slug },
+      select: { id: true, title: true }
+    });
+
     await prisma.siteUpdate.delete({
       where: { slug: params.slug }
     });
+
+    // Log activity
+    if (updateToDelete) {
+      await logActivity({
+        userId: user.id,
+        action: "ADMIN_UPDATE_DELETE",
+        entityType: "UPDATE",
+        entityId: updateToDelete.id,
+        entityName: updateToDelete.title,
+        isAdmin: true,
+      });
+    }
 
     return NextResponse.json({
       success: true,

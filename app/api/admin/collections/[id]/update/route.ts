@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-logger";
 
 // Admin için koleksiyonu güncelle
 export async function PUT(
@@ -44,6 +45,16 @@ export async function PUT(
     const collection = await prisma.collection.update({
       where: { id },
       data: { title, description },
+    });
+
+    // Log activity
+    await logActivity({
+      userId: session.user.id,
+      action: "ADMIN_COLLECTION_EDIT",
+      entityType: "COLLECTION",
+      entityId: id,
+      entityName: title,
+      isAdmin: true,
     });
 
     return NextResponse.json(collection);

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(
   request: NextRequest,
@@ -50,6 +51,15 @@ export async function POST(
         book_date,
         userNotes,
       },
+    });
+
+    // Log activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_BOOK_EDIT",
+      entityType: "BOOK",
+      entityId: id,
+      entityName: book.name,
     });
 
     return NextResponse.json(bookEdit);

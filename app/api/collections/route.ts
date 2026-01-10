@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { AchievementManager } from "@/lib/achievements/manager";
+import { logActivity } from "@/lib/activity-logger";
 
 // Koleksiyonları getir
 export async function GET(request: NextRequest) {  try {
@@ -98,6 +99,15 @@ export async function POST(request: NextRequest) {  try {
 
     // Track achievement
     await AchievementManager.trackEvent(session.user.id, 'CREATE_COLLECTION');
+
+    // Log activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_COLLECTION_ADD",
+      entityType: "COLLECTION",
+      entityId: collection.id,
+      entityName: title,
+    });
 
     return NextResponse.json(collection);
   } catch {
