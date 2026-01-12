@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { ArrowLeft, Save, Eye, Pin, Calendar } from 'lucide-react';
+import { ArrowLeft, Save, Eye, Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -60,7 +60,6 @@ export default function YeniGuncellemePage() {
         throw new Error('Güncelleme oluşturulamadı');
       }
 
-      const data = await response.json();
       alert(publish ? 'Güncelleme yayınlandı!' : 'Güncelleme taslak olarak kaydedildi!');
       router.push('/admin/manage/guncellemeler');
     } catch (error) {

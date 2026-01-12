@@ -27,7 +27,7 @@ export default async function AdminDashboard() {
 
   // Recent activities
   const recentActivities = await prisma.activityLog.findMany({
-    take: 10,
+    take: 5,
     orderBy: { createdAt: 'desc' },
     include: {
       user: {
@@ -346,18 +346,18 @@ export default async function AdminDashboard() {
                     )}
                     <div>
                       <div className="dark:text-white font-medium">{user.name || 'İsimsiz Kullanıcı'}</div>
-                      <div className="dark:text-white/60 text-white/60 text-sm">{user.email || 'E-posta yok'}</div>
+                      <div className="dark:text-neutral-400 text-neutral-500 text-sm">{user.email || 'E-posta yok'}</div>
                     </div>
                   </div>
-                  <div className="dark:text-white/40 text-white/50 text-xs whitespace-nowrap">
+                  <div className="dark:text-neutral-400 text-neutral-500 text-xs whitespace-nowrap">
                     {new Date(user.createdAt).toLocaleDateString('tr-TR')}
                   </div>
                 </div>
               </div>
             )) : (
               <div className="text-center py-6">
-                <Users className="w-8 h-8 dark:text-white/40 text-neutral-700 mx-auto mb-2" />
-                <div className="dark:text-white/60 text-neutral-600">Henüz kullanıcı bulunmuyor</div>
+                <Users className="w-8 h-8 dark:text-neutral-400 text-neutral-500 mx-auto mb-2" />
+                <div className="dark:text-neutral-400 text-neutral-500">Henüz kullanıcı bulunmuyor</div>
               </div>
             )}
           </div>
@@ -377,47 +377,12 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Analytics Dashboard */}
-      <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">
-            <BarChart3 className="w-5 h-5 text-indigo-400" />
-          </div>
           <h2 className="text-xl font-semibold text-white">Site Analitikleri</h2>
         </div>
         
         <AnalyticsDashboard />
-      </div>
-
-      {/* System Overview */}
-      <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center">
-            <Activity className="w-5 h-5 text-purple-400" />
-          </div>
-          <h2 className="text-xl font-semibold text-white">Sistem Durumu</h2>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="text-center p-4 bg-white/5 rounded-xl">
-            <div className="text-2xl font-bold text-white mb-1">{collections.length}</div>
-            <div className="text-white/60 text-sm">Koleksiyon</div>
-          </div>
-          
-          <div className="text-center p-4 bg-white/5 rounded-xl">
-            <div className="text-2xl font-bold text-white mb-1">{markers.length}</div>
-            <div className="text-white/60 text-sm">Marker</div>
-          </div>
-          
-          <div className="text-center p-4 bg-white/5 rounded-xl">
-            <div className="text-2xl font-bold text-white mb-1">{news.length}</div>
-            <div className="text-white/60 text-sm">Haber</div>
-          </div>
-          
-          <div className="text-center p-4 bg-white/5 rounded-xl">
-            <div className="text-2xl font-bold text-green-400 mb-1">Aktif</div>
-            <div className="text-white/60 text-sm">Sistem</div>
-          </div>
-        </div>
       </div>
     </div>
   );

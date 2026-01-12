@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
         select: {
           id: true,
           name: true,
+          email: true,
           bio: true,
           image: true,
           isAdmin: true,

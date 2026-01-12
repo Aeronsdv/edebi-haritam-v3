@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell, MapPin, Newspaper, Map, Bookmark, Search, Settings, BarChart3, Calendar, FileText, Shield, LayoutDashboard } from "lucide-react";
+import { Book, Ellipsis, User, Users, MessageSquare, Award, Bell, MapPin, Newspaper, Map, Bookmark, Search, Settings, BarChart3, Calendar, FileText, Shield, LayoutDashboard, List } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -232,6 +232,16 @@ export default async function AdminLayout({
                     <div className="text-center">
                       <div className="dark:text-white font-medium text-sm">Güncelleme</div>
                       <div className="dark:text-neutral-400 text-neutral-500 text-xs">Changelog</div>
+                    </div>
+                  </Link>
+
+                  <Link href="/admin/manage/aktiviteler" className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                    <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                      <List className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+                    </div>
+                    <div className="text-center">
+                      <div className="dark:text-white font-medium text-sm">Aktiviteler</div>
+                      <div className="dark:text-neutral-400 text-neutral-500 text-xs">Log</div>
                     </div>
                   </Link>
                 </div>
