@@ -756,6 +756,12 @@ enum ActivityAction {
   ADMIN_UPDATE_ADD
   ADMIN_UPDATE_EDIT
   ADMIN_UPDATE_DELETE
+
+  // Admin Aktiviteleri - İçerik Onay
+  ADMIN_ARTIST_EDIT_APPROVE
+  ADMIN_ARTIST_EDIT_REJECT
+  ADMIN_BOOK_EDIT_APPROVE
+  ADMIN_BOOK_EDIT_REJECT
 }
 
 enum ActivityEntityType {

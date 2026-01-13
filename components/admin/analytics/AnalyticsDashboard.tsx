@@ -80,10 +80,10 @@ export default function AnalyticsDashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 ">
       {/* Time Range Selector */}
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-white">İstatistikler</h2>
+        <h2 className="text-2xl font-bold dark:text-white">İstatistikler</h2>
         <div className="flex gap-2">
           {[7, 30, 90].map((days) => (
             <button
@@ -103,7 +103,7 @@ export default function AnalyticsDashboard() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="dark:bg-white/5 bg-black/5 border-0">
+        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Toplam Sayfa Görüntüleme</CardTitle>
           </CardHeader>
@@ -112,7 +112,7 @@ export default function AnalyticsDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-white/5 bg-black/5 border-0">
+        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Benzersiz Ziyaretçi</CardTitle>
           </CardHeader>
@@ -121,7 +121,7 @@ export default function AnalyticsDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-white/5 bg-black/5 border-0">
+        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Toplam Oturum</CardTitle>
           </CardHeader>
@@ -130,7 +130,7 @@ export default function AnalyticsDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-white/5 bg-black/5 border-0">
+        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Ortalama Oturum Süresi</CardTitle>
           </CardHeader>
@@ -143,8 +143,8 @@ export default function AnalyticsDashboard() {
       </div>
 
       {/* Charts */}
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="bg-transparent border-b-0 gap-2">
+      <Tabs defaultValue="overview" className="space-y-4 -mb-4">
+        <TabsList className="bg-transparent border-b-0 gap-2 flex flex-wrap">
           <TabsTrigger value="overview" className="hover:scale-105 active:scale-95 dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Genel Bakış</TabsTrigger>
           <TabsTrigger value="pages" className="hover:scale-105 active:scale-95 dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Sayfalar</TabsTrigger>
           <TabsTrigger value="events" className="hover:scale-105 active:scale-95 dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Etkinlikler</TabsTrigger>
@@ -152,7 +152,7 @@ export default function AnalyticsDashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
-          <Card className="dark:bg-white/5 bg-black/5 border-0">
+          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">Günlük Trafik</CardTitle>
               <CardDescription className="dark:text-neutral-400 text-neutral-500">Sayfa görüntüleme ve oturum sayıları</CardDescription>
@@ -181,7 +181,7 @@ export default function AnalyticsDashboard() {
         </TabsContent>
 
         <TabsContent value="pages" className="space-y-4">
-          <Card className="dark:bg-white/5 bg-black/5 border-0">
+          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">En Popüler Sayfalar</CardTitle>
               <CardDescription className="dark:text-neutral-400 text-neutral-500">En çok ziyaret edilen sayfalar</CardDescription>
@@ -206,7 +206,7 @@ export default function AnalyticsDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="dark:bg-white/5 bg-black/5 border-0">
+          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">Sayfa Listesi</CardTitle>
             </CardHeader>
@@ -229,7 +229,7 @@ export default function AnalyticsDashboard() {
         </TabsContent>
 
         <TabsContent value="events" className="space-y-4">
-          <Card className="dark:bg-white/5 bg-black/5 border-0">
+          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">En Sık Gerçekleşen Etkinlikler</CardTitle>
               <CardDescription className="dark:text-neutral-400 text-neutral-500">Kullanıcı etkileşimleri</CardDescription>
@@ -254,7 +254,7 @@ export default function AnalyticsDashboard() {
 
         <TabsContent value="devices" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="dark:bg-white/5 bg-black/5 border-0">
+            <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
               <CardHeader>
                 <CardTitle className="dark:text-white">Cihaz Türleri</CardTitle>
               </CardHeader>
@@ -290,7 +290,7 @@ export default function AnalyticsDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="dark:bg-white/5 bg-black/5 border-0">
+            <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
               <CardHeader>
                 <CardTitle className="dark:text-white">Tarayıcılar</CardTitle>
               </CardHeader>

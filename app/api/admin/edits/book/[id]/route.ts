@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from '@/lib/auth';
 import { sendEditNotification } from '@/lib/notifications';
+import { logActivity } from '@/lib/activity-logger';
 
 export async function POST(
   request: NextRequest,
@@ -108,6 +109,24 @@ export async function POST(
       entityName: name,
       entityId: edit.bookId,
       isApproved: status === 'APPROVED'
+    });
+
+    // Activity log
+    await logActivity({
+      userId: user.id,
+      action: status === 'APPROVED' ? 'ADMIN_BOOK_EDIT_APPROVE' : 'ADMIN_BOOK_EDIT_REJECT',
+      entityType: 'BOOK',
+      entityId: edit.bookId,
+      entityName: name,
+      isAdmin: true,
+      metadata: {
+        editId: id,
+        editUserId: edit.userId,
+        editUserName: edit.user?.name,
+        status,
+        reviewNotes,
+        pointsAdded: pointsToAdd
+      }
     });
 
     return NextResponse.json({ success: true });

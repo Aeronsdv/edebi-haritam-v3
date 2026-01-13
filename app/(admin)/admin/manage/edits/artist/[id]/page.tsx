@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-logger";
 
 async function updateEdit(formData: FormData) {
   'use server'
@@ -78,6 +81,32 @@ async function updateEdit(formData: FormData) {
       url: `/sanatci/${edit.artistId}`,
     }
   });
+
+  // Activity log
+  const session = await getServerSession(authOptions);
+  if (session?.user?.email) {
+    const adminUser = await prisma.user.findUnique({
+      where: { email: session.user.email }
+    });
+    if (adminUser) {
+      await logActivity({
+        userId: adminUser.id,
+        action: status === 'APPROVED' ? 'ADMIN_ARTIST_EDIT_APPROVE' : 'ADMIN_ARTIST_EDIT_REJECT',
+        entityType: 'ARTIST',
+        entityId: edit.artistId,
+        entityName: name,
+        isAdmin: true,
+        metadata: {
+          editId: id,
+          editUserId: edit.userId,
+          editUserName: edit.user?.name,
+          status,
+          reviewNotes,
+          pointsAdded: pointsToAdd
+        }
+      });
+    }
+  }
 
   revalidatePath('/admin/manage/edits/artist')
 }

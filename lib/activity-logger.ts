@@ -49,6 +49,12 @@ export const activityActionLabels: Record<ActivityAction, string> = {
   ADMIN_UPDATE_ADD: "Güncelleme ekledi",
   ADMIN_UPDATE_EDIT: "Güncelleme düzenledi",
   ADMIN_UPDATE_DELETE: "Güncelleme sildi",
+
+  // Admin Aktiviteleri - İçerik Onay
+  ADMIN_ARTIST_EDIT_APPROVE: "Sanatçı düzenlemesini onayladı",
+  ADMIN_ARTIST_EDIT_REJECT: "Sanatçı düzenlemesini reddetti",
+  ADMIN_BOOK_EDIT_APPROVE: "Eser düzenlemesini onayladı",
+  ADMIN_BOOK_EDIT_REJECT: "Eser düzenlemesini reddetti",
 };
 
 // Aktivite entity tiplerinin Türkçe karşılıkları
@@ -96,6 +102,10 @@ export const activityActionIcons: Record<ActivityAction, string> = {
   ADMIN_UPDATE_ADD: "Bell",
   ADMIN_UPDATE_EDIT: "BellRing",
   ADMIN_UPDATE_DELETE: "BellOff",
+  ADMIN_ARTIST_EDIT_APPROVE: "UserCheck",
+  ADMIN_ARTIST_EDIT_REJECT: "UserX",
+  ADMIN_BOOK_EDIT_APPROVE: "BookCheck",
+  ADMIN_BOOK_EDIT_REJECT: "BookX",
 };
 
 // Aktivite renkleri
@@ -146,6 +156,12 @@ export const activityActionColors: Record<ActivityAction, { bg: string; text: st
   ADMIN_UPDATE_ADD: { bg: "dark:bg-slate-500/20 bg-slate-200", text: "dark:text-slate-400 text-slate-700", icon: "dark:text-slate-400 text-slate-700" },
   ADMIN_UPDATE_EDIT: { bg: "dark:bg-zinc-500/20 bg-zinc-200", text: "dark:text-zinc-400 text-zinc-700", icon: "dark:text-zinc-400 text-zinc-700" },
   ADMIN_UPDATE_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+
+  // Admin aktiviteleri - içerik onay (yeşil: onay, kırmızı: red)
+  ADMIN_ARTIST_EDIT_APPROVE: { bg: "dark:bg-emerald-500/20 bg-emerald-200", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  ADMIN_ARTIST_EDIT_REJECT: { bg: "dark:bg-rose-500/20 bg-rose-200", text: "dark:text-rose-400 text-rose-700", icon: "dark:text-rose-400 text-rose-700" },
+  ADMIN_BOOK_EDIT_APPROVE: { bg: "dark:bg-green-500/20 bg-green-200", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
+  ADMIN_BOOK_EDIT_REJECT: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 };
 
 export interface LogActivityParams {

@@ -349,7 +349,7 @@ export default async function AdminDashboard() {
                       <div className="dark:text-neutral-400 text-neutral-500 text-sm">{user.email || 'E-posta yok'}</div>
                     </div>
                   </div>
-                  <div className="dark:text-neutral-400 text-neutral-500 text-xs whitespace-nowrap">
+                  <div className="dark:text-neutral-400 text-neutral-500 text-xs whitespace-nowrap max-md:hidden">
                     {new Date(user.createdAt).toLocaleDateString('tr-TR')}
                   </div>
                 </div>
@@ -366,7 +366,7 @@ export default async function AdminDashboard() {
         {/* Recent Activity */}
         <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
           <div className="flex items-center gap-3 mb-6">
-            <h2 className="text-xl font-semibold text-white">Son Aktiviteler</h2>
+            <h2 className="text-xl font-semibold dark:text-white">Son Aktiviteler</h2>
           </div>
 
           <ActivityList 
@@ -379,7 +379,7 @@ export default async function AdminDashboard() {
       {/* Analytics Dashboard */}
       <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
         <div className="flex items-center gap-3 mb-6">
-          <h2 className="text-xl font-semibold text-white">Site Analitikleri</h2>
+          <h2 className="text-xl font-semibold dark:text-white">Site Analitikleri</h2>
         </div>
         
         <AnalyticsDashboard />
