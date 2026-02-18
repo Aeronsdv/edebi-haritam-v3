@@ -111,57 +111,57 @@ export const activityActionIcons: Record<ActivityAction, string> = {
 // Aktivite renkleri
 export const activityActionColors: Record<ActivityAction, { bg: string; text: string; icon: string }> = {
   // Kullanıcı aktiviteleri - mavi tonları
-  USER_ARTIST_EDIT: { bg: "dark:bg-sky-500/20 bg-sky-200", text: "dark:text-sky-400 text-sky-700", icon: "dark:text-sky-400 text-sky-700" },
-  USER_BOOK_EDIT: { bg: "dark:bg-cyan-500/20 bg-cyan-200", text: "dark:text-cyan-400 text-cyan-700", icon: "dark:text-cyan-400 text-cyan-700" },
-  USER_COLLECTION_ADD: { bg: "dark:bg-teal-500/20 bg-teal-200", text: "dark:text-teal-400 text-teal-700", icon: "dark:text-teal-400 text-teal-700" },
-  USER_COLLECTION_EDIT: { bg: "dark:bg-emerald-500/20 bg-emerald-200", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
-  USER_COLLECTION_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
-  USER_ROUTE_ADD: { bg: "dark:bg-green-500/20 bg-green-200", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
-  USER_CONTACT_SEND: { bg: "dark:bg-indigo-500/20 bg-indigo-200", text: "dark:text-indigo-400 text-indigo-700", icon: "dark:text-indigo-400 text-indigo-700" },
+  USER_ARTIST_EDIT: { bg: "dark:bg-sky-500/20 bg-sky-100", text: "dark:text-sky-400 text-sky-700", icon: "dark:text-sky-400 text-sky-700" },
+  USER_BOOK_EDIT: { bg: "dark:bg-cyan-500/20 bg-cyan-100", text: "dark:text-cyan-400 text-cyan-700", icon: "dark:text-cyan-400 text-cyan-700" },
+  USER_COLLECTION_ADD: { bg: "dark:bg-teal-500/20 bg-teal-100", text: "dark:text-teal-400 text-teal-700", icon: "dark:text-teal-400 text-teal-700" },
+  USER_COLLECTION_EDIT: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  USER_COLLECTION_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  USER_ROUTE_ADD: { bg: "dark:bg-green-500/20 bg-green-100", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
+  USER_CONTACT_SEND: { bg: "dark:bg-indigo-500/20 bg-indigo-100", text: "dark:text-indigo-400 text-indigo-700", icon: "dark:text-indigo-400 text-indigo-700" },
 
   // Admin aktiviteleri - mor/pembe tonları (sanatçı)
-  ADMIN_ARTIST_ADD: { bg: "dark:bg-violet-500/20 bg-violet-200", text: "dark:text-violet-400 text-violet-700", icon: "dark:text-violet-400 text-violet-700" },
-  ADMIN_ARTIST_EDIT: { bg: "dark:bg-purple-500/20 bg-purple-200", text: "dark:text-purple-400 text-purple-700", icon: "dark:text-purple-400 text-purple-700" },
-  ADMIN_ARTIST_DELETE: { bg: "dark:bg-rose-500/20 bg-rose-200", text: "dark:text-rose-400 text-rose-700", icon: "dark:text-rose-400 text-rose-700" },
+  ADMIN_ARTIST_ADD: { bg: "dark:bg-violet-500/20 bg-violet-100", text: "dark:text-violet-400 text-violet-700", icon: "dark:text-violet-400 text-violet-700" },
+  ADMIN_ARTIST_EDIT: { bg: "dark:bg-purple-500/20 bg-purple-100", text: "dark:text-purple-400 text-purple-700", icon: "dark:text-purple-400 text-purple-700" },
+  ADMIN_ARTIST_DELETE: { bg: "dark:bg-rose-500/20 bg-rose-100", text: "dark:text-rose-400 text-rose-700", icon: "dark:text-rose-400 text-rose-700" },
 
   // Admin aktiviteleri - turuncu tonları (eser)
-  ADMIN_BOOK_ADD: { bg: "dark:bg-orange-500/20 bg-orange-200", text: "dark:text-orange-400 text-orange-700", icon: "dark:text-orange-400 text-orange-700" },
-  ADMIN_BOOK_EDIT: { bg: "dark:bg-amber-500/20 bg-amber-200", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
-  ADMIN_BOOK_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_BOOK_ADD: { bg: "dark:bg-orange-500/20 bg-orange-100", text: "dark:text-orange-400 text-orange-700", icon: "dark:text-orange-400 text-orange-700" },
+  ADMIN_BOOK_EDIT: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
+  ADMIN_BOOK_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 
   // Admin aktiviteleri - yeşil tonları (koleksiyon)
-  ADMIN_COLLECTION_EDIT: { bg: "dark:bg-lime-500/20 bg-lime-200", text: "dark:text-lime-400 text-lime-700", icon: "dark:text-lime-400 text-lime-700" },
-  ADMIN_COLLECTION_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_COLLECTION_EDIT: { bg: "dark:bg-lime-500/20 bg-lime-100", text: "dark:text-lime-400 text-lime-700", icon: "dark:text-lime-400 text-lime-700" },
+  ADMIN_COLLECTION_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 
   // Admin aktiviteleri - mavi tonları (rota)
-  ADMIN_ROUTE_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-200", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
-  ADMIN_ROUTE_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_ROUTE_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_ROUTE_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 
   // Admin aktiviteleri - pembe tonları (marker)
-  ADMIN_MARKER_ADD: { bg: "dark:bg-pink-500/20 bg-pink-200", text: "dark:text-pink-400 text-pink-700", icon: "dark:text-pink-400 text-pink-700" },
-  ADMIN_MARKER_EDIT: { bg: "dark:bg-fuchsia-500/20 bg-fuchsia-200", text: "dark:text-fuchsia-400 text-fuchsia-700", icon: "dark:text-fuchsia-400 text-fuchsia-700" },
-  ADMIN_MARKER_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_MARKER_ADD: { bg: "dark:bg-pink-500/20 bg-pink-100", text: "dark:text-pink-400 text-pink-700", icon: "dark:text-pink-400 text-pink-700" },
+  ADMIN_MARKER_EDIT: { bg: "dark:bg-fuchsia-500/20 bg-fuchsia-100", text: "dark:text-fuchsia-400 text-fuchsia-700", icon: "dark:text-fuchsia-400 text-fuchsia-700" },
+  ADMIN_MARKER_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 
   // Admin aktiviteleri - sarı tonları (rozet)
-  ADMIN_BADGE_ADD: { bg: "dark:bg-yellow-500/20 bg-yellow-200", text: "dark:text-yellow-400 text-yellow-700", icon: "dark:text-yellow-400 text-yellow-700" },
-  ADMIN_BADGE_EDIT: { bg: "dark:bg-amber-500/20 bg-amber-200", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
-  ADMIN_BADGE_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_BADGE_ADD: { bg: "dark:bg-yellow-500/20 bg-yellow-100", text: "dark:text-yellow-400 text-yellow-700", icon: "dark:text-yellow-400 text-yellow-700" },
+  ADMIN_BADGE_EDIT: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
+  ADMIN_BADGE_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 
   // Admin aktiviteleri - yeşil tonları (haber)
-  ADMIN_NEWS_ADD: { bg: "dark:bg-green-500/20 bg-green-200", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
-  ADMIN_NEWS_EDIT: { bg: "dark:bg-emerald-500/20 bg-emerald-200", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
-  ADMIN_NEWS_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_NEWS_ADD: { bg: "dark:bg-green-500/20 bg-green-100", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
+  ADMIN_NEWS_EDIT: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  ADMIN_NEWS_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 
   // Admin aktiviteleri - gri tonları (güncelleme)
-  ADMIN_UPDATE_ADD: { bg: "dark:bg-slate-500/20 bg-slate-200", text: "dark:text-slate-400 text-slate-700", icon: "dark:text-slate-400 text-slate-700" },
-  ADMIN_UPDATE_EDIT: { bg: "dark:bg-zinc-500/20 bg-zinc-200", text: "dark:text-zinc-400 text-zinc-700", icon: "dark:text-zinc-400 text-zinc-700" },
-  ADMIN_UPDATE_DELETE: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_UPDATE_ADD: { bg: "dark:bg-slate-500/20 bg-slate-100", text: "dark:text-slate-400 text-slate-700", icon: "dark:text-slate-400 text-slate-700" },
+  ADMIN_UPDATE_EDIT: { bg: "dark:bg-zinc-500/20 bg-zinc-100", text: "dark:text-zinc-400 text-zinc-700", icon: "dark:text-zinc-400 text-zinc-700" },
+  ADMIN_UPDATE_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 
   // Admin aktiviteleri - içerik onay (yeşil: onay, kırmızı: red)
-  ADMIN_ARTIST_EDIT_APPROVE: { bg: "dark:bg-emerald-500/20 bg-emerald-200", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
-  ADMIN_ARTIST_EDIT_REJECT: { bg: "dark:bg-rose-500/20 bg-rose-200", text: "dark:text-rose-400 text-rose-700", icon: "dark:text-rose-400 text-rose-700" },
-  ADMIN_BOOK_EDIT_APPROVE: { bg: "dark:bg-green-500/20 bg-green-200", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
-  ADMIN_BOOK_EDIT_REJECT: { bg: "dark:bg-red-500/20 bg-red-200", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_ARTIST_EDIT_APPROVE: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  ADMIN_ARTIST_EDIT_REJECT: { bg: "dark:bg-rose-500/20 bg-rose-100", text: "dark:text-rose-400 text-rose-700", icon: "dark:text-rose-400 text-rose-700" },
+  ADMIN_BOOK_EDIT_APPROVE: { bg: "dark:bg-green-500/20 bg-green-100", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
+  ADMIN_BOOK_EDIT_REJECT: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 };
 
 export interface LogActivityParams {

@@ -24,6 +24,9 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get('limit') || '20');
     const search = searchParams.get('search') || '';
     const device = searchParams.get('device') || '';
+    const browser = searchParams.get('browser') || '';
+    const os = searchParams.get('os') || '';
+    const status = searchParams.get('status') || 'all'; // all, registered, anonymous
     const userEmail = searchParams.get('user') || '';
     const dateFrom = searchParams.get('dateFrom') || '';
     const dateTo = searchParams.get('dateTo') || '';
@@ -52,6 +55,23 @@ export async function GET(request: NextRequest) {
     // Device filter
     if (device) {
       where.deviceType = { equals: device, mode: 'insensitive' };
+    }
+
+    // Browser filter
+    if (browser) {
+      where.browser = { contains: browser, mode: 'insensitive' };
+    }
+
+    // OS filter
+    if (os) {
+      where.os = { contains: os, mode: 'insensitive' };
+    }
+
+    // User status filter (registered/anonymous)
+    if (status === 'registered') {
+      where.userId = { not: null };
+    } else if (status === 'anonymous') {
+      where.userId = null;
     }
 
     // User filter - specific user email

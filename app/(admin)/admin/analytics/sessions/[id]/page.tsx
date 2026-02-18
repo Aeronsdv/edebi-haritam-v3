@@ -12,9 +12,9 @@ interface SessionDetailPageProps {
 
 export default async function SessionDetailPage({ params }: SessionDetailPageProps) {
   const session = await getServerSession(authOptions);
-  
+
   if (!session?.user) {
-    redirect('/api/auth/signin');
+    redirect('/');
   }
 
   const user = await prisma.user.findUnique({
@@ -70,26 +70,7 @@ export default async function SessionDetailPage({ params }: SessionDetailPagePro
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="bg-gradient-to-br from-blue-600/20 to-purple-600/10 backdrop-blur-xl border border-white/10 rounded-3xl p-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Session Detayı</h1>
-            <p className="text-white/60 text-lg">
-              {sessionData.user?.name || 'Anonim Kullanıcı'} - {sessionData.sessionId}
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="text-white/60 text-sm">Session ID</div>
-            <div className="text-white font-semibold text-lg font-mono">
-              {sessionData.sessionId.slice(0, 8)}...
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Session Detail View */}
+    <div className="space-y-4">
       <SessionDetailView sessionData={sessionData} />
     </div>
   );

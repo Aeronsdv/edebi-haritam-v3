@@ -98,14 +98,14 @@ export default async function AdminDashboard() {
     <div className="space-y-8">
       {/* Welcome Header */}
       <div className="dark:bg-white bg-black backdrop-blur-xl rounded-3xl p-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold dark:text-neutral-900 text-white mb-2">Admin Paneline Hoş Geldiniz</h1>
-            <p className="dark:text-neutral-900 text-white text-lg">
+        <div className="flex items-center justify-between max-md:flex-col max-md:items-center max-md:justify-center">
+          <div className="max-md:flex-col max-md:items-center max-md:justify-center">
+            <h1 className="text-3xl font-bold dark:text-neutral-900 text-white mb-2 max-md:text-center">Admin Paneline Hoş Geldiniz</h1>
+            <p className="dark:text-neutral-900 text-white text-lg max-md:text-center">
               Edebi Haritam yönetim merkezi - Tüm içeriklerinizi buradan yönetebilirsiniz
             </p>
           </div>
-          <div className="text-right">
+          <div className="text-right max-md:text-center max-md:mt-4">
             <div className="dark:text-neutral-900 text-white/60 text-sm">Bugün</div>
             <div className="dark:text-neutral-900 text-white font-semibold text-lg">
               {new Date().toLocaleDateString('tr-TR', { 

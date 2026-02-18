@@ -1,31 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Clock, 
-  User, 
-  Monitor, 
-  Smartphone, 
-  Tablet, 
-  Globe, 
-  MapPin, 
-  Eye, 
-  Calendar,
-  Activity,
+import {
+  Clock,
+  User,
+  Monitor,
+  Smartphone,
+  Tablet,
+  MapPin,
+  Eye,
   MousePointer,
-  Timer,
-  ExternalLink,
   ArrowLeft,
-  Download,
-  Share,
-  RefreshCw,
   Zap,
   Navigation,
-  BarChart3
+  Download,
+  Share,
+  Globe,
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -33,36 +25,32 @@ interface SessionDetailProps {
   sessionData: {
     id: string;
     sessionId: string;
-    userId?: string;
+    userId?: string | null;
     startTime: Date;
-    endTime?: Date;
-    duration?: number;
-    deviceType: string;
-    browser: string;
-    os: string;
-    ip: string;
-    userAgent: string;
-    country?: string;
-    city?: string;
+    endTime?: Date | null;
+    duration?: number | null;
+    deviceType: string | null;
+    browser: string | null;
+    os: string | null;
+    ip: string | null;
+    userAgent: string | null;
+    country?: string | null;
+    city?: string | null;
     user?: {
       id: string;
-      name?: string;
-      email: string;
-      image?: string;
+      name?: string | null;
+      email: string | null;
+      image?: string | null;
       createdAt: Date;
-    };
+    } | null;
     pageViews: Array<{
       id: string;
       path: string;
-      title?: string;
+      title?: string | null;
       timestamp: Date;
-      duration?: number;
-      referrer?: string;
-      user?: {
-        id: string;
-        name?: string;
-        email: string;
-      };
+      duration?: number | null;
+      referrer?: string | null;
+      [key: string]: any;
     }>;
     events: Array<{
       id: string;
@@ -70,19 +58,17 @@ interface SessionDetailProps {
       eventName: string;
       eventData?: any;
       timestamp: Date;
-      user?: {
-        id: string;
-        name?: string;
-        email: string;
-      };
+      [key: string]: any;
     }>;
   };
 }
 
-export default function SessionDetailView({ sessionData }: SessionDetailProps) {
-  const [activeTab, setActiveTab] = useState('overview');
+type TabKey = 'timeline' | 'pages' | 'events';
 
-  const getDeviceIcon = (deviceType: string) => {
+export default function SessionDetailView({ sessionData }: SessionDetailProps) {
+  const [activeTab, setActiveTab] = useState<TabKey>('timeline');
+
+  const getDeviceIcon = (deviceType: string | null) => {
     switch (deviceType?.toLowerCase()) {
       case 'mobile': return <Smartphone className="w-4 h-4" />;
       case 'tablet': return <Tablet className="w-4 h-4" />;
@@ -91,451 +77,414 @@ export default function SessionDetailView({ sessionData }: SessionDetailProps) {
   };
 
   const formatDuration = (seconds: number) => {
-    if (!seconds || seconds === 0) return '0s';
-    
+    if (!seconds || seconds === 0) return '0sn';
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const remainingSeconds = Math.floor(seconds % 60);
-    
-    if (hours > 0) {
-      return `${hours}h ${minutes}m ${remainingSeconds}s`;
-    } else if (minutes > 0) {
-      return `${minutes}m ${remainingSeconds}s`;
-    } else {
-      return `${remainingSeconds}s`;
-    }
+    if (hours > 0) return `${hours}sa ${minutes}dk ${remainingSeconds}sn`;
+    if (minutes > 0) return `${minutes}dk ${remainingSeconds}sn`;
+    return `${remainingSeconds}sn`;
   };
 
   const formatTime = (date: Date) => {
     return new Date(date).toLocaleString('tr-TR', {
-      year: 'numeric',
-      month: 'short',
       day: 'numeric',
+      month: 'short',
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
     });
   };
 
-  const getEventIcon = (eventType: string) => {
+  const formatTimeShort = (date: Date) => {
+    return new Date(date).toLocaleTimeString('tr-TR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  };
+
+  const getEventIcon = (eventType: string, size = 'w-3.5 h-3.5') => {
     switch (eventType.toLowerCase()) {
-      case 'click': return <MousePointer className="w-4 h-4" />;
-      case 'scroll': return <ArrowLeft className="w-4 h-4 rotate-90" />;
-      case 'navigation': return <Navigation className="w-4 h-4" />;
-      case 'download': return <Download className="w-4 h-4" />;
-      case 'share': return <Share className="w-4 h-4" />;
-      default: return <Zap className="w-4 h-4" />;
+      case 'click': return <MousePointer className={size} />;
+      case 'navigation': return <Navigation className={size} />;
+      case 'download': return <Download className={size} />;
+      case 'share': return <Share className={size} />;
+      default: return <Zap className={size} />;
     }
   };
 
+  // Renk sistemi: blue, violet, orange, neutral
   const getEventColor = (eventType: string) => {
     switch (eventType.toLowerCase()) {
-      case 'click': return 'bg-blue-500/20 text-blue-400';
-      case 'scroll': return 'bg-green-500/20 text-green-400';
-      case 'navigation': return 'bg-purple-500/20 text-purple-400';
-      case 'download': return 'bg-orange-500/20 text-orange-400';
-      case 'share': return 'bg-pink-500/20 text-pink-400';
-      default: return 'bg-gray-500/20 text-gray-400';
+      case 'click':
+        return {
+          dot: 'dark:bg-blue-400 bg-blue-500',
+          icon: 'dark:text-blue-400 text-blue-600',
+          badge: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
+          iconBg: 'dark:bg-blue-500/15 bg-blue-100',
+        };
+      case 'navigation':
+        return {
+          dot: 'dark:bg-violet-400 bg-violet-500',
+          icon: 'dark:text-violet-400 text-violet-600',
+          badge: 'dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700',
+          iconBg: 'dark:bg-violet-500/15 bg-violet-100',
+        };
+      case 'scroll':
+      case 'depth':
+        return {
+          dot: 'dark:bg-orange-400 bg-orange-500',
+          icon: 'dark:text-orange-400 text-orange-600',
+          badge: 'dark:bg-orange-500/15 bg-orange-100 dark:text-orange-400 text-orange-700',
+          iconBg: 'dark:bg-orange-500/15 bg-orange-100',
+        };
+      case 'download':
+      case 'share':
+        return {
+          dot: 'dark:bg-violet-400 bg-violet-500',
+          icon: 'dark:text-violet-400 text-violet-600',
+          badge: 'dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700',
+          iconBg: 'dark:bg-violet-500/15 bg-violet-100',
+        };
+      default:
+        return {
+          dot: 'dark:bg-neutral-400 bg-neutral-500',
+          icon: 'dark:text-neutral-400 text-neutral-500',
+          badge: 'dark:bg-neutral-500/15 bg-neutral-200 dark:text-neutral-400 text-neutral-600',
+          iconBg: 'dark:bg-neutral-500/15 bg-neutral-200',
+        };
     }
   };
 
-  // Page view'ları zaman sırasına göre grupla
-  const timelineEvents = [
-    ...sessionData.pageViews.map(pv => ({
-      type: 'pageview',
-      timestamp: pv.timestamp,
-      data: pv
-    })),
-    ...sessionData.events.map(ev => ({
-      type: 'event',
-      timestamp: ev.timestamp,
-      data: ev
-    }))
-  ].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-
-  // Session süresini hesapla
-  const sessionDuration = sessionData.duration || 
-    (sessionData.endTime ? 
-      (new Date(sessionData.endTime).getTime() - new Date(sessionData.startTime).getTime()) / 1000 
+  const sessionDuration = sessionData.duration ||
+    (sessionData.endTime
+      ? (new Date(sessionData.endTime).getTime() - new Date(sessionData.startTime).getTime()) / 1000
       : 0);
 
+  const timelineEvents = [
+    ...sessionData.pageViews.map(pv => ({ type: 'pageview' as const, timestamp: pv.timestamp, data: pv })),
+    ...sessionData.events.map(ev => ({ type: 'event' as const, timestamp: ev.timestamp, data: ev }))
+  ].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+  const topPages = Object.entries(
+    sessionData.pageViews.reduce((acc, pv) => {
+      acc[pv.path] = (acc[pv.path] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>)
+  ).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+  const tabs: { key: TabKey; label: string; count: number }[] = [
+    { key: 'timeline', label: 'Zaman Cizelgesi', count: timelineEvents.length },
+    { key: 'pages', label: 'Sayfalar', count: sessionData.pageViews.length },
+    { key: 'events', label: 'Etkinlikler', count: sessionData.events.length },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Back Button */}
-      <div className="flex items-center gap-4">
+    <div className="space-y-2.5">
+      {/* Top bar */}
+      <div className="flex items-center justify-between">
         <Link href="/admin/analytics/sessions">
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
-            className="bg-white/5 border-white/10 text-white hover:bg-white/10"
+            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 transition-all rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl gap-2"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Geri Dön
+            <ArrowLeft className="w-4 h-4" />
+            Oturumlara Don
           </Button>
         </Link>
-        
-        <div className="flex-1" />
-        
-        <Button
-          variant="outline"
-          size="sm"
-          className="bg-white/5 border-white/10 text-white hover:bg-white/10"
-        >
-          <Download className="w-4 h-4 mr-2" />
-          Rapor İndir
-        </Button>
+        <span className="dark:text-neutral-500 text-neutral-400 text-sm font-mono">
+          {sessionData.sessionId.slice(0, 12)}
+        </span>
       </div>
 
-      {/* Session Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center">
-                <Timer className="w-6 h-6 text-blue-400" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-white">{formatDuration(sessionDuration)}</div>
-                <div className="text-white/60 text-sm">Session Süresi</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center">
-                <Eye className="w-6 h-6 text-green-400" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-white">{sessionData.pageViews.length}</div>
-                <div className="text-white/60 text-sm">Sayfa Görüntüleme</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center">
-                <MousePointer className="w-6 h-6 text-purple-400" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-white">{sessionData.events.length}</div>
-                <div className="text-white/60 text-sm">Kullanıcı Etkileşimi</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-orange-500/20 rounded-xl flex items-center justify-center">
-                {getDeviceIcon(sessionData.deviceType)}
-              </div>
-              <div>
-                <div className="text-lg font-bold text-white">{sessionData.deviceType}</div>
-                <div className="text-white/60 text-sm">{sessionData.browser}</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* User Information */}
-      <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white flex items-center gap-2">
-            <User className="w-5 h-5" />
-            Kullanıcı Bilgileri
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* User Profile */}
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-blue-500/20 rounded-xl flex items-center justify-center">
-                {sessionData.user?.image ? (
-                  <img 
-                    src={sessionData.user.image} 
-                    alt={sessionData.user.name || ''} 
-                    className="w-full h-full rounded-xl object-cover"
-                  />
-                ) : (
-                  <User className="w-8 h-8 text-blue-400" />
-                )}
-              </div>
-              <div>
-                <div className="text-lg font-semibold text-white">
-                  {sessionData.user?.name || 'Anonim Kullanıcı'}
-                </div>
-                <div className="text-white/60">
-                  {sessionData.user?.email || `IP: ${sessionData.ip}`}
-                </div>
-                <div className="flex items-center gap-2 mt-2">
-                  {sessionData.user ? (
-                    <Badge className="bg-green-500/20 text-green-400">Kayıtlı Kullanıcı</Badge>
-                  ) : (
-                    <Badge className="bg-gray-500/20 text-gray-400">Anonim</Badge>
-                  )}
-                  {sessionData.user?.createdAt && (
-                    <Badge variant="outline" className="border-white/20 text-white/60">
-                      {new Date(sessionData.user.createdAt).toLocaleDateString('tr-TR')} tarihinde kayıt
-                    </Badge>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Technical Details */}
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-white/60">Cihaz Türü:</span>
-                <span className="text-white flex items-center gap-2">
-                  {getDeviceIcon(sessionData.deviceType)}
-                  {sessionData.deviceType}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-white/60">Tarayıcı:</span>
-                <span className="text-white">{sessionData.browser}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-white/60">İşletim Sistemi:</span>
-                <span className="text-white">{sessionData.os}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-white/60">IP Adresi:</span>
-                <span className="text-white font-mono">{sessionData.ip}</span>
-              </div>
-              {sessionData.country && (
-                <div className="flex justify-between items-center">
-                  <span className="text-white/60">Konum:</span>
-                  <span className="text-white flex items-center gap-2">
-                    <MapPin className="w-4 h-4" />
-                    {sessionData.city ? `${sessionData.city}, ${sessionData.country}` : sessionData.country}
-                  </span>
-                </div>
+      {/* User + Stats + Device — all in one card */}
+      <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
+        {/* Row 1: User + stats */}
+        <div className="flex items-center gap-3 max-md:flex-col max-md:items-start">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="w-9 h-9 rounded-xl dark:bg-white/10 bg-black/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+              {sessionData.user?.image ? (
+                <img
+                  src={sessionData.user.image}
+                  alt={sessionData.user.name || ''}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
               )}
             </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold dark:text-white text-base truncate">
+                  {sessionData.user?.name || 'Anonim Kullanici'}
+                </span>
+                {sessionData.user ? (
+                  <Badge className="dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-400 text-emerald-700 text-xs border-0 px-1.5 py-0">
+                    Kayıtlı
+                  </Badge>
+                ) : (
+                  <Badge className="dark:bg-neutral-500/20 bg-neutral-200 dark:text-neutral-400 text-neutral-600 text-xs border-0 px-1.5 py-0">
+                    Anonim
+                  </Badge>
+                )}
+              </div>
+              <div className="dark:text-neutral-400 text-neutral-500 text-sm truncate">
+                {sessionData.user?.email || `IP: ${sessionData.ip}`}
+              </div>
+            </div>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Session Details Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="bg-gray-800 border-gray-700">
-          <TabsTrigger value="overview" className="text-gray-300 data-[state=active]:text-white">
-            Genel Bakış
-          </TabsTrigger>
-          <TabsTrigger value="timeline" className="text-gray-300 data-[state=active]:text-white">
-            Zaman Çizelgesi
-          </TabsTrigger>
-          <TabsTrigger value="pages" className="text-gray-300 data-[state=active]:text-white">
-            Sayfa Görüntülemeleri
-          </TabsTrigger>
-          <TabsTrigger value="events" className="text-gray-300 data-[state=active]:text-white">
-            Etkinlikler
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Most Visited Pages */}
-            <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-              <CardHeader>
-                <CardTitle className="text-white">En Çok Ziyaret Edilen Sayfalar</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {Object.entries(
-                    sessionData.pageViews.reduce((acc, pv) => {
-                      acc[pv.path] = (acc[pv.path] || 0) + 1;
-                      return acc;
-                    }, {} as Record<string, number>)
-                  )
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 5)
-                    .map(([path, count]) => (
-                      <div key={path} className="flex justify-between items-center p-2 bg-white/5 rounded-lg">
-                        <span className="text-white font-mono text-sm">{path}</span>
-                        <Badge className="bg-blue-500/20 text-blue-400">{count}</Badge>
-                      </div>
-                    ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Event Summary */}
-            <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-              <CardHeader>
-                <CardTitle className="text-white">Etkinlik Özeti</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {Object.entries(
-                    sessionData.events.reduce((acc, ev) => {
-                      acc[ev.eventType] = (acc[ev.eventType] || 0) + 1;
-                      return acc;
-                    }, {} as Record<string, number>)
-                  )
-                    .sort((a, b) => b[1] - a[1])
-                    .map(([type, count]) => (
-                      <div key={type} className="flex justify-between items-center p-2 bg-white/5 rounded-lg">
-                        <span className="text-white flex items-center gap-2">
-                          {getEventIcon(type)}
-                          {type}
-                        </span>
-                        <Badge className={getEventColor(type)}>{count}</Badge>
-                      </div>
-                    ))}
-                </div>
-              </CardContent>
-            </Card>
+          {/* Stats inline */}
+          <div className="flex items-center gap-4 flex-shrink-0 max-md:ml-12">
+            <div className="text-center">
+              <div className="text-lg font-semibold dark:text-white leading-tight">{formatDuration(sessionDuration)}</div>
+              <div className="dark:text-neutral-500 text-neutral-400 text-xs">Sure</div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-semibold dark:text-white leading-tight">{sessionData.pageViews.length}</div>
+              <div className="dark:text-neutral-500 text-neutral-400 text-xs">Sayfa</div>
+            </div>
+            <div className="text-center">
+              <div className="text-lg font-semibold dark:text-white leading-tight">{sessionData.events.length}</div>
+              <div className="dark:text-neutral-500 text-neutral-400 text-xs">Etkilesim</div>
+            </div>
           </div>
-        </TabsContent>
+        </div>
 
-        <TabsContent value="timeline" className="space-y-4">
-          <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-            <CardHeader>
-              <CardTitle className="text-white">Session Zaman Çizelgesi</CardTitle>
-              <CardDescription className="text-white/60">
-                Kullanıcının session boyunca gerçekleştirdiği tüm aktiviteler
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {timelineEvents.map((item, index) => (
-                  <div key={index} className="flex items-start gap-4 p-3 bg-white/5 rounded-lg">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center bg-white/10 flex-shrink-0">
-                      {item.type === 'pageview' ? (
-                        <Eye className="w-4 h-4 text-blue-400" />
-                      ) : (
-                        getEventIcon((item.data as any).eventType)
-                      )}
+        {/* Divider */}
+        <div className="dark:bg-white/5 bg-black/5 h-px my-3" />
+
+        {/* Row 2: Device + time info inline */}
+        <div className="flex items-center gap-x-5 gap-y-1.5 flex-wrap text-sm">
+          <span className="flex items-center gap-1.5 dark:text-neutral-400 text-neutral-500">
+            {getDeviceIcon(sessionData.deviceType)}
+            <span className="dark:text-neutral-300 text-neutral-600">{sessionData.deviceType}</span>
+          </span>
+          <span className="flex items-center gap-1.5 dark:text-neutral-400 text-neutral-500">
+            <Globe className="w-3 h-3" />
+            <span className="dark:text-neutral-300 text-neutral-600">{sessionData.browser}</span>
+          </span>
+          <span className="flex items-center gap-1.5 dark:text-neutral-400 text-neutral-500">
+            <Monitor className="w-3 h-3" />
+            <span className="dark:text-neutral-300 text-neutral-600">{sessionData.os}</span>
+          </span>
+          {(sessionData.country || sessionData.city) && (
+            <span className="flex items-center gap-1.5 dark:text-neutral-400 text-neutral-500">
+              <MapPin className="w-3 h-3" />
+              <span className="dark:text-neutral-300 text-neutral-600">
+                {sessionData.city ? `${sessionData.city}, ${sessionData.country}` : sessionData.country}
+              </span>
+            </span>
+          )}
+          <span className="flex items-center gap-1.5 dark:text-neutral-400 text-neutral-500 ml-auto max-md:ml-0">
+            <Clock className="w-3 h-3" />
+            <span className="dark:text-neutral-300 text-neutral-600">{formatTime(sessionData.startTime)}</span>
+            {sessionData.endTime && (
+              <>
+                <span className="dark:text-neutral-600 text-neutral-300">—</span>
+                <span className="dark:text-neutral-300 text-neutral-600">{formatTime(sessionData.endTime)}</span>
+              </>
+            )}
+          </span>
+        </div>
+      </div>
+
+      {/* Top pages — compact inline */}
+      {topPages.length > 0 && (
+        <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-2xl px-4 py-3">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="dark:text-neutral-400 text-neutral-500 text-sm font-medium">En cok ziyaret edilen</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {topPages.map(([path, count]) => (
+              <span key={path} className="inline-flex items-center gap-1.5 dark:bg-white/5 bg-black/5 rounded-lg px-2.5 py-1 text-sm">
+                <span className="dark:text-neutral-300 text-neutral-600 font-mono truncate max-w-[200px]">{path}</span>
+                <span className="dark:text-neutral-500 text-neutral-400">{count}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+        {/* Tab headers */}
+        <div className="flex gap-1 p-2">
+          {tabs.map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              className={`flex-1 py-2 px-3 text-sm font-medium rounded-xl transition-all ${
+                activeTab === tab.key
+                  ? 'dark:bg-white/5 bg-black/5 dark:text-white text-black'
+                  : 'dark:text-neutral-500 text-neutral-400 dark:hover:text-neutral-300 hover:text-neutral-600 dark:hover:bg-white/5 hover:bg-black/5'
+              }`}
+            >
+              {tab.label}
+              <span className={`ml-1.5 text-xs ${
+                activeTab === tab.key
+                  ? 'dark:text-neutral-400 text-neutral-500'
+                  : 'dark:text-neutral-600 text-neutral-300'
+              }`}>
+                {tab.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Tab content */}
+        <div className="px-4 pb-4 max-h-[650px] overflow-y-auto scrollbar-thin scrollbar-thumb-neutral-700 scrollbar-track-transparent">
+          {/* Timeline */}
+          {activeTab === 'timeline' && (
+            <div>
+              {timelineEvents.length === 0 ? (
+                <div className="text-center py-12 dark:text-neutral-500 text-neutral-400 text-base">
+                  Henuz kayit yok
+                </div>
+              ) : (
+                timelineEvents.map((item, index) => {
+                  const isPageView = item.type === 'pageview';
+                  const eventType = !isPageView ? (item.data as any).eventType : '';
+                  const colors = !isPageView ? getEventColor(eventType) : null;
+                  const isLast = index === timelineEvents.length - 1;
+
+                  return (
+                    <div key={index} className="flex items-stretch gap-3">
+                      {/* Time */}
+                      <span className="dark:text-neutral-500 text-neutral-400 text-sm font-mono w-16 flex-shrink-0 pt-3 text-right">
+                        {formatTimeShort(item.timestamp)}
+                      </span>
+
+                      {/* Dot + line */}
+                      <div className="flex flex-col items-center flex-shrink-0 w-3">
+                        <div className={`w-2.5 h-2.5 rounded-full mt-3.5 flex-shrink-0 ${
+                          isPageView
+                            ? 'dark:bg-blue-400 bg-blue-500'
+                            : colors!.dot
+                        }`} />
+                        {!isLast && (
+                          <div className="w-px flex-1 dark:bg-white/10 bg-black/10 my-1" />
+                        )}
+                      </div>
+
+                      {/* Content */}
+                      <div className="flex-1 min-w-0 py-2">
+                          {isPageView ? (
+                            <>
+                              <div className="flex items-center gap-2">
+                                <Eye className="w-4 h-4 dark:text-blue-400 text-blue-500 flex-shrink-0" />
+                                <span className="dark:text-white text-base font-medium truncate">
+                                  {(item.data as any).title || (item.data as any).path}
+                                </span>
+                              </div>
+                              {(item.data as any).title && (
+                                <div className="dark:text-neutral-500 text-neutral-400 text-sm font-mono mt-0.5 ml-6 truncate">
+                                  {(item.data as any).path}
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex items-center gap-2">
+                                <span className={colors!.icon}>{getEventIcon(eventType)}</span>
+                                <span className="dark:text-white text-base font-medium truncate">
+                                  {(item.data as any).eventName}
+                                </span>
+                              </div>
+                              <div className="dark:text-neutral-500 text-neutral-400 text-sm mt-0.5 ml-6">
+                                {eventType}
+                              </div>
+                              {(item.data as any).eventData && (
+                                <div className="dark:text-neutral-500 text-neutral-400 text-sm font-mono mt-1 ml-6 dark:bg-white/5 bg-black/5 rounded-lg px-2.5 py-1.5 max-w-md">
+                                  {JSON.stringify((item.data as any).eventData)}
+                                </div>
+                              )}
+                            </>
+                          )}
+                      </div>
                     </div>
-                    
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {/* Pages */}
+          {activeTab === 'pages' && (
+            <div className="space-y-1">
+              {sessionData.pageViews.length === 0 ? (
+                <div className="text-center py-12 dark:text-neutral-500 text-neutral-400 text-base">
+                  Sayfa goruntulemesi yok
+                </div>
+              ) : (
+                sessionData.pageViews.map((pv, index) => (
+                  <div key={pv.id} className="flex items-center gap-3 py-2.5 px-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-colors">
+                    <span className="dark:text-neutral-600 text-neutral-300 text-sm font-mono w-5 text-right flex-shrink-0">
+                      {index + 1}
+                    </span>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-white font-medium">
-                          {item.type === 'pageview' ? 'Sayfa Görüntüleme' : (item.data as any).eventName}
-                        </span>
-                        <Badge 
-                          variant="outline" 
-                          className={item.type === 'pageview' 
-                            ? 'border-blue-500/50 text-blue-400' 
-                            : getEventColor((item.data as any).eventType)
-                          }
-                        >
-                          {item.type === 'pageview' ? 'Page View' : (item.data as any).eventType}
-                        </Badge>
+                      <div className="dark:text-white text-base font-medium truncate">
+                        {pv.title || pv.path}
                       </div>
-                      
-                      <div className="text-white/60 text-sm mb-2">
-                        {item.type === 'pageview' 
-                          ? (item.data as any).path 
-                          : (item.data as any).eventData ? JSON.stringify((item.data as any).eventData) : 'No additional data'
-                        }
-                      </div>
-                      
-                      <div className="text-white/40 text-xs">
-                        {formatTime(item.timestamp)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="pages" className="space-y-4">
-          <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-            <CardHeader>
-              <CardTitle className="text-white">Sayfa Görüntülemeleri</CardTitle>
-              <CardDescription className="text-white/60">
-                {sessionData.pageViews.length} sayfa görüntüleme kayıtlandı
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {sessionData.pageViews.map((pageView, index) => (
-                  <div key={pageView.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-                    <div className="flex-1">
-                      <div className="text-white font-medium mb-1">
-                        {pageView.title || pageView.path}
-                      </div>
-                      <div className="text-white/60 text-sm font-mono mb-2">
-                        {pageView.path}
-                      </div>
-                      <div className="flex items-center gap-4 text-white/50 text-xs">
-                        <span>{formatTime(pageView.timestamp)}</span>
-                        {pageView.duration && (
-                          <span>Süre: {formatDuration(pageView.duration)}</span>
-                        )}
-                        {pageView.referrer && (
-                          <span>Referrer: {pageView.referrer}</span>
-                        )}
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="border-blue-500/50 text-blue-400">
-                      #{index + 1}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="events" className="space-y-4">
-          <Card className="bg-white/5 backdrop-blur-sm border border-white/10">
-            <CardHeader>
-              <CardTitle className="text-white">Kullanıcı Etkinlikleri</CardTitle>
-              <CardDescription className="text-white/60">
-                {sessionData.events.length} etkinlik kayıtlandı
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {sessionData.events.map((event, index) => (
-                  <div key={event.id} className="flex items-start gap-3 p-3 bg-white/5 rounded-lg">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${getEventColor(event.eventType)}`}>
-                      {getEventIcon(event.eventType)}
-                    </div>
-                    
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-white font-medium">{event.eventName}</span>
-                        <Badge className={getEventColor(event.eventType)}>
-                          {event.eventType}
-                        </Badge>
-                      </div>
-                      
-                      {event.eventData && (
-                        <div className="text-white/60 text-sm mb-2 font-mono bg-white/5 p-2 rounded">
-                          {JSON.stringify(event.eventData, null, 2)}
+                      {pv.title && (
+                        <div className="dark:text-neutral-500 text-neutral-400 text-sm font-mono truncate mt-0.5">
+                          {pv.path}
                         </div>
                       )}
-                      
-                      <div className="text-white/40 text-xs">
-                        {formatTime(event.timestamp)}
-                      </div>
                     </div>
-                    
-                    <Badge variant="outline" className="border-white/20 text-white/60">
-                      #{index + 1}
-                    </Badge>
+                    {pv.duration != null && pv.duration > 0 && (
+                      <span className="dark:text-neutral-500 text-neutral-400 text-sm flex-shrink-0">
+                        {formatDuration(pv.duration)}
+                      </span>
+                    )}
+                    <span className="dark:text-neutral-500 text-neutral-400 text-sm font-mono flex-shrink-0">
+                      {formatTimeShort(pv.timestamp)}
+                    </span>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Events */}
+          {activeTab === 'events' && (
+            <div className="space-y-1">
+              {sessionData.events.length === 0 ? (
+                <div className="text-center py-12 dark:text-neutral-500 text-neutral-400 text-base">
+                  Etkinlik kaydi yok
+                </div>
+              ) : (
+                sessionData.events.map((event) => {
+                  const colors = getEventColor(event.eventType);
+                  return (
+                    <div key={event.id} className="flex items-center gap-3 py-2.5 px-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-colors">
+                      <div className={`w-7 h-7 rounded-lg ${colors.iconBg} flex items-center justify-center flex-shrink-0`}>
+                        <span className={colors.icon}>{getEventIcon(event.eventType)}</span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="dark:text-white text-base font-medium truncate block">{event.eventName}</span>
+                        {event.eventData && (
+                          <div className="dark:text-neutral-500 text-neutral-400 text-sm font-mono mt-1 dark:bg-white/5 bg-black/5 rounded-lg px-2.5 py-1.5">
+                            {JSON.stringify(event.eventData)}
+                          </div>
+                        )}
+                      </div>
+                      <Badge className={`${colors.badge} text-xs border-0 px-1.5 py-0 flex-shrink-0`}>
+                        {event.eventType}
+                      </Badge>
+                      <span className="dark:text-neutral-500 text-neutral-400 text-sm font-mono flex-shrink-0">
+                        {formatTimeShort(event.timestamp)}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
