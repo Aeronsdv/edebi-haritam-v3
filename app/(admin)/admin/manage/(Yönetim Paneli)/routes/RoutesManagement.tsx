@@ -12,7 +12,7 @@ interface Route {
   title: string;
   description: string | null;
   views: number;
-  createdAt: string;
+  createdAt: string | Date;
   user: {
     name: string | null;
     email: string | null;
@@ -177,7 +177,7 @@ Rota Detayları:
     };
   }, []);
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | Date) => {
     return new Date(dateString).toLocaleDateString("tr-TR", {
       year: "numeric",
       month: "long",

@@ -10,11 +10,12 @@ import { logActivity } from '@/lib/activity-logger';
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const { slug } = await params;
     const update = await prisma.siteUpdate.findUnique({
-      where: { slug: params.slug },
+      where: { slug },
       include: {
         author: {
           select: {
@@ -51,9 +52,10 @@ export async function GET(
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const { slug } = await params;
     const session = await getServerSession(authOptions);
 
     if (!session?.user) {
@@ -88,7 +90,7 @@ export async function PUT(
 
     // Mevcut güncellemeyi bul
     const existingUpdate = await prisma.siteUpdate.findUnique({
-      where: { slug: params.slug }
+      where: { slug }
     });
 
     if (!existingUpdate) {
@@ -120,7 +122,7 @@ export async function PUT(
     }
 
     const update = await prisma.siteUpdate.update({
-      where: { slug: params.slug },
+      where: { slug },
       data: updateData,
       include: {
         author: {
@@ -163,9 +165,10 @@ export async function PUT(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { slug: string } }
+  { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const { slug } = await params;
     const session = await getServerSession(authOptions);
 
     if (!session?.user) {
@@ -188,12 +191,12 @@ export async function DELETE(
 
     // Get update info before delete
     const updateToDelete = await prisma.siteUpdate.findUnique({
-      where: { slug: params.slug },
+      where: { slug },
       select: { id: true, title: true }
     });
 
     await prisma.siteUpdate.delete({
-      where: { slug: params.slug }
+      where: { slug }
     });
 
     // Log activity

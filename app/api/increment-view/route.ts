@@ -210,7 +210,7 @@ export async function POST(request: NextRequest) {
       case 'collection': achievementEventType = 'VIEW_COLLECTION'; break;
     }
 
-    let unlockedAchievements = [];
+    let unlockedAchievements: any[] = [];
     if (achievementEventType) {
       unlockedAchievements = await AchievementManager.trackEvent(user.id, achievementEventType);
     }

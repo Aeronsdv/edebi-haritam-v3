@@ -45,7 +45,7 @@ interface Marker {
 
 interface Route {
   id: string;
-  name: string;
+  title: string;
   description: string;
   views: number;
   markers: Marker[];

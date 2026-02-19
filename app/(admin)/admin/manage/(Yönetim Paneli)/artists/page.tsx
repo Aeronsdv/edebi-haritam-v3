@@ -1,9 +1,45 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Search,
+  X,
+  RefreshCw,
+  Loader2,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  UserPlus,
+  Users,
+  BookOpen,
+  EyeOff,
+  Trash2,
+  Pencil,
+  AlertCircle,
+  ArrowUpDown,
+  CheckSquare,
+} from 'lucide-react';
 import BackButton from '@/components/BackButton';
+
+interface Book {
+  id: string;
+  name: string;
+  artistId: string;
+}
 
 interface Artist {
   id: string;
@@ -12,270 +48,591 @@ interface Artist {
   updatedAt: string;
   isPublished: boolean;
   books: Book[];
-  selected?: boolean; // Seçim durumu için ek alan
+  selected?: boolean;
 }
 
-interface Book {
-  id: string;
-  name: string;
-  artistId: string;
+interface FilterState {
+  search: string;
+  isPublished: string;
+  sort: string;
 }
 
+const ITEMS_PER_PAGE = 20;
 
-const ArtistList = () => {
+export default function ArtistList() {
   const [artists, setArtists] = useState<Artist[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [filter, setFilter] = useState<string>('all'); // 'all' veya 'unpublished'
-  const [sort, setSort] = useState<string>('name-asc'); // 'name-asc', 'name-desc', 'date-asc', 'date-desc'
-  const [selectAll, setSelectAll] = useState<boolean>(false);
-  const [isDeleteLoading, setIsDeleteLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [selectAll, setSelectAll] = useState(false);
+  const [isDeleteLoading, setIsDeleteLoading] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    const fetchArtists = async () => {
-      try {
-        // Admin için tüm sanatçıları getir (yüksek limit ile)
-        const response = await fetch('/api/artist?limit=10000');
-        if (!response.ok) {
-          throw new Error('Sanatçılar getirilemedi');
-        }
+  const [filters, setFilters] = useState<FilterState>({
+    search: '',
+    isPublished: '',
+    sort: 'name-asc',
+  });
+
+  const [tempFilters, setTempFilters] = useState<FilterState>(filters);
+
+  const activeFilterCount = Object.entries(filters).filter(
+    ([key, value]) => value !== '' && key !== 'search' && key !== 'sort'
+  ).length;
+
+  const fetchArtists = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      const params = new URLSearchParams();
+      params.set('page', page.toString());
+      params.set('limit', ITEMS_PER_PAGE.toString());
+
+      if (filters.search) params.set('search', filters.search);
+      if (filters.isPublished === 'true') params.set('isPublished', 'true');
+
+      const response = await fetch(`/api/artist?${params.toString()}`);
+      if (response.ok) {
         const data = await response.json();
-        // API'den dönen veri { artists: [...], pagination: {...} } formatında
-        const artistsList: Artist[] = data.artists || [];
-        // Tüm sanatçılar için seçim durumu ekle
-        const artistsWithSelection = artistsList.map(artist => ({
-          ...artist,
-          selected: false
+        const artistsList: Artist[] = (data.artists || []).map((a: Artist) => ({
+          ...a,
+          selected: false,
         }));
-        setArtists(artistsWithSelection);
-        setLoading(false);
-      } catch (error) {
-        console.error('Sanatçı verisi alınırken hata oluştu:', error);
-        setLoading(false);
-      }
-    };
 
-    fetchArtists();
-  }, []);
+        // Client-side sort
+        artistsList.sort((a, b) => {
+          switch (filters.sort) {
+            case 'name-desc':
+              return b.name.localeCompare(a.name);
+            case 'date-asc':
+              return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+            case 'date-desc':
+              return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            case 'books-desc':
+              return (b.books?.length || 0) - (a.books?.length || 0);
+            default:
+              return a.name.localeCompare(b.name);
+          }
+        });
 
+        // Client-side unpublished filter
+        const filtered = filters.isPublished === 'false'
+          ? artistsList.filter(a => !a.isPublished)
+          : artistsList;
 
-  // Filtreleme işlemi
-  const filteredArtists = artists.filter(artist => {
-    if (filter === 'unpublished') {
-      return !artist.isPublished;
-    }
-    return true; // 'all' için tüm sanatçılar
-  });
-
-  // Sıralama işlemi
-  const sortedArtists = filteredArtists.sort((a, b) => {
-    switch (sort) {
-      case 'name-asc':
-        return a.name.localeCompare(b.name); // A-Z
-      case 'name-desc':
-        return b.name.localeCompare(a.name); // Z-A
-      case 'date-asc':
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(); // Eski önce
-      case 'date-desc':
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(); // Yeni önce
-      default:
-        return 0;
-    }
-  });
-
-  const handleFilterChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    setFilter(event.target.value);
-  };
-
-  const handleSortChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    setSort(event.target.value);
-  };
-
-  // Tek bir sanatçıyı seçme/seçimi kaldırma
-  const handleSelectArtist = (id: string) => {
-    const updatedArtists = artists.map(artist => {
-      if (artist.id === id) {
-        return { ...artist, selected: !artist.selected };
-      }
-      return artist;
-
-    });
-    setArtists(updatedArtists);
-    
-    // Tüm filtrelenmiş sanatçılar seçili mi kontrolü
-    const allSelected = filteredArtists.every(artist => 
-      updatedArtists.find(a => a.id === artist.id)?.selected
-    );
-    setSelectAll(allSelected);
-  };
-
-  // Tümünü seç/seçimi kaldır
-  const handleSelectAll = () => {
-    const newSelectAll = !selectAll;
-    setSelectAll(newSelectAll);
-    
-    const updatedArtists = artists.map(artist => {
-      // Sadece filtrelenen sanatçıların seçim durumlarını değiştir
-      if (filteredArtists.some(filteredArtist => filteredArtist.id === artist.id)) {
-        return { ...artist, selected: newSelectAll };
-      }
-      return artist;
-    });
-    
-    setArtists(updatedArtists);
-  };
-
-  // Seçili sanatçıları silme işlemi
-  const handleDeleteSelected = async () => {
-    const selectedIds = artists.filter(artist => artist.selected).map(artist => artist.id);
-    
-    if (selectedIds.length === 0) {
-      alert('Lütfen silmek için en az bir sanatçı seçin.');
-      return;
-    }
-    
-    if (window.confirm(`${selectedIds.length} sanatçıyı ve onlara ait tüm eserleri silmek istediğinizden emin misiniz?`)) {
-      setIsDeleteLoading(true);
-      
-      try {
-        // Seçili her bir sanatçı için DELETE isteği gönder
-        const deletePromises = selectedIds.map(id => 
-          fetch(`/api/admin/artist/${id}/delete`, {
-            method: 'DELETE',
-          }).then(response => {
-            if (!response.ok) {
-              throw new Error(`Sanatçı silme hatası: ${id}`);
-            }
-            return response.json();
-          })
+        setArtists(filtered);
+        setTotalCount(
+          filters.isPublished === 'false'
+            ? filtered.length
+            : data.pagination?.total || filtered.length
         );
-        
-        await Promise.all(deletePromises);
-        
-        // Silinen sanatçıları listeden çıkar
-        const remainingArtists = artists.filter(artist => !selectedIds.includes(artist.id));
-        setArtists(remainingArtists);
-        setSelectAll(false);
-        
-        alert('Seçili sanatçılar başarıyla silindi.');
-      } catch (error) {
-        console.error('Sanatçıları silerken hata oluştu:', error);
-        alert('Silme işlemi sırasında bir hata oluştu.');
-      } finally {
-        setIsDeleteLoading(false);
       }
+    } catch (error) {
+      console.error('Sanatci verisi alinamadi:', error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [page, filters]);
+
+  useEffect(() => {
+    fetchArtists();
+  }, [fetchArtists]);
+
+  // Debounce search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilters(prev => ({ ...prev, search: tempFilters.search }));
+      setPage(1);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [tempFilters.search]);
+
+  const applyFilters = () => {
+    setFilters(prev => ({
+      ...prev,
+      isPublished: tempFilters.isPublished,
+      sort: tempFilters.sort,
+    }));
+    setPage(1);
+    setShowFilters(false);
+    setSelectAll(false);
+  };
+
+  const resetFilters = () => {
+    const empty: FilterState = { search: '', isPublished: '', sort: 'name-asc' };
+    setTempFilters(empty);
+    setFilters(empty);
+    setPage(1);
+    setSelectAll(false);
+  };
+
+  const handleSelectArtist = (id: string) => {
+    setArtists(prev => {
+      const updated = prev.map(a =>
+        a.id === id ? { ...a, selected: !a.selected } : a
+      );
+      setSelectAll(updated.every(a => a.selected));
+      return updated;
+    });
+  };
+
+  const handleSelectAll = () => {
+    const next = !selectAll;
+    setSelectAll(next);
+    setArtists(prev => prev.map(a => ({ ...a, selected: next })));
+  };
+
+  const handleDeleteSelected = async () => {
+    const selectedIds = artists.filter(a => a.selected).map(a => a.id);
+    if (selectedIds.length === 0) return;
+
+    if (!window.confirm(`${selectedIds.length} sanatciyi ve tum eserlerini silmek istediginizden emin misiniz?`)) return;
+
+    setIsDeleteLoading(true);
+    try {
+      await Promise.all(
+        selectedIds.map(id =>
+          fetch(`/api/admin/artist/${id}/delete`, { method: 'DELETE' }).then(res => {
+            if (!res.ok) throw new Error(`Silme hatasi: ${id}`);
+            return res.json();
+          })
+        )
+      );
+      setSelectAll(false);
+      fetchArtists(true);
+    } catch (error) {
+      console.error('Silme hatasi:', error);
+      alert('Silme islemi sirasinda bir hata olustu.');
+    } finally {
+      setIsDeleteLoading(false);
     }
   };
 
-  // Seçili sanatçı sayısı
-  const selectedCount = artists.filter(artist => artist.selected).length;
+  const selectedCount = artists.filter(a => a.selected).length;
+  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+  const unpublishedCount = artists.filter(a => !a.isPublished).length;
 
-  if (loading) return <div className="flex justify-center items-center min-h-screen">Yükleniyor...</div>;
+  const sortLabels: Record<string, string> = {
+    'name-asc': 'A-Z',
+    'name-desc': 'Z-A',
+    'date-asc': 'Eski Once',
+    'date-desc': 'Yeni Once',
+    'books-desc': 'Eser Sayisi',
+  };
 
   return (
     <div className="pb-24">
-      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5">
-        <div className="flex justify-between items-center w-full">
-          <div className='flex items-center'>
-            <BackButton />
-            <h4 className='text-4xl font-semibold mx-4'>Sanatçılar</h4>
-          </div>
-          <div className="flex gap-4">
-            {selectedCount > 0 && (
-              <button 
-                onClick={handleDeleteSelected}
-                disabled={isDeleteLoading}
-                className="bg-red-600 px-6 py-3 rounded-xl font-semibold"
-              >
-                {isDeleteLoading ? 'Siliniyor...' : `Seçilenleri Sil (${selectedCount})`}
-              </button>
-            )}
-            <button 
-              onClick={() => router.push('/admin/add/artists')}
-              className="bg-white/5 px-6 py-3 rounded-xl font-semibold"
-            >
-              Yeni Sanatçı Ekle
-            </button>
-          </div>
-        </div>
-        <div className='bg-neutral-900 p-3 px-4 rounded-3xl w-full'>
-          <div className="mb-4 flex gap-4 items-center">
-            {/* Hepsini Seç Checkbox */}
-            <div className="flex items-center space-x-3 bg-neutral-800 p-2 rounded-xl">
-              <input
-                type="checkbox"
-                id="selectAll"
-                checked={selectAll}
-                onChange={handleSelectAll}
-                className="w-5.5 h-5.5 cursor-pointer appearance-none bg-transparent checked:bg-blue-600 checked:rounded-sm border-0 focus:ring-0 focus:outline-none"
-              />
+      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:px-5">
+        {/* Header */}
+        <div className="w-full">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <BackButton />
+              <div>
+                <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+                  <Users className="w-7 h-7 text-blue-500" />
+                  Sanatcilar
+                </h1>
+                <p className="dark:text-neutral-400 text-neutral-500 mt-1">
+                  Sanatcilari yonetin, duzenleyin ve takip edin
+                </p>
+              </div>
             </div>
-            
-            {/* Filtreleme dropdown */}
-            <select
-              value={filter}
-              onChange={handleFilterChange}
-              className="bg-neutral-800 text-white p-2 rounded-lg"
-            >
-              <option value="all">Filtre Seç</option>
-              <option value="unpublished">Yayında Değil</option>
-              <option value="all">Hepsi</option>
-            </select>
 
-            {/* Sıralama dropdown */}
-            <select
-              value={sort}
-              onChange={handleSortChange}
-              className="bg-neutral-800 text-white p-2 rounded-lg"
-            >
-              <option value="name-asc">A&#39;dan Z&#39;ye</option>
-              <option value="name-desc">Z&#39;den A&#39;ya</option>
-              <option value="date-asc">Tarihe Göre (Eski Önce)</option>
-              <option value="date-desc">Tarihe Göre (Yeni Önce)</option>
-            </select>
-          </div>
-
-          <div>
-            <ul className='flex flex-col'>
-              {sortedArtists.length > 0 ? (
-                sortedArtists.map((artist) => (
-                  <li key={artist.id} className='flex items-center justify-between w-full p-4 border-t border-white/10'>
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center bg-white/5 p-2 rounded-xl">
-                        <input
-                          type="checkbox"
-                          id={`artist-${artist.id}`}
-                          checked={artist.selected || false}
-                          onChange={() => handleSelectArtist(artist.id)}
-                          className="w-5.5 h-5.5 cursor-pointer appearance-none bg-transparent checked:bg-blue-600 checked:rounded-sm border-0 focus:ring-0 focus:outline-none"
-                        />
-                      </div>
-                     
-                      <div>
-                        <h3 className='text-xl font-semibold'>{artist.name}</h3>
-                        <p className='text-neutral-400'>{new Date(artist.createdAt).toLocaleString()}</p>
-                        <p className='text-neutral-500'>Eser Sayısı: {artist.books?.length || 0}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center">
-                      {!artist.isPublished && (
-                        <span className="text-red-500 font-semibold text-sm mr-4">Yayında Değil</span>
-                      )}
-                      <Link href={`/admin/edit/artists/${artist.id}`} className='bg-blue-600 px-4 py-2 rounded-xl font-medium'>
-                        Düzenle
-                      </Link>
-                    </div>
-                  </li>
-                ))
-              ) : (
-                <li className="p-4 text-center">Hiç sanatçı bulunamadı.</li>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchArtists(true)}
+                disabled={refreshing}
+                className="dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                Yenile
+              </Button>
+              {selectedCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDeleteSelected}
+                  disabled={isDeleteLoading}
+                  className="border-red-500/50 text-red-500 hover:bg-red-500/10"
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
+                </Button>
               )}
-            </ul>
+              <Button
+                size="sm"
+                onClick={() => router.push('/admin/add/artists')}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                <UserPlus className="w-4 h-4 mr-2" />
+                Yeni Sanatci
+              </Button>
+            </div>
           </div>
         </div>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
+          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg dark:bg-blue-500/20 bg-blue-100">
+                <Users className="w-5 h-5 dark:text-blue-400 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm dark:text-neutral-400 text-neutral-500">Toplam</p>
+                <p className="text-xl font-bold dark:text-white text-neutral-900">{totalCount}</p>
+              </div>
+            </div>
+          </Card>
+          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg dark:bg-green-500/20 bg-green-100">
+                <BookOpen className="w-5 h-5 dark:text-green-400 text-green-600" />
+              </div>
+              <div>
+                <p className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Eser</p>
+                <p className="text-xl font-bold dark:text-white text-neutral-900">
+                  {artists.reduce((sum, a) => sum + (a.books?.length || 0), 0)}
+                </p>
+              </div>
+            </div>
+          </Card>
+          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg dark:bg-amber-500/20 bg-amber-100">
+                <EyeOff className="w-5 h-5 dark:text-amber-400 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm dark:text-neutral-400 text-neutral-500">Yayinda Degil</p>
+                <p className="text-xl font-bold dark:text-white text-neutral-900">{unpublishedCount}</p>
+              </div>
+            </div>
+          </Card>
+          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg dark:bg-violet-500/20 bg-violet-100">
+                <CheckSquare className="w-5 h-5 dark:text-violet-400 text-violet-600" />
+              </div>
+              <div>
+                <p className="text-sm dark:text-neutral-400 text-neutral-500">Secili</p>
+                <p className="text-xl font-bold dark:text-white text-neutral-900">{selectedCount}</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Search & Filters */}
+        <div className="flex flex-col md:flex-row gap-4 w-full">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+            <Input
+              placeholder="Sanatci ara..."
+              value={tempFilters.search}
+              onChange={(e) => setTempFilters(prev => ({ ...prev, search: e.target.value }))}
+              className="pl-10 dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-300 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400"
+            />
+            {tempFilters.search && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+                onClick={() => setTempFilters(prev => ({ ...prev, search: '' }))}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* Select All Toggle */}
+          <Button
+            variant="outline"
+            size="default"
+            onClick={handleSelectAll}
+            className={`gap-2 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 ${
+              selectAll ? 'dark:border-blue-500 border-blue-500' : ''
+            }`}
+          >
+            <CheckSquare className="w-4 h-4" />
+            {selectAll ? 'Secimi Kaldir' : 'Tumunu Sec'}
+          </Button>
+
+          {/* Filter Button */}
+          <Popover open={showFilters} onOpenChange={setShowFilters}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                className={`gap-2 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 ${
+                  activeFilterCount > 0 ? 'dark:border-blue-500 border-blue-500' : ''
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                Filtreler
+                {activeFilterCount > 0 && (
+                  <Badge variant="secondary" className="ml-1 h-5 px-1.5 dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600">
+                    {activeFilterCount}
+                  </Badge>
+                )}
+                <ChevronDown className="w-4 h-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4" align="end">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-semibold dark:text-white text-neutral-900">Gelismis Filtreler</h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={resetFilters}
+                    className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900"
+                  >
+                    <X className="w-4 h-4 mr-1" />
+                    Sifirla
+                  </Button>
+                </div>
+
+                {/* Yayin Durumu */}
+                <div className="space-y-2">
+                  <Label className="dark:text-neutral-300 text-neutral-700">
+                    <EyeOff className="w-4 h-4 inline mr-2" />
+                    Yayin Durumu
+                  </Label>
+                  <select
+                    value={tempFilters.isPublished}
+                    onChange={(e) => setTempFilters(prev => ({ ...prev, isPublished: e.target.value }))}
+                    className="w-full h-10 rounded-md dark:bg-neutral-700 bg-neutral-100 dark:border-neutral-600 border-neutral-300 dark:text-white text-neutral-900 px-3 text-sm"
+                  >
+                    <option value="">Hepsi</option>
+                    <option value="true">Sadece Yayinda</option>
+                    <option value="false">Sadece Yayinda Degil</option>
+                  </select>
+                </div>
+
+                {/* Siralama */}
+                <div className="space-y-2">
+                  <Label className="dark:text-neutral-300 text-neutral-700">
+                    <ArrowUpDown className="w-4 h-4 inline mr-2" />
+                    Siralama
+                  </Label>
+                  <select
+                    value={tempFilters.sort}
+                    onChange={(e) => setTempFilters(prev => ({ ...prev, sort: e.target.value }))}
+                    className="w-full h-10 rounded-md dark:bg-neutral-700 bg-neutral-100 dark:border-neutral-600 border-neutral-300 dark:text-white text-neutral-900 px-3 text-sm"
+                  >
+                    <option value="name-asc">A&apos;dan Z&apos;ye</option>
+                    <option value="name-desc">Z&apos;den A&apos;ya</option>
+                    <option value="date-asc">Tarihe Gore (Eski Once)</option>
+                    <option value="date-desc">Tarihe Gore (Yeni Once)</option>
+                    <option value="books-desc">Eser Sayisina Gore</option>
+                  </select>
+                </div>
+
+                <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
+                  Filtreleri Uygula
+                </Button>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Active Filters */}
+        {activeFilterCount > 0 && (
+          <div className="flex flex-wrap gap-2 w-full">
+            {filters.isPublished && (
+              <Badge variant="secondary" className="dark:bg-neutral-800 bg-neutral-200 dark:text-neutral-300 text-neutral-700 gap-1">
+                <EyeOff className="w-3 h-3" />
+                {filters.isPublished === 'true' ? 'Yayinda' : 'Yayinda Degil'}
+                <button
+                  onClick={() => {
+                    setFilters(prev => ({ ...prev, isPublished: '' }));
+                    setTempFilters(prev => ({ ...prev, isPublished: '' }));
+                  }}
+                  className="ml-1 hover:dark:text-white hover:text-neutral-900"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            )}
+          </div>
+        )}
+
+        {/* Sort indicator */}
+        {filters.sort !== 'name-asc' && (
+          <div className="flex w-full">
+            <Badge variant="secondary" className="dark:bg-neutral-800 bg-neutral-200 dark:text-neutral-300 text-neutral-700 gap-1">
+              <ArrowUpDown className="w-3 h-3" />
+              {sortLabels[filters.sort]}
+              <button
+                onClick={() => {
+                  setFilters(prev => ({ ...prev, sort: 'name-asc' }));
+                  setTempFilters(prev => ({ ...prev, sort: 'name-asc' }));
+                }}
+                className="ml-1 hover:dark:text-white hover:text-neutral-900"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </Badge>
+          </div>
+        )}
+
+        {/* Artist List */}
+        <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 w-full">
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="w-8 h-8 animate-spin dark:text-neutral-400 text-neutral-500" />
+            </div>
+          ) : artists.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20">
+              <AlertCircle className="w-12 h-12 dark:text-neutral-500 text-neutral-400 mb-4" />
+              <p className="dark:text-neutral-400 text-neutral-500 text-lg font-medium">
+                Sanatci bulunamadi
+              </p>
+              <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">
+                Filtrelerinizi degistirerek tekrar deneyin
+              </p>
+            </div>
+          ) : (
+            <ScrollArea className="h-[600px]">
+              <div className="divide-y dark:divide-neutral-700 divide-neutral-200">
+                {artists.map((artist) => (
+                  <div
+                    key={artist.id}
+                    className={`flex items-center gap-4 p-4 transition-all hover:dark:bg-neutral-700/50 hover:bg-neutral-50 ${
+                      artist.selected
+                        ? 'dark:bg-blue-500/5 bg-blue-50'
+                        : ''
+                    }`}
+                  >
+                    {/* Checkbox */}
+                    <button
+                      onClick={() => handleSelectArtist(artist.id)}
+                      className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                        artist.selected
+                          ? 'bg-blue-600 border-blue-600'
+                          : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
+                      }`}
+                    >
+                      {artist.selected && (
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </button>
+
+                    {/* Artist Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium dark:text-white text-neutral-900">
+                          {artist.name}
+                        </span>
+                        {!artist.isPublished && (
+                          <Badge variant="secondary" className="h-5 dark:bg-amber-500/20 bg-amber-100 dark:text-amber-400 text-amber-700 text-xs">
+                            <EyeOff className="w-3 h-3 mr-1" />
+                            Yayinda Degil
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                          <BookOpen className="w-3 h-3" />
+                          {artist.books?.length || 0} eser
+                        </span>
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400">
+                          {new Date(artist.createdAt).toLocaleDateString('tr-TR')}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <Link
+                      href={`/admin/edit/artists/${artist.id}`}
+                      className="flex-shrink-0"
+                    >
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="dark:border-neutral-600 dark:text-neutral-300 dark:hover:bg-neutral-700 gap-1.5"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Duzenle
+                      </Button>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+          )}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between p-4 border-t dark:border-neutral-700 border-neutral-200">
+              <p className="text-sm dark:text-neutral-400 text-neutral-500">
+                Toplam {totalCount} sanatci ({page}/{totalPages} sayfa)
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                  className="dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 disabled:opacity-50"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (page <= 3) {
+                      pageNum = i + 1;
+                    } else if (page >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = page - 2 + i;
+                    }
+                    return (
+                      <Button
+                        key={pageNum}
+                        variant={page === pageNum ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setPage(pageNum)}
+                        className={
+                          page === pageNum
+                            ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                            : 'dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                        }
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  })}
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                  className="dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 disabled:opacity-50"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
       </section>
     </div>
   );
-};
-
-export default ArtistList;
+}

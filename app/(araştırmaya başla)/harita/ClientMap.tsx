@@ -18,7 +18,7 @@ interface Marker {
 
 interface RawRoute {
   id: string;
-  name: string;
+  title: string;
   description: string;
   views: number;
   markers: string[]; // Array of marker IDs
@@ -26,7 +26,7 @@ interface RawRoute {
 
 interface Route {
   id: string;
-  name: string;
+  title: string;
   description: string;
   views: number;
   markers: Marker[]; // Array of Marker objects

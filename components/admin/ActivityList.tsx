@@ -90,6 +90,10 @@ const activityIcons: Record<ActivityAction, React.ComponentType<{ className?: st
   ADMIN_UPDATE_ADD: Bell,
   ADMIN_UPDATE_EDIT: BellRing,
   ADMIN_UPDATE_DELETE: BellOff,
+  ADMIN_ARTIST_EDIT_APPROVE: UserPen,
+  ADMIN_ARTIST_EDIT_REJECT: UserMinus,
+  ADMIN_BOOK_EDIT_APPROVE: BookMarked,
+  ADMIN_BOOK_EDIT_REJECT: BookX,
 };
 
 interface ActivityUser {

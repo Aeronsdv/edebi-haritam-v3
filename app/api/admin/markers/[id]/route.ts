@@ -7,9 +7,10 @@ import { logActivity } from '@/lib/activity-logger';
 // Marker sil
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await getServerSession(authOptions);
     
     const user = await prisma.user.findUnique({
@@ -24,7 +25,7 @@ export async function DELETE(
       );
     }
 
-    const markerId = params.id;
+    const markerId = id;
 
     if (!markerId) {
       return NextResponse.json(

@@ -442,7 +442,7 @@ export default function RotaDetayPage() {
                 isLoading={false}
                 selectedRoute={route ? {
                   id: route.id,
-                  name: route.title,
+                  title: route.title,
                   description: route.description || '',
                   views: route.views,
                   markers: route.markers

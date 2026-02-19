@@ -6,9 +6,10 @@ import { logActivity } from "@/lib/activity-logger";
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.email) {
@@ -30,7 +31,7 @@ export async function PATCH(
     }
 
     const route = await prisma.route.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         title: title.trim(),
         description: description?.trim() || null,
@@ -60,9 +61,10 @@ export async function PATCH(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id: routeId } = await params;
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.email) {
@@ -79,7 +81,7 @@ export async function DELETE(
 
     // Önce rotanın var olup olmadığını kontrol et
     const existingRoute = await prisma.route.findUnique({
-      where: { id: params.id },
+      where: { id: routeId },
       include: {
         _count: {
           select: {
@@ -99,7 +101,7 @@ export async function DELETE(
     await prisma.$transaction(async (tx) => {
       // 1. Route'un varlığını kontrol et ve ilişkili verileri getir
       const route = await tx.route.findUnique({
-        where: { id: params.id },
+        where: { id: routeId },
         include: {
           collections: true,
           markers: true,
@@ -112,7 +114,7 @@ export async function DELETE(
 
       // 2. RouteView'ları sil
       await tx.routeView.deleteMany({
-        where: { routeId: params.id },
+        where: { routeId },
       });
 
       // 3. Collection'lardan route'u çıkar
@@ -121,7 +123,7 @@ export async function DELETE(
           where: { id: collection.id },
           data: {
             routes: {
-              disconnect: { id: params.id },
+              disconnect: { id: routeId },
             },
           },
         });
@@ -133,7 +135,7 @@ export async function DELETE(
           where: { id: marker.id },
           data: {
             routes: {
-              disconnect: { id: params.id },
+              disconnect: { id: routeId },
             },
           },
         });
@@ -141,7 +143,7 @@ export async function DELETE(
 
       // 5. Son olarak rotayı sil
       await tx.route.delete({
-        where: { id: params.id },
+        where: { id: routeId },
       });
 
       return route;
@@ -152,7 +154,7 @@ export async function DELETE(
       userId: user.id,
       action: "ADMIN_ROUTE_DELETE",
       entityType: "ROUTE",
-      entityId: params.id,
+      entityId: routeId,
       entityName: existingRoute.title,
       isAdmin: true,
     });

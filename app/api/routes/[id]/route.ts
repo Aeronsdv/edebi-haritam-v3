@@ -49,9 +49,10 @@ export async function GET(
 // Rotayı güncelle
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const data = await request.json();
     
     // Gerekli alanların kontrolü
@@ -64,7 +65,7 @@ export async function PUT(
 
     const route = await prisma.route.update({
       where: {
-        id: params.id,
+        id,
       },
       data: {
         title: data.title,
@@ -96,12 +97,13 @@ export async function PUT(
 // Rotayı sil
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     await prisma.route.delete({
       where: {
-        id: params.id,
+        id,
       },
     });
 

@@ -5,12 +5,13 @@ import { prisma } from '@/lib/prisma';
 import SessionDetailView from '@/components/admin/analytics/SessionDetailView';
 
 interface SessionDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export default async function SessionDetailPage({ params }: SessionDetailPageProps) {
+  const { id } = await params;
   const session = await getServerSession(authOptions);
 
   if (!session?.user) {
@@ -27,7 +28,7 @@ export default async function SessionDetailPage({ params }: SessionDetailPagePro
 
   // Session verisini getir
   const sessionData = await prisma.analyticsSession.findUnique({
-    where: { id: params.id },
+    where: { id },
     include: {
       user: {
         select: {

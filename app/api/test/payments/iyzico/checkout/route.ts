@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
       city: "İstanbul",
       country: "Turkey",
       zipCode: "34330",
-      ip: req.ip ?? "85.34.78.112",
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0] ?? "85.34.78.112",
     }
 
     const addressDefaults = {
