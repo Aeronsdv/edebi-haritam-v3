@@ -34,6 +34,7 @@ import {
   CheckSquare,
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
+import { useToast } from '@/components/ui/use-toast';
 
 interface Book {
   id: string;
@@ -60,6 +61,7 @@ interface FilterState {
 const ITEMS_PER_PAGE = 20;
 
 export default function BookList() {
+  const { toast } = useToast();
   const [books, setBooks] = useState<Book[]>([]);
   const [allArtists, setAllArtists] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,6 +71,10 @@ export default function BookList() {
   const [selectAll, setSelectAll] = useState(false);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [artistSearchQuery, setArtistSearchQuery] = useState('');
+  const [showArtistDropdown, setShowArtistDropdown] = useState(false);
+  const [showPublishDropdown, setShowPublishDropdown] = useState(false);
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
   const hasFetchedBooks = useRef(false);
   const hasFetchedArtists = useRef(false);
   const router = useRouter();
@@ -235,10 +241,18 @@ export default function BookList() {
         )
       );
       setSelectAll(false);
+      toast({
+        title: 'Eserler silindi',
+        description: `${selectedIds.length} eser başarıyla silindi.`,
+      });
       fetchBooks(true);
     } catch (error) {
       console.error('Silme hatası:', error);
-      alert('Silme işlemi sırasında bir hata oluştu.');
+      toast({
+        title: 'Silme hatası',
+        description: 'Silme işlemi sırasında bir hata oluştu.',
+        variant: 'destructive',
+      });
     } finally {
       setIsDeleteLoading(false);
     }
@@ -435,15 +449,47 @@ export default function BookList() {
                       <EyeOff className="w-4 h-4" />
                       Yayın Durumu
                     </Label>
-                    <select
-                      value={tempFilters.isPublished}
-                      onChange={(e) => setTempFilters(prev => ({ ...prev, isPublished: e.target.value }))}
-                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
-                    >
-                      <option value="">Hepsi</option>
-                      <option value="true">Sadece Yayında</option>
-                      <option value="false">Sadece Yayında Değil</option>
-                    </select>
+                    <div className="relative">
+                      <EyeOff className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
+                      <button
+                        type="button"
+                        onClick={() => setShowPublishDropdown(!showPublishDropdown)}
+                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                      >
+                        {tempFilters.isPublished === '' && 'Hepsi'}
+                        {tempFilters.isPublished === 'true' && 'Sadece Yayında'}
+                        {tempFilters.isPublished === 'false' && 'Sadece Yayında Değil'}
+                      </button>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
+                      {showPublishDropdown && (
+                        <>
+                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowPublishDropdown(false)} />
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto">
+                            {[
+                              { value: '', label: 'Hepsi', icon: <EyeOff className="w-3.5 h-3.5 dark:text-neutral-400 text-neutral-500" /> },
+                              { value: 'true', label: 'Sadece Yayında', icon: <BookOpen className="w-3.5 h-3.5 dark:text-green-400 text-green-600" /> },
+                              { value: 'false', label: 'Sadece Yayında Değil', icon: <EyeOff className="w-3.5 h-3.5 dark:text-amber-400 text-amber-600" /> },
+                            ].map((option) => (
+                              <button
+                                key={option.value}
+                                onClick={() => {
+                                  setTempFilters(prev => ({ ...prev, isPublished: option.value }));
+                                  setShowPublishDropdown(false);
+                                }}
+                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
+                                  tempFilters.isPublished === option.value ? 'dark:bg-white/10 bg-black/10' : ''
+                                }`}
+                              >
+                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
+                                  {option.icon}
+                                </div>
+                                <span className="dark:text-white text-neutral-900">{option.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   {/* Sanatçı Filtresi */}
@@ -452,18 +498,87 @@ export default function BookList() {
                       <Users className="w-4 h-4" />
                       Sanatçı
                     </Label>
-                    <select
-                      value={tempFilters.artistId}
-                      onChange={(e) => setTempFilters(prev => ({ ...prev, artistId: e.target.value }))}
-                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
-                    >
-                      <option value="">Tüm Sanatçılar</option>
-                      {allArtists.map(artist => (
-                        <option key={artist.id} value={artist.id}>
-                          {artist.name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
+                      <Input
+                        placeholder="Sanatçı ara..."
+                        value={tempFilters.artistId ? (allArtists.find(a => a.id === tempFilters.artistId)?.name || '') : artistSearchQuery}
+                        onChange={(e) => {
+                          setArtistSearchQuery(e.target.value);
+                          setTempFilters(prev => ({ ...prev, artistId: '' }));
+                          setShowArtistDropdown(true);
+                        }}
+                        onFocus={() => setShowArtistDropdown(true)}
+                        className="pl-10 pr-8 h-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl text-sm"
+                      />
+                      {(tempFilters.artistId || artistSearchQuery) ? (
+                        <button
+                          onClick={() => {
+                            setTempFilters(prev => ({ ...prev, artistId: '' }));
+                            setArtistSearchQuery('');
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 z-10"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <ChevronDown
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 cursor-pointer"
+                          onClick={() => setShowArtistDropdown(!showArtistDropdown)}
+                        />
+                      )}
+                      {showArtistDropdown && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-[9998]"
+                            onClick={() => setShowArtistDropdown(false)}
+                          />
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
+                            <button
+                              onClick={() => {
+                                setTempFilters(prev => ({ ...prev, artistId: '' }));
+                                setArtistSearchQuery('');
+                                setShowArtistDropdown(false);
+                              }}
+                              className={`w-full px-4 py-2.5 text-left dark:text-white text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-2 border-b dark:border-white/5 border-black/5 transition-all text-sm ${
+                                !tempFilters.artistId ? 'dark:bg-white/10 bg-black/10' : ''
+                              }`}
+                            >
+                              <Users className="w-4 h-4" />
+                              Tüm Sanatçılar
+                            </button>
+                            {allArtists
+                              .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
+                              .length === 0 ? (
+                              <div className="px-4 py-3 text-center dark:text-neutral-400 text-neutral-500 text-sm">
+                                Sanatçı bulunamadı
+                              </div>
+                            ) : (
+                              allArtists
+                                .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
+                                .map(artist => (
+                                  <button
+                                    key={artist.id}
+                                    onClick={() => {
+                                      setTempFilters(prev => ({ ...prev, artistId: artist.id }));
+                                      setArtistSearchQuery('');
+                                      setShowArtistDropdown(false);
+                                    }}
+                                    className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
+                                      tempFilters.artistId === artist.id ? 'dark:bg-white/10 bg-black/10' : ''
+                                    }`}
+                                  >
+                                    <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                                      <Users className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" />
+                                    </div>
+                                    <span className="dark:text-white text-neutral-900 truncate">{artist.name}</span>
+                                  </button>
+                                ))
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   {/* Sıralama */}
@@ -472,17 +587,53 @@ export default function BookList() {
                       <ArrowUpDown className="w-4 h-4" />
                       Sıralama
                     </Label>
-                    <select
-                      value={tempFilters.sort}
-                      onChange={(e) => setTempFilters(prev => ({ ...prev, sort: e.target.value }))}
-                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
-                    >
-                      <option value="name-asc">A&apos;dan Z&apos;ye</option>
-                      <option value="name-desc">Z&apos;den A&apos;ya</option>
-                      <option value="date-asc">Tarihe Göre (Eski Önce)</option>
-                      <option value="date-desc">Tarihe Göre (Yeni Önce)</option>
-                      <option value="artist-asc">Sanatçı Adına Göre</option>
-                    </select>
+                    <div className="relative">
+                      <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
+                      <button
+                        type="button"
+                        onClick={() => setShowSortDropdown(!showSortDropdown)}
+                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                      >
+                        {{
+                          'name-asc': "A'dan Z'ye",
+                          'name-desc': "Z'den A'ya",
+                          'date-asc': 'Tarihe Göre (Eski Önce)',
+                          'date-desc': 'Tarihe Göre (Yeni Önce)',
+                          'artist-asc': 'Sanatçı Adına Göre',
+                        }[tempFilters.sort]}
+                      </button>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
+                      {showSortDropdown && (
+                        <>
+                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowSortDropdown(false)} />
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto">
+                            {[
+                              { value: 'name-asc', label: "A'dan Z'ye", icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" /> },
+                              { value: 'name-desc', label: "Z'den A'ya", icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" /> },
+                              { value: 'date-asc', label: 'Tarihe Göre (Eski Önce)', icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-purple-400 text-purple-600" /> },
+                              { value: 'date-desc', label: 'Tarihe Göre (Yeni Önce)', icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-purple-400 text-purple-600" /> },
+                              { value: 'artist-asc', label: 'Sanatçı Adına Göre', icon: <Users className="w-3.5 h-3.5 dark:text-green-400 text-green-600" /> },
+                            ].map((option) => (
+                              <button
+                                key={option.value}
+                                onClick={() => {
+                                  setTempFilters(prev => ({ ...prev, sort: option.value }));
+                                  setShowSortDropdown(false);
+                                }}
+                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
+                                  tempFilters.sort === option.value ? 'dark:bg-white/10 bg-black/10' : ''
+                                }`}
+                              >
+                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
+                                  {option.icon}
+                                </div>
+                                <span className="dark:text-white text-neutral-900">{option.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">

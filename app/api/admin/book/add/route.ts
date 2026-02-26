@@ -37,6 +37,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Kullanıcı bulunamadı' }, { status: 404 });
     }
 
+    // Aynı ID'ye sahip eser var mı kontrol et
+    const existingBook = await prisma.book.findUnique({ where: { id } });
+    if (existingBook) {
+      return NextResponse.json({ message: `"${id}" ID'sine sahip bir eser zaten mevcut. Lütfen farklı bir ID kullanın.` }, { status: 409 });
+    }
+
     // Kitap ekleyelim
     const book = await prisma.book.create({
       data: {

@@ -2,114 +2,262 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import BackButton from "@/components/BackButton";
+import {
+  Search,
+  X,
+  Clock,
+  CheckCircle,
+  XCircle,
+  Pencil,
+  AlertCircle,
+  Calendar,
+  User,
+  Users,
+  BookOpen,
+  ListFilter,
+} from "lucide-react";
 import { BookEdit } from "./page";
+
+const STATUS_CONFIG = {
+  PENDING: { label: "Beklemede", icon: Clock, color: "dark:bg-yellow-500/15 bg-yellow-100 dark:text-yellow-400 text-yellow-700" },
+  APPROVED: { label: "Onaylandı", icon: CheckCircle, color: "dark:bg-green-500/15 bg-green-100 dark:text-green-400 text-green-700" },
+  REJECTED: { label: "Reddedildi", icon: XCircle, color: "dark:bg-red-500/15 bg-red-100 dark:text-red-400 text-red-700" },
+};
 
 export default function BookEditsClient({ initialEdits }: { initialEdits: BookEdit[] }) {
   const [filter, setFilter] = useState<'all' | 'PENDING' | 'APPROVED' | 'REJECTED'>('all');
-  
-  const filteredEdits = initialEdits.filter(edit => 
-    filter === 'all' ? true : edit.status === filter
-  );
+  const [search, setSearch] = useState('');
+
+  const filteredEdits = initialEdits.filter(edit => {
+    const matchesFilter = filter === 'all' || edit.status === filter;
+    const matchesSearch = search === '' ||
+      edit.book.name.toLowerCase().includes(search.toLowerCase()) ||
+      (edit.user.name?.toLowerCase().includes(search.toLowerCase()));
+    return matchesFilter && matchesSearch;
+  });
+
+  const pendingCount = initialEdits.filter(e => e.status === 'PENDING').length;
+  const approvedCount = initialEdits.filter(e => e.status === 'APPROVED').length;
+  const rejectedCount = initialEdits.filter(e => e.status === 'REJECTED').length;
 
   return (
-    <div className="container mx-auto ">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-3">
-        <h1 className="text-2xl md:text-3xl font-bold">Eser Düzenleme İstekleri</h1>
-        <Link 
-          href="/admin/manage/edits/artist" 
-          className="bg-blue-600 font-medium text-white px-4 py-2 rounded-xl hover:bg-blue-700"
-        >
-          Sanatçı Düzenlemeleri
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+              Eser Düzenleme İstekleri
+            </h1>
+            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
+              Kullanıcıların eser düzenleme taleplerini inceleyin ve yönetin
+            </p>
+          </div>
+        </div>
+
+        <Link href="/admin/manage/edits/artist">
+          <Button
+            size="sm"
+            className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+          >
+            <Users className="w-4 h-4 mr-2" />
+            Sanatçı Düzenlemeleri
+          </Button>
         </Link>
       </div>
 
-      <div className="flex flex-wrap gap-3 mb-6">
-        <button
-          className={`px-4 py-2 rounded-xl font-medium text-sm transition-colors ${
-            filter === 'all' ? 'bg-neutral-700' : 'bg-neutral-800 hover:bg-neutral-700'
-          }`}
-          onClick={() => setFilter('all')}
-        >
-          Hepsi
-        </button>
-        <button
-          className={`px-4 py-2 rounded-xl font-medium text-sm transition-colors ${
-            filter === 'PENDING' 
-              ? 'bg-yellow-500/25 text-yellow-500' 
-              : 'bg-yellow-500/15 text-yellow-600 hover:bg-yellow-500/25'
-          }`}
-          onClick={() => setFilter('PENDING')}
-        >
-          Bekleyenler
-        </button>
-        <button
-          className={`px-4 py-2 rounded-xl font-medium text-sm transition-colors ${
-            filter === 'APPROVED' 
-              ? 'bg-green-500/25 text-green-500' 
-              : 'bg-green-500/15 text-green-600 hover:bg-green-500/25'
-          }`}
-          onClick={() => setFilter('APPROVED')}
-        >
-          Onaylananlar
-        </button>
-        <button
-          className={`px-4 py-2 rounded-xl font-medium text-sm transition-colors ${
-            filter === 'REJECTED' 
-              ? 'bg-red-500/25 text-red-500' 
-              : 'bg-red-500/15 text-red-600 hover:bg-red-500/25'
-          }`}
-          onClick={() => setFilter('REJECTED')}
-        >
-          Reddedilenler
-        </button>
-      </div>
-
-      <div className="overflow-x-auto -mx-4 sm:mx-0">
-        <div className="inline-block min-w-full align-middle">
-          <div className="overflow-hidden rounded-3xl">
-            <table className="min-w-full divide-y divide-neutral-800">
-              <thead className="bg-neutral-900">
-                <tr>
-                  <th scope="col" className="px-4 py-3 text-left font-semibold sm:px-6">Eser</th>
-                  <th scope="col" className="px-4 py-3 text-left font-semibold sm:px-6">Düzenleyen</th>
-                  <th scope="col" className="px-4 py-3 text-left font-semibold sm:px-6">Durum</th>
-                  <th scope="col" className="px-4 py-3 text-left font-semibold hidden sm:table-cell sm:px-6">Tarih</th>
-                  <th scope="col" className="px-4 py-3 text-left font-semibold sm:px-6">İşlemler</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-800 bg-neutral-900">
-                {filteredEdits.map((edit) => (
-                  <tr key={edit.id} className="hover:bg-neutral-800">
-                    <td className="whitespace-nowrap px-4 py-4 text-sm sm:px-6">{edit.book.name}</td>
-                    <td className="whitespace-nowrap px-4 py-4 text-sm sm:px-6">{edit.user.name}</td>
-                    <td className="whitespace-nowrap px-4 py-4 text-sm sm:px-6">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        edit.status === "PENDING" ? "bg-yellow-500/15 text-yellow-600" :
-                        edit.status === "APPROVED" ? "bg-green-500/15 text-green-600" :
-                        "bg-red-500/15 text-red-600"
-                      }`}>
-                        {edit.status === "PENDING" ? "Beklemede" :
-                         edit.status === "APPROVED" ? "Onaylandı" :
-                         "Reddedildi"}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-sm hidden sm:table-cell sm:px-6">
-                      {new Date(edit.createdAt).toLocaleDateString("tr-TR")}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-sm sm:px-6">
-                      <Link 
-                        href={`/admin/manage/edits/book/${edit.id}`}
-                        className="text-blue-600 hover:text-blue-800"
-                      >
-                        İncele
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <ListFilter className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam</div>
+              <div className="text-2xl font-semibold dark:text-white">{initialEdits.length}</div>
+            </div>
           </div>
         </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-yellow-500/20 dark:via-amber-500/10 dark:to-transparent from-yellow-200 to-amber-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-yellow-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Clock className="w-6 h-6 dark:text-yellow-200 text-yellow-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Bekleyen</div>
+              <div className="text-2xl font-semibold dark:text-white">{pendingCount}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <CheckCircle className="w-6 h-6 dark:text-green-200 text-green-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Onaylanan</div>
+              <div className="text-2xl font-semibold dark:text-white">{approvedCount}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-red-500/20 dark:via-rose-500/10 dark:to-transparent from-red-200 to-rose-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-red-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <XCircle className="w-6 h-6 dark:text-red-200 text-red-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Reddedilen</div>
+              <div className="text-2xl font-semibold dark:text-white">{rejectedCount}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Search & Filters */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+            <Input
+              placeholder="Eser veya düzenleyen ara..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+            />
+            {search && (
+              <button
+                className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                onClick={() => setSearch('')}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {(['all', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((status) => {
+              const isActive = filter === status;
+              const config = status === 'all'
+                ? { label: 'Hepsi', className: isActive
+                    ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300'
+                    : '' }
+                : {
+                    label: STATUS_CONFIG[status].label,
+                    className: isActive
+                      ? status === 'PENDING' ? 'dark:!border-yellow-500/30 dark:!bg-yellow-500/15 !bg-yellow-100 border-yellow-300'
+                      : status === 'APPROVED' ? 'dark:!border-green-500/30 dark:!bg-green-500/15 !bg-green-100 border-green-300'
+                      : 'dark:!border-red-500/30 dark:!bg-red-500/15 !bg-red-100 border-red-300'
+                      : ''
+                  };
+              return (
+                <Button
+                  key={status}
+                  variant="default"
+                  size="sm"
+                  onClick={() => setFilter(status)}
+                  className={`dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${config.className}`}
+                >
+                  {config.label}
+                  {status !== 'all' && (
+                    <span className="ml-1.5 text-xs dark:text-neutral-500 text-neutral-400">
+                      {status === 'PENDING' ? pendingCount : status === 'APPROVED' ? approvedCount : rejectedCount}
+                    </span>
+                  )}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Edit Requests List */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+        {filteredEdits.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
+            </div>
+            <div className="text-center">
+              <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">
+                Düzenleme isteği bulunamadı
+              </p>
+              <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">
+                {search || filter !== 'all' ? 'Filtrelerinizi değiştirerek tekrar deneyin' : 'Henüz düzenleme isteği yok'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <ScrollArea className="max-h-[600px]">
+            <div className="p-2 space-y-1">
+              {filteredEdits.map((edit) => {
+                const statusConfig = STATUS_CONFIG[edit.status];
+                const StatusIcon = statusConfig.icon;
+                return (
+                  <div
+                    key={edit.id}
+                    className="flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5"
+                  >
+                    {/* Book Avatar */}
+                    <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center">
+                      <BookOpen className="w-5 h-5 dark:text-neutral-300 text-neutral-600" />
+                    </div>
+
+                    {/* Edit Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium dark:text-white text-neutral-900 truncate">
+                          {edit.book.name}
+                        </span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusConfig.color}`}>
+                          <StatusIcon className="w-3 h-3" />
+                          {statusConfig.label}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                          <User className="w-3 h-3" />
+                          {edit.user.name || 'Bilinmeyen'}
+                        </span>
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {new Date(edit.createdAt).toLocaleDateString("tr-TR")}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Action */}
+                    <Link
+                      href={`/admin/manage/edits/book/${edit.id}`}
+                      className="flex-shrink-0"
+                    >
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        İncele
+                      </Button>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        )}
       </div>
     </div>
   );

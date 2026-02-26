@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import BackButton from "@/components/BackButton";
+import { useToast } from "@/components/ui/use-toast";
 import dynamic from 'next/dynamic';
 
 const MDEditor = dynamic(
@@ -47,6 +48,7 @@ export default function EditBookPage() {
   const router = useRouter();
   const params = useParams();
   const bookId = params.id as string;
+  const { toast } = useToast();
 
   const [form, setForm] = useState<FormData>({
     name: "",
@@ -65,8 +67,15 @@ export default function EditBookPage() {
   const [pageLoading, setPageLoading] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
   const [imageInput, setImageInput] = useState("");
   const [imageInputError, setImageInputError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error]);
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -205,6 +214,10 @@ export default function EditBookPage() {
         throw new Error(errorData.message || "Eser düzenlenirken hata oluştu");
       }
 
+      toast({
+        title: "Değişiklikler kaydedildi",
+        description: `${form.name} başarıyla güncellendi.`,
+      });
       router.push('/admin/manage/books');
       router.refresh();
     } catch (error) {
@@ -301,7 +314,7 @@ export default function EditBookPage() {
 
       {/* Error Alert */}
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
+        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
           <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
           <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
           <button onClick={() => setError(null)} className="ml-auto">

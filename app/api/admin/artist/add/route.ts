@@ -23,6 +23,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Kullanıcı bulunamadı' }, { status: 404 });
     }
 
+    // Aynı ID'ye sahip sanatçı var mı kontrol et
+    const existingArtist = await prisma.artist.findUnique({ where: { id } });
+    if (existingArtist) {
+      return NextResponse.json({ message: `"${id}" ID'sine sahip bir sanatçı zaten mevcut. Lütfen farklı bir ID kullanın.` }, { status: 409 });
+    }
+
     // Artist ekleyelim
     const artist = await prisma.artist.create({
       data: {

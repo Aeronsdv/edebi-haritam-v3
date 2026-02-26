@@ -424,93 +424,7 @@ export default function ArtistDetailPage() {
     }
   }
 
-  // Edit form component
-  const EditForm = () => (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="space-y-2">
-        <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Hakkında (Türkçe)</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentTr}
-            onChange={(val) => setEditContentTr(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Hakkında (İngilizce)</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentEn}
-            onChange={(val) => setEditContentEn(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Edebi Kişiliği (Türkçe)</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentEdb}
-            onChange={(val) => setEditContentEdb(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Edebi Kişiliği (İngilizce)</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentEdbEn}
-            onChange={(val) => setEditContentEdbEn(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Kullanıcı Notları</label>
-        <textarea
-          name="userNotes"
-          className="w-full p-4 px-5 border-2 dark:border-white/10 border-black/10 rounded-2xl h-28 dark:text-neutral-300 text-neutral-600 dark:bg-white/5 bg-black/5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all outline-none resize-y"
-          placeholder="Yaptığınız değişiklikler hakkında notlar..."
-        />
-      </div>
-      <div className="flex justify-end gap-4 pt-4">
-        <button
-          type="button"
-          onClick={() => setIsEditing(false)}
-          className="bg-black/5 dark:bg-white/5 text-white px-6 py-3 font-semibold rounded-xl hover:bg-neutral-600 dark:hover:bg-neutral-600 transition-all duration-200 hover:scale-105 active:scale-95 active:rounded-3xl active:rounded-3xl disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-          disabled={isSubmitting}
-        >
-          İptal
-        </button>
-        <button
-          type="submit"
-          className="bg-blue-500 text-white px-6 py-3 font-semibold rounded-xl hover:bg-blue-600 transition-all duration-200 hover:scale-105 active:scale-95 active:rounded-3xl active:rounded-3xl disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? (
-            <>
-              <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
-              Kaydediliyor...
-            </>
-          ) : (
-            'Değişiklikleri Kaydet'
-          )}
-        </button>
-      </div>
-      {editError && (
-        <div className="mt-4 p-4 dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 text-red-700 dark:text-red-400 rounded-xl flex items-start gap-2 animate-in fade-in slide-in-from-top-2">
-          <CircleAlert size={20} className="flex-shrink-0 mt-0.5" />
-          <span>{editError}</span>
-        </div>
-      )}
-    </form>
-  );
+  // Edit form JSX is inlined directly to avoid re-mount on state change
 
   // Skeleton loader components
   const SidebarSkeleton = () => (
@@ -794,7 +708,90 @@ export default function ArtistDetailPage() {
 
           {isEditing ? (
             <div className="mb-8">
-              <EditForm />
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="space-y-2">
+                  <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Hakkında (Türkçe)</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentTr}
+                      onChange={(val) => setEditContentTr(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Hakkında (İngilizce)</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentEn}
+                      onChange={(val) => setEditContentEn(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Edebi Kişiliği (Türkçe)</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentEdb}
+                      onChange={(val) => setEditContentEdb(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Edebi Kişiliği (İngilizce)</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentEdbEn}
+                      onChange={(val) => setEditContentEdbEn(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="block text-xl font-bold mb-2 dark:text-neutral-200 text-neutral-800">Kullanıcı Notları</label>
+                  <textarea
+                    name="userNotes"
+                    className="w-full p-4 px-5 border-2 dark:border-white/10 border-black/10 rounded-2xl h-28 dark:text-neutral-300 text-neutral-600 dark:bg-white/5 bg-black/5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all outline-none resize-y"
+                    placeholder="Yaptığınız değişiklikler hakkında notlar..."
+                  />
+                </div>
+                <div className="flex justify-end gap-4 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(false)}
+                    className="bg-black/5 dark:bg-white/5 text-white px-6 py-3 font-semibold rounded-xl hover:bg-neutral-600 dark:hover:bg-neutral-600 transition-all duration-200 hover:scale-105 active:scale-95 active:rounded-3xl active:rounded-3xl disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                    disabled={isSubmitting}
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="submit"
+                    className="bg-blue-500 text-white px-6 py-3 font-semibold rounded-xl hover:bg-blue-600 transition-all duration-200 hover:scale-105 active:scale-95 active:rounded-3xl active:rounded-3xl disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                        Kaydediliyor...
+                      </>
+                    ) : (
+                      'Değişiklikleri Kaydet'
+                    )}
+                  </button>
+                </div>
+                {editError && (
+                  <div className="mt-4 p-4 dark:bg-red-500/20 bg-red-100 border-2 dark:border-red-500/20 text-red-700 dark:text-red-400 rounded-xl flex items-start gap-2 animate-in fade-in slide-in-from-top-2">
+                    <CircleAlert size={20} className="flex-shrink-0 mt-0.5" />
+                    <span>{editError}</span>
+                  </div>
+                )}
+              </form>
             </div>
           ) : showTurkish ? (
             <div className="mb-8 ">

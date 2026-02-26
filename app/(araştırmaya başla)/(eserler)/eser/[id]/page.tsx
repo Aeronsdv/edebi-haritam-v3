@@ -367,107 +367,7 @@ export default function BookDetailPage() {
     }
   }
 
-  // Edit form component
-  const EditForm = () => (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className="block text-2xl font-bold mb-2">İçerik</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContent}
-            onChange={(val) => setEditContent(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Bilgi</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentInfo}
-            onChange={(val) => setEditContentInfo(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Özet</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentSummary}
-            onChange={(val) => setEditContentSummary(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Bölüm İçeriği</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentSection}
-            onChange={(val) => setEditContentSection(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Eleştiri İçeriği</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentCritism}
-            onChange={(val) => setEditContentCritism(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Edebi İçerik</label>
-        <div data-color-mode="auto">
-          <MDEditor
-            value={editContentEdb}
-            onChange={(val) => setEditContentEdb(val || '')}
-            height={250}
-            preview="edit"
-          />
-        </div>
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
-        <textarea
-          name="userNotes"
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500"
-          placeholder="Yaptığınız değişiklikler hakkında notlar..."
-        />
-      </div>
-      <div className="flex justify-end gap-4">
-        <button
-          type="button"
-          onClick={() => setIsEditing(false)}
-          className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 px-4 py-3 font-medium rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl  active:rounded-3xl transition-all"
-          disabled={isSubmitting}
-        >
-          İptal
-        </button>
-        <button
-          type="submit"
-          className="bg-blue-600 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-700 hover:scale-105 active:scale-95 active:rounded-3xl  active:rounded-3xl transition-all "
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
-        </button>
-      </div>
-      {editError && (
-        <div className="mt-4 p-3 dark:bg-red-500/20 dark:text-red-400 text-red-700 rounded-xl">
-          {editError}
-        </div>
-      )}
-    </form>
-  );
+  // Edit form JSX is inlined directly to avoid re-mount on state change
 
   return (
     <div className="container mx-auto px-5 py-6">
@@ -603,7 +503,104 @@ export default function BookDetailPage() {
           {/* Show either edit form or content */}
           {isEditing ? (
             <div className="mb-8">
-              <EditForm />
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-2xl font-bold mb-2">İçerik</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContent}
+                      onChange={(val) => setEditContent(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-2xl font-bold mb-2">Bilgi</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentInfo}
+                      onChange={(val) => setEditContentInfo(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-2xl font-bold mb-2">Özet</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentSummary}
+                      onChange={(val) => setEditContentSummary(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-2xl font-bold mb-2">Bölüm İçeriği</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentSection}
+                      onChange={(val) => setEditContentSection(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-2xl font-bold mb-2">Eleştiri İçeriği</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentCritism}
+                      onChange={(val) => setEditContentCritism(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-2xl font-bold mb-2">Edebi İçerik</label>
+                  <div data-color-mode="auto">
+                    <MDEditor
+                      value={editContentEdb}
+                      onChange={(val) => setEditContentEdb(val || '')}
+                      height={250}
+                      preview="edit"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
+                  <textarea
+                    name="userNotes"
+                    className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-24 dark:text-neutral-400 text-neutral-500"
+                    placeholder="Yaptığınız değişiklikler hakkında notlar..."
+                  />
+                </div>
+                <div className="flex justify-end gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(false)}
+                    className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 px-4 py-3 font-medium rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl  active:rounded-3xl transition-all"
+                    disabled={isSubmitting}
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="submit"
+                    className="bg-blue-600 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-700 hover:scale-105 active:scale-95 active:rounded-3xl  active:rounded-3xl transition-all "
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
+                  </button>
+                </div>
+                {editError && (
+                  <div className="mt-4 p-3 dark:bg-red-500/20 dark:text-red-400 text-red-700 rounded-xl">
+                    {editError}
+                  </div>
+                )}
+              </form>
             </div>
           ) : (
             <>

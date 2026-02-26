@@ -139,7 +139,7 @@ export default function NewCollectionPage() {
 
           <Button 
             type="submit" 
-            className="w-full !bg-blue-500 text-white hover:text-neutral-900 dark:hover:!bg-white/5 hover:!bg-black/5"
+            className="w-full !bg-blue-600 text-white hover:text-neutral-900 dark:hover:!bg-white/5 hover:!bg-black/5"
             disabled={isLoading}
           >
             {isLoading ? "Oluşturuluyor..." : "Koleksiyon Oluştur"}

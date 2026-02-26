@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, FormEvent, ChangeEvent } from "react";
+import { useState, useRef, useEffect, FormEvent, ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import BackButton from "@/components/BackButton";
+import { useToast } from "@/components/ui/use-toast";
 import { MarkerCategory } from '@prisma/client';
 import dynamic from 'next/dynamic';
 
@@ -81,6 +82,7 @@ interface FormData {
 
 export default function AddArtistPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [form, setForm] = useState<FormData>({
     id: "",
     name: "",
@@ -97,6 +99,7 @@ export default function AddArtistPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
   const [imageInput, setImageInput] = useState("");
   const [imageInputError, setImageInputError] = useState<string | null>(null);
   const [galleryInput, setGalleryInput] = useState("");
@@ -110,6 +113,12 @@ export default function AddArtistPage() {
     category: MarkerCategory.LIVING_PLACE 
   });
   const [selectedLocation, setSelectedLocation] = useState<{lat: number, lng: number} | null>(null);
+
+  useEffect(() => {
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
@@ -341,6 +350,10 @@ export default function AddArtistPage() {
         }
       }
       
+      toast({
+        title: "Sanatçı eklendi",
+        description: `${form.name} başarıyla eklendi.`,
+      });
       router.push("/admin/manage/artists");
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Sanatçı eklenirken hata oluştu";
@@ -459,7 +472,7 @@ export default function AddArtistPage() {
 
       {/* Error Alert */}
       {error && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
+        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
           <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
           <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
           <button onClick={() => setError(null)} className="ml-auto">
