@@ -1,13 +1,53 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, FormEvent, ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import {
+  BookOpen,
+  Hash,
+  User,
+  ImageIcon,
+  FileText,
+  Calendar,
+  Tag,
+  Upload,
+  Plus,
+  X,
+  Loader2,
+  Sparkles,
+  AlertCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import BackButton from "@/components/BackButton";
+import dynamic from 'next/dynamic';
+
+const MDEditor = dynamic(
+  () => import('@uiw/react-md-editor').then((mod) => mod.default),
+  { ssr: false }
+);
+
+interface FormData {
+  id: string;
+  name: string;
+  image: string;
+  content: string;
+  content_info: string;
+  content_summary: string;
+  content_section: string;
+  content_critism: string;
+  content_edb: string;
+  book_type: string;
+  book_date: string;
+  artistId: string;
+  isPublished: boolean;
+}
 
 export default function AddBookPage() {
   const router = useRouter();
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<FormData>({
     id: "",
     name: "",
     image: "",
@@ -22,17 +62,22 @@ export default function AddBookPage() {
     artistId: "",
     isPublished: false,
   });
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
+  const [imageInput, setImageInput] = useState("");
+  const [imageInputError, setImageInputError] = useState<string | null>(null);
 
-  // Resim yükleme ile ilgili state'ler
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const hasFetchedArtists = useRef(false);
 
   useEffect(() => {
-    // Sanatçıları API'den çek
+    if (hasFetchedArtists.current) return;
+    hasFetchedArtists.current = true;
+
     const fetchArtists = async () => {
       try {
         const res = await fetch("/api/artist");
@@ -41,7 +86,7 @@ export default function AddBookPage() {
         const data = await res.json();
         const list = Array.isArray(data?.artists) ? data.artists : [];
         setArtists(list.map((a: { id: string; name: string }) => ({ id: a.id, name: a.name })));
-      } catch (err: unknown) {
+      } catch (err) {
         if (err instanceof Error) {
           console.error(err.message);
         }
@@ -59,7 +104,17 @@ export default function AddBookPage() {
     }));
   };
 
-  // Resim yükleme fonksiyonu
+  const isValidUrl = (url: string) => {
+    try {
+      const trimmed = url.trim();
+      if (trimmed.startsWith('/')) return true;
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  };
+
   const uploadImage = async (file: File) => {
     if (!file) return;
 
@@ -67,29 +122,28 @@ export default function AddBookPage() {
       setUploadError('Lütfen önce eser ID\'sini girin veya oluşturun');
       return;
     }
-    
+
     setUploading(true);
     setUploadError(null);
-    
     const formData = new FormData();
     formData.append('image', file);
     formData.append('entityId', form.id || 'temp-' + Date.now());
     formData.append('entityType', 'book');
     formData.append('purpose', 'cover');
-    
+
     try {
       const response = await fetch('/api/upload', {
         method: 'POST',
         body: formData,
       });
-      
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Sunucu hatası');
       }
-      
+
       const data = await response.json();
-      
+
       if (data.success) {
         setForm(prev => ({
           ...prev,
@@ -100,273 +154,503 @@ export default function AddBookPage() {
         setUploadError(data.error || 'Resim yükleme başarısız oldu');
         return null;
       }
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setUploadError(err.message);
-      } else {
-        setUploadError('Resim yükleme sırasında bir hata oluştu');
-      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Resim yükleme sırasında bir hata oluştu';
+      setUploadError(errorMessage);
       return null;
     } finally {
       setUploading(false);
     }
   };
 
-  // Resim seçme işleyicisi
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       await uploadImage(file);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
-  
+
     try {
       const res = await fetch("/api/admin/book/add", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
       });
-      
+
       if (!res.ok) {
         const errorData = await res.json();
         throw new Error(errorData.message || "Eser eklenirken hata oluştu");
       }
-        router.push("/admin/manage/books");
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError('Bir hata oluştu');
-      }
+
+      router.push("/admin/manage/books");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Eser eklenirken hata oluştu";
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
   };
-  
-  // ID alanını otomatik olarak oluşturma
+
   const generateIdFromName = () => {
     if (form.name.trim() === "") return;
-    
-    // Türkçe karakterleri değiştir
-    const replacements: {[key: string]: string} = {
+
+    const replacements: Record<string, string> = {
       'ı': 'i', 'ğ': 'g', 'ü': 'u', 'ş': 's', 'ö': 'o', 'ç': 'c',
       'İ': 'i', 'Ğ': 'g', 'Ü': 'u', 'Ş': 's', 'Ö': 'o', 'Ç': 'c'
     };
-    
+
     let id = form.name.toLowerCase();
-    
-    // Türkçe karakterleri değiştir
     Object.keys(replacements).forEach(char => {
-      id = id.replaceAll(char, replacements[char]);
+      id = id.replaceAll(char, replacements[char as keyof typeof replacements]);
     });
-    
-    // Boşlukları alt çizgi ile değiştir ve özel karakterleri kaldır
     id = id.replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
-    
+
     setForm(prev => ({ ...prev, id }));
   };
-  
+
+  const filledFields = [form.id, form.name, form.image, form.content].filter(Boolean).length;
+  const contentFields = [form.content, form.content_info, form.content_summary, form.content_section, form.content_critism, form.content_edb].filter(Boolean).length;
+
   return (
-    <div className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5 pb-24">
-      <div className='flex items-center mb-4'>
-        <BackButton />
-        <h4 className='text-4xl font-semibold mx-4'>Eser Ekle</h4>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+              Yeni Eser Ekle
+            </h1>
+            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
+              Yeni bir eser profili oluşturun
+            </p>
+          </div>
+        </div>
       </div>
-      {error && <p className="text-red-500">{error}</p>}
-      <form onSubmit={handleSubmit} className="bg-neutral-900 p-3 rounded-3xl gap-4 flex flex-col w-full">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input 
-            type="text" 
-            name="id" 
-            placeholder="Eser ID (örn: vatan_yahut_silistre)" 
-            value={form.id} 
-            onChange={handleChange} 
-            required 
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-          <button
-            type="button"
-            onClick={generateIdFromName}
-            className="py-2 px-4 rounded-xl bg-white/5 text-white hover:bg-blue-600 transition-all"
-          >
-            İsimden ID Oluştur
+
+      {/* Progress Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Sparkles className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Tamamlanan</div>
+              <div className="text-2xl font-semibold dark:text-white">{filledFields}/4</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <FileText className="w-6 h-6 dark:text-green-200 text-green-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">İçerik Alanı</div>
+              <div className="text-2xl font-semibold dark:text-white">{contentFields}/6</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Tag className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Tür</div>
+              <div className="text-2xl font-semibold dark:text-white truncate max-w-[120px]">{form.book_type || '—'}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Calendar className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Yayın Tarihi</div>
+              <div className="text-2xl font-semibold dark:text-white truncate max-w-[120px]">{form.book_date || '—'}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Error Alert */}
+      {error && (
+        <div className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
+          <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
+          <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
+          <button onClick={() => setError(null)} className="ml-auto">
+            <X className="w-4 h-4 dark:text-red-400 text-red-600" />
           </button>
         </div>
-        
-        <input 
-          type="text" 
-          name="name" 
-          placeholder="Eser adı (örn: Vatan yahut Silistre)" 
-          value={form.name} 
-          onChange={handleChange} 
-          required 
-          className="w-full p-2 border-2 border-white/5 rounded-xl" 
-        />
-        
-        {/* Sanatçı Seçme Dropdown */}
-        <select
-          name="artistId"
-          value={form.artistId}
-          onChange={handleChange}
-          required
-          className="bg-neutral-800 text-white p-3 rounded-xl"
-        >
-          <option value="">Sanatçı Seç</option>
-          {artists.map((artist) => (
-            <option key={artist.id} value={artist.id}>
-              {artist.name}
-            </option>
-          ))}
-        </select>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <input 
-            type="text" 
-            name="book_type" 
-            placeholder="Eser türü (örn: Roman, Şiir, Tiyatro)" 
-            value={form.book_type} 
-            onChange={handleChange} 
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-          <input 
-            type="text" 
-            name="book_date" 
-            placeholder="Yayın tarihi (örn: 1873)" 
-            value={form.book_date} 
-            onChange={handleChange} 
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-        </div>
-        
-        <div className="flex flex-col gap-4">
-          <label className="font-medium">Eser Kapak Resmi</label>
-          <div className="flex items-center gap-4">
-            <input 
-              type="text" 
-              name="image" 
-              placeholder="Eser kapak resmi (URL)" 
-              value={form.image} 
-              onChange={handleChange} 
-              className="w-full p-3 border-2 border-white/5 rounded-xl" 
-            />
-            <button 
-              type="button" 
-              onClick={() => fileInputRef.current?.click()} 
-              className="px-4 py-2 bg-blue-600 text-white whitespace-nowrap rounded-xl"
-              disabled={uploading}
-            >
-              {uploading ? 'Yükleniyor...' : 'Resim Yükle'}
-            </button>
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleFileChange} 
-              accept="image/*" 
-              className="hidden" 
-            />
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Section 1: Temel Bilgiler */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+              <BookOpen className="w-4 h-4 dark:text-blue-300 text-blue-600" />
+            </div>
+            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Temel Bilgiler</h2>
           </div>
-          {uploadError && <p className="text-red-500 text-sm">{uploadError}</p>}
-          {form.image && (
-            <div className="mt-2">
-              <p className="text-sm mb-1">Yüklenen kapak resmi:</p>
-              <div className="relative h-40 w-32 mx-auto">
-                <Image 
-                  src={form.image} 
-                  alt="Eser kapak resmi" 
-                  fill
-                  style={{ objectFit: "cover" }}
-                  className="border rounded-lg" 
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <BookOpen className="w-3.5 h-3.5" />
+                Eser Adı
+              </Label>
+              <Input
+                type="text"
+                name="name"
+                placeholder="örn: Vatan yahut Silistre"
+                value={form.name}
+                onChange={handleChange}
+                required
+                className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Hash className="w-3.5 h-3.5" />
+                Eser ID
+              </Label>
+              <div className="flex gap-3">
+                <Input
+                  type="text"
+                  name="id"
+                  placeholder="örn: vatan_yahut_silistre"
+                  value={form.id}
+                  onChange={handleChange}
+                  required
+                  className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                />
+                <Button
+                  type="button"
+                  onClick={generateIdFromName}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Otomatik Oluştur
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <User className="w-3.5 h-3.5" />
+                Sanatçı
+              </Label>
+              <select
+                name="artistId"
+                value={form.artistId}
+                onChange={handleChange}
+                required
+                className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none transition-all"
+              >
+                <option className="dark:bg-neutral-900 bg-white" value="">Sanatçı Seç</option>
+                {artists.map((artist) => (
+                  <option className="dark:bg-neutral-900 bg-white" key={artist.id} value={artist.id}>
+                    {artist.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                  <Tag className="w-3.5 h-3.5" />
+                  Kitap Türü
+                </Label>
+                <Input
+                  type="text"
+                  name="book_type"
+                  placeholder="örn: Roman, Şiir, Tiyatro"
+                  value={form.book_type}
+                  onChange={handleChange}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Yayın Tarihi
+                </Label>
+                <Input
+                  type="text"
+                  name="book_date"
+                  placeholder="örn: 1873"
+                  value={form.book_date}
+                  onChange={handleChange}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
                 />
               </div>
             </div>
-          )}
-        </div>
-        
-        <div className="flex flex-col gap-4 my-4">
-          <label className="font-medium">Eser İçeriği</label>
-          <textarea 
-            name="content" 
-            placeholder="Eser içeriği (metin)" 
-            value={form.content} 
-            onChange={handleChange} 
-            rows={5}
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-          
-          <label className="font-medium">Eser Hakkında Bilgi</label>
-          <textarea 
-            name="content_info" 
-            placeholder="Eser hakkında bilgi" 
-            value={form.content_info} 
-            onChange={handleChange} 
-            rows={5}
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-          
-          <label className="font-medium">Eser Özeti</label>
-          <textarea 
-            name="content_summary" 
-            placeholder="Eser özeti" 
-            value={form.content_summary} 
-            onChange={handleChange} 
-            rows={5}
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-          
-          <label className="font-medium">Eser Bölümleri</label>
-          <textarea 
-            name="content_section" 
-            placeholder="Eser bölümleri" 
-            value={form.content_section} 
-            onChange={handleChange} 
-            rows={5}
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-          
-          <label className="font-medium">Eser Eleştirisi</label>
-          <textarea 
-            name="content_critism" 
-            placeholder="Eser eleştirisi" 
-            value={form.content_critism} 
-            onChange={handleChange} 
-            rows={5}
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
-          
-          <label className="font-medium">EDB İçeriği</label>
-          <textarea 
-            name="content_edb" 
-            placeholder="Edebiyat içeriği (EDB)" 
-            value={form.content_edb} 
-            onChange={handleChange} 
-            rows={5}
-            className="w-full p-2 border-2 border-white/5 rounded-xl" 
-          />
+          </div>
         </div>
 
-        <label className="flex items-center space-x-2">
-          <input 
-            type="checkbox" 
-            name="isPublished" 
-            checked={form.isPublished} 
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleChange(e)} 
-            className="rounded" 
-          />
-          <span>Yayınla</span>
-        </label>
-        
-        <button 
-          type="submit" 
-          disabled={loading} 
-          className="w-full font-semibold rounded-xl py-3 bg-blue-600 text-white hover:bg-blue-700 transition-all"
-        >
-          {loading ? "Ekleniyor..." : "Eseri Ekle"}
-        </button>
+        {/* Section 2: Kapak Resmi */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+              <ImageIcon className="w-4 h-4 dark:text-green-300 text-green-600" />
+            </div>
+            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Kapak Resmi</h2>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Input
+                type="text"
+                placeholder="Resim URL'si girin veya dosya yükleyin"
+                value={imageInput}
+                onChange={(e) => {
+                  setImageInput(e.target.value);
+                  if (imageInputError) setImageInputError(null);
+                }}
+                className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+              />
+              <Button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="!bg-blue-600 hover:!bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+              >
+                {uploading ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4 mr-2" />
+                )}
+                {uploading ? 'Yükleniyor...' : 'Yükle'}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  if (imageInput.trim()) {
+                    if (!isValidUrl(imageInput.trim())) {
+                      setImageInputError('Geçerli bir URL girin (http:// veya https:// ile başlamalı)');
+                      return;
+                    }
+                    setImageInputError(null);
+                    setForm(prev => ({ ...prev, image: imageInput.trim() }));
+                    setImageInput("");
+                  }
+                }}
+                className="!bg-green-600 hover:!bg-green-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Ekle
+              </Button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={(e) => handleFileChange(e)}
+                accept="image/*"
+                className="hidden"
+              />
+            </div>
+            {uploadError && (
+              <p className="text-sm dark:text-red-400 text-red-600 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5" />
+                {uploadError}
+              </p>
+            )}
+            {imageInputError && (
+              <p className="text-sm dark:text-red-400 text-red-600 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5" />
+                {imageInputError}
+              </p>
+            )}
+            {form.image && (
+              <div className="flex items-center gap-4 p-3 rounded-2xl dark:bg-white/5 bg-black/5">
+                <div className="relative h-24 w-24 rounded-xl overflow-hidden flex-shrink-0">
+                  <Image
+                    src={form.image}
+                    alt="Yüklenen resim"
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium dark:text-white text-neutral-900">Kapak resmi yüklendi</p>
+                  <p className="text-xs dark:text-neutral-400 text-neutral-500 truncate mt-1">{form.image}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setForm(prev => ({ ...prev, image: '' }))}
+                  className="dark:text-neutral-400 text-neutral-500 dark:hover:text-red-400 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Section 3: İçerikler */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
+              <FileText className="w-4 h-4 dark:text-amber-300 text-amber-600" />
+            </div>
+            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">İçerikler</h2>
+          </div>
+
+          <div className="space-y-5">
+            <div className="flex flex-col gap-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                İçerik
+              </Label>
+              <div data-color-mode="auto">
+                <MDEditor
+                  value={form.content}
+                  onChange={(val) => setForm(prev => ({ ...prev, content: val || '' }))}
+                  height={250}
+                  preview="edit"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                Kitap Hakkında
+              </Label>
+              <div data-color-mode="auto">
+                <MDEditor
+                  value={form.content_info}
+                  onChange={(val) => setForm(prev => ({ ...prev, content_info: val || '' }))}
+                  height={250}
+                  preview="edit"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                Özet
+              </Label>
+              <div data-color-mode="auto">
+                <MDEditor
+                  value={form.content_summary}
+                  onChange={(val) => setForm(prev => ({ ...prev, content_summary: val || '' }))}
+                  height={250}
+                  preview="edit"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                Bölümler
+              </Label>
+              <div data-color-mode="auto">
+                <MDEditor
+                  value={form.content_section}
+                  onChange={(val) => setForm(prev => ({ ...prev, content_section: val || '' }))}
+                  height={250}
+                  preview="edit"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                Eleştiriler
+              </Label>
+              <div data-color-mode="auto">
+                <MDEditor
+                  value={form.content_critism}
+                  onChange={(val) => setForm(prev => ({ ...prev, content_critism: val || '' }))}
+                  height={250}
+                  preview="edit"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                Edebi Değeri
+              </Label>
+              <div data-color-mode="auto">
+                <MDEditor
+                  value={form.content_edb}
+                  onChange={(val) => setForm(prev => ({ ...prev, content_edb: val || '' }))}
+                  height={250}
+                  preview="edit"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 4: Yayınlama & Ekle */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setForm(prev => ({ ...prev, isPublished: !prev.isPublished }))}
+                className={`relative w-12 h-7 rounded-full transition-all duration-200 ${
+                  form.isPublished
+                    ? 'bg-green-500'
+                    : 'dark:bg-white/10 bg-black/10'
+                }`}
+              >
+                <div
+                  className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow-sm transition-all duration-200 ${
+                    form.isPublished ? 'left-6' : 'left-1'
+                  }`}
+                />
+              </button>
+              <div>
+                <p className="text-sm font-medium dark:text-white text-neutral-900">
+                  {form.isPublished ? 'Yayında' : 'Taslak'}
+                </p>
+                <p className="text-xs dark:text-neutral-400 text-neutral-500">
+                  {form.isPublished
+                    ? 'Eser herkese açık olacak'
+                    : 'Eser taslak olarak kaydedilecek'}
+                </p>
+              </div>
+            </div>
+            <input type="hidden" name="isPublished" value={form.isPublished ? 'true' : 'false'} />
+
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl px-8 py-3 text-base"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Ekleniyor...
+                </>
+              ) : (
+                <>
+                  <BookOpen className="w-5 h-5 mr-2" />
+                  Eseri Ekle
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
       </form>
     </div>
   );

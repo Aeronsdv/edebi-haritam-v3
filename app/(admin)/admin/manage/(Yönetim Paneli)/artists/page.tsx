@@ -23,6 +23,8 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   UserPlus,
   Users,
   BookOpen,
@@ -32,6 +34,7 @@ import {
   AlertCircle,
   ArrowUpDown,
   CheckSquare,
+  ExternalLink,
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 
@@ -134,7 +137,7 @@ export default function ArtistList() {
         );
       }
     } catch (error) {
-      console.error('Sanatci verisi alinamadi:', error);
+      console.error('Sanatçı verisi alınamadı:', error);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -147,12 +150,14 @@ export default function ArtistList() {
 
   // Debounce search
   useEffect(() => {
+    if (tempFilters.search === filters.search) return;
+
     const timer = setTimeout(() => {
       setFilters(prev => ({ ...prev, search: tempFilters.search }));
       setPage(1);
     }, 500);
     return () => clearTimeout(timer);
-  }, [tempFilters.search]);
+  }, [tempFilters.search, filters.search]);
 
   const applyFilters = () => {
     setFilters(prev => ({
@@ -193,14 +198,14 @@ export default function ArtistList() {
     const selectedIds = artists.filter(a => a.selected).map(a => a.id);
     if (selectedIds.length === 0) return;
 
-    if (!window.confirm(`${selectedIds.length} sanatciyi ve tum eserlerini silmek istediginizden emin misiniz?`)) return;
+    if (!window.confirm(`${selectedIds.length} sanatçıyı ve tüm eserlerini silmek istediğinizden emin misiniz?`)) return;
 
     setIsDeleteLoading(true);
     try {
       await Promise.all(
         selectedIds.map(id =>
           fetch(`/api/admin/artist/${id}/delete`, { method: 'DELETE' }).then(res => {
-            if (!res.ok) throw new Error(`Silme hatasi: ${id}`);
+            if (!res.ok) throw new Error(`Silme hatası: ${id}`);
             return res.json();
           })
         )
@@ -208,8 +213,8 @@ export default function ArtistList() {
       setSelectAll(false);
       fetchArtists(true);
     } catch (error) {
-      console.error('Silme hatasi:', error);
-      alert('Silme islemi sirasinda bir hata olustu.');
+      console.error('Silme hatası:', error);
+      alert('Silme işlemi sırasında bir hata oluştu.');
     } finally {
       setIsDeleteLoading(false);
     }
@@ -222,417 +227,468 @@ export default function ArtistList() {
   const sortLabels: Record<string, string> = {
     'name-asc': 'A-Z',
     'name-desc': 'Z-A',
-    'date-asc': 'Eski Once',
-    'date-desc': 'Yeni Once',
-    'books-desc': 'Eser Sayisi',
+    'date-asc': 'Eski Önce',
+    'date-desc': 'Yeni Önce',
+    'books-desc': 'Eser Sayısı',
   };
 
   return (
-    <div className="pb-24">
-      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:px-5">
-        {/* Header */}
-        <div className="w-full">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <BackButton />
-              <div>
-                <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-                  <Users className="w-7 h-7 text-blue-500" />
-                  Sanatcilar
-                </h1>
-                <p className="dark:text-neutral-400 text-neutral-500 mt-1">
-                  Sanatcilari yonetin, duzenleyin ve takip edin
-                </p>
-              </div>
-            </div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+              Sanatçılar
+            </h1>
+            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
+              Sanatçıları yönetin, düzenleyin ve takip edin
+            </p>
+          </div>
+        </div>
 
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fetchArtists(true)}
-                disabled={refreshing}
-                className="dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                Yenile
-              </Button>
-              {selectedCount > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleDeleteSelected}
-                  disabled={isDeleteLoading}
-                  className="border-red-500/50 text-red-500 hover:bg-red-500/10"
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                onClick={() => router.push('/admin/add/artists')}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <UserPlus className="w-4 h-4 mr-2" />
-                Yeni Sanatci
-              </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => fetchArtists(true)}
+            disabled={refreshing}
+            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+            Yenile
+          </Button>
+          {selectedCount > 0 && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleDeleteSelected}
+              disabled={isDeleteLoading}
+              className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            onClick={() => router.push('/admin/add/artists')}
+            className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Yeni Sanatçı
+          </Button>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Users className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam</div>
+              <div className="text-2xl font-semibold dark:text-white">{totalCount}</div>
             </div>
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full">
-          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg dark:bg-blue-500/20 bg-blue-100">
-                <Users className="w-5 h-5 dark:text-blue-400 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm dark:text-neutral-400 text-neutral-500">Toplam</p>
-                <p className="text-xl font-bold dark:text-white text-neutral-900">{totalCount}</p>
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <BookOpen className="w-6 h-6 dark:text-green-200 text-green-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Eser</div>
+              <div className="text-2xl font-semibold dark:text-white">
+                {artists.reduce((sum, a) => sum + (a.books?.length || 0), 0)}
               </div>
             </div>
-          </Card>
-          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg dark:bg-green-500/20 bg-green-100">
-                <BookOpen className="w-5 h-5 dark:text-green-400 text-green-600" />
-              </div>
-              <div>
-                <p className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Eser</p>
-                <p className="text-xl font-bold dark:text-white text-neutral-900">
-                  {artists.reduce((sum, a) => sum + (a.books?.length || 0), 0)}
-                </p>
-              </div>
-            </div>
-          </Card>
-          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg dark:bg-amber-500/20 bg-amber-100">
-                <EyeOff className="w-5 h-5 dark:text-amber-400 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm dark:text-neutral-400 text-neutral-500">Yayinda Degil</p>
-                <p className="text-xl font-bold dark:text-white text-neutral-900">{unpublishedCount}</p>
-              </div>
-            </div>
-          </Card>
-          <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg dark:bg-violet-500/20 bg-violet-100">
-                <CheckSquare className="w-5 h-5 dark:text-violet-400 text-violet-600" />
-              </div>
-              <div>
-                <p className="text-sm dark:text-neutral-400 text-neutral-500">Secili</p>
-                <p className="text-xl font-bold dark:text-white text-neutral-900">{selectedCount}</p>
-              </div>
-            </div>
-          </Card>
+          </div>
         </div>
 
-        {/* Search & Filters */}
-        <div className="flex flex-col md:flex-row gap-4 w-full">
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <EyeOff className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Yayında Değil</div>
+              <div className="text-2xl font-semibold dark:text-white">{unpublishedCount}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <CheckSquare className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Seçili</div>
+              <div className="text-2xl font-semibold dark:text-white">{selectedCount}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Search & Filters */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
+        <div className="flex flex-col md:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
             <Input
-              placeholder="Sanatci ara..."
+              placeholder="Sanatçı ara..."
               value={tempFilters.search}
               onChange={(e) => setTempFilters(prev => ({ ...prev, search: e.target.value }))}
-              className="pl-10 dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-300 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400"
+              className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
             />
             {tempFilters.search && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-0"
+              <button
+                className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors"
                 onClick={() => setTempFilters(prev => ({ ...prev, search: '' }))}
               >
                 <X className="w-4 h-4" />
-              </Button>
+              </button>
             )}
           </div>
 
-          {/* Select All Toggle */}
-          <Button
-            variant="outline"
-            size="default"
-            onClick={handleSelectAll}
-            className={`gap-2 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 ${
-              selectAll ? 'dark:border-blue-500 border-blue-500' : ''
-            }`}
-          >
-            <CheckSquare className="w-4 h-4" />
-            {selectAll ? 'Secimi Kaldir' : 'Tumunu Sec'}
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* Select All Toggle */}
+            <Button
+              variant="default"
+              size="default"
+              onClick={handleSelectAll}
+              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
+                selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
+              }`}
+            >
+              <CheckSquare className="w-4 h-4" />
+              {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
+            </Button>
 
-          {/* Filter Button */}
-          <Popover open={showFilters} onOpenChange={setShowFilters}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                className={`gap-2 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 ${
-                  activeFilterCount > 0 ? 'dark:border-blue-500 border-blue-500' : ''
-                }`}
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                Filtreler
-                {activeFilterCount > 0 && (
-                  <Badge variant="secondary" className="ml-1 h-5 px-1.5 dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600">
-                    {activeFilterCount}
-                  </Badge>
-                )}
-                <ChevronDown className="w-4 h-4" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 p-4" align="end">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold dark:text-white text-neutral-900">Gelismis Filtreler</h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={resetFilters}
-                    className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    Sifirla
+            {/* Filter Button */}
+            <Popover open={showFilters} onOpenChange={setShowFilters}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="default"
+                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
+                    activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
+                  }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  Filtreler
+                  {activeFilterCount > 0 && (
+                    <span className="ml-1 h-5 px-1.5 text-xs rounded-full dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600 flex items-center justify-center">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl" align="end">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
+                    <button
+                      onClick={resetFilters}
+                      className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Sıfırla
+                    </button>
+                  </div>
+
+                  {/* Yayın Durumu */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <EyeOff className="w-4 h-4" />
+                      Yayın Durumu
+                    </Label>
+                    <select
+                      value={tempFilters.isPublished}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, isPublished: e.target.value }))}
+                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                    >
+                      <option value="">Hepsi</option>
+                      <option value="true">Sadece Yayında</option>
+                      <option value="false">Sadece Yayında Değil</option>
+                    </select>
+                  </div>
+
+                  {/* Sıralama */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <ArrowUpDown className="w-4 h-4" />
+                      Sıralama
+                    </Label>
+                    <select
+                      value={tempFilters.sort}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, sort: e.target.value }))}
+                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                    >
+                      <option value="name-asc">A&apos;dan Z&apos;ye</option>
+                      <option value="name-desc">Z&apos;den A&apos;ya</option>
+                      <option value="date-asc">Tarihe Göre (Eski Önce)</option>
+                      <option value="date-desc">Tarihe Göre (Yeni Önce)</option>
+                      <option value="books-desc">Eser Sayısına Göre</option>
+                    </select>
+                  </div>
+
+                  <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+                    Filtreleri Uygula
                   </Button>
                 </div>
-
-                {/* Yayin Durumu */}
-                <div className="space-y-2">
-                  <Label className="dark:text-neutral-300 text-neutral-700">
-                    <EyeOff className="w-4 h-4 inline mr-2" />
-                    Yayin Durumu
-                  </Label>
-                  <select
-                    value={tempFilters.isPublished}
-                    onChange={(e) => setTempFilters(prev => ({ ...prev, isPublished: e.target.value }))}
-                    className="w-full h-10 rounded-md dark:bg-neutral-700 bg-neutral-100 dark:border-neutral-600 border-neutral-300 dark:text-white text-neutral-900 px-3 text-sm"
-                  >
-                    <option value="">Hepsi</option>
-                    <option value="true">Sadece Yayinda</option>
-                    <option value="false">Sadece Yayinda Degil</option>
-                  </select>
-                </div>
-
-                {/* Siralama */}
-                <div className="space-y-2">
-                  <Label className="dark:text-neutral-300 text-neutral-700">
-                    <ArrowUpDown className="w-4 h-4 inline mr-2" />
-                    Siralama
-                  </Label>
-                  <select
-                    value={tempFilters.sort}
-                    onChange={(e) => setTempFilters(prev => ({ ...prev, sort: e.target.value }))}
-                    className="w-full h-10 rounded-md dark:bg-neutral-700 bg-neutral-100 dark:border-neutral-600 border-neutral-300 dark:text-white text-neutral-900 px-3 text-sm"
-                  >
-                    <option value="name-asc">A&apos;dan Z&apos;ye</option>
-                    <option value="name-desc">Z&apos;den A&apos;ya</option>
-                    <option value="date-asc">Tarihe Gore (Eski Once)</option>
-                    <option value="date-desc">Tarihe Gore (Yeni Once)</option>
-                    <option value="books-desc">Eser Sayisina Gore</option>
-                  </select>
-                </div>
-
-                <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-                  Filtreleri Uygula
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
 
-        {/* Active Filters */}
-        {activeFilterCount > 0 && (
-          <div className="flex flex-wrap gap-2 w-full">
+        {/* Active Filters & Sort indicator */}
+        {(activeFilterCount > 0 || filters.sort !== 'name-asc') && (
+          <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t dark:border-white/5 border-black/5">
             {filters.isPublished && (
-              <Badge variant="secondary" className="dark:bg-neutral-800 bg-neutral-200 dark:text-neutral-300 text-neutral-700 gap-1">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
                 <EyeOff className="w-3 h-3" />
-                {filters.isPublished === 'true' ? 'Yayinda' : 'Yayinda Degil'}
+                {filters.isPublished === 'true' ? 'Yayında' : 'Yayında Değil'}
                 <button
                   onClick={() => {
                     setFilters(prev => ({ ...prev, isPublished: '' }));
                     setTempFilters(prev => ({ ...prev, isPublished: '' }));
                   }}
-                  className="ml-1 hover:dark:text-white hover:text-neutral-900"
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
-              </Badge>
+              </span>
+            )}
+            {filters.sort !== 'name-asc' && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
+                <ArrowUpDown className="w-3 h-3" />
+                {sortLabels[filters.sort]}
+                <button
+                  onClick={() => {
+                    setFilters(prev => ({ ...prev, sort: 'name-asc' }));
+                    setTempFilters(prev => ({ ...prev, sort: 'name-asc' }));
+                  }}
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
             )}
           </div>
         )}
+      </div>
 
-        {/* Sort indicator */}
-        {filters.sort !== 'name-asc' && (
-          <div className="flex w-full">
-            <Badge variant="secondary" className="dark:bg-neutral-800 bg-neutral-200 dark:text-neutral-300 text-neutral-700 gap-1">
-              <ArrowUpDown className="w-3 h-3" />
-              {sortLabels[filters.sort]}
-              <button
-                onClick={() => {
-                  setFilters(prev => ({ ...prev, sort: 'name-asc' }));
-                  setTempFilters(prev => ({ ...prev, sort: 'name-asc' }));
-                }}
-                className="ml-1 hover:dark:text-white hover:text-neutral-900"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </Badge>
-          </div>
-        )}
-
-        {/* Artist List */}
-        <Card className="dark:bg-neutral-800 bg-white dark:border-neutral-700 border-neutral-200 w-full">
-          {loading ? (
-            <div className="flex items-center justify-center py-20">
-              <Loader2 className="w-8 h-8 animate-spin dark:text-neutral-400 text-neutral-500" />
+      {/* Artist List */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
             </div>
-          ) : artists.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <AlertCircle className="w-12 h-12 dark:text-neutral-500 text-neutral-400 mb-4" />
-              <p className="dark:text-neutral-400 text-neutral-500 text-lg font-medium">
-                Sanatci bulunamadi
+            <p className="dark:text-neutral-400 text-neutral-500 text-sm">Sanatçılar yükleniyor...</p>
+          </div>
+        ) : artists.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
+            </div>
+            <div className="text-center">
+              <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">
+                Sanatçı bulunamadı
               </p>
               <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">
-                Filtrelerinizi degistirerek tekrar deneyin
+                Filtrelerinizi değiştirerek tekrar deneyin
               </p>
             </div>
-          ) : (
-            <ScrollArea className="h-[600px]">
-              <div className="divide-y dark:divide-neutral-700 divide-neutral-200">
-                {artists.map((artist) => (
-                  <div
-                    key={artist.id}
-                    className={`flex items-center gap-4 p-4 transition-all hover:dark:bg-neutral-700/50 hover:bg-neutral-50 ${
+          </div>
+        ) : (
+          <ScrollArea className="h-[600px]">
+            <div className="p-2 space-y-1">
+              {artists.map((artist) => (
+                <div
+                  key={artist.id}
+                  className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${
+                    artist.selected
+                      ? 'dark:bg-blue-500/10 bg-blue-50 '
+                      : ''
+                  }`}
+                >
+                  {/* Checkbox */}
+                  <button
+                    onClick={() => handleSelectArtist(artist.id)}
+                    className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
                       artist.selected
-                        ? 'dark:bg-blue-500/5 bg-blue-50'
-                        : ''
+                        ? 'bg-blue-600 border-blue-600'
+                        : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
                     }`}
                   >
-                    {/* Checkbox */}
-                    <button
-                      onClick={() => handleSelectArtist(artist.id)}
-                      className={`flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
-                        artist.selected
-                          ? 'bg-blue-600 border-blue-600'
-                          : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
-                      }`}
-                    >
-                      {artist.selected && (
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </button>
+                    {artist.selected && (
+                      <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </button>
 
-                    {/* Artist Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium dark:text-white text-neutral-900">
-                          {artist.name}
-                        </span>
-                        {!artist.isPublished && (
-                          <Badge variant="secondary" className="h-5 dark:bg-amber-500/20 bg-amber-100 dark:text-amber-400 text-amber-700 text-xs">
-                            <EyeOff className="w-3 h-3 mr-1" />
-                            Yayinda Degil
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-1">
-                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
-                          <BookOpen className="w-3 h-3" />
-                          {artist.books?.length || 0} eser
-                        </span>
-                        <span className="text-xs dark:text-neutral-500 text-neutral-400">
-                          {new Date(artist.createdAt).toLocaleDateString('tr-TR')}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <Link
-                      href={`/admin/edit/artists/${artist.id}`}
-                      className="flex-shrink-0"
-                    >
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="dark:border-neutral-600 dark:text-neutral-300 dark:hover:bg-neutral-700 gap-1.5"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        Duzenle
-                      </Button>
-                    </Link>
+                  {/* Artist Avatar */}
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center">
+                    <span className="text-sm font-semibold dark:text-neutral-300 text-neutral-600">
+                      {artist.name.charAt(0).toUpperCase()}
+                    </span>
                   </div>
-                ))}
-              </div>
-            </ScrollArea>
-          )}
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between p-4 border-t dark:border-neutral-700 border-neutral-200">
-              <p className="text-sm dark:text-neutral-400 text-neutral-500">
-                Toplam {totalCount} sanatci ({page}/{totalPages} sayfa)
-              </p>
+                  {/* Artist Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium dark:text-white text-neutral-900">
+                        {artist.name}
+                      </span>
+                      {!artist.isPublished && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700">
+                          <EyeOff className="w-3 h-3" />
+                          Yayında Değil
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                        <BookOpen className="w-3 h-3" />
+                        {artist.books?.length || 0} eser
+                      </span>
+                      <span className="text-xs dark:text-neutral-500 text-neutral-400">
+                        {new Date(artist.createdAt).toLocaleDateString('tr-TR')}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <Link
+                    href={`/admin/edit/artists/${artist.id}`}
+                    className="flex-shrink-0"
+                  >
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Düzenle
+                    </Button>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="border-t dark:border-white/5 border-black/5 p-4">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="dark:text-neutral-400 text-neutral-500 text-sm">
+                <span className="dark:text-white font-medium">{((page - 1) * ITEMS_PER_PAGE) + 1}</span>
+                {' - '}
+                <span className="dark:text-white font-medium">{Math.min(page * ITEMS_PER_PAGE, totalCount)}</span>
+                {' / '}
+                <span className="dark:text-white">{totalCount}</span>
+                {' sanatçı'}
+              </div>
+
               <div className="flex items-center gap-2">
+                {/* First Page */}
                 <Button
-                  variant="outline"
+                  variant="default"
+                  size="sm"
+                  onClick={() => setPage(1)}
+                  disabled={page === 1}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
+                >
+                  <ChevronsLeft className="w-4 h-4" />
+                </Button>
+
+                {/* Previous Page */}
+                <Button
+                  variant="default"
                   size="sm"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 disabled:opacity-50"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
 
+                {/* Page Numbers */}
                 <div className="flex items-center gap-1">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (page <= 3) {
-                      pageNum = i + 1;
-                    } else if (page >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
+                  {(() => {
+                    const pages: (number | string)[] = [];
+                    if (totalPages <= 7) {
+                      for (let i = 1; i <= totalPages; i++) pages.push(i);
                     } else {
-                      pageNum = page - 2 + i;
+                      pages.push(1);
+                      if (page > 3) pages.push('...');
+                      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) {
+                        pages.push(i);
+                      }
+                      if (page < totalPages - 2) pages.push('...');
+                      pages.push(totalPages);
                     }
-                    return (
-                      <Button
-                        key={pageNum}
-                        variant={page === pageNum ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setPage(pageNum)}
-                        className={
-                          page === pageNum
-                            ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                            : 'dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                        }
-                      >
-                        {pageNum}
-                      </Button>
+                    return pages.map((p, index) =>
+                      p === '...' ? (
+                        <span key={`ellipsis-${index}`} className="dark:text-neutral-600 text-neutral-400 px-2">...</span>
+                      ) : (
+                        <Button
+                          key={p}
+                          variant="default"
+                          size="sm"
+                          onClick={() => setPage(p as number)}
+                          className={
+                            p === page
+                              ? 'bg-blue-600 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all w-9 h-9 p-0 rounded-xl'
+                              : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all w-9 h-9 p-0 rounded-xl'
+                          }
+                        >
+                          {p}
+                        </Button>
+                      )
                     );
-                  })}
+                  })()}
                 </div>
 
+                {/* Next Page */}
                 <Button
-                  variant="outline"
+                  variant="default"
                   size="sm"
                   onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                   disabled={page === totalPages}
-                  className="dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 disabled:opacity-50"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Button>
+
+                {/* Last Page */}
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setPage(totalPages)}
+                  disabled={page === totalPages}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
+                >
+                  <ChevronsRight className="w-4 h-4" />
+                </Button>
               </div>
             </div>
-          )}
-        </Card>
-      </section>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,8 +1,38 @@
-'use client'
+'use client';
 
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Search,
+  X,
+  RefreshCw,
+  Loader2,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Plus,
+  BookOpen,
+  Users,
+  EyeOff,
+  Trash2,
+  Pencil,
+  AlertCircle,
+  ArrowUpDown,
+  CheckSquare,
+} from 'lucide-react';
 import BackButton from '@/components/BackButton';
 
 interface Book {
@@ -20,352 +50,708 @@ interface Book {
   selected?: boolean;
 }
 
+interface FilterState {
+  search: string;
+  isPublished: string;
+  artistId: string;
+  sort: string;
+}
 
-const BookList = () => {
+const ITEMS_PER_PAGE = 20;
+
+export default function BookList() {
   const [books, setBooks] = useState<Book[]>([]);
-  const [displayedBooks, setDisplayedBooks] = useState<Book[]>([]);
-  const [loadingMore, setLoadingMore] = useState<boolean>(false);
-  const [filter, setFilter] = useState<string>('all');
-  const [sort, setSort] = useState<string>('name-asc');
-  const [artistFilter, setArtistFilter] = useState<string>('all');
-  const [artists, setArtists] = useState<{ id: string; name: string }[]>([]);
-  const [selectAll, setSelectAll] = useState<boolean>(false);
-  const [isDeleteLoading, setIsDeleteLoading] = useState<boolean>(false);
-  const [page, setPage] = useState<number>(1);
-  const [hasMore, setHasMore] = useState<boolean>(true);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
-  const ITEMS_PER_PAGE = 10;
+  const [allArtists, setAllArtists] = useState<{ id: string; name: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [selectAll, setSelectAll] = useState(false);
+  const [isDeleteLoading, setIsDeleteLoading] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const hasFetchedBooks = useRef(false);
+  const hasFetchedArtists = useRef(false);
   const router = useRouter();
 
-  // Veri getirme
-  useEffect(() => {
-    const fetchBooks = async () => {
-      try {
-        // Admin için tüm eserleri getir (yüksek limit ile)
-        const response = await fetch('/api/book?limit=10000');
-        if (!response.ok) {
-          throw new Error('Eserler getirilemedi');
-        }
+  const [filters, setFilters] = useState<FilterState>({
+    search: '',
+    isPublished: '',
+    artistId: '',
+    sort: 'name-asc',
+  });
+
+  const [tempFilters, setTempFilters] = useState<FilterState>(filters);
+
+  const activeFilterCount = Object.entries(filters).filter(
+    ([key, value]) => value !== '' && key !== 'search' && key !== 'sort'
+  ).length;
+
+  const fetchBooks = useCallback(async (isRefresh = false) => {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      const params = new URLSearchParams();
+      params.set('page', page.toString());
+      params.set('limit', ITEMS_PER_PAGE.toString());
+
+      if (filters.search) params.set('search', filters.search);
+      if (filters.isPublished === 'true') params.set('isPublished', 'true');
+
+      const response = await fetch(`/api/book?${params.toString()}`);
+      if (response.ok) {
         const data = await response.json();
-        // API'den dönen veri { books: [...], pagination: {...} } formatında
-        const booksList: Book[] = data.books || [];
-        const booksWithSelection = booksList.map(book => ({
-          ...book,
-          selected: false
+        let booksList: Book[] = (data.books || []).map((b: Book) => ({
+          ...b,
+          selected: false,
         }));
-        setBooks(booksWithSelection);
-      } catch (error) {
-        console.error('Eser verisi alınırken hata oluştu:', error);
-      }
-    };
 
-    const fetchArtists = async () => {
-      try {
-        // Admin için tüm sanatçıları getir (yüksek limit ile)
-        const response = await fetch('/api/artist?limit=10000');
-        if (!response.ok) {
-          throw new Error('Sanatçılar getirilemedi');
+        // Client-side artist filter
+        if (filters.artistId) {
+          booksList = booksList.filter(b => b.artistId === filters.artistId);
         }
-        const data = await response.json();
-        // API'den dönen veri { artists: [...], pagination: {...} } formatında
-        setArtists(data.artists || []);
-      } catch (error) {
-        console.error('Sanatçı verisi alınırken hata oluştu:', error);
-      }
-    };
 
-    fetchBooks();
-    fetchArtists();
+        // Client-side sort
+        booksList.sort((a, b) => {
+          switch (filters.sort) {
+            case 'name-desc':
+              return b.name.localeCompare(a.name);
+            case 'date-asc':
+              return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+            case 'date-desc':
+              return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+            case 'artist-asc':
+              return (a.artist?.name || '').localeCompare(b.artist?.name || '');
+            default:
+              return a.name.localeCompare(b.name);
+          }
+        });
+
+        // Client-side unpublished filter
+        const filtered = filters.isPublished === 'false'
+          ? booksList.filter(b => !b.isPublished)
+          : booksList;
+
+        setBooks(filtered);
+        setTotalCount(
+          filters.isPublished === 'false' || filters.artistId
+            ? filtered.length
+            : data.pagination?.total || filtered.length
+        );
+      }
+    } catch (error) {
+      console.error('Eser verisi alınamadı:', error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [page, filters]);
+
+  const fetchArtists = useCallback(async () => {
+    if (hasFetchedArtists.current) return;
+    hasFetchedArtists.current = true;
+    try {
+      const response = await fetch('/api/artist?limit=10000');
+      if (response.ok) {
+        const data = await response.json();
+        setAllArtists(data.artists || []);
+      }
+    } catch (error) {
+      hasFetchedArtists.current = false;
+      console.error('Sanatçı verisi alınamadı:', error);
+    }
   }, []);
 
-  // Filtreleme işlemi
-  const filteredBooks = books.filter(book => {
-    if (filter === 'unpublished' && book.isPublished) return false;
-    if (artistFilter !== 'all' && book.artistId !== artistFilter) return false;
-    return true;
-  });
-
-  // Sıralama işlemi
-  const sortedBooks = filteredBooks.sort((a, b) => {
-    switch (sort) {
-      case 'name-asc':
-        return a.name.localeCompare(b.name);
-      case 'name-desc':
-        return b.name.localeCompare(a.name);
-      case 'date-asc':
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      case 'date-desc':
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      default:
-        return 0;
-    }
-  });
-  
-  // Lazy loading için kitapları sayfalama  
   useEffect(() => {
-    // Filtre veya sıralama değiştiğinde sayfayı sıfırla
+    if (hasFetchedBooks.current && page === 1 && !filters.search && !filters.isPublished && !filters.artistId && filters.sort === 'name-asc') return;
+    hasFetchedBooks.current = true;
+    fetchBooks();
+  }, [fetchBooks]);
+
+  // Debounce search
+  useEffect(() => {
+    if (tempFilters.search === filters.search) return;
+
+    const timer = setTimeout(() => {
+      setFilters(prev => ({ ...prev, search: tempFilters.search }));
+      setPage(1);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [tempFilters.search, filters.search]);
+
+  const applyFilters = () => {
+    setFilters(prev => ({
+      ...prev,
+      isPublished: tempFilters.isPublished,
+      artistId: tempFilters.artistId,
+      sort: tempFilters.sort,
+    }));
     setPage(1);
-    const initialItems = sortedBooks.slice(0, ITEMS_PER_PAGE);
-    setDisplayedBooks(initialItems);
-    setHasMore(sortedBooks.length > ITEMS_PER_PAGE);
-  }, [filter, sort, artistFilter, books]);
-
-  // Daha fazla öğe yükleme
-  const loadMoreItems = useCallback(() => {
-    if (loadingMore || !hasMore) return;
-    
-    setLoadingMore(true);
-    
-    setTimeout(() => {
-      const nextPage = page + 1;
-      const startIndex = (nextPage - 1) * ITEMS_PER_PAGE;
-      const endIndex = nextPage * ITEMS_PER_PAGE;
-      
-      const newItems = sortedBooks.slice(startIndex, endIndex);
-      
-      if (newItems.length > 0) {
-        setDisplayedBooks(prev => [...prev, ...newItems]);
-        setPage(nextPage);
-        setHasMore(endIndex < sortedBooks.length);
-      } else {
-        setHasMore(false);
-      }
-      
-      setLoadingMore(false);
-    }, 500); // Yükleme animasyonunu görebilmek için küçük bir gecikme
-  }, [page, loadingMore, hasMore, sortedBooks]);
-
-  // Infinite scroll için Intersection Observer
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries[0].isIntersecting && hasMore && !loadingMore) {
-          loadMoreItems();
-        }
-      },
-      { threshold: 1.0 }
-    );
-
-    const currentRef = loadMoreRef.current;
-    if (currentRef) {
-      observer.observe(currentRef);
-    }
-
-    return () => {
-      if (currentRef) {
-        observer.unobserve(currentRef);
-      }
-    };
-  }, [loadMoreItems, hasMore, loadingMore]);
-
-  const handleFilterChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    setFilter(event.target.value);
+    setShowFilters(false);
+    setSelectAll(false);
   };
 
-  const handleSortChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    setSort(event.target.value);
+  const resetFilters = () => {
+    const empty: FilterState = { search: '', isPublished: '', artistId: '', sort: 'name-asc' };
+    setTempFilters(empty);
+    setFilters(empty);
+    setPage(1);
+    setSelectAll(false);
   };
 
-  const handleArtistFilterChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    setArtistFilter(event.target.value);
-  };
-
-  // Tek bir eseri seçme/seçimi kaldırma
   const handleSelectBook = (id: string) => {
-    const updatedBooks = books.map(book => {
-      if (book.id === id) {
-        return { ...book, selected: !book.selected };
-      }
-      return book;
+    setBooks(prev => {
+      const updated = prev.map(b =>
+        b.id === id ? { ...b, selected: !b.selected } : b
+      );
+      setSelectAll(updated.every(b => b.selected));
+      return updated;
     });
-    setBooks(updatedBooks);
-    
-    // Tüm filtrelenmiş eserler seçili mi kontrolü
-    const allSelected = filteredBooks.every(book => 
-      updatedBooks.find(b => b.id === book.id)?.selected
-    );
-    setSelectAll(allSelected);
   };
 
-  // Tümünü seç/seçimi kaldır
   const handleSelectAll = () => {
-    const newSelectAll = !selectAll;
-    setSelectAll(newSelectAll);
-    
-    const updatedBooks = books.map(book => {
-      // Sadece filtrelenen eserlerin seçim durumlarını değiştir
-      if (filteredBooks.some(filteredBook => filteredBook.id === book.id)) {
-        return { ...book, selected: newSelectAll };
-      }
-      return book;
-    });
-    
-    setBooks(updatedBooks);
+    const next = !selectAll;
+    setSelectAll(next);
+    setBooks(prev => prev.map(b => ({ ...b, selected: next })));
   };
 
-  // Seçili eserleri silme işlemi
   const handleDeleteSelected = async () => {
-    const selectedIds = books.filter(book => book.selected).map(book => book.id);
-    
-    if (selectedIds.length === 0) {
-      alert('Lütfen silmek için en az bir eser seçin.');
-      return;
-    }
-    
-    if (window.confirm(`${selectedIds.length} eseri silmek istediğinizden emin misiniz?`)) {
-      setIsDeleteLoading(true);
-      
-      try {
-        // Seçili her bir eser için DELETE isteği gönder
-        const deletePromises = selectedIds.map(id => 
-          fetch(`/api/admin/book/${id}/delete`, {
-            method: 'DELETE',
-          }).then(response => {
-            if (!response.ok) {
-              throw new Error(`Eser silme hatası: ${id}`);
-            }
-            return response.json();
+    const selectedIds = books.filter(b => b.selected).map(b => b.id);
+    if (selectedIds.length === 0) return;
+
+    if (!window.confirm(`${selectedIds.length} eseri silmek istediğinizden emin misiniz?`)) return;
+
+    setIsDeleteLoading(true);
+    try {
+      await Promise.all(
+        selectedIds.map(id =>
+          fetch(`/api/admin/book/${id}/delete`, { method: 'DELETE' }).then(res => {
+            if (!res.ok) throw new Error(`Silme hatası: ${id}`);
+            return res.json();
           })
-        );
-        
-        await Promise.all(deletePromises);
-        
-        // Silinen eserleri listeden çıkar
-        const remainingBooks = books.filter(book => !selectedIds.includes(book.id));
-        setBooks(remainingBooks);
-        setSelectAll(false);
-        
-        alert('Seçili eserler başarıyla silindi.');
-      } catch (error) {
-        console.error('Eserleri silerken hata oluştu:', error);
-        alert('Silme işlemi sırasında bir hata oluştu.');
-      } finally {
-        setIsDeleteLoading(false);
-      }
+        )
+      );
+      setSelectAll(false);
+      fetchBooks(true);
+    } catch (error) {
+      console.error('Silme hatası:', error);
+      alert('Silme işlemi sırasında bir hata oluştu.');
+    } finally {
+      setIsDeleteLoading(false);
     }
   };
 
-  // Seçili eser sayısı
-  const selectedCount = books.filter(book => book.selected).length;
+  const selectedCount = books.filter(b => b.selected).length;
+  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+  const unpublishedCount = books.filter(b => !b.isPublished).length;
+  const uniqueArtistCount = new Set(books.map(b => b.artistId)).size;
+
+  const sortLabels: Record<string, string> = {
+    'name-asc': 'A-Z',
+    'name-desc': 'Z-A',
+    'date-asc': 'Eski Önce',
+    'date-desc': 'Yeni Önce',
+    'artist-asc': 'Sanatçı Adı',
+  };
 
   return (
-    <div className="pb-24">
-      <section className="flex flex-col mx-auto gap-6 items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5">
-        <div className="flex justify-between items-center w-full">
-          <div className='flex items-center'>
-            <BackButton />
-            <h4 className='text-4xl font-semibold mx-4'>Eserler</h4>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+              Eserler
+            </h1>
+            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
+              Eserleri yönetin, düzenleyin ve takip edin
+            </p>
           </div>
-          <div className="flex gap-4">
-            {selectedCount > 0 && (
-              <button 
-                onClick={handleDeleteSelected}
-                disabled={isDeleteLoading}
-                className="bg-red-600 px-6 py-3 rounded-xl font-semibold"
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => fetchBooks(true)}
+            disabled={refreshing}
+            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+            Yenile
+          </Button>
+          {selectedCount > 0 && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleDeleteSelected}
+              disabled={isDeleteLoading}
+              className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            onClick={() => router.push('/admin/add/books')}
+            className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Yeni Eser
+          </Button>
+        </div>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <BookOpen className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam</div>
+              <div className="text-2xl font-semibold dark:text-white">{totalCount}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Users className="w-6 h-6 dark:text-green-200 text-green-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Sanatçı Sayısı</div>
+              <div className="text-2xl font-semibold dark:text-white">{uniqueArtistCount}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <EyeOff className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Yayında Değil</div>
+              <div className="text-2xl font-semibold dark:text-white">{unpublishedCount}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <CheckSquare className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Seçili</div>
+              <div className="text-2xl font-semibold dark:text-white">{selectedCount}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Search & Filters */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+            <Input
+              placeholder="Eser ara..."
+              value={tempFilters.search}
+              onChange={(e) => setTempFilters(prev => ({ ...prev, search: e.target.value }))}
+              className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+            />
+            {tempFilters.search && (
+              <button
+                className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                onClick={() => setTempFilters(prev => ({ ...prev, search: '' }))}
               >
-                {isDeleteLoading ? 'Siliniyor...' : `Seçilenleri Sil (${selectedCount})`}
+                <X className="w-4 h-4" />
               </button>
             )}
-            <button 
-              onClick={() => router.push('/admin/add/books')}
-              className="bg-white/5 px-6 py-3 rounded-xl font-semibold"
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* Select All Toggle */}
+            <Button
+              variant="default"
+              size="default"
+              onClick={handleSelectAll}
+              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
+                selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
+              }`}
             >
-              Yeni Eser Ekle
-            </button>
+              <CheckSquare className="w-4 h-4" />
+              {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
+            </Button>
+
+            {/* Filter Button */}
+            <Popover open={showFilters} onOpenChange={(open) => { setShowFilters(open); if (open) fetchArtists(); }}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="default"
+                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
+                    activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
+                  }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  Filtreler
+                  {activeFilterCount > 0 && (
+                    <span className="ml-1 h-5 px-1.5 text-xs rounded-full dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600 flex items-center justify-center">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl" align="end">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
+                    <button
+                      onClick={resetFilters}
+                      className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Sıfırla
+                    </button>
+                  </div>
+
+                  {/* Yayın Durumu */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <EyeOff className="w-4 h-4" />
+                      Yayın Durumu
+                    </Label>
+                    <select
+                      value={tempFilters.isPublished}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, isPublished: e.target.value }))}
+                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                    >
+                      <option value="">Hepsi</option>
+                      <option value="true">Sadece Yayında</option>
+                      <option value="false">Sadece Yayında Değil</option>
+                    </select>
+                  </div>
+
+                  {/* Sanatçı Filtresi */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <Users className="w-4 h-4" />
+                      Sanatçı
+                    </Label>
+                    <select
+                      value={tempFilters.artistId}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, artistId: e.target.value }))}
+                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                    >
+                      <option value="">Tüm Sanatçılar</option>
+                      {allArtists.map(artist => (
+                        <option key={artist.id} value={artist.id}>
+                          {artist.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Sıralama */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <ArrowUpDown className="w-4 h-4" />
+                      Sıralama
+                    </Label>
+                    <select
+                      value={tempFilters.sort}
+                      onChange={(e) => setTempFilters(prev => ({ ...prev, sort: e.target.value }))}
+                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                    >
+                      <option value="name-asc">A&apos;dan Z&apos;ye</option>
+                      <option value="name-desc">Z&apos;den A&apos;ya</option>
+                      <option value="date-asc">Tarihe Göre (Eski Önce)</option>
+                      <option value="date-desc">Tarihe Göre (Yeni Önce)</option>
+                      <option value="artist-asc">Sanatçı Adına Göre</option>
+                    </select>
+                  </div>
+
+                  <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+                    Filtreleri Uygula
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
-        <div className='bg-neutral-900 p-3 px-4 rounded-3xl w-full'>
-          <div className="mb-4 flex gap-4 items-center flex-wrap">
-            {/* Hepsini Seç Checkbox */}
-            <div className="flex items-center space-x-3 bg-neutral-800 p-2 rounded-xl">
-              <input
-                type="checkbox"
-                id="selectAll"
-                checked={selectAll}
-                onChange={handleSelectAll}
-                className="w-5.5 h-5.5 cursor-pointer appearance-none bg-transparent checked:bg-blue-600 checked:rounded-sm border-0 focus:ring-0 focus:outline-none"
-              />
+
+        {/* Active Filters & Sort indicator */}
+        {(activeFilterCount > 0 || filters.sort !== 'name-asc') && (
+          <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t dark:border-white/5 border-black/5">
+            {filters.isPublished && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
+                <EyeOff className="w-3 h-3" />
+                {filters.isPublished === 'true' ? 'Yayında' : 'Yayında Değil'}
+                <button
+                  onClick={() => {
+                    setFilters(prev => ({ ...prev, isPublished: '' }));
+                    setTempFilters(prev => ({ ...prev, isPublished: '' }));
+                  }}
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {filters.artistId && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
+                <Users className="w-3 h-3" />
+                {allArtists.find(a => a.id === filters.artistId)?.name || 'Sanatçı'}
+                <button
+                  onClick={() => {
+                    setFilters(prev => ({ ...prev, artistId: '' }));
+                    setTempFilters(prev => ({ ...prev, artistId: '' }));
+                  }}
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {filters.sort !== 'name-asc' && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
+                <ArrowUpDown className="w-3 h-3" />
+                {sortLabels[filters.sort]}
+                <button
+                  onClick={() => {
+                    setFilters(prev => ({ ...prev, sort: 'name-asc' }));
+                    setTempFilters(prev => ({ ...prev, sort: 'name-asc' }));
+                  }}
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Book List */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
             </div>
-            
-            {/* Filtreleme dropdown */}
-            <select
-              value={filter}
-              onChange={handleFilterChange}
-              className="bg-neutral-800 text-white p-2 rounded-lg"
-            >
-              <option value="unpublished">Yayında Değil</option>
-              <option value="all">Hepsi</option>
-            </select>
-
-            {/* Sanatçı seçme dropdown */}
-            <select
-              value={artistFilter}
-              onChange={handleArtistFilterChange}
-              className="bg-neutral-800 text-white p-2 rounded-lg"
-            >
-              <option value="all">Tüm Sanatçılar</option>
-              {artists.map(artist => (
-                <option key={artist.id} value={artist.id}>
-                  {artist.name}
-                </option>
-              ))}
-            </select>
-
-            {/* Sıralama dropdown */}
-            <select
-              value={sort}
-              onChange={handleSortChange}
-              className="bg-neutral-800 text-white p-2 rounded-lg"
-            >
-              <option value="name-asc">A&#39;dan Z&#39;ye</option>
-              <option value="name-desc">Z&#39;den A&#39;ya</option>
-              <option value="date-asc">Tarihe Göre (Eski Önce)</option>
-              <option value="date-desc">Tarihe Göre (Yeni Önce)</option>
-            </select>
+            <p className="dark:text-neutral-400 text-neutral-500 text-sm">Eserler yükleniyor...</p>
           </div>
+        ) : books.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
+            </div>
+            <div className="text-center">
+              <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">
+                Eser bulunamadı
+              </p>
+              <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">
+                Filtrelerinizi değiştirerek tekrar deneyin
+              </p>
+            </div>
+          </div>
+        ) : (
+          <ScrollArea className="h-[600px]">
+            <div className="p-2 space-y-1">
+              {books.map((book) => (
+                <div
+                  key={book.id}
+                  className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${
+                    book.selected
+                      ? 'dark:bg-blue-500/10 bg-blue-50 '
+                      : ''
+                  }`}
+                >
+                  {/* Checkbox */}
+                  <button
+                    onClick={() => handleSelectBook(book.id)}
+                    className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
+                      book.selected
+                        ? 'bg-blue-600 border-blue-600'
+                        : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
+                    }`}
+                  >
+                    {book.selected && (
+                      <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </button>
 
-          <div>
-            <ul className='flex flex-col'>
-              {displayedBooks.length > 0 ? (
-                displayedBooks.map((book) => (
-                  <li key={book.id} className='flex items-center justify-between w-full py-4 border-t border-white/10'>
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center bg-white/5 p-2 rounded-xl">
-                        <input
-                          type="checkbox"
-                          id={`book-${book.id}`}
-                          checked={book.selected || false}
-                          onChange={() => handleSelectBook(book.id)}
-                          className="w-5.5 h-5.5 cursor-pointer appearance-none bg-transparent checked:bg-blue-600 checked:rounded-sm border-0 focus:ring-0 focus:outline-none"
-                        />
-                      </div>
-                      
-                      <div>
-                        <h3 className='text-xl font-semibold'>{book.name}</h3>
-                        <p className='text-neutral-400'>{new Date(book.createdAt).toLocaleString()}</p>
-                        <p className='text-sm text-gray-400'>Sanatçı: {book.artist.name}</p>
-                        {book.book_type && <p className='text-neutral-500'>Tür: {book.book_type}</p>}
-                      </div>
-                    </div>
-                    <div className="flex items-center">
+                  {/* Book Avatar */}
+                  <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center">
+                    <span className="text-sm font-semibold dark:text-neutral-300 text-neutral-600">
+                      {book.name.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+
+                  {/* Book Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-medium dark:text-white text-neutral-900">
+                        {book.name}
+                      </span>
                       {!book.isPublished && (
-                        <span className="text-red-500 font-semibold text-sm mr-4">Yayında Değil</span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700">
+                          <EyeOff className="w-3 h-3" />
+                          Yayında Değil
+                        </span>
                       )}
-                      <Link href={`/admin/edit/books/${book.id}`} className='bg-blue-600 px-4 py-2 rounded-xl font-medium'>
-                        Düzenle
-                      </Link>
                     </div>
-                  </li>
-                ))
-              ) : (
-                <li className="p-4 text-center">Hiç eser bulunamadı.</li>
-              )}
-            </ul>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                        <Users className="w-3 h-3" />
+                        {book.artist?.name || 'Bilinmeyen'}
+                      </span>
+                      {book.book_type && (
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400">
+                          {book.book_type}
+                        </span>
+                      )}
+                      <span className="text-xs dark:text-neutral-500 text-neutral-400">
+                        {new Date(book.createdAt).toLocaleDateString('tr-TR')}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <Link
+                    href={`/admin/edit/books/${book.id}`}
+                    className="flex-shrink-0"
+                  >
+                    <Button
+                      variant="default"
+                      size="sm"
+                      className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      Düzenle
+                    </Button>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="border-t dark:border-white/5 border-black/5 p-4">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="dark:text-neutral-400 text-neutral-500 text-sm">
+                <span className="dark:text-white font-medium">{((page - 1) * ITEMS_PER_PAGE) + 1}</span>
+                {' - '}
+                <span className="dark:text-white font-medium">{Math.min(page * ITEMS_PER_PAGE, totalCount)}</span>
+                {' / '}
+                <span className="dark:text-white">{totalCount}</span>
+                {' eser'}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {/* First Page */}
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setPage(1)}
+                  disabled={page === 1}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
+                >
+                  <ChevronsLeft className="w-4 h-4" />
+                </Button>
+
+                {/* Previous Page */}
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setPage(p => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+
+                {/* Page Numbers */}
+                <div className="flex items-center gap-1">
+                  {(() => {
+                    const pages: (number | string)[] = [];
+                    if (totalPages <= 7) {
+                      for (let i = 1; i <= totalPages; i++) pages.push(i);
+                    } else {
+                      pages.push(1);
+                      if (page > 3) pages.push('...');
+                      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) {
+                        pages.push(i);
+                      }
+                      if (page < totalPages - 2) pages.push('...');
+                      pages.push(totalPages);
+                    }
+                    return pages.map((p, index) =>
+                      p === '...' ? (
+                        <span key={`ellipsis-${index}`} className="dark:text-neutral-600 text-neutral-400 px-2">...</span>
+                      ) : (
+                        <Button
+                          key={p}
+                          variant="default"
+                          size="sm"
+                          onClick={() => setPage(p as number)}
+                          className={
+                            p === page
+                              ? 'bg-blue-600 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all w-9 h-9 p-0 rounded-xl'
+                              : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all w-9 h-9 p-0 rounded-xl'
+                          }
+                        >
+                          {p}
+                        </Button>
+                      )
+                    );
+                  })()}
+                </div>
+
+                {/* Next Page */}
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+
+                {/* Last Page */}
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setPage(totalPages)}
+                  disabled={page === totalPages}
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
+                >
+                  <ChevronsRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+        )}
+      </div>
     </div>
   );
-};
-
-export default BookList;
+}

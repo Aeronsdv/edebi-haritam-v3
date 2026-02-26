@@ -1,13 +1,24 @@
 'use client';
 
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Brain, CircleAlert, Clock, Eye, Pencil, UserPen } from 'lucide-react';
+import { Brain, CircleAlert, Clock, Eye, Pencil, UserPen, Volume2, VolumeX } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import { useToast } from '@/components/ui/use-toast';
+import dynamic from 'next/dynamic';
+
+const MarkdownPreview = dynamic(
+  () => import('@uiw/react-markdown-preview').then((mod) => mod.default),
+  { ssr: false }
+);
+
+const MDEditor = dynamic(
+  () => import('@uiw/react-md-editor').then((mod) => mod.default),
+  { ssr: false }
+);
 
 interface Book {
   id: string;
@@ -47,11 +58,106 @@ export default function BookDetailPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [editContentSection, setEditContentSection] = useState('');
+  const [editContentCritism, setEditContentCritism] = useState('');
+  const [editContentEdb, setEditContentEdb] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editContentInfo, setEditContentInfo] = useState('');
+  const [editContentSummary, setEditContentSummary] = useState('');
+  const [readingSection, setReadingSection] = useState<string | null>(null);
+  const [parsedContents, setParsedContents] = useState<Record<string, string>>({});
   const { data: session } = useSession();
   const params = useParams();
   const bookId = params.id as string;
   const { incrementBookView } = useViewIncrement();
   const { toast } = useToast();
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const contentRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  // Metni cümlelere ayıran fonksiyon
+  const splitIntoSentences = (text: string): string[] => {
+    const cleanText = text.replace(/<[^>]*>/g, '');
+    return cleanText.match(/[^.!?]+[.!?]+/g) || [];
+  };
+
+  // Cümle vurgulama fonksiyonu
+  const highlightSentence = (htmlContent: string, sentenceToHighlight: string): string => {
+    if (!sentenceToHighlight || !htmlContent) return htmlContent;
+    const escapedSentence = sentenceToHighlight
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      .trim();
+    const sentenceRegex = new RegExp(`(${escapedSentence})`, 'gi');
+    return htmlContent.replace(sentenceRegex, '<span class="dark:bg-yellow-500/20 dark:text-yellow-400 bg-yellow-100 text-yellow-700 py-0.5 px-1.5 rounded-lg">$1</span>');
+  };
+
+  // Vurgulanan metni görünür yapacak scroll fonksiyonu
+  const scrollToHighlight = (section: string) => {
+    const ref = contentRefs.current[section];
+    if (!ref) return;
+    const highlightedElement = ref.querySelector('span[style*="background-color: yellow"]');
+    if (highlightedElement) {
+      highlightedElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  // Text-to-speech fonksiyonu
+  const speak = (text: string, section: string) => {
+    window.speechSynthesis.cancel();
+    const cleanText = text.replace(/<[^>]*>/g, '');
+    const sentences = splitIntoSentences(cleanText);
+    if (sentences.length === 0) return;
+
+    setParsedContents(prev => ({ ...prev, [section]: highlightSentence(text, sentences[0]) }));
+    scrollToHighlight(section);
+
+    let currentIndex = 0;
+    const speakNextSentence = () => {
+      if (currentIndex < sentences.length) {
+        const sentence = sentences[currentIndex];
+        utteranceRef.current = new SpeechSynthesisUtterance(sentence);
+        utteranceRef.current.lang = 'tr-TR';
+        utteranceRef.current.rate = 1.5;
+        utteranceRef.current.pitch = 0.5;
+
+        utteranceRef.current.onstart = () => {
+          setParsedContents(prev => ({ ...prev, [section]: highlightSentence(text, sentence) }));
+          scrollToHighlight(section);
+        };
+
+        utteranceRef.current.onend = () => {
+          currentIndex++;
+          if (currentIndex < sentences.length) {
+            speakNextSentence();
+          } else {
+            setReadingSection(null);
+            setParsedContents(prev => ({ ...prev, [section]: text }));
+          }
+        };
+
+        window.speechSynthesis.speak(utteranceRef.current);
+      }
+    };
+
+    setReadingSection(section);
+    speakNextSentence();
+  };
+
+  const stopSpeaking = (section: string) => {
+    window.speechSynthesis.cancel();
+    utteranceRef.current = null;
+    setReadingSection(null);
+    if (book) {
+      const contentMap: Record<string, string> = {
+        content: book.content || '',
+        content_info: book.content_info || '',
+        content_summary: book.content_summary || '',
+        content_section: book.content_section || '',
+        content_critism: book.content_critism || '',
+        content_edb: book.content_edb || '',
+      };
+      setParsedContents(prev => ({ ...prev, [section]: contentMap[section] || '' }));
+    }
+  };
 
   useEffect(() => {
     const fetchBook = async () => {
@@ -65,6 +171,20 @@ export default function BookDetailPage() {
 
         const data = await response.json();
         setBook(data);
+        setEditContentSection(data.content_section || '');
+        setEditContentCritism(data.content_critism || '');
+        setEditContentEdb(data.content_edb || '');
+        setEditContent(data.content || '');
+        setEditContentInfo(data.content_info || '');
+        setEditContentSummary(data.content_summary || '');
+        setParsedContents({
+          content: data.content || '',
+          content_info: data.content_info || '',
+          content_summary: data.content_summary || '',
+          content_section: data.content_section || '',
+          content_critism: data.content_critism || '',
+          content_edb: data.content_edb || '',
+        });
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Bir hata oluştu');
       } finally {
@@ -204,6 +324,12 @@ export default function BookDetailPage() {
     setEditError(null);
 
     const formData = new FormData(e.currentTarget);
+    formData.set('content_section', editContentSection);
+    formData.set('content_critism', editContentCritism);
+    formData.set('content_edb', editContentEdb);
+    formData.set('content', editContent);
+    formData.set('content_info', editContentInfo);
+    formData.set('content_summary', editContentSummary);
 
     try {
       const response = await fetch(`/api/book/${bookId}/edit`, {
@@ -226,6 +352,12 @@ export default function BookDetailPage() {
       // Refresh book data
       const updatedBook = await fetch(`/api/book/${bookId}`).then(res => res.json());
       setBook(updatedBook);
+      setEditContentSection(updatedBook.content_section || '');
+      setEditContentCritism(updatedBook.content_critism || '');
+      setEditContentEdb(updatedBook.content_edb || '');
+      setEditContent(updatedBook.content || '');
+      setEditContentInfo(updatedBook.content_info || '');
+      setEditContentSummary(updatedBook.content_summary || '');
 
     } catch (error) {
       console.error("Hata:", error);
@@ -239,52 +371,70 @@ export default function BookDetailPage() {
   const EditForm = () => (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-2xl font-bold mb-2">Bölüm İçeriği</label>
-        <textarea
-          name="content_section"
-          defaultValue={book.content_section || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
-        />
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Eleştiri İçeriği</label>
-        <textarea
-          name="content_critism"
-          defaultValue={book.content_critism || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
-        />
-      </div>
-      <div>
-        <label className="block text-2xl font-bold mb-2">Edebi İçerik</label>
-        <textarea
-          name="content_edb"
-          defaultValue={book.content_edb || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
-        />
-      </div>
-      <div>
         <label className="block text-2xl font-bold mb-2">İçerik</label>
-        <textarea
-          name="content"
-          defaultValue={book.content || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
-        />
+        <div data-color-mode="auto">
+          <MDEditor
+            value={editContent}
+            onChange={(val) => setEditContent(val || '')}
+            height={250}
+            preview="edit"
+          />
+        </div>
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Bilgi</label>
-        <textarea
-          name="content_info"
-          defaultValue={book.content_info || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
-        />
+        <div data-color-mode="auto">
+          <MDEditor
+            value={editContentInfo}
+            onChange={(val) => setEditContentInfo(val || '')}
+            height={250}
+            preview="edit"
+          />
+        </div>
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Özet</label>
-        <textarea
-          name="content_summary"
-          defaultValue={book.content_summary || ""}
-          className="w-full p-2 px-3 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl h-32 dark:text-neutral-400 text-neutral-500"
-        />
+        <div data-color-mode="auto">
+          <MDEditor
+            value={editContentSummary}
+            onChange={(val) => setEditContentSummary(val || '')}
+            height={250}
+            preview="edit"
+          />
+        </div>
+      </div>
+      <div>
+        <label className="block text-2xl font-bold mb-2">Bölüm İçeriği</label>
+        <div data-color-mode="auto">
+          <MDEditor
+            value={editContentSection}
+            onChange={(val) => setEditContentSection(val || '')}
+            height={250}
+            preview="edit"
+          />
+        </div>
+      </div>
+      <div>
+        <label className="block text-2xl font-bold mb-2">Eleştiri İçeriği</label>
+        <div data-color-mode="auto">
+          <MDEditor
+            value={editContentCritism}
+            onChange={(val) => setEditContentCritism(val || '')}
+            height={250}
+            preview="edit"
+          />
+        </div>
+      </div>
+      <div>
+        <label className="block text-2xl font-bold mb-2">Edebi İçerik</label>
+        <div data-color-mode="auto">
+          <MDEditor
+            value={editContentEdb}
+            onChange={(val) => setEditContentEdb(val || '')}
+            height={250}
+            preview="edit"
+          />
+        </div>
       </div>
       <div>
         <label className="block text-2xl font-bold mb-2">Kullanıcı Notları</label>
@@ -298,14 +448,14 @@ export default function BookDetailPage() {
         <button
           type="button"
           onClick={() => setIsEditing(false)}
-          className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 px-4 py-3 font-medium rounded-xl"
+          className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 px-4 py-3 font-medium rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl  active:rounded-3xl transition-all"
           disabled={isSubmitting}
         >
           İptal
         </button>
         <button
           type="submit"
-          className="bg-blue-600 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-700"
+          className="bg-blue-600 text-white px-4 py-3 font-medium rounded-xl hover:bg-blue-700 hover:scale-105 active:scale-95 active:rounded-3xl  active:rounded-3xl transition-all "
           disabled={isSubmitting}
         >
           {isSubmitting ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
@@ -426,27 +576,27 @@ export default function BookDetailPage() {
             {showTurkish ? (
               <button
                 onClick={() => setIsEditing(!isEditing)}
-                className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold transition-all flex gap-2 items-center`}
+                className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 scale-95 hover:scale-100 dark:hover:bg-blue-500/30 hover:bg-blue-200' : 'hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105'} px-4 py-3 rounded-xl text-lg font-semibold transition-all duration-200 flex gap-2 items-center active:scale-95 active:rounded-3xl `}
               >
                 <Pencil size={18} /> {isEditing ? 'İptal' : 'Düzenle'}
               </button>
             ) : (
               <button
                 onClick={() => setIsEditing(!isEditing)}
-                className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700' : 'hover:dark:bg-white/5 bg-black/5'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center`}
+                className={`${isEditing ? 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 scale-95 hover:scale-100 dark:hover:bg-blue-500/30 hover:bg-blue-200' : 'hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105'} px-4 py-3 rounded-xl text-lg font-semibold transition-all duration-200 flex gap-2 items-center active:scale-95 active:rounded-3xl `}
               >
                 <Pencil size={18} /> {isEditing ? 'Close Edit' : 'Edit'}
               </button>
             )}
             {showTurkish ? (
-              <button onClick={() => setShowTurkish(false)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Eye size={18} /> English</button>
+              <button onClick={() => setShowTurkish(false)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden transition-all duration-200 active:scale-95 active:rounded-3xl "><Eye size={18} /> English</button>
             ) : (
-              <button onClick={() => setShowTurkish(true)} className="dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden"><Eye size={18} /> Türkçe</button>
+              <button onClick={() => setShowTurkish(true)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden transition-all duration-200 active:scale-95 active:rounded-3xl "><Eye size={18} /> Türkçe</button>
             )}
             {showTurkish ? (
-              <Link href={`/ai`} className="ai hover:dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> Yapay Zeka</Link>
+              <Link href={`/ai`} className="ai hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl "><Brain size={18} /> Yapay Zeka</Link>
             ) : (
-              <Link href={`/ai`} className="ai hover:dark:bg-white/5 bg-black/5 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all"><Brain size={18} /> AI</Link>
+              <Link href={`/ai`} className="ai hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl "><Brain size={18} /> AI</Link>
             )}
           </div>
 
@@ -501,50 +651,150 @@ export default function BookDetailPage() {
 
               {book.content && (
                 <div className="mb-8 ">
-                  <div className='flex justify-between items-center mb-4'>
+                  <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
                     <h2 className="text-2xl font-bold">{showTurkish ? 'İçerik' : 'Content'}</h2>
-                    {showTurkish ? (
-                      <button onClick={() => setShowTurkish(false)} className="dark:bg-white/5 bg-black/5 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden"><Eye size={18} /> English</button>
+                    <div className="flex gap-2 items-center">
+                      {showTurkish ? (
+                        <button onClick={() => setShowTurkish(false)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden transition-all duration-200 active:scale-95 active:rounded-3xl"><Eye size={18} /> English</button>
+                      ) : (
+                        <button onClick={() => setShowTurkish(true)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden transition-all duration-200 active:scale-95 active:rounded-3xl"><Eye size={18} /> Türkçe</button>
+                      )}
+                      {readingSection === 'content' ? (
+                        <button onClick={() => stopSpeaking('content')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-2 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><VolumeX size={18} className="animate-pulse" /> {showTurkish ? 'Durdur' : 'Stop'}</button>
+                      ) : (
+                        <button onClick={() => speak(book.content, 'content')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Volume2 size={18} /> {showTurkish ? 'Dinle' : 'Listen'}</button>
+                      )}
+                    </div>
+                  </div>
+                  <div ref={el => { contentRefs.current['content'] = el; }} className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none leading-relaxed tracking-wide">
+                    {readingSection === 'content' ? (
+                      <span dangerouslySetInnerHTML={{ __html: parsedContents['content'] || '' }} />
                     ) : (
-                      <button onClick={() => setShowTurkish(true)} className="dark:bg-white/5 bg-black/5 px-4 py-2 rounded-xl text-base font-semibold flex gap-2 items-center sm:hidden"><Eye size={18} /> Türkçe</button>
+                      <div data-color-mode="auto" className="book-markdown">
+                        <MarkdownPreview source={book.content || ''} style={{ background: 'transparent', padding: 0 }} />
+                      </div>
                     )}
                   </div>
-                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content }} />
                 </div>
               )}
 
               {book.content_info && (
                 <div className="mb-8 ">
-                  <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Kitap Hakkında' : 'About the Book'}</h2>
-                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_info }} />
+                  <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
+                    <h2 className="text-2xl font-bold">{showTurkish ? 'Kitap Hakkında' : 'About the Book'}</h2>
+                    <div>
+                      {readingSection === 'content_info' ? (
+                        <button onClick={() => stopSpeaking('content_info')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-2 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><VolumeX size={18} className="animate-pulse" /> {showTurkish ? 'Durdur' : 'Stop'}</button>
+                      ) : (
+                        <button onClick={() => speak(book.content_info, 'content_info')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Volume2 size={18} /> {showTurkish ? 'Dinle' : 'Listen'}</button>
+                      )}
+                    </div>
+                  </div>
+                  <div ref={el => { contentRefs.current['content_info'] = el; }} className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none leading-relaxed tracking-wide">
+                    {readingSection === 'content_info' ? (
+                      <span dangerouslySetInnerHTML={{ __html: parsedContents['content_info'] || '' }} />
+                    ) : (
+                      <div data-color-mode="auto" className="book-markdown">
+                        <MarkdownPreview source={book.content_info || ''} style={{ background: 'transparent', padding: 0 }} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
               {book.content_summary && (
                 <div className="mb-8 ">
-                  <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Özet' : 'Summary'}</h2>
-                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_summary }} />
+                  <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
+                    <h2 className="text-2xl font-bold">{showTurkish ? 'Özet' : 'Summary'}</h2>
+                    <div>
+                      {readingSection === 'content_summary' ? (
+                        <button onClick={() => stopSpeaking('content_summary')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-2 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><VolumeX size={18} className="animate-pulse" /> {showTurkish ? 'Durdur' : 'Stop'}</button>
+                      ) : (
+                        <button onClick={() => speak(book.content_summary, 'content_summary')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Volume2 size={18} /> {showTurkish ? 'Dinle' : 'Listen'}</button>
+                      )}
+                    </div>
+                  </div>
+                  <div ref={el => { contentRefs.current['content_summary'] = el; }} className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none leading-relaxed tracking-wide">
+                    {readingSection === 'content_summary' ? (
+                      <span dangerouslySetInnerHTML={{ __html: parsedContents['content_summary'] || '' }} />
+                    ) : (
+                      <div data-color-mode="auto" className="book-markdown">
+                        <MarkdownPreview source={book.content_summary || ''} style={{ background: 'transparent', padding: 0 }} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
               {book.content_section && (
                 <div className="mb-8 ">
-                  <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Bölümler' : 'Sections'}</h2>
-                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_section }} />
+                  <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
+                    <h2 className="text-2xl font-bold">{showTurkish ? 'Bölümler' : 'Sections'}</h2>
+                    <div>
+                      {readingSection === 'content_section' ? (
+                        <button onClick={() => stopSpeaking('content_section')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-2 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><VolumeX size={18} className="animate-pulse" /> {showTurkish ? 'Durdur' : 'Stop'}</button>
+                      ) : (
+                        <button onClick={() => speak(book.content_section, 'content_section')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Volume2 size={18} /> {showTurkish ? 'Dinle' : 'Listen'}</button>
+                      )}
+                    </div>
+                  </div>
+                  <div ref={el => { contentRefs.current['content_section'] = el; }} className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none leading-relaxed tracking-wide">
+                    {readingSection === 'content_section' ? (
+                      <span dangerouslySetInnerHTML={{ __html: parsedContents['content_section'] || '' }} />
+                    ) : (
+                      <div data-color-mode="auto" className="book-markdown">
+                        <MarkdownPreview source={book.content_section || ''} style={{ background: 'transparent', padding: 0 }} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
               {book.content_critism && (
                 <div className="mb-8 ">
-                  <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Eleştiriler' : 'Critiques'}</h2>
-                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_critism }} />
+                  <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
+                    <h2 className="text-2xl font-bold">{showTurkish ? 'Eleştiriler' : 'Critiques'}</h2>
+                    <div>
+                      {readingSection === 'content_critism' ? (
+                        <button onClick={() => stopSpeaking('content_critism')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-2 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><VolumeX size={18} className="animate-pulse" /> {showTurkish ? 'Durdur' : 'Stop'}</button>
+                      ) : (
+                        <button onClick={() => speak(book.content_critism, 'content_critism')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Volume2 size={18} /> {showTurkish ? 'Dinle' : 'Listen'}</button>
+                      )}
+                    </div>
+                  </div>
+                  <div ref={el => { contentRefs.current['content_critism'] = el; }} className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none leading-relaxed tracking-wide">
+                    {readingSection === 'content_critism' ? (
+                      <span dangerouslySetInnerHTML={{ __html: parsedContents['content_critism'] || '' }} />
+                    ) : (
+                      <div data-color-mode="auto" className="book-markdown">
+                        <MarkdownPreview source={book.content_critism || ''} style={{ background: 'transparent', padding: 0 }} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
               {book.content_edb && (
                 <div className="mb-8 ">
-                  <h2 className="text-2xl font-bold mb-4">{showTurkish ? 'Edebi Değeri' : 'Literary Value'}</h2>
-                  <div className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none" dangerouslySetInnerHTML={{ __html: book.content_edb }} />
+                  <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
+                    <h2 className="text-2xl font-bold">{showTurkish ? 'Edebi Değeri' : 'Literary Value'}</h2>
+                    <div>
+                      {readingSection === 'content_edb' ? (
+                        <button onClick={() => stopSpeaking('content_edb')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-2 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><VolumeX size={18} className="animate-pulse" /> {showTurkish ? 'Durdur' : 'Stop'}</button>
+                      ) : (
+                        <button onClick={() => speak(book.content_edb, 'content_edb')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Volume2 size={18} /> {showTurkish ? 'Dinle' : 'Listen'}</button>
+                      )}
+                    </div>
+                  </div>
+                  <div ref={el => { contentRefs.current['content_edb'] = el; }} className="text-justify dark:text-neutral-400 text-neutral-500 max-w-none leading-relaxed tracking-wide">
+                    {readingSection === 'content_edb' ? (
+                      <span dangerouslySetInnerHTML={{ __html: parsedContents['content_edb'] || '' }} />
+                    ) : (
+                      <div data-color-mode="auto" className="book-markdown">
+                        <MarkdownPreview source={book.content_edb || ''} style={{ background: 'transparent', padding: 0 }} />
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 

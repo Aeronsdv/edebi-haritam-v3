@@ -302,10 +302,10 @@ class AnalyticsService {
       eventType: 'FORM_SUBMIT',
       eventName: 'form_submission',
       path: window.location.pathname,
-      element: form.id || form.className || 'form',
+      element: form.getAttribute('id') || form.getAttribute('class') || 'form',
       additionalData: {
-        action: form.action,
-        method: form.method,
+        action: form.getAttribute('action') || '',
+        method: form.getAttribute('method') || '',
         ...additionalData
       }
     });
