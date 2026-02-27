@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,6 +61,9 @@ interface FilterState {
 
 export default function RoutesManagement({ routes: initialRoutes }: { routes: Route[] }) {
   const { toast } = useToast();
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [routes, setRoutes] = useState<Route[]>(initialRoutes.map(r => ({ ...r, selected: false })));
   const [selectAll, setSelectAll] = useState(false);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
@@ -72,6 +76,10 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({ title: "", description: "" });
   const [editLoading, setEditLoading] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
 
   const [filters, setFilters] = useState<FilterState>({
@@ -295,6 +303,12 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
   };
 
   const formatDate = (dateString: string | Date) => {
+    if (!mounted) {
+      // Return a stable string for SSR to avoid hydration mismatch
+      const d = new Date(dateString);
+      const months = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+      return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    }
     return new Date(dateString).toLocaleDateString("tr-TR", {
       day: "numeric",
       month: "short",
@@ -322,10 +336,15 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
           <Button
             variant="default"
             size="sm"
-            onClick={() => window.location.reload()}
+            onClick={() => {
+              setRefreshing(true);
+              router.refresh();
+              setTimeout(() => setRefreshing(false), 1000);
+            }}
+            disabled={refreshing}
             className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
           >
-            <RefreshCw className="w-4 h-4 mr-2" />
+            <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
             Yenile
           </Button>
           {selectedCount > 0 && (

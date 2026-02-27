@@ -1,0 +1,2 @@
+- şu upload klasöründeki gereksiz resimleri silmek lazım. ama şöyle bir sorun var. silinenler database'den de siliniyor. klasörde duruyor bunu çözelim klasörden de silinsin.
+- 

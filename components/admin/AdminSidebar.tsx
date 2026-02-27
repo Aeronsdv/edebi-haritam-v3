@@ -5,7 +5,9 @@ import Link from "next/link";
 import { 
   Book, User, Users, MessageSquare, Award, Bell, MapPin, 
   Newspaper, Map, Bookmark, Settings, BarChart3, Calendar, 
-  FileText, Shield, LayoutDashboard, List, Menu, X 
+  FileText, Shield, LayoutDashboard, List, Menu, X, 
+  Star,
+  Upload
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -227,6 +229,26 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               <div className="text-center">
                 <div className="dark:text-white font-medium text-sm">Aktiviteler</div>
                 <div className="dark:text-neutral-400 text-neutral-500 text-xs">Log</div>
+              </div>
+            </Link>
+            
+            <Link href="/admin/manage/achievements" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+              <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                <Star className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+              </div>
+              <div className="text-center">
+                <div className="dark:text-white font-medium text-sm">Başarımlar</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-xs">Yönet</div>
+              </div>
+            </Link>
+
+            <Link href="/admin/manage/uploads" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+              <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                <Upload className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+              </div>
+              <div className="text-center">
+                <div className="dark:text-white font-medium text-sm">Yüklemeler</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-xs">Resimler</div>
               </div>
             </Link>
           </div>

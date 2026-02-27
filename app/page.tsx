@@ -12,7 +12,7 @@ import dynamic from 'next/dynamic';
 // Harita bileşenini dinamik olarak yükle (SSR hatalarını önlemek için)
 const ClientMap = dynamic(
   () => import('@/app/(araştırmaya başla)/harita/ClientMap'),
-  { 
+  {
     ssr: false,
     loading: () => <div className="flex items-center justify-center h-96 bg-white/5 rounded-3xl">Harita yükleniyor...</div>
   }
@@ -27,8 +27,8 @@ export default function Home() {
           <div className="w-full flex flex-col 2xl:flex-row justify-between items-center gap-24 max-lg:gap-0">
             <div className="w-max">
               <motion.div
-                initial={{ opacity: 0, y: -25}}
-                animate={{ opacity: 1, y: 0}}
+                initial={{ opacity: 0, y: -25 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 1.5, delay: 1.4 }}
               >
                 <span className="flex text-center items-center gap-3 mb-8 text-neutral-300 max-2xl:justify-center max-2xl:w-full max-2xl:mb-6">
@@ -39,14 +39,14 @@ export default function Home() {
                   İstanbul Edebiyatçılar Haritası
                 </h1>
               </motion.div>
-              
+
               <motion.div
-                initial={{ opacity: 0, y: 25}}
-                animate={{ opacity: 1, y: 0}}
+                initial={{ opacity: 0, y: 25 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 1.5, delay: 1.4 }}
               >
                 <p className="text-start text-lg max-md:text-base max-sm:text-sm dark:text-neutral-300 text-neutral-500 max-2xl:max-w-[50rem] max-md:max-w-[40rem] max-sm:max-w-[25rem] max-2xl:text-center">
-                İstanbul&apos;un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.
+                  İstanbul&apos;un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.
                 </p>
                 <div className="w-full text-center hidden max-2xl:block mt-6">
                   <Link href="#artist" className="dark:bg-white/5 bg-black/5 px-5 py-3 font-medium rounded-3xl">Araştırmaya Başla</Link>
@@ -57,45 +57,45 @@ export default function Home() {
                 </div>
               </motion.div>
             </div>
-            
+
             <motion.div
-              initial={{ opacity: 0, x: 25}}
-              animate={{ opacity: 1, x: 0}}
+              initial={{ opacity: 0, x: 25 }}
+              animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 1.5, delay: 1.4 }}
             >
               <div className="flex">
                 <Image src={hero} alt="hero" className="relative hidden 2xl:block hero h-[10%] w-min" />
               </div>
             </motion.div>
-            
+
           </div>
         </section>
 
         <section id="artist" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
           <motion.div
-            initial={{ opacity: 0, y: 5}}
-            animate={{ opacity: 1, y: 0}}
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.5, delay: 1.8 }}
           >
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-2xl bg-blue-600">
-                <PencilLine color="white" size={25} />    
+                <PencilLine color="white" size={25} />
               </div>
               <h1 className="text-3xl dark:text-white text-neutral-900 font-semibold">Sanatçılar</h1>
             </div>
           </motion.div>
-          
+
 
           <div className="grid grid-cols-3 gap-6 w-full max-lg:grid-cols-2 max-md:grid-cols-1">
             <motion.div
-              initial={{ opacity: 0, y: -20}}
-              animate={{ opacity: 1, y: 0}}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.5, delay: 1.8 }}
             >
               <Link href="/sanatci/adil_erdem_bayazit" className="w-full">
                 <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
                   <div className="relative h-48 w-full">
-                    <Image 
+                    <Image
                       src="https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg"
                       alt="Adil Erdem Bayazıt"
                       fill
@@ -107,7 +107,7 @@ export default function Home() {
                     <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify">
                       Adil Erdem Bayazıt, 1939 yılında dünyaya geldi. İlk ve orta öğrenimini...
                     </p>
-                    
+
                     <div className='flex justify-between items-center'>
                       <p className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
                         <Book size={16} />
@@ -122,16 +122,16 @@ export default function Home() {
                 </div>
               </Link>
             </motion.div>
-            
+
             <motion.div
-              initial={{ opacity: 0, y: -20}}
-              animate={{ opacity: 1, y: 0}}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.5, delay: 2 }}
             >
               <Link href="/sanatci/ahmet_umit" className="w-full">
                 <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
                   <div className="relative h-48 w-full">
-                    <Image 
+                    <Image
                       src="https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg"
                       alt="Ahmet Ümit"
                       fill
@@ -143,7 +143,7 @@ export default function Home() {
                     <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify">
                       Ahmet Ümit Türk şair ve yazar. 30 Eylül 1960&apos;ta Gaziantep&apos;te doğdu...
                     </p>
-                    
+
                     <div className='flex justify-between items-center'>
                       <p className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
                         <Book size={16} />
@@ -158,16 +158,16 @@ export default function Home() {
                 </div>
               </Link>
             </motion.div>
-            
+
             <motion.div
-              initial={{ opacity: 0, y: -20}}
-              animate={{ opacity: 1, y: 0}}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.5, delay: 2.2 }}
             >
               <Link href="/sanatci/ahmet_hamdi_tanpinar" className="w-full">
                 <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
                   <div className="relative h-48 w-full">
-                    <Image 
+                    <Image
                       src="https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg"
                       alt="Ahmet Hamdi Tanpınar"
                       fill
@@ -179,7 +179,7 @@ export default function Home() {
                     <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify">
                       Ahmet Hamdi Tanpınar, Türk şair, romancı, deneme yazarı...
                     </p>
-                    
+
                     <div className='flex justify-between items-center'>
                       <p className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
                         <Book size={16} />
@@ -194,13 +194,13 @@ export default function Home() {
                 </div>
               </Link>
             </motion.div>
-            
+
           </div>
 
           <div className="flex flex-wrap justify-center gap-6">
             <motion.div
-              initial={{ opacity: 0}}
-              animate={{ opacity: 1}}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               transition={{ duration: 1.5, delay: 2 }}
             >
               <div className="flex flex-wrap justify-center gap-6">
@@ -219,12 +219,12 @@ export default function Home() {
                 </span>
               </div>
             </motion.div>
-            
-          
+
+
             <div className="flex justify-between max-sm:flex-col gap-6">
               <motion.div
-                initial={{ opacity: 0}}
-                animate={{ opacity: 1}}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={{ duration: 1.5, delay: 2.2 }}
               >
                 <div className="flex justify-between max-sm:flex-col gap-6">
@@ -243,10 +243,10 @@ export default function Home() {
                   </span>
                 </div>
               </motion.div>
-              
+
               <motion.div
-                initial={{ opacity: 0}}
-                animate={{ opacity: 1}}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={{ duration: 1.5, delay: 2.2 }}
               >
                 <div className="flex justify-between max-sm:flex-col gap-6">
@@ -273,7 +273,7 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <h1 className="text-3xl dark:text-white text-neutral-900 font-semibold">Eserler</h1>
             <div className="p-2.5 rounded-2xl bg-blue-600">
-              <Book color="white" size={25} />    
+              <Book color="white" size={25} />
             </div>
           </div>
 
@@ -281,12 +281,12 @@ export default function Home() {
             <ul className="flex flex-row gap-6 w-auto justify-between">
               <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 max-sm:w-full rounded-3xl flex flex-col">
                 <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] max-sm:w-full relative rounded-xl">,
-                   <Image 
-                      src="https://1k-cdn.com/resimler/kitaplar/302707_85e2e_1565366986.jpg"
-                      alt="Ahmet Hamdi Tanpınar"
-                      fill
-                      className="object-cover rounded-xl"
-                    />
+                  <Image
+                    src="https://1k-cdn.com/resimler/kitaplar/302707_85e2e_1565366986.jpg"
+                    alt="Ahmet Hamdi Tanpınar"
+                    fill
+                    className="object-cover rounded-xl"
+                  />
                 </span>
                 <div className="px-1">
                   <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">Sebeb Ey</h3>
@@ -296,12 +296,12 @@ export default function Home() {
 
               <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex flex-col max-lg:hidden">
                 <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl">
-                  <Image 
-                      src="https://static.nadirkitap.com/fotograf/1326448/21/Kitap_2021020108543013264487.jpg"
-                      alt="Ahmet Hamdi Tanpınar"
-                      fill
-                      className="object-cover rounded-xl"
-                    />
+                  <Image
+                    src="https://static.nadirkitap.com/fotograf/1326448/21/Kitap_2021020108543013264487.jpg"
+                    alt="Ahmet Hamdi Tanpınar"
+                    fill
+                    className="object-cover rounded-xl"
+                  />
                 </span>
                 <div className="px-1">
                   <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">Sokağın Zulası</h3>
@@ -311,18 +311,18 @@ export default function Home() {
 
               <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex flex-col max-2xl:hidden">
                 <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl">
-                  <Image 
-                      src="https://m.media-amazon.com/images/I/41a7TndHDuL._UF894,1000_QL80_.jpg"
-                      alt="Ahmet Hamdi Tanpınar"
-                      fill
-                      className="object-cover rounded-xl"
-                    />
+                  <Image
+                    src="https://m.media-amazon.com/images/I/41a7TndHDuL._UF894,1000_QL80_.jpg"
+                    alt="Ahmet Hamdi Tanpınar"
+                    fill
+                    className="object-cover rounded-xl"
+                  />
                 </span>
                 <div className="px-1">
                   <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">Huzur</h3>
                   <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">Ahmet Hamdi Tanpınar</p>
                 </div>
-              </li> 
+              </li>
             </ul>
 
             <div className="flex flex-col w-[34%] max-2xl:w-auto">
@@ -339,13 +339,13 @@ export default function Home() {
 
         <section id="collections" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
           <motion.div
-            initial={{ opacity: 0, y: 5}}
-            animate={{ opacity: 1, y: 0}}
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.5, delay: 2.4 }}
           >
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-2xl bg-blue-600">
-                <Group color="white" size={25} />    
+                <Group color="white" size={25} />
               </div>
               <h1 className="text-3xl dark:text-white text-neutral-900 font-semibold">Koleksiyonlar</h1>
             </div>
@@ -353,18 +353,18 @@ export default function Home() {
 
           {/* Koleksiyonlar Tanıtım Bölümü */}
           <motion.div
-            initial={{ opacity: 0, y: 10}}
-            animate={{ opacity: 1, y: 0}}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.5, delay: 2.6 }}
             className="w-full"
           >
             <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 mb-8">
               <p className="dark:text-neutral-400 text-neutral-500 text-base text-justify leading-relaxed mb-6">
-                Koleksiyonlar, kullanıcıların belirli bir konu, kişi veya eser etrafında özenle seçtikleri sanatçıları, eserleri ve harita rotalarını 
-                bir araya getirerek oluşturdukları kişisel edebiyat arşivleridir. Bu sistem sayesinde ilgi alanlarınıza göre organize edilmiş 
+                Koleksiyonlar, kullanıcıların belirli bir konu, kişi veya eser etrafında özenle seçtikleri sanatçıları, eserleri ve harita rotalarını
+                bir araya getirerek oluşturdukları kişisel edebiyat arşivleridir. Bu sistem sayesinde ilgi alanlarınıza göre organize edilmiş
                 tematik gruplar oluşturabilir ve bunları toplulukla paylaşabilirsiniz.
               </p>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Sol Taraf - Nasıl Çalışır */}
                 <div className="space-y-4">
@@ -373,17 +373,17 @@ export default function Home() {
                       <span className="text-lg">📚</span> İçerik Organizasyonu
                     </h4>
                     <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Sanatçılar, eserleri ve harita rotalarını birleştirerek kapsamlı koleksiyonlar oluşturun. 
+                      Sanatçılar, eserleri ve harita rotalarını birleştirerek kapsamlı koleksiyonlar oluşturun.
                       Her koleksiyon farklı içerik türlerini bir arada barındırabilir.
                     </p>
                   </div>
-                  
+
                   <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
                     <h4 className="dark:text-white text-neutral-900 font-medium mb-3 flex items-center gap-2">
                       <span className="text-lg">🎯</span> Tematik Gruplandırma
                     </h4>
                     <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Belirli bir tema, dönem, coğrafya veya edebî akım etrafında içerikleri organize ederek 
+                      Belirli bir tema, dönem, coğrafya veya edebî akım etrafında içerikleri organize ederek
                       araştırmacılar için değerli kaynaklar oluşturun.
                     </p>
                   </div>
@@ -396,17 +396,17 @@ export default function Home() {
                       <span className="text-lg">🌍</span> Paylaşım ve Keşif
                     </h4>
                     <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Oluşturduğunuz koleksiyonları toplulukla paylaşın ve diğer kullanıcıların 
+                      Oluşturduğunuz koleksiyonları toplulukla paylaşın ve diğer kullanıcıların
                       koleksiyonlarını keşfederek yeni perspektifler kazanın.
                     </p>
                   </div>
-                  
+
                   <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
                     <h4 className="dark:text-white text-neutral-900 font-medium mb-3 flex items-center gap-2">
                       <span className="text-lg">📊</span> İstatistik Takibi
                     </h4>
                     <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Koleksiyonlarınızın görüntülenme sayılarını takip edin ve hangi içeriklerin 
+                      Koleksiyonlarınızın görüntülenme sayılarını takip edin ve hangi içeriklerin
                       daha çok ilgi gördüğünü analiz edin.
                     </p>
                   </div>
@@ -418,8 +418,8 @@ export default function Home() {
           {/* Örnek Koleksiyon Kartları */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
             <motion.div
-              initial={{ opacity: 0, y: -20}}
-              animate={{ opacity: 1, y: 0}}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.5, delay: 2.8 }}
             >
               <Link href="/koleksiyonlar/kesfet" className="w-full">
@@ -437,7 +437,7 @@ export default function Home() {
                     <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-sm line-clamp-3 text-justify leading-relaxed">
                       İstanbul&apos;da yaşamış ve şehirden ilham almış sanatçılar, onların eserleri ve yaşadıkları semtlerin haritası.
                     </p>
-                    
+
                     <div className='flex justify-between items-center text-xs'>
                       <div className="flex gap-3 dark:text-neutral-500 text-neutral-400">
                         <span>45 eser</span>
@@ -455,8 +455,8 @@ export default function Home() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: -20}}
-              animate={{ opacity: 1, y: 0}}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.5, delay: 3 }}
             >
               <Link href="/koleksiyonlar/kesfet" className="w-full">
@@ -474,7 +474,7 @@ export default function Home() {
                     <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-sm line-clamp-3 text-justify leading-relaxed">
                       Aşk temalı şiir ve romanları, bu eserleri yazan sanatçıları ve aşk hikayelerinin geçtiği mekanları içeren koleksiyon.
                     </p>
-                    
+
                     <div className='flex justify-between items-center text-xs'>
                       <div className="flex gap-3 dark:text-neutral-500 text-neutral-400">
                         <span>32 eser</span>
@@ -492,8 +492,8 @@ export default function Home() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: -20}}
-              animate={{ opacity: 1, y: 0}}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.5, delay: 3.2 }}
             >
               <Link href="/koleksiyonlar/kesfet" className="w-full">
@@ -511,7 +511,7 @@ export default function Home() {
                     <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-sm line-clamp-3 text-justify leading-relaxed">
                       Cumhuriyet döneminin öncü yazarları, bu dönemde yazılan eserler ve modernleşme sürecinin yaşandığı yerler.
                     </p>
-                    
+
                     <div className='flex justify-between items-center text-xs'>
                       <div className="flex gap-3 dark:text-neutral-500 text-neutral-400">
                         <span>67 eser</span>
@@ -531,8 +531,8 @@ export default function Home() {
 
           {/* Koleksiyon Oluşturma Çağrısı */}
           <motion.div
-            initial={{ opacity: 0}}
-            animate={{ opacity: 1}}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             transition={{ duration: 1.5, delay: 3.4 }}
             className="w-full"
           >
@@ -544,8 +544,8 @@ export default function Home() {
                     Kendi Koleksiyonunuzu Oluşturun
                   </h4>
                   <p className="text-justify dark:text-neutral-400 text-neutral-500 leading-relaxed">
-                    Edebî Haritam&apos;da dilediğiniz sanatçıları, eserleri ve rotaları bir araya getirerek benzersiz koleksiyonlar oluşturun. 
-                    İlgi alanlarınıza göre düzenlediğiniz bu koleksiyonları toplulukla paylaşarak edebi araştırmalara katkı sağlayın 
+                    Edebî Haritam&apos;da dilediğiniz sanatçıları, eserleri ve rotaları bir araya getirerek benzersiz koleksiyonlar oluşturun.
+                    İlgi alanlarınıza göre düzenlediğiniz bu koleksiyonları toplulukla paylaşarak edebi araştırmalara katkı sağlayın
                     ve diğer kullanıcıların oluşturduğu zengin koleksiyonları keşfedin.
                   </p>
                 </div>
@@ -564,8 +564,8 @@ export default function Home() {
 
         <section id="maps" className="flex gap-6 flex-col mx-auto items-end justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
           <motion.div
-            initial={{ opacity: 0, y: 5}}
-            animate={{ opacity: 1, y: 0}}
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.5, delay: 3.6 }}
           >
             <div className="flex items-center gap-2">
@@ -578,18 +578,18 @@ export default function Home() {
 
           {/* Harita Tanıtım Bölümü */}
           <motion.div
-            initial={{ opacity: 0, y: 10}}
-            animate={{ opacity: 1, y: 0}}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.5, delay: 3.8 }}
             className="w-full"
           >
             <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 mb-8">
               <p className="dark:text-neutral-400 text-neutral-500 text-base text-justify leading-relaxed mb-4">
-                Aşağıdaki interaktif haritada İstanbul'un edebi coğrafyasını gerçek zamanlı olarak keşfedebilirsiniz. 
-                Sanatçıların yaşadığı yerler, çalıştığı mekânlar ve defnedildiği yerler kategorilere göre filtrelenebilir. 
+                Aşağıdaki interaktif haritada İstanbul'un edebi coğrafyasını gerçek zamanlı olarak keşfedebilirsiniz.
+                Sanatçıların yaşadığı yerler, çalıştığı mekânlar ve defnedildiği yerler kategorilere göre filtrelenebilir.
                 Ayrıca hazır rotaları inceleyebilir veya kendiniz yeni rotalar oluşturabilirsiniz.
               </p>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
                   <h4 className="dark:text-white text-neutral-900 font-medium mb-2 flex items-center gap-2">
@@ -615,8 +615,8 @@ export default function Home() {
 
           {/* Gerçek Harita Bileşeni */}
           <motion.div
-            initial={{ opacity: 0, y: 20}}
-            animate={{ opacity: 1, y: 0}}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1.5, delay: 4 }}
             className="w-full"
           >
@@ -644,7 +644,7 @@ export default function Home() {
           </motion.div>
         </section>
 
-        
+
       </div>
     </>
   );

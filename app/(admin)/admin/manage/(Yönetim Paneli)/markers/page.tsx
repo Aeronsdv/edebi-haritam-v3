@@ -20,6 +20,9 @@ import {
   BookOpen,
   GraduationCap,
   Landmark,
+  ImageIcon,
+  Save,
+  Wand2,
   Plus,
   Trash2,
   CheckSquare,
@@ -101,11 +104,11 @@ export default function MarkersManagePage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
+  const [editingMarker, setEditingMarker] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<Partial<Marker>>({});
   const [showFilters, setShowFilters] = useState(false);
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [showArtistDropdown, setShowArtistDropdown] = useState(false);
-  const [artistSearchQuery, setArtistSearchQuery] = useState('');
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
   // Batch Selection
@@ -246,7 +249,58 @@ export default function MarkersManagePage() {
     }
   };
 
+  const handleEdit = (marker: Marker) => {
+    setEditingMarker(marker.id);
+    setEditForm({
+      ...marker,
+      artistId: marker.artist?.id || ''
+    });
+  };
 
+  const generateAutoTitle = (artistId: string, category: string) => {
+    const artist = artists.find(a => a.id === artistId);
+    if (!artist) return '';
+    const categoryLabel = categoryLabels[category];
+    return `${artist.name}'ın ${categoryLabel}`;
+  };
+
+  const handleAutoGenerate = () => {
+    if (!editForm.artistId || !editForm.category) return;
+    const autoTitle = generateAutoTitle(editForm.artistId, editForm.category);
+    setEditForm({ ...editForm, title: autoTitle });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingMarker || !editForm) return;
+
+    try {
+      const response = await fetch('/api/admin/markers', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: editingMarker, ...editForm }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Marker güncellenirken hata oluştu');
+      }
+
+      const updatedMarker = await response.json();
+      setMarkers(prev => prev.map(marker =>
+        marker.id === editingMarker ? { ...marker, ...updatedMarker } : marker
+      ));
+      setEditingMarker(null);
+      setEditForm({});
+      toast({ title: 'Marker güncellendi', description: 'Marker başarıyla güncellendi.' });
+    } catch (error) {
+      console.error('Update error:', error);
+      toast({ title: 'Güncelleme hatası', description: 'Marker güncellenirken bir hata oluştu.', variant: 'destructive' });
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingMarker(null);
+    setEditForm({});
+  };
 
   const filteredMarkers = markers
     .filter(marker => {
@@ -426,8 +480,9 @@ export default function MarkersManagePage() {
               variant="default"
               size="default"
               onClick={handleSelectAll}
-              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
-                }`}
+              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
+                selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
+              }`}
             >
               <CheckSquare className="w-4 h-4" />
               {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
@@ -438,8 +493,9 @@ export default function MarkersManagePage() {
               <PopoverTrigger asChild>
                 <Button
                   variant="default"
-                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
-                    }`}
+                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
+                    activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
+                  }`}
                 >
                   <SlidersHorizontal className="w-4 h-4" />
                   Filtreler
@@ -521,80 +577,37 @@ export default function MarkersManagePage() {
                       Sanatçı
                     </Label>
                     <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
-                      <Input
-                        placeholder="Sanatçı ara..."
-                        value={tempFilters.artist ? (artists.find(a => a.id === tempFilters.artist)?.name || '') : artistSearchQuery}
-                        onChange={(e) => {
-                          setArtistSearchQuery(e.target.value);
-                          setTempFilters(prev => ({ ...prev, artist: '' }));
-                          setShowArtistDropdown(true);
-                        }}
-                        onFocus={() => setShowArtistDropdown(true)}
-                        className="pl-10 pr-8 h-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl text-sm"
-                      />
-                      {(tempFilters.artist || artistSearchQuery) ? (
-                        <button
-                          onClick={() => {
-                            setTempFilters(prev => ({ ...prev, artist: '' }));
-                            setArtistSearchQuery('');
-                          }}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 z-10"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      ) : (
-                        <ChevronDown
-                          className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 cursor-pointer"
-                          onClick={() => setShowArtistDropdown(!showArtistDropdown)}
-                        />
-                      )}
+                      <Eye className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
+                      <button
+                        type="button"
+                        onClick={() => setShowArtistDropdown(!showArtistDropdown)}
+                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none truncate"
+                      >
+                        {tempFilters.artist ? artists.find(a => a.id === tempFilters.artist)?.name || 'Sanatçı' : 'Tüm Sanatçılar'}
+                      </button>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
                       {showArtistDropdown && (
                         <>
-                          <div
-                            className="fixed inset-0 z-[9998]"
-                            onClick={() => setShowArtistDropdown(false)}
-                          />
+                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowArtistDropdown(false)} />
                           <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
                             <button
-                              onClick={() => {
-                                setTempFilters(prev => ({ ...prev, artist: '' }));
-                                setArtistSearchQuery('');
-                                setShowArtistDropdown(false);
-                              }}
-                              className={`w-full px-4 py-2.5 text-left dark:text-white text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-2 border-b dark:border-white/5 border-black/5 transition-all text-sm ${!tempFilters.artist ? 'dark:bg-white/10 bg-black/10' : ''
-                                }`}
+                              onClick={() => { setTempFilters(prev => ({ ...prev, artist: '' })); setShowArtistDropdown(false); }}
+                              className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${!tempFilters.artist ? 'dark:bg-white/10 bg-black/10' : ''}`}
                             >
-                              <Eye className="w-4 h-4" />
-                              Tüm Sanatçılar
+                              <span className="dark:text-white text-neutral-900">Tüm Sanatçılar</span>
                             </button>
-                            {artists
-                              .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
-                              .length === 0 ? (
-                              <div className="px-4 py-3 text-center dark:text-neutral-400 text-neutral-500 text-sm">
-                                Sanatçı bulunamadı
-                              </div>
-                            ) : (
-                              artists
-                                .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
-                                .map(artist => (
-                                  <button
-                                    key={artist.id}
-                                    onClick={() => {
-                                      setTempFilters(prev => ({ ...prev, artist: artist.id }));
-                                      setArtistSearchQuery('');
-                                      setShowArtistDropdown(false);
-                                    }}
-                                    className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.artist === artist.id ? 'dark:bg-white/10 bg-black/10' : ''
-                                      }`}
-                                  >
-                                    <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                                      <span className="text-xs font-semibold dark:text-neutral-300 text-neutral-600">{artist.name.charAt(0)}</span>
-                                    </div>
-                                    <span className="dark:text-white text-neutral-900 truncate">{artist.name}</span>
-                                  </button>
-                                ))
-                            )}
+                            {artists.map(artist => (
+                              <button
+                                key={artist.id}
+                                onClick={() => { setTempFilters(prev => ({ ...prev, artist: artist.id })); setShowArtistDropdown(false); }}
+                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.artist === artist.id ? 'dark:bg-white/10 bg-black/10' : ''}`}
+                              >
+                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
+                                  <span className="text-xs font-semibold dark:text-neutral-300 text-neutral-600">{artist.name.charAt(0)}</span>
+                                </div>
+                                <span className="dark:text-white text-neutral-900">{artist.name}</span>
+                              </button>
+                            ))}
                           </div>
                         </>
                       )}
@@ -749,83 +762,188 @@ export default function MarkersManagePage() {
             <div className="p-2 space-y-1">
               {filteredMarkers.map((marker) => (
                 <div key={marker.id}>
-                  <div className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 group ${selectedMarkers.has(marker.id) ? 'dark:bg-blue-500/10 bg-blue-50' : ''
-                    }`}>
-                    {/* Checkbox */}
-                    <button
-                      onClick={() => toggleMarkerSelection(marker.id)}
-                      className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${selectedMarkers.has(marker.id)
-                        ? 'bg-blue-600 border-blue-600'
-                        : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
-                        }`}
-                    >
-                      {selectedMarkers.has(marker.id) && (
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </button>
-
-                    {/* Marker Image / Icon */}
-                    {marker.image ? (
-                      <div className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0">
-                        <Image
-                          src={marker.image}
-                          alt={marker.title}
-                          fill
-                          className="object-cover"
+                  {editingMarker === marker.id ? (
+                    /* Edit Form */
+                    <div className="p-4 rounded-2xl dark:bg-blue-500/5 bg-blue-50 border dark:border-blue-500/20 border-blue-200 space-y-3">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Pencil className="w-4 h-4 dark:text-blue-400 text-blue-600" />
+                        <span className="text-sm font-medium dark:text-blue-400 text-blue-600">Düzenleniyor</span>
+                      </div>
+                      <div className="flex gap-2">
+                        <Input
+                          value={editForm.title || ''}
+                          onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                          className="flex-1 dark:bg-white/5 bg-white dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900"
+                          placeholder="Marker başlığı"
                         />
-                      </div>
-                    ) : (
-                      <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center">
-                        {categoryIcons[marker.category] || <MapPin className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />}
-                      </div>
-                    )}
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium dark:text-white text-neutral-900 truncate">
-                          {marker.title}
-                        </span>
-                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${categoryColors[marker.category] || 'dark:bg-neutral-500/15 bg-neutral-200 dark:text-neutral-400 text-neutral-700'}`}>
-                          {categoryLabels[marker.category] || marker.category}
-                        </span>
-                        {marker.artist && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-purple-500/15 bg-purple-100 dark:text-purple-400 text-purple-700">
-                            {marker.artist.name}
-                          </span>
+                        {editForm.artistId && editForm.category && (
+                          <Button
+                            type="button"
+                            onClick={handleAutoGenerate}
+                            size="sm"
+                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl whitespace-nowrap gap-1.5"
+                          >
+                            <Wand2 className="w-3.5 h-3.5" />
+                            Otomatik
+                          </Button>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-1">
-                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
-                          <Navigation className="w-3 h-3" />
-                          {marker._count.routes} rota
-                        </span>
-                        <span className="text-xs dark:text-neutral-500 text-neutral-400 font-mono">
-                          {marker.lat.toFixed(4)}, {marker.lng.toFixed(4)}
-                        </span>
-                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {formatDate(marker.createdAt)}
-                        </span>
+                      <textarea
+                        value={editForm.description || ''}
+                        onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                        className="w-full p-2.5 dark:bg-white/5 bg-white dark:border-white/10 border-black/10 border rounded-xl h-20 resize-none dark:text-white text-neutral-900 text-sm dark:placeholder:text-neutral-500 placeholder:text-neutral-400 focus:ring-2 focus:ring-blue-500/40 outline-none"
+                        placeholder="Marker açıklaması"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          type="number"
+                          step="any"
+                          value={editForm.lat || ''}
+                          onChange={(e) => setEditForm({ ...editForm, lat: parseFloat(e.target.value) })}
+                          className="dark:bg-white/5 bg-white dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900"
+                          placeholder="Enlem"
+                        />
+                        <Input
+                          type="number"
+                          step="any"
+                          value={editForm.lng || ''}
+                          onChange={(e) => setEditForm({ ...editForm, lng: parseFloat(e.target.value) })}
+                          className="dark:bg-white/5 bg-white dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900"
+                          placeholder="Boylam"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={editForm.category || ''}
+                          onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                          className="p-2.5 dark:bg-white/5 bg-white dark:border-white/10 border-black/10 border rounded-xl dark:text-white text-neutral-900 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none"
+                        >
+                          {Object.entries(categoryLabels).map(([key, label]) => (
+                            <option key={key} value={key} className="dark:bg-neutral-900 bg-white">
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          value={editForm.artistId || ''}
+                          onChange={(e) => setEditForm({ ...editForm, artistId: e.target.value || undefined })}
+                          className="p-2.5 dark:bg-white/5 bg-white dark:border-white/10 border-black/10 border rounded-xl dark:text-white text-neutral-900 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none"
+                        >
+                          <option value="" className="dark:bg-neutral-900 bg-white">Sanatçı Seç</option>
+                          {artists.map((artist) => (
+                            <option key={artist.id} value={artist.id} className="dark:bg-neutral-900 bg-white">
+                              {artist.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="relative">
+                        <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+                        <Input
+                          value={editForm.image || ''}
+                          onChange={(e) => setEditForm({ ...editForm, image: e.target.value })}
+                          className="pl-10 dark:bg-white/5 bg-white dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900"
+                          placeholder="Resim URL'si (opsiyonel)"
+                        />
+                      </div>
+                      <div className="flex gap-2 pt-1">
+                        <Button
+                          onClick={handleSaveEdit}
+                          className="flex-1 bg-green-600 hover:bg-green-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all gap-1.5"
+                        >
+                          <Save className="w-4 h-4" />
+                          Kaydet
+                        </Button>
+                        <Button
+                          onClick={handleCancelEdit}
+                          variant="default"
+                          className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+                        >
+                          İptal
+                        </Button>
                       </div>
                     </div>
+                  ) : (
+                    /* Display Row */
+                    <div className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 group ${
+                      selectedMarkers.has(marker.id) ? 'dark:bg-blue-500/10 bg-blue-50' : ''
+                    }`}>
+                      {/* Checkbox */}
+                      <button
+                        onClick={() => toggleMarkerSelection(marker.id)}
+                        className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
+                          selectedMarkers.has(marker.id)
+                            ? 'bg-blue-600 border-blue-600'
+                            : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
+                        }`}
+                      >
+                        {selectedMarkers.has(marker.id) && (
+                          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                      </button>
 
-                    {/* Actions */}
-                    <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Link href={`/admin/edit/markers/${marker.id}`}>
+                      {/* Marker Image / Icon */}
+                      {marker.image ? (
+                        <div className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0">
+                          <Image
+                            src={marker.image}
+                            alt={marker.title}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center">
+                          {categoryIcons[marker.category] || <MapPin className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />}
+                        </div>
+                      )}
+
+                      {/* Info */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-medium dark:text-white text-neutral-900 truncate">
+                            {marker.title}
+                          </span>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${categoryColors[marker.category] || 'dark:bg-neutral-500/15 bg-neutral-200 dark:text-neutral-400 text-neutral-700'}`}>
+                            {categoryLabels[marker.category] || marker.category}
+                          </span>
+                          {marker.artist && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-purple-500/15 bg-purple-100 dark:text-purple-400 text-purple-700">
+                              {marker.artist.name}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 mt-1">
+                          <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                            <Navigation className="w-3 h-3" />
+                            {marker._count.routes} rota
+                          </span>
+                          <span className="text-xs dark:text-neutral-500 text-neutral-400 font-mono">
+                            {marker.lat.toFixed(4)}, {marker.lng.toFixed(4)}
+                          </span>
+                          <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {formatDate(marker.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button
                           variant="default"
                           size="sm"
+                          onClick={() => handleEdit(marker)}
                           className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                           Düzenle
                         </Button>
-                      </Link>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               ))}
             </div>
