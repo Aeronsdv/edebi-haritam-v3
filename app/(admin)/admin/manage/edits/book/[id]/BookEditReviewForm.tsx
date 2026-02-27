@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { CheckCircle, XCircle, ChevronDown, Star, Sparkles } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
 
 const MDEditor = dynamic(
   () => import('@uiw/react-md-editor').then((mod) => mod.default),
@@ -63,10 +64,32 @@ export default function BookEditReviewForm({
   const [score, setScore] = useState('10');
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showScoreDropdown, setShowScoreDropdown] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
+  const { toast } = useToast();
+
+  const handleSubmit = async (formData: FormData) => {
+    startTransition(async () => {
+      try {
+        await updateAction(formData);
+        toast({
+          title: status === 'APPROVED' ? '✅ Düzenleme onaylandı' : '❌ Düzenleme reddedildi',
+          description: status === 'APPROVED'
+            ? 'Eser düzenlemesi başarıyla onaylandı ve yayına alındı.'
+            : 'Eser düzenlemesi reddedildi ve kullanıcıya bildirim gönderildi.',
+        });
+      } catch {
+        toast({
+          title: '⚠️ Hata',
+          description: 'İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin.',
+          variant: 'destructive',
+        });
+      }
+    });
+  };
 
   return (
-    <form ref={formRef} action={updateAction} className="space-y-6">
+    <form ref={formRef} action={handleSubmit} className="space-y-6">
       <input type="hidden" name="id" value={editId} />
       <input type="hidden" name="content" value={content} />
       <input type="hidden" name="content_info" value={contentInfo} />
@@ -311,9 +334,10 @@ export default function BookEditReviewForm({
         {editStatus === "PENDING" && (
           <button
             type="submit"
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+            disabled={isPending}
+            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white px-6 py-2.5 rounded-xl font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
           >
-            Kaydet ve Gönder
+            {isPending ? 'Gönderiliyor...' : 'Kaydet ve Gönder'}
           </button>
         )}
       </div>

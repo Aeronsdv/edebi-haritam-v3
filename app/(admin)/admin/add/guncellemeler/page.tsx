@@ -143,7 +143,7 @@ export default function YeniGuncellemePage() {
                   <Label htmlFor="content" className="text-white mb-2 block">
                     İçerik * (Markdown Destekli)
                   </Label>
-                  <div data-color-mode="dark">
+                  <div data-color-mode="auto">
                     <MDEditor
                       value={formData.content}
                       onChange={(value) => setFormData({ ...formData, content: value || '' })}

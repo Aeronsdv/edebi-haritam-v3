@@ -297,7 +297,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
                   onChange={(value) => setReplyContent(value || "")}
                   preview="edit"
                   hideToolbar={false}
-                  data-color-mode="dark"
+                  data-color-mode="auto"
                   height={200}
                 />
               </div>

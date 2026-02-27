@@ -1,12 +1,52 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import { MarkerCategory } from '@prisma/client';
-import L from 'leaflet';
-import BackButton from '@/components/BackButton';
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import {
+  MapPin,
+  User,
+  Hash,
+  FileText,
+  ImageIcon,
+  Loader2,
+  Sparkles,
+  AlertCircle,
+  X,
+  Eye,
+  Navigation,
+  Tag,
+  Plus,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import BackButton from "@/components/BackButton";
+import { useToast } from "@/components/ui/use-toast";
+import { MarkerCategory } from "@prisma/client";
+import dynamic from "next/dynamic";
+
+interface MapComponentProps {
+  selectedLocation: { lat: number; lng: number } | null;
+  onLocationSelect: (lat: number, lng: number) => void;
+  category?: MarkerCategory;
+}
+
+const DynamicMap = dynamic(() => import("./MapComponent"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-[400px] dark:bg-white/5 bg-black/5 rounded-2xl flex items-center justify-center gap-2">
+      <Loader2 className="w-5 h-5 animate-spin dark:text-neutral-400 text-neutral-500" />
+      <span className="dark:text-neutral-400 text-neutral-500 text-sm">
+        Harita yükleniyor...
+      </span>
+    </div>
+  ),
+}) as React.ComponentType<MapComponentProps>;
+
+interface Artist {
+  id: string;
+  name: string;
+}
 
 interface MarkerFormData {
   title: string;
@@ -14,301 +54,544 @@ interface MarkerFormData {
   lat: number;
   lng: number;
   category: MarkerCategory;
-  image?: string;
-  artistId?: string;
+  image: string;
+  artistId: string;
 }
 
-interface Artist {
-  id: string;
-  name: string;
-}
+const categoryLabels: Record<MarkerCategory, string> = {
+  [MarkerCategory.LIVING_PLACE]: "Yaşadığı Yer",
+  [MarkerCategory.BURIAL_PLACE]: "Mezar Yeri",
+  [MarkerCategory.WORKING_PLACE]: "Çalıştığı Yer",
+  [MarkerCategory.EDUCATION_RECEIVED]: "Eğitim Aldığı Yer",
+  [MarkerCategory.EDUCATION_GIVEN]: "Eğitim Verdiği Yer",
+};
+
+const categoryColors: Record<MarkerCategory, { bg: string; text: string; darkBg: string; darkText: string }> = {
+  [MarkerCategory.LIVING_PLACE]: { bg: "bg-blue-100", text: "text-blue-700", darkBg: "dark:bg-blue-500/20", darkText: "dark:text-blue-300" },
+  [MarkerCategory.BURIAL_PLACE]: { bg: "bg-neutral-100", text: "text-neutral-700", darkBg: "dark:bg-neutral-500/20", darkText: "dark:text-neutral-300" },
+  [MarkerCategory.WORKING_PLACE]: { bg: "bg-amber-100", text: "text-amber-700", darkBg: "dark:bg-amber-500/20", darkText: "dark:text-amber-300" },
+  [MarkerCategory.EDUCATION_RECEIVED]: { bg: "bg-green-100", text: "text-green-700", darkBg: "dark:bg-green-500/20", darkText: "dark:text-green-300" },
+  [MarkerCategory.EDUCATION_GIVEN]: { bg: "bg-purple-100", text: "text-purple-700", darkBg: "dark:bg-purple-500/20", darkText: "dark:text-purple-300" },
+};
 
 export default function CreateMarkerPage() {
   const router = useRouter();
-  const [categoryIcons, setCategoryIcons] = useState<{ [key in MarkerCategory]?: L.Icon }>({});
+  const { toast } = useToast();
   const [artists, setArtists] = useState<Artist[]>([]);
   const [loadingArtists, setLoadingArtists] = useState(true);
-  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const [selectedLocation, setSelectedLocation] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+
   const [formData, setFormData] = useState<MarkerFormData>({
-    title: '',
-    description: '',
+    title: "",
+    description: "",
     lat: 41.1,
     lng: 29,
     category: MarkerCategory.LIVING_PLACE,
-    artistId: '',
+    image: "",
+    artistId: "",
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    const icons = {
-      [MarkerCategory.LIVING_PLACE]: L.icon({
-        iconUrl: '/icons/home.svg',
-        iconSize: [30, 30],
-      }),
-      [MarkerCategory.BURIAL_PLACE]: L.icon({
-        iconUrl: '/icons/tombstone.svg',
-        iconSize: [30, 30],
-      }),
-      [MarkerCategory.WORKING_PLACE]: L.icon({
-        iconUrl: '/icons/briefcase.svg',
-        iconSize: [30, 30],
-      }),
-      [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
-        iconUrl: '/icons/student.svg',
-        iconSize: [30, 30],
-      }),
-      [MarkerCategory.EDUCATION_GIVEN]: L.icon({
-        iconUrl: '/icons/teacher.svg',
-        iconSize: [30, 30],
-      }),
-    };
-    setCategoryIcons(icons);
-  }, []);
+    if (error && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [error]);
 
-  // Artists'i yükle
   useEffect(() => {
     const fetchArtists = async () => {
       try {
-        const response = await fetch('/api/artists/list');
+        const response = await fetch("/api/artists/list");
         if (response.ok) {
           const data = await response.json();
           setArtists(data);
         }
       } catch (error) {
-        console.error('Artists yüklenirken hata:', error);
+        console.error("Artists yüklenirken hata:", error);
       } finally {
         setLoadingArtists(false);
       }
     };
-    
     fetchArtists();
   }, []);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const LocationMarker = () => {
-    useMapEvents({
-      click(e) {
-        setFormData((prev) => ({
-          ...prev,
-          lat: e.latlng.lat,
-          lng: e.latlng.lng,
-        }));
-      },
-    });
-
-    return formData.lat && formData.lng ? (
-      <Marker 
-        position={[formData.lat, formData.lng]} 
-        icon={categoryIcons[formData.category]}
-      />
-    ) : null;
+  const handleLocationSelect = (lat: number, lng: number) => {
+    setSelectedLocation({ lat, lng });
+    setFormData((prev) => ({ ...prev, lat, lng }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    setLoading(true);
+    setError(null);
+
+    if (!formData.title.trim()) {
+      setError("Lütfen bir başlık girin.");
+      setLoading(false);
+      return;
+    }
+
+    if (!formData.description.trim()) {
+      setError("Lütfen bir açıklama girin.");
+      setLoading(false);
+      return;
+    }
 
     try {
-      const dataToSubmit = { ...formData };
-      // Eğer artistId boş string ise null olarak gönder
-      if (!dataToSubmit.artistId) {
-        dataToSubmit.artistId = undefined;
-      }
+      const dataToSubmit = {
+        ...formData,
+        artistId: formData.artistId || undefined,
+        image: formData.image || undefined,
+      };
 
-      const response = await fetch('/api/admin/markers/add', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const response = await fetch("/api/admin/markers/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dataToSubmit),
       });
 
       if (response.ok) {
-        router.push('/admin/manage/markers');
+        toast({
+          title: "Marker eklendi",
+          description: `"${formData.title}" başarıyla oluşturuldu.`,
+        });
+        router.push("/admin/manage/markers");
       } else {
-        const error = await response.json();
-        alert(`Hata: ${error.message}`);
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Marker oluşturulurken hata oluştu");
       }
-    } catch (error) {
-      console.error('İşaretçi oluşturulurken hata oluştu:', error);
-      alert('İşaretçi oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.');
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Marker oluşturulurken bir hata oluştu.";
+      setError(errorMessage);
     } finally {
-      setIsSubmitting(false);
+      setLoading(false);
     }
   };
 
-  return (
-    <div className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5 pb-24">
-      <div className='flex items-center mb-6'>
-        <BackButton />
-        <h1 className='text-4xl font-semibold mx-4'>Yeni Marker Oluştur</h1>
-      </div>
-      
-      <form onSubmit={handleSubmit} className="bg-neutral-900 p-6 rounded-3xl gap-6 flex flex-col w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            {/* Artist Seçimi */}
-            <div>
-              <label htmlFor="artistId" className="block text-sm font-medium text-white mb-2">
-                Sanatçı (Opsiyonel)
-              </label>
-              <select
-                id="artistId"
-                name="artistId"
-                value={formData.artistId || ''}
-                onChange={handleInputChange}
-                disabled={loadingArtists}
-                className="w-full p-3 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="" className="bg-neutral-900">
-                  {loadingArtists ? 'Yükleniyor...' : 'Sanatçı seçin (opsiyonel)'}
-                </option>
-                {artists.map((artist) => (
-                  <option key={artist.id} value={artist.id} className="bg-neutral-900">
-                    {artist.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+  const filledFields = [
+    formData.title,
+    formData.description,
+    selectedLocation,
+    formData.category,
+  ].filter(Boolean).length;
 
+  const selectedArtist = artists.find((a) => a.id === formData.artistId);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+              Yeni Marker Oluştur
+            </h1>
+            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
+              Haritaya yeni bir konum işaretçisi ekleyin
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Progress Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div
+            className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100"
+            aria-hidden
+          />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Sparkles className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            </div>
             <div>
-              <label htmlFor="title" className="block text-sm font-medium text-white mb-2">
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">
+                Tamamlanan
+              </div>
+              <div className="text-2xl font-semibold dark:text-white">
+                {filledFields}/4
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div
+            className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100"
+            aria-hidden
+          />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Tag className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">
+                Kategori
+              </div>
+              <div className="text-lg font-semibold dark:text-white truncate">
+                {categoryLabels[formData.category]}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div
+            className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100"
+            aria-hidden
+          />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Navigation className="w-6 h-6 dark:text-green-200 text-green-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">
+                Konum
+              </div>
+              <div className="text-lg font-semibold dark:text-white">
+                {selectedLocation ? "Seçildi ✓" : "Bekleniyor"}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div
+            className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100"
+            aria-hidden
+          />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <User className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">
+                Sanatçı
+              </div>
+              <div className="text-lg font-semibold dark:text-white truncate">
+                {selectedArtist ? selectedArtist.name : "Seçilmedi"}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Error Alert */}
+      {error && (
+        <div
+          ref={errorRef}
+          className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200"
+        >
+          <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
+          <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
+          <button onClick={() => setError(null)} className="ml-auto">
+            <X className="w-4 h-4 dark:text-red-400 text-red-600" />
+          </button>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Section 1: Temel Bilgiler */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
+              <Hash className="w-4 h-4 dark:text-blue-300 text-blue-600" />
+            </div>
+            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">
+              Temel Bilgiler
+            </h2>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5" />
                 Başlık *
-              </label>
-              <input
+              </Label>
+              <Input
                 type="text"
-                id="title"
                 name="title"
-                required
+                placeholder="örn: Mevlana Müzesi"
                 value={formData.title}
                 onChange={handleInputChange}
-                className="w-full p-3 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Marker başlığı"
+                required
+                className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
               />
             </div>
-            
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-white mb-2">
+
+            <div className="space-y-2">
+              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5" />
                 Açıklama *
-              </label>
+              </Label>
               <textarea
-                id="description"
                 name="description"
                 rows={4}
                 required
                 value={formData.description}
                 onChange={handleInputChange}
-                className="w-full p-3 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Marker açıklaması"
+                className="flex w-full rounded-xl px-3 py-2 text-sm dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all resize-none"
+                placeholder="Marker hakkında kısa bir açıklama yazın..."
               />
             </div>
-            
-            <div>
-              <label htmlFor="category" className="block text-sm font-medium text-white mb-2">
-                Kategori *
-              </label>
-              <select
-                id="category"
-                name="category"
-                required
-                value={formData.category}
-                onChange={handleInputChange}
-                className="w-full p-3 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value={MarkerCategory.LIVING_PLACE} className="bg-neutral-900">Yaşadığı Yer</option>
-                <option value={MarkerCategory.BURIAL_PLACE} className="bg-neutral-900">Defnedildiği Yer</option>
-                <option value={MarkerCategory.WORKING_PLACE} className="bg-neutral-900">Çalıştığı Yer</option>
-                <option value={MarkerCategory.EDUCATION_RECEIVED} className="bg-neutral-900">Eğitim Aldığı Yer</option>
-                <option value={MarkerCategory.EDUCATION_GIVEN} className="bg-neutral-900">Eğitim Verdiği Yer</option>
-              </select>
-            </div>
-            
-            <div>
-              <label htmlFor="image" className="block text-sm font-medium text-white mb-2">
-                Resim URL (opsiyonel)
-              </label>
-              <input
-                type="text"
-                id="image"
-                name="image"
-                value={formData.image || ''}
-                onChange={handleInputChange}
-                className="w-full p-3 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="https://example.com/image.jpg"
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-white mb-2">Koordinatlar</label>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="lat" className="block text-xs text-gray-400 mb-1">Enlem</label>
-                  <input
-                    type="number"
-                    id="lat"
-                    name="lat"
-                    step="any"
-                    required
-                    value={formData.lat}
-                    onChange={handleInputChange}
-                    className="w-full p-3 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="lng" className="block text-xs text-gray-400 mb-1">Boylam</label>
-                  <input
-                    type="number"
-                    id="lng"
-                    name="lng"
-                    step="any"
-                    required
-                    value={formData.lng}
-                    onChange={handleInputChange}
-                    className="w-full p-3 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                  <Tag className="w-3.5 h-3.5" />
+                  Kategori *
+                </Label>
+                <select
+                  name="category"
+                  required
+                  value={formData.category}
+                  onChange={handleInputChange}
+                  className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                >
+                  {Object.entries(categoryLabels).map(([value, label]) => (
+                    <option
+                      key={value}
+                      value={value}
+                      className="dark:bg-neutral-900 bg-white"
+                    >
+                      {label}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <p className="text-sm text-gray-400 mt-2">Haritaya tıklayarak konum seçebilirsiniz.</p>
-            </div>
-          </div>
-          
-          <div className="h-96 lg:h-auto">
-            <div className="text-sm font-medium text-white mb-2">Konum Seçimi</div>
-            <div className="w-full h-[500px] rounded-xl overflow-hidden border border-white/10">
-              <MapContainer
-                center={[formData.lat, formData.lng]}
-                zoom={10}
-                style={{ height: "100%", width: "100%" }}
-              >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                <LocationMarker />
-              </MapContainer>
+
+              <div className="space-y-2">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                  <User className="w-3.5 h-3.5" />
+                  Sanatçı (Opsiyonel)
+                </Label>
+                <select
+                  name="artistId"
+                  value={formData.artistId}
+                  onChange={handleInputChange}
+                  disabled={loadingArtists}
+                  className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all disabled:opacity-50"
+                >
+                  <option
+                    value=""
+                    className="dark:bg-neutral-900 bg-white"
+                  >
+                    {loadingArtists
+                      ? "Yükleniyor..."
+                      : "Sanatçı seçin (opsiyonel)"}
+                  </option>
+                  {artists.map((artist) => (
+                    <option
+                      key={artist.id}
+                      value={artist.id}
+                      className="dark:bg-neutral-900 bg-white"
+                    >
+                      {artist.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         </div>
-        
-        <div className="flex justify-end space-x-4 pt-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="px-6 py-3 bg-gray-600 text-white rounded-xl hover:bg-gray-700 transition-all"
-          >
-            İptal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:bg-blue-400 transition-all"
-          >
-            {isSubmitting ? 'Kaydediliyor...' : 'Marker Oluştur'}
-          </button>
+
+        {/* Section 2: Görsel */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+              <ImageIcon className="w-4 h-4 dark:text-green-300 text-green-600" />
+            </div>
+            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">
+              Görsel
+            </h2>
+            <span className="ml-1 text-xs dark:text-neutral-500 text-neutral-400">
+              (Opsiyonel)
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <ImageIcon className="w-3.5 h-3.5" />
+              Resim URL
+            </Label>
+            <Input
+              type="text"
+              name="image"
+              placeholder="https://example.com/image.jpg"
+              value={formData.image}
+              onChange={handleInputChange}
+              className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+            />
+            {formData.image && (
+              <div className="flex items-center gap-3 p-3 rounded-2xl dark:bg-white/5 bg-black/5 mt-2">
+                <div className="w-8 h-8 rounded-lg dark:bg-green-500/10 bg-green-50 flex items-center justify-center flex-shrink-0">
+                  <ImageIcon className="w-4 h-4 dark:text-green-400 text-green-600" />
+                </div>
+                <p className="text-sm dark:text-neutral-300 text-neutral-700 truncate flex-1">
+                  {formData.image}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFormData((prev) => ({ ...prev, image: "" }))
+                  }
+                  className="dark:text-neutral-400 text-neutral-500 dark:hover:text-red-400 hover:text-red-500 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Section 3: Konum Seçimi */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center">
+              <MapPin className="w-4 h-4 dark:text-rose-300 text-rose-600" />
+            </div>
+            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">
+              Konum Seçimi
+            </h2>
+          </div>
+
+          <div className="space-y-4">
+            <div className="w-full h-[400px] rounded-2xl overflow-hidden border-2 dark:border-white/10 border-black/10">
+              <DynamicMap
+                selectedLocation={selectedLocation}
+                onLocationSelect={handleLocationSelect}
+                category={formData.category}
+              />
+            </div>
+
+            <p className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1.5">
+              <Navigation className="w-3.5 h-3.5" />
+              Haritaya tıklayarak konum seçebilirsiniz veya koordinatları
+              manuel girin.
+            </p>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">
+                  Enlem (Lat)
+                </Label>
+                <Input
+                  type="number"
+                  name="lat"
+                  step="any"
+                  required
+                  value={formData.lat}
+                  onChange={handleInputChange}
+                  className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">
+                  Boylam (Lng)
+                </Label>
+                <Input
+                  type="number"
+                  name="lng"
+                  step="any"
+                  required
+                  value={formData.lng}
+                  onChange={handleInputChange}
+                  className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl"
+                />
+              </div>
+            </div>
+
+            {/* Coordinate Preview */}
+            {selectedLocation && (
+              <div className="p-4 rounded-2xl dark:bg-blue-500/10 bg-blue-50 border-2 dark:border-blue-500/20 border-blue-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <Eye className="w-4 h-4 dark:text-blue-400 text-blue-600" />
+                  <span className="text-sm font-medium dark:text-blue-300 text-blue-700">
+                    Seçilen Konum Önizlemesi
+                  </span>
+                </div>
+                <div className="text-sm space-y-1">
+                  {formData.title && (
+                    <p className="font-medium dark:text-white text-neutral-900">
+                      {formData.title}
+                    </p>
+                  )}
+                  <p className="dark:text-neutral-300 text-neutral-600 text-xs">
+                    {categoryLabels[formData.category]}
+                    {selectedArtist && ` · ${selectedArtist.name}`}
+                  </p>
+                  <p className="dark:text-neutral-500 text-neutral-400 text-xs font-mono">
+                    {selectedLocation.lat.toFixed(6)},{" "}
+                    {selectedLocation.lng.toFixed(6)}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Section 4: İşlem Butonları */}
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl dark:bg-blue-500/10 bg-blue-50 flex items-center justify-center">
+                <MapPin className="w-5 h-5 dark:text-blue-400 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium dark:text-white text-neutral-900">
+                  Marker oluşturmaya hazır mısınız?
+                </p>
+                <p className="text-xs dark:text-neutral-400 text-neutral-500">
+                  Tüm zorunlu alanları doldurduğunuzdan emin olun
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3 w-full sm:w-auto">
+              <Button
+                type="button"
+                onClick={() => router.back()}
+                className="flex-1 sm:flex-none dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl px-6"
+              >
+                İptal
+              </Button>
+              <Button
+                type="submit"
+                disabled={loading}
+                className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl px-8 py-3 text-base"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    Oluşturuluyor...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-5 h-5 mr-2" />
+                    Marker Oluştur
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
         </div>
       </form>
     </div>

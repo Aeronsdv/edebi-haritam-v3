@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Toast,
   ToastClose,
@@ -12,12 +12,33 @@ import {
 import { useToast } from "@/components/ui/use-toast"
 import { cn } from "@/lib/utils"
 
+interface SavedToast {
+  id: string
+  title?: React.ReactNode
+  description?: React.ReactNode
+  action?: React.ReactElement
+}
+
 export function Toaster() {
   const { toasts } = useToast()
   const [time, setTime] = useState(new Date())
   const [isAnimating, setIsAnimating] = useState(false)
+  const [isExiting, setIsExiting] = useState(false)
   const [showColon, setShowColon] = useState(true)
   const hasToasts = toasts.length > 0
+  const lastToastsRef = useRef<SavedToast[]>([])
+
+  // Son toast verilerini kaydet (çıkış animasyonu için)
+  useEffect(() => {
+    if (hasToasts) {
+      lastToastsRef.current = toasts.map(({ id, title, description, action }) => ({
+        id,
+        title,
+        description,
+        action,
+      }))
+    }
+  }, [toasts, hasToasts])
 
   // Saat güncellemesi
   useEffect(() => {
@@ -41,10 +62,13 @@ export function Toaster() {
   useEffect(() => {
     if (hasToasts) {
       setIsAnimating(true)
+      setIsExiting(false)
     } else {
+      setIsExiting(true)
       const timeout = setTimeout(() => {
         setIsAnimating(false)
-      }, 200)
+        setIsExiting(false)
+      }, 700)
       return () => clearTimeout(timeout)
     }
   }, [hasToasts])
@@ -54,6 +78,13 @@ export function Toaster() {
     const minutes = date.getMinutes().toString().padStart(2, '0')
     return { hours, minutes }
   }
+
+  // Gösterilecek toast verileri: aktif toastlar veya çıkış animasyonu sırasında son kaydedilenler
+  const displayToasts = hasToasts
+    ? toasts.map(({ id, title, description, action }) => ({ id, title, description, action }))
+    : isExiting
+      ? lastToastsRef.current
+      : []
 
   return (
     <ToastProvider>
@@ -65,8 +96,11 @@ export function Toaster() {
           "bottom-5 left-5 lg:bottom-5 lg:left-5",
           "lg:top-auto lg:bottom-5",
           "top-5 left-5 lg:top-auto",
-          "dark:bg-white/5 bg-black/5 backdrop-blur-md rounded-full border-2 dark:border-white/5 border-black/5",
-          "shadow-2xl shadow-black/40 flex items-center overflow-hidden",
+          "backdrop-blur-md rounded-full border-2 flex items-center overflow-hidden",
+          "shadow-2xl shadow-black/40",
+          hasToasts || isAnimating
+            ? "dark:bg-white dark:border-white/20 bg-black border-black/20"
+            : "dark:bg-white/5 dark:border-white/5 bg-black/5 border-black/5",
           "transition-all ease-[cubic-bezier(0.175,0.885,0.32,1.275)]", // Apple spring easing
           "transform-gpu will-change-transform",
           hasToasts || isAnimating
@@ -79,11 +113,11 @@ export function Toaster() {
       >
         {/* Saat - Apple tarzı scaling */}
         <div className={cn(
-          "dark:text-white text-neutral-900 font-semibold whitespace-nowrap select-none flex items-center",
+          "font-semibold whitespace-nowrap select-none flex items-center",
           "transition-all duration-400 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]",
           hasToasts || isAnimating
-            ? "text-base opacity-100 scale-100 translate-x-0"
-            : "text-sm opacity-95 scale-100 translate-x-0"
+            ? "text-base opacity-100 scale-100 translate-x-0 dark:text-black text-white"
+            : "text-sm opacity-95 scale-100 translate-x-0 dark:text-white text-neutral-900"
         )}>
           <span>{formatTimeWithColon(time).hours}</span>
           <span className={cn(
@@ -97,21 +131,28 @@ export function Toaster() {
 
         {/* Separator - Apple tarzı */}
         <div className={cn(
-          "mx-4 w-[1px] bg-white/10 transition-all duration-300",
+          "mx-4 w-[1px] transition-all duration-300",
           hasToasts || isAnimating
-            ? "h-8 opacity-100 scale-y-100"
-            : "h-0 opacity-0 scale-y-0"
+            ? "h-8 opacity-100 scale-y-100 dark:bg-black/15 bg-white/15"
+            : "h-0 opacity-0 scale-y-0 bg-white/10"
         )} />
 
-        {/* Toast içeriği - Apple spring entrance */}
-        <div className={cn(
-          "flex-1 text-white overflow-hidden",
-          "transition-all duration-500 ease-[cubic-bezier(0.175,0.885,0.32,1.275)]",
-          hasToasts || isAnimating
-            ? "opacity-100 scale-100 translate-x-0 max-w-full"
-            : "opacity-0 scale-90 translate-x-6 max-w-0"
-        )}>
-          {toasts.map(function ({ id, title, description, action, ...props }, index) {
+        {/* Toast içeriği - Container daralırken overflow:hidden ile klıplenır */}
+        <div
+          className={cn(
+            "flex-1 overflow-hidden whitespace-nowrap",
+            hasToasts || isAnimating
+              ? "max-w-[260px] dark:text-black text-white"
+              : "max-w-0 dark:text-white text-neutral-900"
+          )}
+          style={{
+            opacity: hasToasts || isAnimating ? 1 : 0,
+            transition: hasToasts
+              ? 'max-width 0.5s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.3s ease-out'
+              : 'max-width 0.5s ease-in, opacity 0.45s ease-in',
+          }}
+        >
+          {displayToasts.map(function ({ id, title, description, action }, index) {
             return (
               <div
                 key={id}
@@ -125,12 +166,12 @@ export function Toaster() {
                 <div className="flex-1 min-w-0 space-y-1">
                   {title && (
                     <div
-                      className="text-sm font-semibold truncate dark:text-white text-neutral-900"
+                      className="text-sm font-semibold truncate"
                       style={{
                         animation: hasToasts
                           ? `appleFadeIn 0.4s ease-out forwards ${0.2 + index * 0.1}s`
                           : 'none',
-                        opacity: 0
+                        opacity: hasToasts ? 0 : 1,
                       }}
                     >
                       {title}
@@ -138,12 +179,12 @@ export function Toaster() {
                   )}
                   {description && (
                     <div
-                      className="text-xs font-medium truncate dark:text-neutral-400 text-neutral-500"
+                      className="text-xs font-medium truncate opacity-60"
                       style={{
                         animation: hasToasts
                           ? `appleFadeIn 0.4s ease-out forwards ${0.3 + index * 0.1}s`
                           : 'none',
-                        opacity: 0
+                        opacity: hasToasts ? 0 : 1,
                       }}
                     >
                       {description}
@@ -157,8 +198,8 @@ export function Toaster() {
                       animation: hasToasts
                         ? `appleScaleIn 0.5s ease-[cubic-bezier(0.175,0.885,0.32,1.275)] forwards ${0.4 + index * 0.1}s`
                         : 'none',
-                      opacity: 0,
-                      transform: 'scale(0.8)'
+                      opacity: hasToasts ? 0 : 1,
+                      transform: hasToasts ? 'scale(0.8)' : undefined,
                     }}
                   >
                     {action}
@@ -205,6 +246,17 @@ export function Toaster() {
           100% {
             opacity: 1;
             transform: scale(1);
+          }
+        }
+
+        @keyframes appleSlideOut {
+          0% {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: translateX(-20px) scale(0.95);
           }
         }
       `}</style>

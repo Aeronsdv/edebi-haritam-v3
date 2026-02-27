@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
-    
+
     const user = await prisma.user.findUnique({
       where: { id: session?.user?.id },
       select: { isAdmin: true },
@@ -38,7 +38,7 @@ export async function GET() {
         },
       },
     });
-    
+
     return NextResponse.json(markers);
   } catch (error) {
     console.error('Markerlar alınırken hata oluştu:', error);
@@ -53,7 +53,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   try {
     const session = await getServerSession(authOptions);
-    
+
     const user = await prisma.user.findUnique({
       where: { id: session?.user?.id },
       select: { isAdmin: true },
@@ -83,7 +83,8 @@ export async function PUT(request: Request) {
         lat: parseFloat(data.lat),
         lng: parseFloat(data.lng),
         category: data.category,
-        image: data.image,
+        image: data.image || null,
+        artistId: data.artistId || null,
       },
     });
 

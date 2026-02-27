@@ -4,6 +4,53 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity-logger';
 
+// Tek marker getir
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const session = await getServerSession(authOptions);
+
+    const user = await prisma.user.findUnique({
+      where: { id: session?.user?.id },
+      select: { isAdmin: true },
+    });
+
+    if (!session || !user?.isAdmin) {
+      return NextResponse.json(
+        { message: 'Bu işlem için admin yetkisine sahip olmanız gerekiyor.' },
+        { status: 403 }
+      );
+    }
+
+    const marker = await prisma.marker.findUnique({
+      where: { id },
+      include: {
+        artist: {
+          select: { id: true, name: true },
+        },
+      },
+    });
+
+    if (!marker) {
+      return NextResponse.json(
+        { message: 'Marker bulunamadı.' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json(marker);
+  } catch (error) {
+    console.error('Marker alınırken hata oluştu:', error);
+    return NextResponse.json(
+      { message: 'Marker alınırken bir hata oluştu.' },
+      { status: 500 }
+    );
+  }
+}
+
 // Marker sil
 export async function DELETE(
   request: Request,
@@ -12,7 +59,7 @@ export async function DELETE(
   try {
     const { id } = await params;
     const session = await getServerSession(authOptions);
-    
+
     const user = await prisma.user.findUnique({
       where: { id: session?.user?.id },
       select: { isAdmin: true },
@@ -57,9 +104,9 @@ export async function DELETE(
       });
     }
 
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Marker başarıyla silindi.' 
+    return NextResponse.json({
+      success: true,
+      message: 'Marker başarıyla silindi.'
     });
   } catch (error) {
     console.error('Marker silinirken hata oluştu:', error);

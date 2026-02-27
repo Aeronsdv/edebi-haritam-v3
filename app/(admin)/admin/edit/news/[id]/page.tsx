@@ -191,7 +191,7 @@ export default function EditNews({ params }: PageProps) {
                     <label className="block text-sm font-medium mb-2">
                         İçerik
                     </label>                    
-                    <div data-color-mode="dark" className="mb-4 markdown-wrapper">
+                    <div data-color-mode="auto" className="mb-4 markdown-wrapper">
                         <MDEditor
                             value={formData.content}
                             onChange={handleContentChange}

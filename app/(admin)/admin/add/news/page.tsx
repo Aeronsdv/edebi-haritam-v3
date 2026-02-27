@@ -137,7 +137,7 @@ export default function AddNews() {
                     <label className="block text-sm font-medium mb-2">
                         İçerik
                     </label>
-                    <div data-color-mode="dark" className="mb-4">
+                    <div data-color-mode="auto" className="mb-4">
                         <MDEditor
                             value={formData.content}
                             onChange={handleContentChange}

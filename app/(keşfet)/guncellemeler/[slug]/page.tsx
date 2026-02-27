@@ -6,12 +6,12 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { 
-  ArrowLeft, 
-  Calendar, 
-  Eye, 
-  Tag, 
-  Pin, 
+import {
+  ArrowLeft,
+  Calendar,
+  Eye,
+  Tag,
+  Pin,
   Sparkles,
   Copy,
   Check
@@ -95,7 +95,7 @@ export default function GuncellemeDetayPage() {
     try {
       const response = await fetch(`/api/updates?slug=${slug}`);
       if (!response.ok) throw new Error('Güncelleme bulunamadı');
-      
+
       const data = await response.json();
       setUpdate(data.update);
     } catch (err) {
@@ -107,7 +107,7 @@ export default function GuncellemeDetayPage() {
 
   const handleSummarize = async () => {
     if (!update) return;
-    
+
     setSummarizing(true);
     try {
       const response = await fetch('/api/ai/summarize', {
@@ -121,7 +121,7 @@ export default function GuncellemeDetayPage() {
       });
 
       if (!response.ok) throw new Error('Özet oluşturulamadı');
-      
+
       const data = await response.json();
       setSummary(data.summary);
     } catch (err) {
@@ -275,62 +275,62 @@ export default function GuncellemeDetayPage() {
                 components={{
                   // Başlıklar
                   h1: ({ children, ...props }) => (
-                    <h1 className="text-4xl font-bold text-neutral-900 dark:text-white mt-8 mb-4 pb-3 border-b-2 border-black/10 dark:border-white/10" {...props}>
+                    <h1 className="text-3xl md:text-4xl font-extrabold text-neutral-900 dark:text-white mt-10 mb-5 pb-3 border-b-2 border-neutral-200 dark:border-white/10 tracking-tight" {...props}>
                       {children}
                     </h1>
                   ),
                   h2: ({ children, ...props }) => (
-                    <h2 className="text-3xl font-bold text-neutral-900 dark:text-white mt-8 mb-4 pb-2 border-b border-black/10 dark:border-white/10" {...props}>
+                    <h2 className="text-2xl md:text-3xl font-extrabold text-neutral-900 dark:text-white mt-10 mb-4 tracking-tight" {...props}>
                       {children}
                     </h2>
                   ),
                   h3: ({ children, ...props }) => (
-                    <h3 className="text-2xl font-semibold text-neutral-900 dark:text-white mt-6 mb-3" {...props}>
+                    <h3 className="text-xl md:text-2xl font-bold text-neutral-900 dark:text-white mt-8 mb-3 tracking-tight" {...props}>
                       {children}
                     </h3>
                   ),
                   h4: ({ children, ...props }) => (
-                    <h4 className="text-xl font-semibold text-neutral-900 dark:text-white mt-6 mb-3" {...props}>
+                    <h4 className="text-lg md:text-xl font-bold text-neutral-900 dark:text-white mt-6 mb-3" {...props}>
                       {children}
                     </h4>
                   ),
                   h5: ({ children, ...props }) => (
-                    <h5 className="text-lg font-semibold text-neutral-900 dark:text-white mt-4 mb-2" {...props}>
+                    <h5 className="text-base md:text-lg font-semibold text-neutral-900 dark:text-white mt-5 mb-2" {...props}>
                       {children}
                     </h5>
                   ),
                   h6: ({ children, ...props }) => (
-                    <h6 className="text-base font-semibold text-neutral-700 dark:text-neutral-300 mt-4 mb-2" {...props}>
+                    <h6 className="text-sm md:text-base font-semibold text-neutral-700 dark:text-neutral-300 mt-4 mb-2 uppercase tracking-wide" {...props}>
                       {children}
                     </h6>
                   ),
-                  
+
                   // Paragraf
                   p: ({ children, ...props }) => (
-                    <p className="text-neutral-500 dark:text-neutral-400 leading-relaxed mb-4" {...props}>
+                    <p className="text-neutral-600 dark:text-neutral-300 leading-[1.8] mb-5 text-[15px]" {...props}>
                       {children}
                     </p>
                   ),
-                  
+
                   // Strong (Kalın)
                   strong: ({ children, ...props }) => (
-                    <strong className="font-bold text-neutral-900 dark:text-white" {...props}>
+                    <strong className="font-bold text-neutral-800 dark:text-white" {...props}>
                       {children}
                     </strong>
                   ),
-                  
+
                   // Em (İtalik)
                   em: ({ children, ...props }) => (
-                    <em className="italic text-neutral-800 dark:text-neutral-200" {...props}>
+                    <em className="italic text-neutral-700 dark:text-neutral-200" {...props}>
                       {children}
                     </em>
                   ),
-                  
+
                   // Link
                   a: ({ children, href, ...props }) => (
-                    <a 
+                    <a
                       href={href}
-                      className="text-blue-500 dark:text-blue-400 hover:text-blue-600 dark:hover:text-blue-500 underline underline-offset-2 font-medium transition-colors"
+                      className="text-blue-500 dark:text-blue-400 hover:text-blue-400 dark:hover:text-blue-300 underline decoration-blue-500/30 hover:decoration-blue-500 underline-offset-4 font-medium transition-all duration-200"
                       target="_blank"
                       rel="noopener noreferrer"
                       {...props}
@@ -338,23 +338,23 @@ export default function GuncellemeDetayPage() {
                       {children}
                     </a>
                   ),
-                  
-                  code: ({children, className}: any) => {
+
+                  code: ({ children, className }: any) => {
                     const isInline = !className;
                     if (isInline) {
                       return (
-                        <code className="bg-white/15 px-2 py-1 rounded text-xs font-mono text-blue-200 border border-white/10">
+                        <code className="bg-neutral-200 dark:bg-neutral-800 px-[7px] py-[3px] rounded-md text-[13px] font-mono text-neutral-800 dark:text-neutral-200 border border-neutral-300 dark:border-neutral-700">
                           {children}
                         </code>
                       );
                     }
                     return children;
                   },
-                  
+
                   // Code Block
                   pre: ({ children, ...props }: any) => (
-                    <pre 
-                      className="p-4 my-6 bg-neutral-900 dark:bg-neutral-950 rounded-xl overflow-x-auto border border-neutral-700 dark:border-neutral-800 shadow-lg"
+                    <pre
+                      className="p-5 my-6 bg-[#1a1b26] dark:bg-[#0d1117] rounded-xl overflow-x-auto border border-neutral-200 dark:border-neutral-800 shadow-lg"
                       {...props}
                     >
                       <code className="text-neutral-100 text-sm font-mono leading-relaxed">
@@ -362,85 +362,85 @@ export default function GuncellemeDetayPage() {
                       </code>
                     </pre>
                   ),
-                  
+
                   // Blockquote
                   blockquote: ({ children, ...props }) => (
-                    <blockquote 
-                      className="border-l-4 border-blue-500 pl-4 py-2 dark:bg-white/5 bg-black/5 rounded-r-lg text-sm dark:text-white mb-3 italic"
+                    <blockquote
+                      className="border-l-4 border-blue-500 dark:border-blue-400 pl-5 py-3 my-6 bg-blue-50 dark:bg-blue-500/10 rounded-r-xl text-[15px] text-neutral-700 dark:text-neutral-300 italic"
                     >
                       {children}
                     </blockquote>
                   ),
-                  
+
                   // Unordered List
                   ul: ({ children, ...props }) => (
-                    <ul className="list-disc list-outside ml-6 my-4 space-y-2 text-neutral-700 dark:text-neutral-300" {...props}>
+                    <ul className="list-disc list-outside ml-6 my-5 space-y-2.5 text-neutral-600 dark:text-neutral-300" {...props}>
                       {children}
                     </ul>
                   ),
-                  
+
                   // Ordered List
                   ol: ({ children, ...props }) => (
-                    <ol className="list-decimal list-outside ml-6 my-4 space-y-2 text-neutral-700 dark:text-neutral-300" {...props}>
+                    <ol className="list-decimal list-outside ml-6 my-5 space-y-2.5 text-neutral-600 dark:text-neutral-300" {...props}>
                       {children}
                     </ol>
                   ),
-                  
+
                   // List Item
                   li: ({ children, ...props }) => (
-                    <li className="leading-relaxed text-neutral-500 dark:text-neutral-400" {...props}>
+                    <li className="leading-[1.8] text-[15px] text-neutral-600 dark:text-neutral-300 marker:text-neutral-400 dark:marker:text-neutral-500" {...props}>
                       {children}
                     </li>
                   ),
-                  
+
                   // Horizontal Rule
                   hr: ({ ...props }) => (
-                    <hr className="my-8 border-t-2 border-neutral-200 dark:border-neutral-700" {...props} />
+                    <hr className="my-10 border-t border-neutral-200 dark:border-neutral-800" {...props} />
                   ),
-                  
-                  table: ({children}: any) => (
-                    <div className="overflow-x-auto my-4">
-                      <table className="w-full border-collapse border border-white/20 rounded-lg overflow-hidden bg-white/5">
+
+                  table: ({ children }: any) => (
+                    <div className="overflow-x-auto my-6 rounded-xl border border-neutral-200 dark:border-neutral-800">
+                      <table className="w-full border-collapse">
                         {children}
                       </table>
                     </div>
                   ),
-                  thead: ({children}: any) => (
-                    <thead className="bg-white/15">
+                  thead: ({ children }: any) => (
+                    <thead className="bg-neutral-100 dark:bg-white/5">
                       {children}
                     </thead>
                   ),
-                  tbody: ({children}: any) => (
-                    <tbody className="divide-y divide-white/10">
+                  tbody: ({ children }: any) => (
+                    <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
                       {children}
                     </tbody>
                   ),
-                  tr: ({children}: any) => (
-                    <tr className="hover:bg-white/10 transition-colors duration-200">
+                  tr: ({ children }: any) => (
+                    <tr className="hover:bg-neutral-50 dark:hover:bg-white/5 transition-colors duration-150">
                       {children}
                     </tr>
                   ),
-                  th: ({children}: any) => (
-                    <th className="px-4 py-3 text-left text-sm font-semibold dark:text-white border-r border-white/10 last:border-r-0 bg-white/5">
+                  th: ({ children }: any) => (
+                    <th className="px-4 py-3 text-left text-[13px] font-semibold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider border-r border-neutral-200 dark:border-neutral-800 last:border-r-0">
                       {children}
                     </th>
                   ),
-                  td: ({children}: any) => (
-                    <td className="px-4 py-3 text-sm dark:text-white border-r border-white/10 last:border-r-0">
+                  td: ({ children }: any) => (
+                    <td className="px-4 py-3 text-sm text-neutral-600 dark:text-neutral-300 border-r border-neutral-200 dark:border-neutral-800 last:border-r-0">
                       {children}
                     </td>
                   ),
-                  
+
                   // Image
                   img: ({ src, alt, ...props }) => (
-                    <img 
-                      src={src} 
-                      alt={alt} 
-                      className="rounded-lg shadow-lg my-6 max-w-full h-auto border border-neutral-200 dark:border-neutral-700"
+                    <img
+                      src={src}
+                      alt={alt}
+                      className="rounded-xl shadow-lg my-8 max-w-full h-auto border border-neutral-200 dark:border-neutral-800"
                       {...props}
                     />
                   ),
-                  
+
                   // Checkbox (for task lists)
                   input: ({ type, checked, ...props }: any) => {
                     if (type === 'checkbox') {

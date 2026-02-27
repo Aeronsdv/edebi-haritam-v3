@@ -1,9 +1,41 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { MapPin, Edit, Search, Filter, Calendar, Eye } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
+import {
+  MapPin,
+  Search,
+  X,
+  RefreshCw,
+  Loader2,
+  SlidersHorizontal,
+  ChevronDown,
+  Eye,
+  Pencil,
+  AlertCircle,
+  ArrowUpDown,
+  Calendar,
+  Navigation,
+  Home,
+  BookOpen,
+  GraduationCap,
+  Landmark,
+  Plus,
+  Trash2,
+  CheckSquare,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import BackButton from '@/components/BackButton';
 import MarkerDeleteButton from '@/components/admin/MarkerDeleteButton';
+import { useToast } from '@/components/ui/use-toast';
 import Image from 'next/image';
 
 interface Marker {
@@ -31,6 +63,13 @@ interface Artist {
   name: string;
 }
 
+interface FilterState {
+  search: string;
+  category: string;
+  artist: string;
+  sort: string;
+}
+
 const categoryLabels: Record<string, string> = {
   LIVING_PLACE: 'Yaşadığı Yer',
   BURIAL_PLACE: 'Mezar Yeri',
@@ -40,28 +79,52 @@ const categoryLabels: Record<string, string> = {
 };
 
 const categoryColors: Record<string, string> = {
-  LIVING_PLACE: 'bg-blue-500',
-  BURIAL_PLACE: 'bg-gray-500',
-  WORKING_PLACE: 'bg-green-500',
-  EDUCATION_RECEIVED: 'bg-purple-500',
-  EDUCATION_GIVEN: 'bg-orange-500',
+  LIVING_PLACE: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
+  BURIAL_PLACE: 'dark:bg-neutral-500/15 bg-neutral-200 dark:text-neutral-400 text-neutral-700',
+  WORKING_PLACE: 'dark:bg-green-500/15 bg-green-100 dark:text-green-400 text-green-700',
+  EDUCATION_RECEIVED: 'dark:bg-purple-500/15 bg-purple-100 dark:text-purple-400 text-purple-700',
+  EDUCATION_GIVEN: 'dark:bg-orange-500/15 bg-orange-100 dark:text-orange-400 text-orange-700',
+};
+
+const categoryIcons: Record<string, React.ReactNode> = {
+  LIVING_PLACE: <Home className="w-3.5 h-3.5" />,
+  BURIAL_PLACE: <Landmark className="w-3.5 h-3.5" />,
+  WORKING_PLACE: <BookOpen className="w-3.5 h-3.5" />,
+  EDUCATION_RECEIVED: <GraduationCap className="w-3.5 h-3.5" />,
+  EDUCATION_GIVEN: <GraduationCap className="w-3.5 h-3.5" />,
 };
 
 export default function MarkersManagePage() {
+  const { toast } = useToast();
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
-  const [selectedArtist, setSelectedArtist] = useState<string>('');
-  const [editingMarker, setEditingMarker] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState<Partial<Marker>>({});
 
-  useEffect(() => {
-    fetchMarkers();
-    fetchArtists();
-  }, []);
+  const [showFilters, setShowFilters] = useState(false);
+  const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
+  const [showArtistDropdown, setShowArtistDropdown] = useState(false);
+  const [artistSearchQuery, setArtistSearchQuery] = useState('');
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
+
+  // Batch Selection
+  const [selectedMarkers, setSelectedMarkers] = useState<Set<string>>(new Set());
+  const [selectAll, setSelectAll] = useState(false);
+  const [isDeleteLoading, setIsDeleteLoading] = useState(false);
+
+  const [filters, setFilters] = useState<FilterState>({
+    search: '',
+    category: '',
+    artist: '',
+    sort: 'date-desc',
+  });
+
+  const [tempFilters, setTempFilters] = useState<FilterState>(filters);
+
+  const activeFilterCount = Object.entries(filters).filter(
+    ([key, value]) => value !== '' && key !== 'search' && key !== 'sort'
+  ).length;
 
   const fetchArtists = async () => {
     try {
@@ -75,386 +138,727 @@ export default function MarkersManagePage() {
     }
   };
 
-  const fetchMarkers = async () => {
+  const fetchMarkers = useCallback(async (isRefresh = false) => {
     try {
-      setLoading(true);
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
       const response = await fetch('/api/admin/markers');
-      
+
       if (!response.ok) {
         throw new Error('Markerlar yüklenirken hata oluştu');
       }
-      
+
       const data = await response.json();
       setMarkers(data);
+      setError(null);
     } catch (error) {
       console.error('Fetch error:', error);
       setError(error instanceof Error ? error.message : 'Bilinmeyen hata');
     } finally {
       setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMarkers();
+    fetchArtists();
+  }, [fetchMarkers]);
+
+  // Debounce search
+  useEffect(() => {
+    if (tempFilters.search === filters.search) return;
+    const timer = setTimeout(() => {
+      setFilters(prev => ({ ...prev, search: tempFilters.search }));
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [tempFilters.search, filters.search]);
+
+  const applyFilters = () => {
+    setFilters(prev => ({
+      ...prev,
+      category: tempFilters.category,
+      artist: tempFilters.artist,
+      sort: tempFilters.sort,
+    }));
+    setShowFilters(false);
+  };
+
+  const resetFilters = () => {
+    const empty: FilterState = { search: '', category: '', artist: '', sort: 'date-desc' };
+    setTempFilters(empty);
+    setFilters(empty);
+  };
+
+  const toggleMarkerSelection = (id: string) => {
+    setSelectedMarkers(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setSelectAll(false);
+  };
+
+  const handleSelectAll = () => {
+    const next = !selectAll;
+    setSelectAll(next);
+    if (next) {
+      setSelectedMarkers(new Set(filteredMarkers.map(m => m.id)));
+    } else {
+      setSelectedMarkers(new Set());
     }
   };
 
-  const handleDelete = (deletedId: string) => {
-    setMarkers(markers.filter(marker => marker.id !== deletedId));
-  };
+  const handleDeleteSelected = async () => {
+    if (selectedMarkers.size === 0) return;
+    if (!window.confirm(`${selectedMarkers.size} marker'ı silmek istediğinizden emin misiniz?`)) return;
 
-  const handleEdit = (marker: Marker) => {
-    setEditingMarker(marker.id);
-    setEditForm({
-      ...marker,
-      artistId: marker.artist?.id || ''
-    });
-  };
-
-  const generateAutoTitle = (artistId: string, category: string) => {
-    const artist = artists.find(a => a.id === artistId);
-    if (!artist) return '';
-    
-    const categoryLabel = categoryLabels[category];
-    return `${artist.name}'ın ${categoryLabel}`;
-  };
-
-  const handleAutoGenerate = () => {
-    if (!editForm.artistId || !editForm.category) return;
-    
-    const autoTitle = generateAutoTitle(editForm.artistId, editForm.category);
-    setEditForm({
-      ...editForm,
-      title: autoTitle
-    });
-  };
-
-  const handleSaveEdit = async () => {
-    if (!editingMarker || !editForm) return;
-
+    setIsDeleteLoading(true);
     try {
-      const response = await fetch('/api/admin/markers', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          id: editingMarker,
-          ...editForm,
-        }),
+      await Promise.all(
+        Array.from(selectedMarkers).map(id =>
+          fetch(`/api/admin/markers/${id}`, { method: 'DELETE' }).then(res => {
+            if (!res.ok) throw new Error(`Silme hatası: ${id}`);
+            return res.json();
+          })
+        )
+      );
+      setSelectAll(false);
+      setSelectedMarkers(new Set());
+      toast({
+        title: 'Markerlar silindi',
+        description: `${selectedMarkers.size} marker başarıyla silindi.`,
       });
-
-      if (!response.ok) {
-        throw new Error('Marker güncellenirken hata oluştu');
-      }
-
-      const updatedMarker = await response.json();
-      setMarkers(markers.map(marker => 
-        marker.id === editingMarker ? { ...marker, ...updatedMarker } : marker
-      ));
-      setEditingMarker(null);
-      setEditForm({});
+      fetchMarkers(true);
     } catch (error) {
-      console.error('Update error:', error);
-      alert('Marker güncellenirken bir hata oluştu.');
+      console.error('Silme hatası:', error);
+      toast({
+        title: 'Silme hatası',
+        description: 'Silme işlemi sırasında bir hata oluştu.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeleteLoading(false);
     }
   };
 
-  const handleCancelEdit = () => {
-    setEditingMarker(null);
-    setEditForm({});
-  };
 
-  const filteredMarkers = markers.filter(marker => {
-    const matchesSearch = marker.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         marker.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (marker.artist?.name.toLowerCase().includes(searchTerm.toLowerCase()) || false);
-    const matchesCategory = selectedCategory === '' || marker.category === selectedCategory;
-    const matchesArtist = selectedArtist === '' || marker.artist?.id === selectedArtist;
-    return matchesSearch && matchesCategory && matchesArtist;
-  });
+
+  const filteredMarkers = markers
+    .filter(marker => {
+      const s = filters.search.toLowerCase();
+      const matchesSearch = !s ||
+        marker.title.toLowerCase().includes(s) ||
+        marker.description.toLowerCase().includes(s) ||
+        (marker.artist?.name.toLowerCase().includes(s) || false);
+      const matchesCategory = filters.category === '' || marker.category === filters.category;
+      const matchesArtist = filters.artist === '' || marker.artist?.id === filters.artist;
+      return matchesSearch && matchesCategory && matchesArtist;
+    })
+    .sort((a, b) => {
+      switch (filters.sort) {
+        case 'title-asc': return a.title.localeCompare(b.title);
+        case 'title-desc': return b.title.localeCompare(a.title);
+        case 'date-asc': return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case 'routes-desc': return (b._count.routes || 0) - (a._count.routes || 0);
+        default: return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+    });
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('tr-TR', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
     });
   };
 
-  if (loading) {
-    return (
-      <div className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5 pb-24">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-        </div>
-      </div>
-    );
-  }
+  // Category stats
+  const categoryStats = Object.keys(categoryLabels).reduce((acc, key) => {
+    acc[key] = markers.filter(m => m.category === key).length;
+    return acc;
+  }, {} as Record<string, number>);
 
-  if (error) {
-    return (
-      <div className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5 pb-24">
-        <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-6 text-center">
-          <h3 className="text-red-400 text-lg font-semibold mb-2">Hata Oluştu</h3>
-          <p className="text-red-300">{error}</p>
-          <button 
-            onClick={fetchMarkers}
-            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all"
-          >
-            Tekrar Dene
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const totalRoutes = markers.reduce((sum, m) => sum + (m._count?.routes || 0), 0);
+
+  const sortLabels: Record<string, string> = {
+    'date-desc': 'Yeni Önce',
+    'date-asc': 'Eski Önce',
+    'title-asc': 'A-Z',
+    'title-desc': 'Z-A',
+    'routes-desc': 'Rota Sayısı',
+  };
 
   return (
-    <div className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] max-sm:pl-5 max-sm:pr-5 pb-24">
+    <div className="space-y-6">
       {/* Header */}
-      <div className='flex items-center mb-6'>
-        <BackButton />
-        <h1 className='text-4xl font-semibold mx-4'>Marker Yönetimi</h1>
-        <div className="ml-auto flex items-center gap-2 text-sm text-gray-400">
-          <MapPin size={16} />
-          <span>Toplam {markers.length} marker</span>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <BackButton />
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+              Marker Yönetimi
+            </h1>
+            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
+              Harita markerlarını yönetin, düzenleyin ve takip edin
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => fetchMarkers(true)}
+            disabled={refreshing}
+            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+            Yenile
+          </Button>
+          {selectedMarkers.size > 0 && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleDeleteSelected}
+              disabled={isDeleteLoading}
+              className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedMarkers.size})`}
+            </Button>
+          )}
+          <Link href="/admin/add/markers">
+            <Button
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Marker Ekle
+            </Button>
+          </Link>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="w-full bg-neutral-900 p-4 rounded-xl mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          {/* Search */}
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-            <input
-              type="text"
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <MapPin className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Marker</div>
+              <div className="text-2xl font-semibold dark:text-white">{markers.length}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Navigation className="w-6 h-6 dark:text-green-200 text-green-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Rota</div>
+              <div className="text-2xl font-semibold dark:text-white">{totalRoutes}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Home className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Yaşam Yerleri</div>
+              <div className="text-2xl font-semibold dark:text-white">{categoryStats['LIVING_PLACE'] || 0}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+          <div className="relative flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <Landmark className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            </div>
+            <div>
+              <div className="text-sm dark:text-neutral-400 text-neutral-500">Mezar Yerleri</div>
+              <div className="text-2xl font-semibold dark:text-white">{categoryStats['BURIAL_PLACE'] || 0}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Search & Filters */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+            <Input
               placeholder="Marker başlığı, açıklama veya sanatçı ara..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              value={tempFilters.search}
+              onChange={(e) => setTempFilters(prev => ({ ...prev, search: e.target.value }))}
+              className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
             />
-          </div>
-          
-          {/* Category Filter */}
-          <div className="relative">
-            <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="pl-10 pr-8 py-2 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
-            >
-              <option value="">Tüm Kategoriler</option>
-              {Object.entries(categoryLabels).map(([key, label]) => (
-                <option key={key} value={key} className="bg-neutral-900">
-                  {label}
-                </option>
-              ))}
-            </select>
+            {tempFilters.search && (
+              <button
+                className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                onClick={() => setTempFilters(prev => ({ ...prev, search: '' }))}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
-          {/* Artist Filter */}
-          <div className="relative">
-            <select
-              value={selectedArtist}
-              onChange={(e) => setSelectedArtist(e.target.value)}
-              className="pl-4 pr-8 py-2 bg-white/5 border border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none"
+          <div className="flex items-center gap-2">
+            {/* Select All Toggle */}
+            <Button
+              variant="default"
+              size="default"
+              onClick={handleSelectAll}
+              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
+                }`}
             >
-              <option value="">Tüm Sanatçılar</option>
-              {artists.map((artist) => (
-                <option key={artist.id} value={artist.id} className="bg-neutral-900">
-                  {artist.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
+              <CheckSquare className="w-4 h-4" />
+              {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
+            </Button>
 
-      {/* Markers Grid */}
-      {filteredMarkers.length === 0 ? (
-        <div className="w-full bg-neutral-900 p-8 rounded-xl text-center">
-          <MapPin size={48} className="mx-auto text-gray-400 mb-4" />
-          <h3 className="text-xl font-semibold text-gray-300 mb-2">
-            {searchTerm || selectedCategory ? 'Arama kriterlerinize uygun marker bulunamadı' : 'Henüz marker eklenmemiş'}
-          </h3>
-          <p className="text-gray-400">
-            {searchTerm || selectedCategory ? 'Farklı arama kriterleri deneyin' : 'İlk marker\'ınızı eklemek için admin panelini kullanın'}
-          </p>
-        </div>
-      ) : (
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredMarkers.map((marker) => (
-            <div key={marker.id} className="bg-neutral-900 rounded-xl p-4 border border-white/5">
-              {editingMarker === marker.id ? (
-                /* Edit Form */
+            {/* Filter Button */}
+            <Popover open={showFilters} onOpenChange={setShowFilters}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="default"
+                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
+                    }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  Filtreler
+                  {activeFilterCount > 0 && (
+                    <span className="ml-1 h-5 px-1.5 text-xs rounded-full dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600 flex items-center justify-center">
+                      {activeFilterCount}
+                    </span>
+                  )}
+                  <ChevronDown className="w-4 h-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl" align="end">
                 <div className="space-y-4">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={editForm.title || ''}
-                      onChange={(e) => setEditForm({...editForm, title: e.target.value})}
-                      className="flex-1 p-2 bg-white/5 border border-white/10 rounded-lg"
-                      placeholder="Marker başlığı"
-                    />
-                    {editForm.artistId && editForm.category && (
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
+                    <button
+                      onClick={resetFilters}
+                      className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Sıfırla
+                    </button>
+                  </div>
+
+                  {/* Category Filter */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <MapPin className="w-4 h-4" />
+                      Kategori
+                    </Label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
                       <button
                         type="button"
-                        onClick={handleAutoGenerate}
-                        className="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-all text-sm whitespace-nowrap"
+                        onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
+                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
                       >
-                        Otomatik Oluştur
+                        {tempFilters.category ? categoryLabels[tempFilters.category] : 'Tüm Kategoriler'}
                       </button>
-                    )}
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
+                      {showCategoryDropdown && (
+                        <>
+                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowCategoryDropdown(false)} />
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto">
+                            <button
+                              onClick={() => { setTempFilters(prev => ({ ...prev, category: '' })); setShowCategoryDropdown(false); }}
+                              className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${!tempFilters.category ? 'dark:bg-white/10 bg-black/10' : ''}`}
+                            >
+                              <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
+                                <MapPin className="w-3.5 h-3.5 dark:text-neutral-400 text-neutral-500" />
+                              </div>
+                              <span className="dark:text-white text-neutral-900">Tüm Kategoriler</span>
+                            </button>
+                            {Object.entries(categoryLabels).map(([key, label]) => (
+                              <button
+                                key={key}
+                                onClick={() => { setTempFilters(prev => ({ ...prev, category: key })); setShowCategoryDropdown(false); }}
+                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.category === key ? 'dark:bg-white/10 bg-black/10' : ''}`}
+                              >
+                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
+                                  {categoryIcons[key]}
+                                </div>
+                                <span className="dark:text-white text-neutral-900 flex-1">{label}</span>
+                                <span className="text-xs dark:text-neutral-400 text-neutral-500 dark:bg-white/10 bg-black/5 px-2 py-0.5 rounded-full">
+                                  {categoryStats[key] || 0}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <textarea
-                    value={editForm.description || ''}
-                    onChange={(e) => setEditForm({...editForm, description: e.target.value})}
-                    className="w-full p-2 bg-white/5 border border-white/10 rounded-lg h-20 resize-none"
-                    placeholder="Marker açıklaması"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="number"
-                      step="any"
-                      value={editForm.lat || ''}
-                      onChange={(e) => setEditForm({...editForm, lat: parseFloat(e.target.value)})}
-                      className="w-full p-2 bg-white/5 border border-white/10 rounded-lg"
-                      placeholder="Enlem"
-                    />
-                    <input
-                      type="number"
-                      step="any"
-                      value={editForm.lng || ''}
-                      onChange={(e) => setEditForm({...editForm, lng: parseFloat(e.target.value)})}
-                      className="w-full p-2 bg-white/5 border border-white/10 rounded-lg"
-                      placeholder="Boylam"
-                    />
+
+                  {/* Artist Filter */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <Eye className="w-4 h-4" />
+                      Sanatçı
+                    </Label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
+                      <Input
+                        placeholder="Sanatçı ara..."
+                        value={tempFilters.artist ? (artists.find(a => a.id === tempFilters.artist)?.name || '') : artistSearchQuery}
+                        onChange={(e) => {
+                          setArtistSearchQuery(e.target.value);
+                          setTempFilters(prev => ({ ...prev, artist: '' }));
+                          setShowArtistDropdown(true);
+                        }}
+                        onFocus={() => setShowArtistDropdown(true)}
+                        className="pl-10 pr-8 h-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl text-sm"
+                      />
+                      {(tempFilters.artist || artistSearchQuery) ? (
+                        <button
+                          onClick={() => {
+                            setTempFilters(prev => ({ ...prev, artist: '' }));
+                            setArtistSearchQuery('');
+                          }}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 z-10"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <ChevronDown
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 cursor-pointer"
+                          onClick={() => setShowArtistDropdown(!showArtistDropdown)}
+                        />
+                      )}
+                      {showArtistDropdown && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-[9998]"
+                            onClick={() => setShowArtistDropdown(false)}
+                          />
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
+                            <button
+                              onClick={() => {
+                                setTempFilters(prev => ({ ...prev, artist: '' }));
+                                setArtistSearchQuery('');
+                                setShowArtistDropdown(false);
+                              }}
+                              className={`w-full px-4 py-2.5 text-left dark:text-white text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-2 border-b dark:border-white/5 border-black/5 transition-all text-sm ${!tempFilters.artist ? 'dark:bg-white/10 bg-black/10' : ''
+                                }`}
+                            >
+                              <Eye className="w-4 h-4" />
+                              Tüm Sanatçılar
+                            </button>
+                            {artists
+                              .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
+                              .length === 0 ? (
+                              <div className="px-4 py-3 text-center dark:text-neutral-400 text-neutral-500 text-sm">
+                                Sanatçı bulunamadı
+                              </div>
+                            ) : (
+                              artists
+                                .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
+                                .map(artist => (
+                                  <button
+                                    key={artist.id}
+                                    onClick={() => {
+                                      setTempFilters(prev => ({ ...prev, artist: artist.id }));
+                                      setArtistSearchQuery('');
+                                      setShowArtistDropdown(false);
+                                    }}
+                                    className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.artist === artist.id ? 'dark:bg-white/10 bg-black/10' : ''
+                                      }`}
+                                  >
+                                    <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
+                                      <span className="text-xs font-semibold dark:text-neutral-300 text-neutral-600">{artist.name.charAt(0)}</span>
+                                    </div>
+                                    <span className="dark:text-white text-neutral-900 truncate">{artist.name}</span>
+                                  </button>
+                                ))
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <select
-                    value={editForm.category || ''}
-                    onChange={(e) => setEditForm({...editForm, category: e.target.value})}
-                    className="w-full p-2 bg-white/5 border border-white/10 rounded-lg"
-                  >
-                    {Object.entries(categoryLabels).map(([key, label]) => (
-                      <option key={key} value={key} className="bg-neutral-900">
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={editForm.artistId || ''}
-                    onChange={(e) => setEditForm({...editForm, artistId: e.target.value || undefined})}
-                    className="w-full p-2 bg-white/5 border border-white/10 rounded-lg"
-                  >
-                    <option value="" className="bg-neutral-900">Sanatçı Seç (Opsiyonel)</option>
-                    {artists.map((artist) => (
-                      <option key={artist.id} value={artist.id} className="bg-neutral-900">
-                        {artist.name}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={editForm.image || ''}
-                    onChange={(e) => setEditForm({...editForm, image: e.target.value})}
-                    className="w-full p-2 bg-white/5 border border-white/10 rounded-lg"
-                    placeholder="Resim URL'si (opsiyonel)"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handleSaveEdit}
-                      className="flex-1 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all"
-                    >
-                      Kaydet
-                    </button>
-                    <button
-                      onClick={handleCancelEdit}
-                      className="flex-1 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-all"
-                    >
-                      İptal
-                    </button>
+
+                  {/* Sort */}
+                  <div className="space-y-2">
+                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                      <ArrowUpDown className="w-4 h-4" />
+                      Sıralama
+                    </Label>
+                    <div className="relative">
+                      <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
+                      <button
+                        type="button"
+                        onClick={() => setShowSortDropdown(!showSortDropdown)}
+                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
+                      >
+                        {{
+                          'date-desc': 'Tarihe Göre (Yeni Önce)',
+                          'date-asc': 'Tarihe Göre (Eski Önce)',
+                          'title-asc': "A'dan Z'ye",
+                          'title-desc': "Z'den A'ya",
+                          'routes-desc': 'Rota Sayısına Göre',
+                        }[tempFilters.sort]}
+                      </button>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
+                      {showSortDropdown && (
+                        <>
+                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowSortDropdown(false)} />
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto">
+                            {[
+                              { value: 'date-desc', label: 'Tarihe Göre (Yeni Önce)', icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-purple-400 text-purple-600" /> },
+                              { value: 'date-asc', label: 'Tarihe Göre (Eski Önce)', icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-purple-400 text-purple-600" /> },
+                              { value: 'title-asc', label: "A'dan Z'ye", icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" /> },
+                              { value: 'title-desc', label: "Z'den A'ya", icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" /> },
+                              { value: 'routes-desc', label: 'Rota Sayısına Göre', icon: <Navigation className="w-3.5 h-3.5 dark:text-green-400 text-green-600" /> },
+                            ].map(option => (
+                              <button
+                                key={option.value}
+                                onClick={() => { setTempFilters(prev => ({ ...prev, sort: option.value })); setShowSortDropdown(false); }}
+                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.sort === option.value ? 'dark:bg-white/10 bg-black/10' : ''}`}
+                              >
+                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
+                                  {option.icon}
+                                </div>
+                                <span className="dark:text-white text-neutral-900">{option.label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
+
+                  <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+                    Filtreleri Uygula
+                  </Button>
                 </div>
-              ) : (
-                /* Display Mode */
-                <>
-                  {/* Header with image and category */}
-                  <div className="flex items-start gap-3 mb-3">
+              </PopoverContent>
+            </Popover>
+          </div>
+        </div>
+
+        {/* Active Filters */}
+        {(activeFilterCount > 0 || filters.sort !== 'date-desc') && (
+          <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t dark:border-white/5 border-black/5">
+            {filters.category && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
+                {categoryIcons[filters.category]}
+                {categoryLabels[filters.category]}
+                <button
+                  onClick={() => { setFilters(prev => ({ ...prev, category: '' })); setTempFilters(prev => ({ ...prev, category: '' })); }}
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {filters.artist && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
+                <Eye className="w-3 h-3" />
+                {artists.find(a => a.id === filters.artist)?.name}
+                <button
+                  onClick={() => { setFilters(prev => ({ ...prev, artist: '' })); setTempFilters(prev => ({ ...prev, artist: '' })); }}
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {filters.sort !== 'date-desc' && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
+                <ArrowUpDown className="w-3 h-3" />
+                {sortLabels[filters.sort]}
+                <button
+                  onClick={() => { setFilters(prev => ({ ...prev, sort: 'date-desc' })); setTempFilters(prev => ({ ...prev, sort: 'date-desc' })); }}
+                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Marker List */}
+      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
+            </div>
+            <p className="dark:text-neutral-400 text-neutral-500 text-sm">Markerlar yükleniyor...</p>
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-red-500/10 bg-red-50 rounded-full flex items-center justify-center">
+              <AlertCircle className="w-8 h-8 dark:text-red-400 text-red-600" />
+            </div>
+            <div className="text-center">
+              <p className="dark:text-red-400 text-red-600 text-lg font-medium">Hata Oluştu</p>
+              <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">{error}</p>
+            </div>
+            <Button
+              onClick={() => fetchMarkers()}
+              variant="default"
+              size="sm"
+              className="mt-2 bg-red-600 hover:bg-red-700 text-white rounded-xl"
+            >
+              Tekrar Dene
+            </Button>
+          </div>
+        ) : filteredMarkers.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
+              <MapPin className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
+            </div>
+            <div className="text-center">
+              <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">
+                {filters.search || filters.category || filters.artist ? 'Arama kriterlerinize uygun marker bulunamadı' : 'Henüz marker eklenmemiş'}
+              </p>
+              <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">
+                {filters.search || filters.category || filters.artist ? 'Filtrelerinizi değiştirerek tekrar deneyin' : 'Harita üzerinden marker ekleyebilirsiniz'}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <ScrollArea className="h-[600px]">
+            <div className="p-2 space-y-1">
+              {filteredMarkers.map((marker) => (
+                <div key={marker.id}>
+                  <div className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 group ${selectedMarkers.has(marker.id) ? 'dark:bg-blue-500/10 bg-blue-50' : ''
+                    }`}>
+                    {/* Checkbox */}
+                    <button
+                      onClick={() => toggleMarkerSelection(marker.id)}
+                      className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${selectedMarkers.has(marker.id)
+                        ? 'bg-blue-600 border-blue-600'
+                        : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
+                        }`}
+                    >
+                      {selectedMarkers.has(marker.id) && (
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                    </button>
+
+                    {/* Marker Image / Icon */}
                     {marker.image ? (
-                      <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
-                        <Image 
-                          src={marker.image} 
+                      <div className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0">
+                        <Image
+                          src={marker.image}
                           alt={marker.title}
                           fill
                           className="object-cover"
                         />
                       </div>
                     ) : (
-                      <div className="w-12 h-12 bg-white/5 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <MapPin size={20} className="text-gray-400" />
+                      <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center">
+                        {categoryIcons[marker.category] || <MapPin className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />}
                       </div>
                     )}
+
+                    {/* Info */}
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-white truncate mb-1">
-                        {marker.title}
-                      </h3>
-                      <div className={`inline-flex px-2 py-1 rounded-full text-xs text-white ${categoryColors[marker.category] || 'bg-gray-500'}`}>
-                        {categoryLabels[marker.category] || marker.category}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-medium dark:text-white text-neutral-900 truncate">
+                          {marker.title}
+                        </span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${categoryColors[marker.category] || 'dark:bg-neutral-500/15 bg-neutral-200 dark:text-neutral-400 text-neutral-700'}`}>
+                          {categoryLabels[marker.category] || marker.category}
+                        </span>
+                        {marker.artist && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-purple-500/15 bg-purple-100 dark:text-purple-400 text-purple-700">
+                            {marker.artist.name}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                          <Navigation className="w-3 h-3" />
+                          {marker._count.routes} rota
+                        </span>
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400 font-mono">
+                          {marker.lat.toFixed(4)}, {marker.lng.toFixed(4)}
+                        </span>
+                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {formatDate(marker.createdAt)}
+                        </span>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Description */}
-                  <p className="text-gray-300 text-sm mb-3 line-clamp-2">
-                    {marker.description}
-                  </p>
-
-                  {/* Artist Info */}
-                  {marker.artist && (
-                    <div className="mb-3">
-                      <span className="inline-flex px-2 py-1 rounded-full text-xs bg-purple-500/20 text-purple-300">
-                        {marker.artist.name}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Coordinates */}
-                  <div className="text-xs text-gray-400 mb-3 font-mono">
-                    {marker.lat.toFixed(6)}, {marker.lng.toFixed(6)}
-                  </div>
-
-                  {/* Stats */}
-                  <div className="flex items-center gap-4 text-xs text-gray-400 mb-4">
-                    <div className="flex items-center gap-1">
-                      <Eye size={12} />
-                      <span>{marker._count.routes} rotada</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Calendar size={12} />
-                      <span>{formatDate(marker.createdAt)}</span>
+                    {/* Actions */}
+                    <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Link href={`/admin/edit/markers/${marker.id}`}>
+                        <Button
+                          variant="default"
+                          size="sm"
+                          className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Düzenle
+                        </Button>
+                      </Link>
                     </div>
                   </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center justify-between pt-3 border-t border-white/5">
-                    <button
-                      onClick={() => handleEdit(marker)}
-                      className="flex items-center gap-2 px-3 py-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 rounded-lg transition-all text-sm"
-                    >
-                      <Edit size={14} />
-                      Düzenle
-                    </button>
-                    
-                    <MarkerDeleteButton
-                      markerId={marker.id}
-                      markerTitle={marker.title}
-                      onDelete={handleDelete}
-                    />
-                  </div>
-                </>
-              )}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
+          </ScrollArea>
+        )}
+
+        {/* Footer Stats */}
+        {!loading && !error && filteredMarkers.length > 0 && (
+          <div className="border-t dark:border-white/5 border-black/5 p-4">
+            <div className="flex items-center justify-between">
+              <div className="dark:text-neutral-400 text-neutral-500 text-sm">
+                <span className="dark:text-white text-neutral-900 font-medium">{filteredMarkers.length}</span>
+                {filteredMarkers.length !== markers.length && (
+                  <span> / {markers.length}</span>
+                )}
+                {' marker gösteriliyor'}
+              </div>
+              <div className="flex items-center gap-4 text-xs dark:text-neutral-500 text-neutral-400">
+                {Object.entries(categoryLabels).map(([key, label]) => {
+                  const count = filteredMarkers.filter(m => m.category === key).length;
+                  if (count === 0) return null;
+                  return (
+                    <span key={key} className="flex items-center gap-1">
+                      {categoryIcons[key]}
+                      {count}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

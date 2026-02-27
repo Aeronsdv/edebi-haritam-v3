@@ -40,19 +40,5 @@ export default async function RoutesPage() {
     },
   });
 
-  return (
-    <div className="bg-neutral-900 rounded-3xl p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-semibold mb-2">Rotalar</h1>
-          <p className="text-neutral-400">Sistemdeki tüm rotaları yönetin ve düzenleyin</p>
-        </div>
-        <div className="text-sm text-neutral-400">
-          Toplam: {routes.length} rota
-        </div>
-      </div>
-
-      <RoutesManagement routes={routes} />
-    </div>
-  );
+  return <RoutesManagement routes={routes} />;
 }
