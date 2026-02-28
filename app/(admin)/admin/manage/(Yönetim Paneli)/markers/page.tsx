@@ -949,33 +949,6 @@ export default function MarkersManagePage() {
             </div>
           </ScrollArea>
         )}
-
-        {/* Footer Stats */}
-        {!loading && !error && filteredMarkers.length > 0 && (
-          <div className="border-t dark:border-white/5 border-black/5 p-4">
-            <div className="flex items-center justify-between">
-              <div className="dark:text-neutral-400 text-neutral-500 text-sm">
-                <span className="dark:text-white text-neutral-900 font-medium">{filteredMarkers.length}</span>
-                {filteredMarkers.length !== markers.length && (
-                  <span> / {markers.length}</span>
-                )}
-                {' marker gösteriliyor'}
-              </div>
-              <div className="flex items-center gap-4 text-xs dark:text-neutral-500 text-neutral-400">
-                {Object.entries(categoryLabels).map(([key, label]) => {
-                  const count = filteredMarkers.filter(m => m.category === key).length;
-                  if (count === 0) return null;
-                  return (
-                    <span key={key} className="flex items-center gap-1">
-                      {categoryIcons[key]}
-                      {count}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

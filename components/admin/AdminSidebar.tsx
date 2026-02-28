@@ -212,7 +212,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/guncellemeler" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/updates" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Calendar className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
