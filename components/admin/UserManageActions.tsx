@@ -191,14 +191,14 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
 
   return (
     <>
-      <div className="flex gap-2">
+      <div className="flex gap-1.5">
         <Button
           onClick={() => setShowBadgeModal(true)}
           size="sm"
           variant="outline"
-          className="border-neutral-600 hover:bg-neutral-700"
+          className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 transition-all gap-1"
         >
-          <Award className="w-4 h-4 mr-1" />
+          <Award className="w-3.5 h-3.5" />
           Badge
         </Button>
 
@@ -206,10 +206,14 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
           onClick={handleToggleVerified}
           size="sm"
           variant="outline"
-          className={user.verified ? "border-blue-500 text-blue-400" : "border-neutral-600"}
+          className={`rounded-xl hover:scale-105 active:scale-95 transition-all gap-1 ${
+            user.verified
+              ? 'dark:bg-blue-500/10 bg-blue-50 dark:border-blue-500/30 border-blue-300 dark:text-blue-400 text-blue-600'
+              : 'dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'
+          }`}
           disabled={loading}
         >
-          <BadgeCheck className="w-4 h-4 mr-1" />
+          <BadgeCheck className="w-3.5 h-3.5" />
           {user.verified ? 'Onayı Kaldır' : 'Onayla'}
         </Button>
         
@@ -217,10 +221,14 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
           onClick={handleToggleAdmin}
           size="sm"
           variant="outline"
-          className={user.isAdmin ? "border-blue-500 text-blue-400" : "border-neutral-600"}
+          className={`rounded-xl hover:scale-105 active:scale-95 transition-all gap-1 ${
+            user.isAdmin
+              ? 'dark:bg-violet-500/10 bg-violet-50 dark:border-violet-500/30 border-violet-300 dark:text-violet-400 text-violet-600'
+              : 'dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'
+          }`}
           disabled={loading}
         >
-          <Shield className="w-4 h-4 mr-1" />
+          <Shield className="w-3.5 h-3.5" />
           {user.isAdmin ? 'Admin Kaldır' : 'Admin Yap'}
         </Button>
         
@@ -228,17 +236,21 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
           onClick={handleToggleBan}
           size="sm"
           variant="outline"
-          className={user.isBanned ? "border-green-500 text-green-400" : "border-red-500 text-red-400"}
+          className={`rounded-xl hover:scale-105 active:scale-95 transition-all gap-1 ${
+            user.isBanned
+              ? 'dark:bg-green-500/10 bg-green-50 dark:border-green-500/30 border-green-300 dark:text-green-400 text-green-600'
+              : 'dark:bg-red-500/10 bg-red-50 dark:border-red-500/30 border-red-300 dark:text-red-400 text-red-600'
+          }`}
           disabled={loading}
         >
           {user.isBanned ? (
             <>
-              <UserCheck className="w-4 h-4 mr-1" />
+              <UserCheck className="w-3.5 h-3.5" />
               Yasağı Kaldır
             </>
           ) : (
             <>
-              <UserX className="w-4 h-4 mr-1" />
+              <UserX className="w-3.5 h-3.5" />
               Yasakla
             </>
           )}
@@ -247,82 +259,77 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
 
       {/* Badge Modal */}
       {showBadgeModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-neutral-800 rounded-lg p-6 max-w-md w-full mx-4">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold">Badge Yönetimi</h3>
-              <Button
+              <h3 className="text-lg font-semibold dark:text-white text-neutral-900">Badge Yönetimi</h3>
+              <button
                 onClick={() => setShowBadgeModal(false)}
-                size="sm"
-                variant="ghost"
+                className="w-8 h-8 rounded-xl dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
               >
-                <X className="w-4 h-4" />
-              </Button>
+                <X className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+              </button>
             </div>
 
             <div className="space-y-4">
               <div>
-                <h4 className="text-sm font-medium mb-2 text-neutral-300">
-                  Mevcut Badge'ler
+                <h4 className="text-sm font-medium mb-2 dark:text-neutral-300 text-neutral-700">
+                  Mevcut Badge&apos;ler
                 </h4>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {userBadges.length > 0 ? (
                     userBadges.map((userBadge) => (
                       <div
                         key={userBadge.id}
-                        className="flex items-center justify-between p-2 bg-neutral-700 rounded"
+                        className="flex items-center justify-between p-2.5 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border"
                       >
                         <Badge className={`${userBadge.badge.color} ${userBadge.badge.textColor}`}>
                           {userBadge.badge.name}
                         </Badge>
-                        <Button
+                        <button
                           onClick={() => handleRemoveBadge(userBadge.badgeId)}
-                          size="sm"
-                          variant="ghost"
-                          className="text-red-400 hover:text-red-300"
+                          className="w-7 h-7 rounded-lg dark:bg-red-500/10 bg-red-50 dark:text-red-400 text-red-500 dark:hover:bg-red-500/20 hover:bg-red-100 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
                           disabled={loading}
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     ))
                   ) : (
-                    <p className="text-neutral-400 text-sm">Henüz badge yok</p>
+                    <p className="dark:text-neutral-500 text-neutral-400 text-sm py-2">Henüz badge yok</p>
                   )}
                 </div>
               </div>
 
               <div>
-                <h4 className="text-sm font-medium mb-2 text-neutral-300">
+                <h4 className="text-sm font-medium mb-2 dark:text-neutral-300 text-neutral-700">
                   Badge Ekle
                 </h4>
-                <div className="space-y-2">
+                <div className="space-y-1.5 max-h-[240px] overflow-y-auto">
                   {allBadges
                     .filter(badge => !userBadgeIds.includes(badge.id))
                     .map((badge) => (
                       <div
                         key={badge.id}
-                        className="flex items-center justify-between p-2 bg-neutral-700 rounded"
+                        className="flex items-center justify-between p-2.5 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border"
                       >
                         <div>
-                          <Badge className={`${badge.color} ${badge.textColor} mr-2`}>
+                          <Badge className={`${badge.color} ${badge.textColor}`}>
                             {badge.name}
                           </Badge>
                           {badge.description && (
-                            <p className="text-xs text-neutral-400 mt-1">
+                            <p className="text-xs dark:text-neutral-500 text-neutral-400 mt-1">
                               {badge.description}
                             </p>
                           )}
                         </div>
-                        <Button
+                        <button
                           onClick={() => handleAddBadge(badge.id)}
-                          size="sm"
-                          variant="ghost"
-                          className="text-green-400 hover:text-green-300"
+                          className="w-7 h-7 rounded-lg dark:bg-green-500/10 bg-green-50 dark:text-green-400 text-green-500 dark:hover:bg-green-500/20 hover:bg-green-100 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
                           disabled={loading}
                         >
-                          <Plus className="w-4 h-4" />
-                        </Button>
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     ))}
                 </div>

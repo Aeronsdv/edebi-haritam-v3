@@ -17,6 +17,8 @@ import {
   Loader2,
   Sparkles,
   AlertCircle,
+  Search,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +78,8 @@ export default function AddBookPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasFetchedArtists = useRef(false);
+  const [artistSearchQuery, setArtistSearchQuery] = useState("");
+  const [showArtistDropdown, setShowArtistDropdown] = useState(false);
 
   useEffect(() => {
     if (error && errorRef.current) {
@@ -370,20 +374,79 @@ export default function AddBookPage() {
                 <User className="w-3.5 h-3.5" />
                 Sanatçı
               </Label>
-              <select
-                name="artistId"
-                value={form.artistId}
-                onChange={handleChange}
-                required
-                className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none transition-all"
-              >
-                <option className="dark:bg-neutral-900 bg-white" value="">Sanatçı Seç</option>
-                {artists.map((artist) => (
-                  <option className="dark:bg-neutral-900 bg-white" key={artist.id} value={artist.id}>
-                    {artist.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
+                <Input
+                  placeholder="Sanatçı ara..."
+                  value={form.artistId ? (artists.find(a => a.id === form.artistId)?.name || '') : artistSearchQuery}
+                  onChange={(e) => {
+                    setArtistSearchQuery(e.target.value);
+                    setForm(prev => ({ ...prev, artistId: '' }));
+                    setShowArtistDropdown(true);
+                  }}
+                  onFocus={() => setShowArtistDropdown(true)}
+                  required={!form.artistId}
+                  className="pl-10 pr-8 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                />
+                {(form.artistId || artistSearchQuery) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm(prev => ({ ...prev, artistId: '' }));
+                      setArtistSearchQuery('');
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 z-10"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <ChevronDown
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 cursor-pointer"
+                    onClick={() => setShowArtistDropdown(!showArtistDropdown)}
+                  />
+                )}
+                {showArtistDropdown && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-[9998]"
+                      onClick={() => setShowArtistDropdown(false)}
+                    />
+                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
+                      {artists
+                        .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
+                        .length === 0 ? (
+                        <div className="px-4 py-3 text-center dark:text-neutral-400 text-neutral-500 text-sm">
+                          Sanatçı bulunamadı
+                        </div>
+                      ) : (
+                        artists
+                          .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
+                          .map(artist => (
+                            <button
+                              key={artist.id}
+                              type="button"
+                              onClick={() => {
+                                setForm(prev => ({ ...prev, artistId: artist.id }));
+                                setArtistSearchQuery('');
+                                setShowArtistDropdown(false);
+                              }}
+                              className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
+                                form.artistId === artist.id ? 'dark:bg-white/10 bg-black/10' : ''
+                              }`}
+                            >
+                              <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                                <User className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" />
+                              </div>
+                              <span className="dark:text-white text-neutral-900 truncate">{artist.name}</span>
+                            </button>
+                          ))
+                      )}
+                    </div>
+                  </>
+                )}
+                {/* Hidden input to make the field required work properly */}
+                <input type="hidden" name="artistId" value={form.artistId} />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
