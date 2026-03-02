@@ -89,12 +89,7 @@ const institutional: { title: string; href: string; description: string }[] = [
     }
 ]
 
-const another: { title: string; href: string; description: string }[] = [
-    {
-      title: "Topluluk",
-      href: "/topluluk",
-      description: "Topluluğa katılın ve edebiyatseverlerle tanışın.",
-    },    
+const another: { title: string; href: string; description: string }[] = [ 
     {
         title: "Güncellemeler",
         href: "/guncellemeler",
@@ -223,6 +218,22 @@ export default function Navbar({ session }: { session: Session | null }) {
                                 initial={{ opacity: 0, y: -25}}
                                 animate={{ opacity: 1, y: 0}}
                                 transition={{ duration: 1.5, delay: 1.6 }}
+                              >
+                                <Link href="/topluluk" legacyBehavior passHref>
+                                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                                    <span className="relative">
+                                      Topluluk
+                                      <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none animate-bounce">Yeni</span>
+                                    </span>
+                                  </NavigationMenuLink>
+                                </Link>
+                              </motion.div>
+                            </NavigationMenuItem>
+                            <NavigationMenuItem>
+                              <motion.div
+                                initial={{ opacity: 0, y: -25}}
+                                animate={{ opacity: 1, y: 0}}
+                                transition={{ duration: 1.5, delay: 1.8 }}
                               >
                                 <Link href="/iletisim" legacyBehavior passHref>
                                   <NavigationMenuLink className={navigationMenuTriggerStyle()}>
