@@ -4,7 +4,13 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Book, Eye, PencilLine, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Book, Eye, PencilLine, Search, X, SlidersHorizontal, ArrowUpDown, ChevronDown } from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 interface Artist {
   id: string;
@@ -150,6 +156,12 @@ export default function ArtistsPage() {
 
   const sortedArtists = getSortedArtists();
 
+  const sortLabels: Record<string, string> = {
+    'popular': 'En Çok Görüntülenen',
+    'a-z': 'A\'dan Z\'ye',
+    'z-a': 'Z\'den A\'ya',
+  };
+
   // Skeleton loader component
   const ArtistSkeleton = () => (
     <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden animate-pulse">
@@ -187,49 +199,67 @@ export default function ArtistsPage() {
         
         <div className='w-full flex flex-col gap-8'>
             <div className='flex flex-col md:flex-row gap-4'>
-              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Sanatçılarda ara..."
-                    className="w-full focus:outline-none dark:focus:bg-white/5 focus:bg-black/5 transition-all p-3 bg-transparent rounded-xl dark:text-white text-neutral-900"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    onKeyPress={handleKeyPress}
+              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
+                <div className="flex flex-col md:flex-row gap-3">
+                  <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                    <Search className="w-4 h-4 absolute left-3" />
+                    <input
+                      type="text"
+                      placeholder="Sanatçılarda ara..."
+                      className="w-full focus:outline-none  transition-all rounded-xl dark:text-white text-neutral-900"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      disabled={loading}
+                    />
+                    </div>
+                  <button
+                    onClick={handleSearch}
                     disabled={loading}
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={handleSearch}
-                      className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-2"
-                    >
-                      <Search className="w-4 h-4" />
-                      Gönder
-                    </button>
-                  )}
+                    className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Gönder
+                  </button>
                   {activeSearch && (
                     <button
                       onClick={clearSearch}
-                      className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                      disabled={loading}
+                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium  dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Temizle
                     </button>
                   )}
+                  
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="default"
+                        className="gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl w-full md:w-auto"
+                      >
+                        <ArrowUpDown className="w-4 h-4" />
+                        {sortLabels[sortBy]}
+                        <ChevronDown className="w-4 h-4 ml-auto" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-56 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-2 backdrop-blur-xl" align="end">
+                      <div className="space-y-1">
+                        {Object.entries(sortLabels).map(([value, label]) => (
+                          <button
+                            key={value}
+                            onClick={() => setSortBy(value as SortOption)}
+                            className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                              sortBy === value 
+                                ? 'bg-blue-600 text-white' 
+                                : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
-                
-              </div>
-              
-              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-                <select 
-                  className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-full md:w-48"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  disabled={loading}
-                >
-                  <option value="popular" className="dark:bg-neutral-900">En çok görüntülenen</option>
-                  <option value="a-z" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
-                  <option value="z-a" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
-                </select>
               </div>
             </div>
 
@@ -260,9 +290,9 @@ export default function ArtistsPage() {
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       {sortedArtists.map((artist) => (
-                        <Link href={`/sanatci/${artist.id}`} key={artist.id}>
-                          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all">
-                            <div className="relative h-48 w-full">
+                        <Link href={`/sanatci/${artist.id}`} key={artist.id} className="block h-full">
+                          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full flex flex-col">
+                            <div className="relative h-48 w-full shrink-0">
                               {artist.image ? (
                                 <Image
                                   src={artist.image}
@@ -279,13 +309,13 @@ export default function ArtistsPage() {
                                 </div>
                               )}
                             </div>
-                            <div className="p-4 mt-2">
+                            <div className="p-4 mt-2 flex flex-col flex-1">
                               <h2 className="text-xl dark:text-white text-neutral-900 font-semibold mb-2">{artist.name}</h2>
-                              <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify">
+                              <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify flex-1">
                                 {artist.content_tr?.substring(0, 100)}...
                               </p>
                               
-                              <div className='flex justify-between items-center'>
+                              <div className='flex justify-between items-center mt-auto'>
                                 {artist.books && artist.books.length >= 0 && (
                                   <p className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
                                     <Book size={16} />

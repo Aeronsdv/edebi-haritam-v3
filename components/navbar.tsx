@@ -223,7 +223,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                   <NavigationMenuLink className={navigationMenuTriggerStyle()}>
                                     <span className="relative">
                                       Topluluk
-                                      <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none animate-bounce">Yeni</span>
+                                      <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none animate-bounce">Yakında</span>
                                     </span>
                                   </NavigationMenuLink>
                                 </Link>
@@ -523,6 +523,17 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                         </div>
                                                     )}
                                                 </div>
+
+                                                <Link
+                                                    href="/iletisim"
+                                                    className="block p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
+                                                    onClick={() => setIsOpen(false)}
+                                                >
+                                                    <span className="relative">
+                                                        Topluluk
+                                                        <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none animate-bounce">Yakında</span>
+                                                    </span>
+                                                </Link>
 
                                                 {/* İletişim */}
                                                 <Link

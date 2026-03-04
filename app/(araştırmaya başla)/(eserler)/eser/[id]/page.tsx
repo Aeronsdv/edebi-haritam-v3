@@ -374,26 +374,27 @@ export default function BookDetailPage() {
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sidebar */}
         <div className={`md:w-1/3 sticky top-8 self-start hidden lg:block ${isEditing ? 'max-w-[250px]' : ''}`}>
-          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl'>
-            <div className="relative h-[500px] w-full mb-4">
+          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden'>
+            <div className="relative h-[500px] w-full">
               {book.image ? (
                 <Image
                   src={book.image}
                   alt={book.name}
                   fill
-                  className="rounded-3xl rounded-b-none object-top object-cover"
+                  className="object-top object-cover"
                   priority={true}
                   placeholder="blur"
                   blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
                 />
               ) : (
-                <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center rounded-3xl rounded-b-none">
-
+                <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center">
                 </div>
               )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-5">
+                <h1 className="text-2xl font-bold text-white drop-shadow-lg">{book.name}</h1>
+              </div>
             </div>
-
-            <h1 className="text-2xl font-bold mb-4 text-center pb-4 dark:text-white text-neutral-900">{book.name}</h1>
           </div>
 
           <div className="mb-6 mt-6">
@@ -447,26 +448,27 @@ export default function BookDetailPage() {
         </div>
 
         {/* MOBİL VERSİYON HEADER */}
-        <div className="lg:hidden rounded-3xl">
-          <div className="relative h-[500px] w-full">
+        <div className="lg:hidden">
+          <div className="relative h-[500px] w-full rounded-3xl overflow-hidden dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
             {book.image ? (
               <Image
                 src={book.image}
                 alt={book.name}
                 fill
-                className="object-cover object-top rounded-3xl rounded-b-none"
+                className="object-cover object-top"
                 priority={true}
                 placeholder="blur"
                 blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
               />
             ) : (
-              <div className="h-full w-full dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-b-0 bg-black/10 flex items-center justify-center rounded-3xl rounded-b-none">
+              <div className="h-full w-full flex items-center justify-center">
                 <p className="dark:text-neutral-400 text-neutral-500">Görsel Yok</p>
               </div>
             )}
-          </div>
-          <div className="flex justify-between items-center dark:bg-white/5 border-2 dark:border-white/5 border-black/5 border-t-0 bg-black/5 rounded-3xl rounded-t-none p-3">
-            <h1 className="text-2xl w-full font-bold my-2 text-center">{book.name}</h1>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 p-5">
+              <h1 className="text-2xl font-bold text-white drop-shadow-lg">{book.name}</h1>
+            </div>
           </div>
         </div>
 

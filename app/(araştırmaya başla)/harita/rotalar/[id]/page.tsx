@@ -326,18 +326,18 @@ export default function RotaDetayPage() {
                 <div className="space-y-4">
                   {route?.description && (
                     <div>
-                      <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Açıklama:</h4>
+                      <h4 className="font-medium dark:text-neutral-300 text-neutral-400 mb-2">Açıklama:</h4>
                       <p className="dark:text-neutral-400 text-neutral-500">{route?.description}</p>
                     </div>
                   )}
                   
                   <div>
-                    <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Oluşturan:</h4>
+                    <h4 className="font-medium dark:text-neutral-300 text-neutral-400 mb-2">Oluşturan:</h4>
                     <p className="dark:text-neutral-400 text-neutral-500">{route?.user.name || 'Anonim'}</p>
                   </div>
                   
                   <div>
-                    <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Oluşturulma Tarihi:</h4>
+                    <h4 className="font-medium dark:text-neutral-300 text-neutral-400 mb-2">Oluşturulma Tarihi:</h4>
                     <p className="dark:text-neutral-400 text-neutral-500 flex items-center gap-1">
                       <Calendar className="w-4 h-4" />
                       {route && formatDate(route.createdAt)}
@@ -345,7 +345,7 @@ export default function RotaDetayPage() {
                   </div>
                     {route && route.updatedAt !== route.createdAt && (
                     <div>
-                      <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Son Güncelleme:</h4>
+                      <h4 className="font-medium dark:text-neutral-300 text-neutral-400 mb-2">Son Güncelleme:</h4>
                       <p className="dark:text-neutral-400 text-neutral-500">{formatDate(route.updatedAt)}</p>
                     </div>
                   )}
@@ -355,14 +355,14 @@ export default function RotaDetayPage() {
                 <div className="mt-6 pt-6 border-t border-white/10 space-y-3">
                   <button
                     onClick={openGoogleMapsDirections}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-colors font-medium"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                   >
                     <Navigation className="w-5 h-5" />
                     Yol Tarifi Al
                   </button>
                   <button
                     onClick={copyRouteCoordinates}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-3 dark:bg-white/5 bg-black/5 hover:bg-white/10 dark:text-white rounded-xl transition-colors font-medium"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 dark:bg-white/5 bg-black/5 hover:bg-white/10 dark:text-white rounded-xl font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                   >
                     <MapPin className="w-5 h-5" />
                     Koordinatları Al

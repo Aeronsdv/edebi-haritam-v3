@@ -3,7 +3,6 @@
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CircleAlert, Search } from "lucide-react";
@@ -131,29 +130,32 @@ export default function CollectionsPage() {
 
           {/* Search Bar */}
           <div className="w-full mb-6">
-            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Koleksiyonlarımda ara..."
-                  className="w-full p-3 bg-transparent rounded-xl dark:text-white"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                />
-                {searchTerm && (
-                  <button
-                    onClick={handleSearch}
-                    className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
-                  >
-                    <Search className="w-4 h-4" />
-                    Gönder
-                  </button>
-                )}
+            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl'>
+              <div className="flex flex-col md:flex-row gap-3">
+                <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                  <Search className="w-4 h-4 absolute left-3" />
+                  <input
+                    type="text"
+                    placeholder="Koleksiyonlarımda ara..."
+                    className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900 bg-transparent"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    disabled
+                  />
+                </div>
+                <button
+                  onClick={handleSearch}
+                  disabled
+                  className="px-4 py-2 text-sm bg-blue-600/50 text-white font-medium rounded-xl flex items-center gap-2 cursor-not-allowed opacity-50"
+                >
+                  Gönder
+                </button>
                 {activeSearch && (
                   <button
                     onClick={clearSearch}
-                    className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                    disabled
+                    className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium rounded-xl cursor-not-allowed opacity-50"
                   >
                     Temizle
                   </button>
@@ -172,22 +174,34 @@ export default function CollectionsPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <Card key={i} className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5">
-                <CardHeader>
-                  <div className="h-6 w-3/4 bg-black/20 dark:bg-white/20 rounded-md rounded-2 dark:border-white/5 border-black/5 animate-pulse mb-2" />
-                  <div className="h-4 w-full bg-black/10 dark:bg-white/10 rounded-md rounded-2 dark:border-white/5 border-black/5 animate-pulse" />
-                </CardHeader>
-                <CardContent>
-                  <div className="flex gap-4">
-                    <div className="h-4 w-16 bg-black/10 dark:bg-white/10 rounded-md rounded-2 dark:border-white/5 border-black/5 animate-pulse" />
-                    <div className="h-4 w-20 bg-black/10 dark:bg-white/10 rounded-md rounded-2 dark:border-white/5 border-black/5 animate-pulse" />
-                    <div className="h-4 w-16 bg-black/10 dark:bg-white/10 rounded-md rounded-2 dark:border-white/5 border-black/5 animate-pulse" />
+              <div key={i} className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full flex flex-col">
+                {/* Header */}
+                <div className="mb-4 flex-1">
+                  <div className="h-6 w-3/4 bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                  <div className="h-4 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                    <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                    <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
                   </div>
-                </CardContent>
-                <CardFooter>
-                  <div className="h-10 w-full bg-blue-500/15 rounded-md rounded-2 dark:border-white/5 border-black/5 animate-pulse" />
-                </CardFooter>
-              </Card>
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                    <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                    <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                  </div>
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                    <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                    <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                  </div>
+                </div>
+
+                {/* Button */}
+                <div className="">
+                  <div className="h-10 w-full bg-blue-500/20 rounded-xl animate-pulse" />
+                </div>
+              </div>
             ))}
           </div>
         </section>
@@ -222,29 +236,29 @@ export default function CollectionsPage() {
 
         {/* Search Bar */}
         <div className="w-full mb-6">
-          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Koleksiyonlarımda ara..."
-                className="w-full p-3 bg-transparent rounded-xl dark:text-white"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyPress={handleKeyPress}
-              />
-              {searchTerm && (
-                <button
-                  onClick={handleSearch}
-                  className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
-                >
-                  <Search className="w-4 h-4" />
-                  Gönder
-                </button>
-              )}
+          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl'>
+            <div className="flex flex-col md:flex-row gap-3">
+              <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                <Search className="w-4 h-4 absolute left-3" />
+                <input
+                  type="text"
+                  placeholder="Koleksiyonlarımda ara..."
+                  className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900 bg-transparent"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                />
+              </div>
+              <button
+                onClick={handleSearch}
+                className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+              >
+                Gönder
+              </button>
               {activeSearch && (
                 <button
                   onClick={clearSearch}
-                  className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                  className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                 >
                   Temizle
                 </button>
@@ -262,36 +276,56 @@ export default function CollectionsPage() {
               </p>
             )}
           </div>
-          <div className="flex gap-2 max-md:justify-between max-md:w-full">
+          <div className="flex gap-2 max-md:justify-between max-md:w-full transition-all">
             <Button asChild>
-              <Link href="/koleksiyonlar/kesfet" className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl">Tüm Koleksiyonlar</Link>
+              <Link href="/koleksiyonlar/kesfet" className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl !transition-all">Tüm Koleksiyonlar</Link>
             </Button>
             <Button asChild>
-              <Link href="/koleksiyonlar/yeni" className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl">Yeni Koleksiyon</Link>
+              <Link href="/koleksiyonlar/yeni" className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl !transition-all">Yeni Koleksiyon</Link>
             </Button>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
           {collections.map((collection) => (
-            <Card key={collection.id} className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5">
-              <CardHeader>
-                <CardTitle>{collection.title}</CardTitle>
-                <CardDescription>{collection.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex gap-4 text-sm dark:text-neutral-400 text-neutral-500">
-                  <span>{collection._count.routes} Rota</span>
-                  <span>{collection._count.artists} Sanatçı</span>
-                  <span>{collection._count.books} Eser</span>
+            <Link href={`/koleksiyonlar/${collection.id}/duzenle`} key={collection.id} className="group">
+              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105 flex flex-col">
+                {/* Header */}
+                <div className="mb-4 flex-1">
+                  <h2 className="text-xl font-semibold dark:text-white text-neutral-900 mb-2 line-clamp-2">
+                    {collection.title}
+                  </h2>
+                  {collection.description && (
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500 line-clamp-2">
+                      {collection.description}
+                    </p>
+                  )}
                 </div>
-              </CardContent>
-              <CardFooter>
-                <Button asChild variant="outline" className="w-full font-medium border-0 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700">
-                  <Link href={`/koleksiyonlar/${collection.id}/duzenle`}>Görüntüle</Link>
-                </Button>
-              </CardFooter>
-            </Card>
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                    <p className="text-lg font-bold dark:text-white text-neutral-900">{collection._count.routes}</p>
+                    <p className="text-xs dark:text-neutral-400 text-neutral-500">Rota</p>
+                  </div>
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                    <p className="text-lg font-bold dark:text-white text-neutral-900">{collection._count.artists}</p>
+                    <p className="text-xs dark:text-neutral-400 text-neutral-500">Sanatçı</p>
+                  </div>
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                    <p className="text-lg font-bold dark:text-white text-neutral-900">{collection._count.books}</p>
+                    <p className="text-xs dark:text-neutral-400 text-neutral-500">Eser</p>
+                  </div>
+                </div>
+
+                {/* View Button */}
+                <div className="">
+                  <div className="w-full text-center px-4 py-2 bg-blue-600 text-white rounded-xl font-medium group-hover:bg-blue-700 transition-colors">
+                    Görüntüle
+                  </div>
+                </div>
+              </div>
+            </Link>
           ))}
         </div>
 
@@ -312,22 +346,34 @@ export default function CollectionsPage() {
         {loadingMore && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full mt-6">
             {[1, 2, 3].map((i) => (
-              <Card key={`loading-${i}`} className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5">
-                <CardHeader>
+              <div key={`loading-${i}`} className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full flex flex-col">
+                {/* Header */}
+                <div className="mb-4 flex-1">
                   <div className="h-6 w-3/4 bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
                   <div className="h-4 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
-                </CardHeader>
-                <CardContent>
-                  <div className="flex gap-4">
-                    <div className="h-4 w-16 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
-                    <div className="h-4 w-20 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
-                    <div className="h-4 w-16 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                    <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                    <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
                   </div>
-                </CardContent>
-                <CardFooter>
-                  <div className="h-10 w-full bg-blue-500/15 rounded-md animate-pulse" />
-                </CardFooter>
-              </Card>
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                    <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                    <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                  </div>
+                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                    <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                    <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                  </div>
+                </div>
+
+                {/* Button */}
+                <div className="pt-4 border-t dark:border-white/10 border-black/10">
+                  <div className="h-10 w-full bg-blue-500/20 rounded-xl animate-pulse" />
+                </div>
+              </div>
             ))}
           </div>
         )}

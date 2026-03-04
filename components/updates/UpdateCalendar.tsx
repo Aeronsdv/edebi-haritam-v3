@@ -133,7 +133,7 @@ export function UpdateCalendar({ onDateSelect, selectedDate }: UpdateCalendarPro
             variant="default"
             size="sm"
             onClick={goToToday}
-            className="text-xs"
+            className="text-xs hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
           >
             Bugün
           </Button>
@@ -181,7 +181,7 @@ export function UpdateCalendar({ onDateSelect, selectedDate }: UpdateCalendarPro
               onClick={() => handleDayClick(date)}
               disabled={!date || !hasUpdates}
               className={cn(
-                'aspect-square rounded-lg text-sm font-medium transition-all relative',
+                'aspect-square rounded-lg text-sm font-medium transition-all relative hover:scale-105 active:scale-95 active:rounded-3xl transition-all',
                 'dark:hover:bg-white/10 hover:bg-black/10', 
                 {
                   'text-neutral-500 dark:text-neutral-400 cursor-not-allowed': !date,

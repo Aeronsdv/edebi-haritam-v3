@@ -19,6 +19,7 @@
     "@flaticon/flaticon-uicons": "^3.3.1",
     "@google/genai": "^1.18.0",
     "@hugeicons/react": "^1.0.4",
+    "@openrouter/sdk": "^0.9.11",
     "@prisma/client": "^6.4.1",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.7",

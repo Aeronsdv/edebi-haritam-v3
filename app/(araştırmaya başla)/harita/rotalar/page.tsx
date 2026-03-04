@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import BackButton from "@/components/BackButton";
-import { MapPin, Users, Calendar, Eye, CircleAlert } from "lucide-react";
+import { MapPin, Users, Calendar, Eye, CircleAlert, Search, ArrowUpDown, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface User {
   id: string;
@@ -37,7 +38,28 @@ export default function RotalarPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeSearch, setActiveSearch] = useState("");
   const [sortBy, setSortBy] = useState<"az" | "za" | "views" | "date">("date");
+
+  const sortLabels: Record<string, string> = {
+    date: "En Yeni",
+    views: "En Çok Görüntülenen",
+    az: "A'dan Z'ye",
+    za: "Z'den A'ya",
+  };
+
+  const handleSearch = () => {
+    setActiveSearch(searchTerm);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") handleSearch();
+  };
+
+  const clearSearch = () => {
+    setSearchTerm("");
+    setActiveSearch("");
+  };
 
   useEffect(() => {
     const fetchRoutes = async () => {
@@ -62,9 +84,9 @@ export default function RotalarPage() {
   // Arama ve filtreleme
   useEffect(() => {
     let filtered = routes.filter(route => 
-      route.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      route.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      route.user.name?.toLowerCase().includes(searchTerm.toLowerCase())
+      route.title.toLowerCase().includes(activeSearch.toLowerCase()) ||
+      route.description?.toLowerCase().includes(activeSearch.toLowerCase()) ||
+      route.user.name?.toLowerCase().includes(activeSearch.toLowerCase())
     );
 
     // Sıralama
@@ -84,7 +106,7 @@ export default function RotalarPage() {
     }
 
     setFilteredRoutes(filtered);
-  }, [routes, searchTerm, sortBy]);
+  }, [routes, activeSearch, sortBy]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('tr-TR', {
@@ -153,31 +175,67 @@ export default function RotalarPage() {
           <div className='w-full flex flex-col gap-8'>
             {/* Search and Filter - Keep active during loading */}
             <div className='flex flex-col md:flex-row gap-4'>
-              {/* Search Bar */}
-              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-                <input
-                  type="text"
-                  placeholder="Rota adı, açıklama veya oluşturan kişiye göre ara..."
-                  className="w-full p-3 bg-transparent rounded-xl dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  disabled={true}
-                />
-              </div>
-              
-              {/* Sort Options */}
-              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-                <select 
-                  className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white w-full md:w-48"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as "az" | "za" | "views" | "date")}
-                  disabled={true}
-                >
-                  <option value="date" className="dark:bg-neutral-900">En Yeni</option>
-                  <option value="views" className="dark:bg-neutral-900">En Çok Görüntülenen</option>
-                  <option value="az" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
-                  <option value="za" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
-                </select>
+              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
+                <div className="flex flex-col md:flex-row gap-3">
+                  <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                    <Search className="w-4 h-4 absolute left-3" />
+                    <input
+                      type="text"
+                      placeholder="Rota adı, açıklama veya oluşturan kişiye göre ara..."
+                      className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900 bg-transparent"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      disabled={true}
+                    />
+                  </div>
+                  <button
+                    onClick={handleSearch}
+                    disabled={true}
+                    className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Gönder
+                  </button>
+                  {activeSearch && (
+                    <button
+                      onClick={clearSearch}
+                      disabled={true}
+                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Temizle
+                    </button>
+                  )}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="default"
+                        className="gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl w-full md:w-auto"
+                        disabled={true}
+                      >
+                        <ArrowUpDown className="w-4 h-4" />
+                        {sortLabels[sortBy]}
+                        <ChevronDown className="w-4 h-4 ml-auto" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-56 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-2 backdrop-blur-xl" align="end">
+                      <div className="space-y-1">
+                        {Object.entries(sortLabels).map(([value, label]) => (
+                          <button
+                            key={value}
+                            onClick={() => setSortBy(value as "az" | "za" | "views" | "date")}
+                            className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                              sortBy === value
+                                ? 'bg-blue-600 text-white'
+                                : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
               </div>
             </div>
 
@@ -212,29 +270,63 @@ export default function RotalarPage() {
         <div className='w-full flex flex-col gap-8'>
           {/* Search and Filter */}
           <div className='flex flex-col md:flex-row gap-4'>
-            {/* Search Bar */}
-            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-              <input
-                type="text"
-                placeholder="Rota adı, açıklama veya oluşturan kişiye göre ara..."
-                className="w-full p-3 bg-transparent rounded-xl dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            
-            {/* Sort Options */}
-            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-              <select 
-                className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white w-full md:w-48"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as "az" | "za" | "views" | "date")}
-              >
-                <option value="date" className="dark:bg-neutral-900">En Yeni</option>
-                <option value="views" className="dark:bg-neutral-900">En Çok Görüntülenen</option>
-                <option value="az" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
-                <option value="za" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
-              </select>
+            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
+              <div className="flex flex-col md:flex-row gap-3">
+                <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                  <Search className="w-4 h-4 absolute left-3" />
+                  <input
+                    type="text"
+                    placeholder="Rota adı, açıklama veya oluşturan kişiye göre ara..."
+                    className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900 bg-transparent"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                  />
+                </div>
+                <button
+                  onClick={handleSearch}
+                  className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+                >
+                  Gönder
+                </button>
+                {activeSearch && (
+                  <button
+                    onClick={clearSearch}
+                    className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+                  >
+                    Temizle
+                  </button>
+                )}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="default"
+                      className="gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl w-full md:w-auto"
+                    >
+                      <ArrowUpDown className="w-4 h-4" />
+                      {sortLabels[sortBy]}
+                      <ChevronDown className="w-4 h-4 ml-auto" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-56 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-2 backdrop-blur-xl" align="end">
+                    <div className="space-y-1">
+                      {Object.entries(sortLabels).map(([value, label]) => (
+                        <button
+                          key={value}
+                          onClick={() => setSortBy(value as "az" | "za" | "views" | "date")}
+                          className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                            sortBy === value
+                              ? 'bg-blue-600 text-white'
+                              : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
             </div>
           </div>          
           <div>

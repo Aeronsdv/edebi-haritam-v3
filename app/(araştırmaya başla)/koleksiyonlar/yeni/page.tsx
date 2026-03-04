@@ -114,7 +114,7 @@ export default function NewCollectionPage() {
               placeholder="Koleksiyon başlığı"
               required
               maxLength={30}
-              className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-400 text-neutral-500"
+              className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-400 text-neutral-500 rounded-xl"
               disabled={isLoading}
             />
           </div>
@@ -132,14 +132,14 @@ export default function NewCollectionPage() {
               rows={4}
               maxLength={300}
               required
-              className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-400 text-neutral-500"
+              className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-400 text-neutral-500 rounded-xl"
               disabled={isLoading}
             />
           </div>
 
           <Button 
             type="submit" 
-            className="w-full !bg-blue-600 text-white hover:text-neutral-900 dark:hover:!bg-white/5 hover:!bg-black/5"
+            className="w-full !bg-blue-600 text-white hover:text-neutral-900 hover:!bg-blue-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 rounded-xl"
             disabled={isLoading}
           >
             {isLoading ? "Oluşturuluyor..." : "Koleksiyon Oluştur"}

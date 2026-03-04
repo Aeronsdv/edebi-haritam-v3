@@ -12,6 +12,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Camera, Save, Users } from 'lucide-react';
 import BackButton from '@/components/BackButton';
+import { BannerUploadSection } from '@/components/BannerUploadSection';
 
 async function getUser(userId: string) {
   const user = await prisma.user.findUnique({
@@ -22,7 +23,8 @@ async function getUser(userId: string) {
       email: true,
       image: true,
       bio: true,
-      banner: true
+      banner: true,
+      bannerPosition: true,
     }
   });
 
@@ -39,13 +41,19 @@ async function updateProfile(formData: FormData) {
 
   const name = formData.get('name') as string;
   const bio = formData.get('bio') as string;
+  const bannerRaw = formData.get('banner') as string | null;
+  const banner = bannerRaw === '' ? null : (bannerRaw || undefined);
+  const bannerPositionRaw = formData.get('bannerPosition') as string | null;
+  const bannerPosition = bannerPositionRaw !== null ? bannerPositionRaw : undefined;
 
   try {
     await prisma.user.update({
       where: { id: session.user.id },
       data: {
         name: name || null,
-        bio: bio || null
+        bio: bio || null,
+        ...(banner !== undefined && { banner }),
+        ...(bannerPosition !== undefined && { bannerPosition }),
       }
     });
 
@@ -83,19 +91,18 @@ export default async function EditProfilePage({
   }
   return (
     <div className="container mx-auto px-4 py-8 max-w-2xl">
-      <BackButton />
+      
       
       <Card className="mt-6 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2 dark:text-white text-neutral-900">
-            <Save className="w-5 h-5" />
             <span>Profili Düzenle</span>
           </CardTitle>
           <CardDescription className="dark:text-neutral-300 text-neutral-600">
             Profil bilgilerinizi güncelleyin ve toplulukla paylaşın
           </CardDescription>
         </CardHeader>
-        
+  
         <CardContent>
           <form action={updateProfile} className="space-y-6">
             {/* Profil Fotoğrafı */}
@@ -178,13 +185,14 @@ export default async function EditProfilePage({
             {/* Banner */}
             <div className="space-y-2">
               <Label className="dark:text-white text-neutral-900">Kapak Fotoğrafı</Label>
-              <div className="border-2 border-dashed dark:border-white/5 border-black/5 rounded-lg p-6 text-center dark:bg-white/5 bg-black/5">
-                <Camera className="w-12 h-12 text-neutral-400 mx-auto mb-4" />
-                <p className="text-sm dark:text-neutral-300 text-neutral-600 mb-2">Kapak fotoğrafı özelliği</p>
-                <Button type="button" variant="outline" size="sm" disabled className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-400 text-neutral-500">
-                  Yakında Gelecek
-                </Button>
-              </div>
+              <p className="text-sm dark:text-neutral-400 text-neutral-500">
+                Profil sayfanızın üstünde görünen kapak görseli. En iyi görünüm için <strong className="dark:text-white text-neutral-700">16:9</strong> oran önerilir.
+              </p>
+              <BannerUploadSection
+                userId={user.id}
+                currentBanner={user.banner}
+                currentBannerPosition={user.bannerPosition ? Number(user.bannerPosition) : 50}
+              />
             </div>
 
             {/* Gizlilik Bildirimi */}

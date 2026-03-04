@@ -247,7 +247,7 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
             </div>
           </div>
           {isOwner && (
-            <Button asChild className="font-medium">
+            <Button asChild className="font-medium dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
               <Link href={`/koleksiyonlar/${collection.id}/duzenle`}>Düzenle</Link>
             </Button>
           )}
@@ -301,13 +301,13 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
         {/* Content Tabs */}
         <Tabs defaultValue="routes" className="w-full">
           <TabsList className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-2 rounded-3xl mb-6 gap-2">
-            <TabsTrigger value="routes" className="dark:text-white data-[state=active]:bg-white/5">
+            <TabsTrigger value="routes" className="dark:text-white data-[state=active]:bg-white/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
               Rotalar ({collection._count.routes})
             </TabsTrigger>
-            <TabsTrigger value="artists" className="dark:text-white data-[state=active]:bg-white/5">
+            <TabsTrigger value="artists" className="dark:text-white data-[state=active]:bg-white/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
               Sanatçılar ({collection._count.artists})
             </TabsTrigger>
-            <TabsTrigger value="books" className="dark:text-white data-[state=active]:bg-white/5">
+            <TabsTrigger value="books" className="dark:text-white data-[state=active]:bg-white/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
               Eserler ({collection._count.books})
             </TabsTrigger>
           </TabsList>

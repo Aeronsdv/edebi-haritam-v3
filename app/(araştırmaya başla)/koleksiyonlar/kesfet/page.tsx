@@ -5,8 +5,13 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Eye, PencilLine, Search } from 'lucide-react';
+import { Eye, PencilLine, Search, ArrowUpDown, ChevronDown } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 interface Collection {
     id: string;
@@ -142,124 +147,132 @@ export default function PopularCollections() {
 
     const sortedCollections = getSortedCollections();
 
-    if (loading) {
-        return (
-            <div className="pb-24">
-                <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-                    <h4 className="text-4xl font-semibold dark:text-white text-center mb-8">Popüler Koleksiyonlar</h4>
-                    <div className='w-full flex flex-col gap-8'>
-                        <div className='flex flex-col md:flex-row gap-4'>
-                            
-                            <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-                                <div className="h-12 w-full md:w-48 bg-black/5 dark:bg-white/5 rounded-xl animate-pulse" />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {[1, 2, 3, 4, 5, 6].map((i) => (
-                                <div key={i} className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full">
-                                    {/* Header */}
-                                    <div className="mb-4">
-                                        <div className="h-6 w-3/4 bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
-                                        <div className="h-4 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse mb-1" />
-                                    </div>
-
-                                    {/* Stats */}
-                                    <div className="grid grid-cols-3 gap-3 mb-5">
-                                        <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
-                                            <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
-                                            <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
-                                        </div>
-                                        <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
-                                            <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
-                                            <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
-                                        </div>
-                                        <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
-                                            <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
-                                            <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
-                                        </div>
-                                    </div>
-
-                                    {/* Creator Info */}
-                                    <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 animate-md-pulse" />
-                                            <div className="h-4 w-24 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
-                                        </div>
-                                        <div className="h-4 w-12 bg-black/10 dark:bg-white/5 rounded-md animate-pulse" />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-            </div>
-        );
-    }
+    const sortLabels: Record<string, string> = {
+        'popular': 'En Çok Görüntülenen',
+        'a-z': 'A\'dan Z\'ye',
+        'z-a': 'Z\'den A\'ya',
+    };
 
     return (
         <div className="pb-24">
             <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-                <h4 className="text-4xl font-semibold dark:text-white text-center mb-2">Popüler Koleksiyonlar</h4>
+                <div className='flex flex-col items-center mb-8'>
+                    <h4 className="text-4xl font-semibold dark:text-white text-center mb-2">Popüler Koleksiyonlar</h4>
                 
-                {/* Show collection count */}
-                {pagination && collections.length > 0 && (
-                    <div className="text-center mb-8">
-                        <p className="dark:text-neutral-400 text-neutral-500 text-sm">
-                            {pagination.total} koleksiyondan {collections.length} tanesi gösteriliyor
-                        </p>
-                    </div>
-                )}
+                    {/* Show collection count */}
+                    {pagination && collections.length > 0 && (
+                        <div className="text-center">
+                            <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+                                {pagination.total} koleksiyondan {collections.length} tanesi gösteriliyor
+                            </p>
+                        </div>
+                    )}
+                </div>
+                
                 
                 <div className='w-full flex flex-col gap-8'>
                     <div className='flex flex-col md:flex-row gap-4'>
-                        <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-                            <div className="flex gap-2">
-                                <input
-                                    type="text"
-                                    placeholder="Koleksiyonlarda ara..."
-                                    className="w-full p-3 bg-transparent rounded-xl dark:text-white"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    onKeyPress={handleKeyPress}
-                                />
-                                {searchTerm && (
-                                    <button
-                                        onClick={handleSearch}
-                                        className="px-4 py-2 text-sm dark:bg-blue-500 bg-blue-500 text-white dark:hover:bg-blue-600 hover:bg-blue-600 rounded-xl transition-colors flex items-center gap-2"
-                                    >
-                                        <Search className="w-4 h-4" />
-                                        Gönder
-                                    </button>
-                                )}
+                        <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
+                            <div className="flex flex-col md:flex-row gap-3">
+                                <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                                    <Search className="w-4 h-4 absolute left-3" />
+                                    <input
+                                        type="text"
+                                        placeholder="Koleksiyonlarda ara..."
+                                        className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                        onKeyPress={handleKeyPress}
+                                        disabled={loading}
+                                    />
+                                </div>
+                                <button
+                                    onClick={handleSearch}
+                                    disabled={loading}
+                                    className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                    Gönder
+                                </button>
                                 {activeSearch && (
                                     <button
                                         onClick={clearSearch}
-                                        className="px-4 py-2 text-sm dark:bg-white/10 bg-black/10 dark:hover:bg-white/20 hover:bg-black/20 rounded-xl transition-colors"
+                                        disabled={loading}
+                                        className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         Temizle
                                     </button>
                                 )}
+                                
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant="default"
+                                            className="gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl w-full md:w-auto"
+                                        >
+                                            <ArrowUpDown className="w-4 h-4" />
+                                            {sortLabels[sortBy]}
+                                            <ChevronDown className="w-4 h-4 ml-auto" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-56 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-2 backdrop-blur-xl" align="end">
+                                        <div className="space-y-1">
+                                            {Object.entries(sortLabels).map(([value, label]) => (
+                                                <button
+                                                    key={value}
+                                                    onClick={() => setSortBy(value as SortOption)}
+                                                    className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                                                        sortBy === value 
+                                                            ? 'bg-blue-600 text-white' 
+                                                            : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'
+                                                    }`}
+                                                >
+                                                    {label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </PopoverContent>
+                                </Popover>
                             </div>
-                        </div>
-                        
-                        <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-                            <select 
-                                className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white w-full md:w-48"
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                            >
-                                <option value="popular" className="dark:bg-neutral-900">En çok görüntülenen</option>
-                                <option value="a-z" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
-                                <option value="z-a" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
-                            </select>
                         </div>
                     </div>
 
                     <div>
                         {loading ? (
-                            <div className="flex justify-center items-center h-64">
-                                <div className="loader">Yükleniyor...</div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {[1, 2, 3, 4, 5, 6].map((i) => (
+                                    <div key={i} className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full">
+                                        {/* Header */}
+                                        <div className="mb-4">
+                                            <div className="h-6 w-3/4 bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                            <div className="h-4 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse mb-1" />
+                                        </div>
+
+                                        {/* Stats */}
+                                        <div className="grid grid-cols-3 gap-3 mb-5">
+                                            <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                                <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                                <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                            <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                                <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                                <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                            <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                                <div className="h-6 w-full bg-black/20 dark:bg-white/20 rounded-md animate-pulse mb-2" />
+                                                <div className="h-3 w-full bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                        </div>
+
+                                        {/* Creator Info */}
+                                        <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/5 animate-pulse" />
+                                                <div className="h-4 w-24 bg-black/10 dark:bg-white/10 rounded-md animate-pulse" />
+                                            </div>
+                                            <div className="h-4 w-12 bg-black/10 dark:bg-white/5 rounded-md animate-pulse" />
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         ) : sortedCollections.length === 0 ? (
                             <div className="text-center py-10">

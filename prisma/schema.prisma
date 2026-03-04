@@ -124,9 +124,10 @@ model User {
   isAdmin       Boolean   @default(false)
   isBanned      Boolean   @default(false)
   verified      Boolean   @default(false)
-  bio           String?
-  banner        String?
-  createdAt     DateTime  @default(now())
+  bio             String?
+  banner          String?
+  bannerPosition  String?
+  createdAt       DateTime  @default(now())
 
   // Auth Relations
   accounts  Account[]

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, memo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
 import 'leaflet-defaulticon-compatibility';
@@ -146,6 +146,9 @@ function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) 
               },
             }}
           >
+            <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
+              {marker.title}
+            </Tooltip>
             <Popup className="leaflet-popup-mobile">
               <div className="max-w-xs">
                 <h3 className="text-base sm:text-lg font-bold mb-2">{marker.title}</h3>
@@ -194,6 +197,9 @@ function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) 
                   iconAnchor: [12, 12]
                 })}
               >
+                <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
+                  {marker.title}
+                </Tooltip>
                 <Popup className="leaflet-popup-mobile">
                   <div className="max-w-xs">
                     <span className="text-xs sm:text-sm font-semibold text-blue-600 mb-1 block">Rota Noktası #{index + 1}</span>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Filter, MapPin, Users, GraduationCap, Briefcase, Home, Cross, GripVertical } from 'lucide-react';
+import { Search, Filter, MapPin, Users, GraduationCap, Briefcase, Home, Cross, GripVertical, LayoutList, Map as MapIcon } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -181,6 +181,7 @@ export default function CreateRoutePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<MarkerCategory[]>([]);
   const [showFilters, setShowFilters] = useState(false);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   // DnD Sensors
   const sensors = useSensors(
@@ -410,11 +411,11 @@ function MapBounds({ markers }: { markers: Marker[] }) {
       
         <form onSubmit={handleSubmit} className="w-full space-y-8">
           {/* Route Info and Markers in Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
             
             {/* Form Alanları */}
-            <div className='lg:col-span-1'>
-              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
+            <div className='lg:col-span-1 flex flex-col'>
+              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 flex flex-col flex-1">
                 <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -483,8 +484,8 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                   </div>
                 </div>
 
-                <div className="mt-6">
-                  <ScrollArea className="h-32 w-full rounded-lg dark:bg-white/5 bg-black/5">
+                <div className="mt-6 flex-1 flex flex-col">
+                  <ScrollArea className="h-72 w-full rounded-lg dark:bg-white/5 bg-black/5">
                     {selectedMarkers.length > 0 ? (
                       <DndContext
                         sensors={sensors}
@@ -520,13 +521,31 @@ function MapBounds({ markers }: { markers: Marker[] }) {
             </div>
 
             {/* Marker Seçimi */}
-            <div className='lg:col-span-2'>
-              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
-                <div className="mb-4">
-                  <h3 className="text-xl font-semibold">Durak Seçimi</h3>
-                  <p className="dark:text-neutral-400 text-neutral-500 mt-1">
-                    Rotanıza eklemek istediğiniz durakları seçin
-                  </p>
+            <div className='lg:col-span-2 flex flex-col'>
+              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 flex flex-col flex-1">
+                <div className="mb-4 flex items-start justify-between">
+                  <div>
+                    <h3 className="text-xl font-semibold">Durak Seçimi</h3>
+                    <p className="dark:text-neutral-400 text-neutral-500 mt-1">
+                      Rotanıza eklemek istediğiniz durakları seçin
+                    </p>
+                  </div>
+                  <div className="flex items-center dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-xl p-1 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('list')}
+                      className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-blue-500 text-white' : 'dark:text-neutral-400 text-neutral-500 hover:dark:bg-white/10 hover:bg-black/10'}`}
+                    >
+                      <LayoutList className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('map')}
+                      className={`p-2 rounded-lg transition-all ${viewMode === 'map' ? 'bg-blue-500 text-white' : 'dark:text-neutral-400 text-neutral-500 hover:dark:bg-white/10 hover:bg-black/10'}`}
+                    >
+                      <MapIcon className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
                 
                 {/* Arama ve Filtreler */}
@@ -588,7 +607,58 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                 </div>
 
                 
-                {/* Marker Listesi */}
+                {/* Marker Listesi / Harita */}
+                {viewMode === 'map' ? (
+                  <div className="h-96 rounded-xl overflow-hidden relative">
+                    {isLoading ? (
+                      <div className="flex items-center justify-center h-full dark:bg-white/5 bg-black/5 rounded-xl">
+                        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                      </div>
+                    ) : (
+                      <>
+                        <MapContainer
+                          center={[41.15, 29]}
+                          zoom={10}
+                          style={{ height: '100%', width: '100%' }}
+                          className="rounded-xl"
+                        >
+                          <TileLayer
+                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
+                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                          />
+                          <MapBounds markers={filteredMarkers.length > 0 ? filteredMarkers : markers} />
+                          {filteredMarkers.map((marker) => {
+                            const isSelected = selectedMarkers.some(m => m.id === marker.id);
+                            const selectedIndex = selectedMarkers.findIndex(m => m.id === marker.id);
+                            return (
+                              <Marker
+                                key={marker.id}
+                                position={[marker.lat, marker.lng]}
+                                icon={isSelected
+                                  ? L.divIcon({
+                                      className: 'custom-route-marker',
+                                      html: `<div style="background-color:#3B82F6; color:white; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-weight:bold; border:2px solid white; font-size:12px">${selectedIndex + 1}</div>`,
+                                      iconSize: [28, 28],
+                                      iconAnchor: [14, 14],
+                                    })
+                                  : categoryIcons[marker.category]
+                                }
+                                eventHandlers={{ click: () => toggleMarkerSelection(marker) }}
+                              >
+                                <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
+                                  {marker.title}
+                                </Tooltip>
+                              </Marker>
+                            );
+                          })}
+                        </MapContainer>
+                        <div className="absolute bottom-3 left-3 z-[1000] bg-white/90 dark:bg-black/80 text-xs px-3 py-1.5 rounded-lg text-neutral-600 dark:text-neutral-300 shadow pointer-events-none">
+                          Markerlere tıklayarak durak ekle / çıkar
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
                 <div className="space-y-4 max-h-96 overflow-y-auto">
                   {isLoading ? (
                     <div className="space-y-3">
@@ -671,13 +741,13 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                     </div>
                   )}
                 </div>
+                )}
               </div>
             </div>
-          </div>
 
-          
-          {/* Harita Önizleme */}
-          <div className="rounded-t-3xl rounded-b-4xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden">
+          {/* Harita Önizleme - grid içinde full width */}
+          <div className="lg:col-span-3">
+          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden">
             <div className="p-6 dark:border-white/5 border-black/5">
               <div className="flex items-center justify-between">
                 <div>
@@ -696,7 +766,7 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                     </span>
                   )}
                   {selectedMarkers.length > 1 && (
-                    <span className="text-xs px-2 py-1 text-green-400 rounded-md font-medium">
+                    <span className="text-xs px-2 py-1 dark:text-green-400 text-green-500 rounded-md font-medium">
                       ~{totalDistance.toFixed(1)} km
                     </span>
                   )}
@@ -807,6 +877,8 @@ function MapBounds({ markers }: { markers: Marker[] }) {
               )}
             </div>
           </div>
+          </div>
+          </div>
 
           {/* Form Butonları */}
           <div className="flex justify-between items-center ">
@@ -832,18 +904,18 @@ function MapBounds({ markers }: { markers: Marker[] }) {
                 type="button"
                 variant="default"
                 onClick={() => router.back()}
-                className="dark:bg-white/5 bg-black/5 dark:text-white hover:bg-transparent dark:hover:bg-transparent"
+                className="dark:bg-white/5 rounded-xl bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 dark:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
               >
                 İptal
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting || selectedMarkers.length < 2 || !formData.title.trim()}
-                className="!bg-blue-600 dark:hover:!bg-white/5 hover:!bg-black/5 text-white px-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="!bg-blue-600 hover:!bg-blue-700 text-white px-6 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
               >
                 {isSubmitting ? (
                   <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-4 h-4 border-2  border-white border-t-transparent rounded-full animate-spin"></div>
                     Kaydediliyor...
                   </div>
                 ) : (

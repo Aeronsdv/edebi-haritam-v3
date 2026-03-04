@@ -134,7 +134,7 @@ export default function SidePanel({
             <h3 className="font-semibold text-sm dark:text-neutral-400 text-neutral-500 uppercase tracking-wide">Kategoriler</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
               {categories.map((category) => (
-                <label key={category} className="flex items-center space-x-3 cursor-pointer group p-2 rounded-lg hover:bg-white/5 transition-colors">
+                <label key={category} className="flex items-center space-x-3 cursor-pointer group p-2 rounded-lg dark:hover:bg-white/5 hover:bg-black/5 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
                   <div className="relative flex-shrink-0">
                     <input
                       type="checkbox"
@@ -143,7 +143,7 @@ export default function SidePanel({
                       className="sr-only"
                       disabled={isLoading}
                     />
-                    <div className={`w-5 h-5 rounded-lg transition-all duration-200 flex items-center justify-center ${
+                    <div className={`w-5 h-5 rounded-lg transition-all duration-200 flex items-center justify-center  ${
                       selectedCategories.includes(category)
                         ? 'bg-primary border-primary shadow-md'
                         : 'dark:bg-white/5 bg-black/5'
@@ -186,7 +186,7 @@ export default function SidePanel({
         <CardContent className="space-y-6">
           {/* Seçilen Rota Detayları */}
           {selectedRoute && (
-            <Card className="bg-blue-500/5 border-0">
+            <Card className="dark:bg-blue-500/15 bg-blue-100 border-0">
               <CardContent className="p-4">
                 <div className="flex justify-between items-start mb-3">
                   <h3 className="font-semibold dark:text-white text-neutral-900">{selectedRoute.title}</h3>
@@ -194,7 +194,7 @@ export default function SidePanel({
                     variant="ghost"
                     size="sm"
                     onClick={() => onRouteSelect('')}
-                    className="h-8 w-8 p-0 dark:hover:bg-white/5 hover:bg-black/5"
+                    className="h-8 w-8 p-0 dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                   >
                     <X size={16} />
                   </Button>
@@ -224,7 +224,7 @@ export default function SidePanel({
           {/* Rota Oluştur Butonu */}
           <Button
             onClick={navigateToCreateRoute}
-            className="w-full rounded-xl dark:bg-blue-600 bg-blue-600 dark:hover:bg-white/5 hover:bg-black/5 dark:text-white text-white hover:text-neutral-900"
+            className="w-full rounded-xl !bg-blue-600 hover:!bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
             variant="default"
             disabled={isLoading}
           >
@@ -245,9 +245,9 @@ export default function SidePanel({
                   {popularRoutes.slice(0, 5).map((route) => (
                     <Card 
                       key={route.id} 
-                      className={`cursor-pointer transition-all duration-200 rounded-xl ${
+                      className={`cursor-pointer transition-all hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl ${
                         selectedRoute?.id === route.id 
-                          ? 'bg-blue-500/5 border-0' 
+                          ? 'dark:bg-blue-500/15 bg-blue-100 border-0' 
                           : 'dark:bg-white/5 bg-black/5 border-0'
                       }`}
                       onClick={() => onRouteSelect(route.id)}
@@ -272,7 +272,7 @@ export default function SidePanel({
                 <div className="text-center pt-2">
                   <Link 
                     href="/harita/rotalar" 
-                    className="text-primary hover:text-primary/80 text-sm font-medium transition-colors"
+                    className="dark:text-white  text-sm font-medium transition-colors"
                   >
                    Tüm rotaları görüntüle
                   </Link>

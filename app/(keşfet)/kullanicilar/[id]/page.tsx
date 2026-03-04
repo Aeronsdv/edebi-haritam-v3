@@ -117,20 +117,32 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
   return (
     <Card className="mb-8 overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 ">
       {/* Banner Section */}
-      <div className="relative h-56 bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
-        {/* Banner Background Pattern */}
-        <div className="absolute inset-0 opacity-20">
-          <div className="w-full h-full" style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M0 0h40v40H0V0zm40 40h40v40H40V40z' fill-opacity='0.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-          }}></div>
-        </div>
-
-        {/* Edebi Haritam Text */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <h2 className="text-6xl font-bold text-white/10 tracking-wider">
-            Edebi Haritam
-          </h2>
-        </div>
+      <div className="relative h-74 bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
+        {user.banner ? (
+          <Image
+            src={user.banner}
+            alt="Kapak fotoğrafı"
+            fill
+            className="object-cover"
+            style={{ objectPosition: `center ${user.bannerPosition ?? 50}%` }}
+            priority
+          />
+        ) : (
+          <>
+            {/* Banner Background Pattern */}
+            <div className="absolute inset-0 opacity-20">
+              <div className="w-full h-full" style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M0 0h40v40H0V0zm40 40h40v40H40V40z' fill-opacity='0.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+              }}></div>
+            </div>
+            {/* Edebi Haritam Text */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <h2 className="text-6xl font-bold text-white/10 tracking-wider">
+                Edebi Haritam
+              </h2>
+            </div>
+          </>
+        )}
 
         {/* Profile Picture Overlay - Centered */}
         <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
@@ -370,24 +382,42 @@ function CollectionsTab({ collections }: { collections: any[] }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {collections.map((collection) => (
-        <Card key={collection.id} className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:scale-105 transition-all">
-          <CardHeader>
-            <CardTitle className="dark:text-white text-neutral-900">{collection.title}</CardTitle>
-            <CardDescription className="dark:text-neutral-400 text-neutral-500">{collection.description}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-4 text-sm dark:text-neutral-400 text-neutral-500 mb-4">
-              <span>{collection.routes?.length || 0} Rota</span>
-              <span>{collection.artists?.length || 0} Sanatçı</span>
-              <span>{collection.books?.length || 0} Eser</span>
+        <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
+          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105 flex flex-col">
+            {/* Header */}
+            <div className="mb-4 flex-1">
+              <h2 className="text-xl font-semibold dark:text-white text-neutral-900 mb-2 line-clamp-2">
+                {collection.title}
+              </h2>
+              {collection.description && (
+                <p className="text-sm dark:text-neutral-400 text-neutral-500 line-clamp-2">
+                  {collection.description}
+                </p>
+              )}
             </div>
-          </CardContent>
-          <CardFooter>
-            <Button asChild variant="outline" className="w-full font-medium dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 border-0 dark:hover:bg-white/5 hover:bg-black/10 dark:hover:text-white hover:text-blue-600">
-              <Link href={`/koleksiyonlar/${collection.id}`}>Görüntüle</Link>
-            </Button>
-          </CardFooter>
-        </Card>
+
+            {/* Stats */}
+            <div className="grid grid-cols-3 gap-3 mb-4">
+              <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.routes?.length || 0}</p>
+                <p className="text-xs dark:text-neutral-400 text-neutral-500">Rota</p>
+              </div>
+              <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.artists?.length || 0}</p>
+                <p className="text-xs dark:text-neutral-400 text-neutral-500">Sanatçı</p>
+              </div>
+              <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.books?.length || 0}</p>
+                <p className="text-xs dark:text-neutral-400 text-neutral-500">Eser</p>
+              </div>
+            </div>
+
+            {/* View Button */}
+            <div className="w-full text-center px-4 py-2 bg-blue-600 text-white rounded-xl font-medium group-hover:bg-blue-700 transition-colors">
+              Görüntüle
+            </div>
+          </div>
+        </Link>
       ))}
     </div>
   );

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Book, CircleAlert, Globe, Search } from 'lucide-react';
+import { Book, CircleAlert, Globe, Search, ArrowUpDown, ChevronDown } from 'lucide-react';
 import GoogleBooksModal from '@/components/GoogleBooksModal';
 import {
   Tooltip,
@@ -12,6 +12,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 interface Book {
   id: string;
@@ -160,6 +165,13 @@ export default function BooksPage() {
 
   const sortedBooks = getSortedBooks();
 
+  const sortLabels: Record<string, string> = {
+    'popular': 'En Çok Görüntülenen',
+    'a-z': 'A\'dan Z\'ye',
+    'z-a': 'Z\'den A\'ya',
+    'newest': 'En Yeni',
+  };
+
   // Skeleton loader component
   const BookSkeleton = () => (
     <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl animate-pulse">
@@ -208,99 +220,79 @@ export default function BooksPage() {
               </div>
 
               {/* Arama Çubuğu - Desktop */}
-              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex-1'>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Tüm eserlerde ara... (Enter ile ara)"
-                    className="w-full focus:outline-none dark:focus:bg-white/5 focus:bg-black/5 transition-all p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    onKeyPress={handleKeyPress}
+              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
+                <div className="flex flex-col md:flex-row gap-3">
+                  <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                    <Search className="w-4 h-4 absolute left-3" />
+                    <input
+                      type="text"
+                      placeholder="Eserlerde ara..."
+                      className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      disabled={loading}
+                    />
+                  </div>
+                  <button
+                    onClick={handleSearch}
                     disabled={loading}
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={handleSearch}
-                      className="px-4 py-2 text-sm dark:bg-blue-600 bg-blue-600 text-white dark:hover:bg-blue-700 hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-2"
-                    >
-                      <Search className="w-4 h-4" />
-                      Gönder
-                    </button>
-                  )}
+                    className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Gönder
+                  </button>
                   {activeSearch && (
                     <button
                       onClick={clearSearch}
-                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl transition-colors"
+                      disabled={loading}
+                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Temizle
                     </button>
                   )}
+                  
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="default"
+                        className="gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl w-full md:w-auto"
+                      >
+                        <ArrowUpDown className="w-4 h-4" />
+                        {sortLabels[sortBy]}
+                        <ChevronDown className="w-4 h-4 ml-auto" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-56 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-2 backdrop-blur-xl" align="end">
+                      <div className="space-y-1">
+                        {Object.entries(sortLabels).map(([value, label]) => (
+                          <button
+                            key={value}
+                            onClick={() => setSortBy(value as SortOption)}
+                            className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                              sortBy === value 
+                                ? 'bg-blue-600 text-white' 
+                                : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
-              </div>
-              
-              {/* Filtre - Desktop */}
-              <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl'>
-                <select 
-                  className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-48"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  disabled={loading}
-                >
-                  <option value="popular" className="dark:bg-neutral-900">En çok görüntülenen</option>
-                  <option value="newest" className="dark:bg-neutral-900">En yeni</option>
-                  <option value="a-z" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
-                  <option value="z-a" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
-                </select>
               </div>
             </div>
 
             {/* Mobile Layout */}
             <div className='flex md:hidden flex-col gap-4'>
-              {/* Arama Çubuğu - Mobile */}
-              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl'>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="Tüm eserlerde ara... (Enter ile ara)"
-                    className="w-full focus:outline-none dark:focus:bg-white/5 focus:bg-black/5 transition-all p-3 bg-transparent rounded-xl dark:text-white text-neutral-900 outline-none"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    disabled={loading}
-                  />
-                  {searchTerm && (
-                    <button
-                      onClick={handleSearch}
-                      className="px-4 py-2 text-sm dark:bg-blue-600 bg-blue-600 text-white dark:hover:bg-blue-700 hover:bg-blue-700 rounded-xl transition-colors flex items-center gap-2"
-                    >
-                      <Search className="w-4 h-4" />
-                      Gönder
-                    </button>
-                  )}
-                  {activeSearch && (
-                    <button
-                      onClick={clearSearch}
-                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl transition-colors"
-                    >
-                      Temizle
-                    </button>
-                  )}
-                </div>
-                {activeSearch && (
-                  <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-2 px-3">
-                    "{activeSearch}" için arama sonuçları
-                  </p>
-                )}
-              </div>
-
-              {/* Web'de Ara + Filtre - Mobile */}
-              <div className='flex flex-row gap-4'>
+              {/* Web'de Ara Butonu - Mobile */}
+              <div className='flex justify-start'>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       onClick={() => setShowGoogleBooksModal(true)}
-                      className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl hover:dark:bg-white/10 hover:bg-black/10 transition-all flex-shrink-0"
+                      className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl hover:dark:bg-white/10 hover:bg-black/10 transition-all"
                     >
                       <Globe className="w-6 h-6 text-blue-600" />
                     </button>
@@ -309,19 +301,69 @@ export default function BooksPage() {
                     <p>Web'de Ara - Google Books veritabanından kitap arayın</p>
                   </TooltipContent>
                 </Tooltip>
+              </div>
 
-                <div className='dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl flex-1'>
-                  <select 
-                    className="p-3 dark:bg-white/5 bg-black/5 rounded-xl dark:text-white text-neutral-900 w-full"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as SortOption)}
+              {/* Arama Çubuğu - Mobile */}
+              <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
+                <div className="flex flex-col gap-3">
+                  <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                    <Search className="w-4 h-4 absolute left-3" />
+                    <input
+                      type="text"
+                      placeholder="Eserlerde ara..."
+                      className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      disabled={loading}
+                    />
+                  </div>
+                  <button
+                    onClick={handleSearch}
                     disabled={loading}
+                    className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <option value="popular" className="dark:bg-neutral-900">En çok görüntülenen</option>
-                    <option value="newest" className="dark:bg-neutral-900">En yeni</option>
-                    <option value="a-z" className="dark:bg-neutral-900">A&#39;dan Z&#39;ye</option>
-                    <option value="z-a" className="dark:bg-neutral-900">Z&#39;den A&#39;ya</option>
-                  </select>
+                    Gönder
+                  </button>
+                  {activeSearch && (
+                    <button
+                      onClick={clearSearch}
+                      disabled={loading}
+                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Temizle
+                    </button>
+                  )}
+                  
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="default"
+                        className="gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl w-full"
+                      >
+                        <ArrowUpDown className="w-4 h-4" />
+                        {sortLabels[sortBy]}
+                        <ChevronDown className="w-4 h-4 ml-auto" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-56 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-2 backdrop-blur-xl" align="end">
+                      <div className="space-y-1">
+                        {Object.entries(sortLabels).map(([value, label]) => (
+                          <button
+                            key={value}
+                            onClick={() => setSortBy(value as SortOption)}
+                            className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                              sortBy === value 
+                                ? 'bg-blue-600 text-white' 
+                                : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
             </div>

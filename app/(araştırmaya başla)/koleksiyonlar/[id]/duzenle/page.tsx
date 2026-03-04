@@ -11,6 +11,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { CircleAlert, Search, Plus, Trash2, Check, X } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface Collection {
   id: string;
@@ -465,8 +467,38 @@ export default function CollectionEditPage() {
     return (
       <div className="pb-24">
         <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-          <div className="flex justify-center items-center w-full h-64">
-            <p className="text-neutral-400">Yükleniyor...</p>
+          <div className="w-full">
+            {/* Header skeleton */}
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-4">
+                <Skeleton className="h-9 w-9 rounded-xl" />
+                <Skeleton className="h-10 w-64 rounded-xl" />
+              </div>
+              <Skeleton className="h-9 w-36 rounded-3xl lg:hidden" />
+            </div>
+
+            {/* Tabs skeleton */}
+            <div className="flex items-center justify-between mb-4">
+              <Skeleton className="h-12 w-80 rounded-3xl max-md:w-full" />
+              <Skeleton className="h-9 w-36 rounded-3xl max-md:hidden" />
+            </div>
+
+            {/* Card skeleton */}
+            <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-xl p-6 space-y-6">
+              <div className="space-y-1">
+                <Skeleton className="h-6 w-48 rounded-lg" />
+                <Skeleton className="h-4 w-64 rounded-lg" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-16 rounded-lg" />
+                <Skeleton className="h-10 w-full rounded-xl" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-20 rounded-lg" />
+                <Skeleton className="h-24 w-full rounded-xl" />
+              </div>
+              <Skeleton className="h-10 w-28 rounded-xl" />
+            </div>
           </div>
         </section>
       </div>
@@ -495,7 +527,7 @@ export default function CollectionEditPage() {
             </div>
             <Button 
                 onClick={handleDeleteCollection}
-                className="dark:!bg-red-500/20 dark:!text-red-400 !text-red-700   font-medium border-2 dark:border-red-500/15 border-red-100 rounded-3xl lg:hidden"
+                className="!bg-red-500 text-white font-medium rounded-3xl lg:hidden hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
@@ -505,14 +537,14 @@ export default function CollectionEditPage() {
           <Tabs defaultValue="details" className="w-full">
             <div className="flex items-center justify-between mb-4">
               <TabsList className="dark:bg-white/5 bg-black/5 p-2 rounded-3xl border-2 dark:border-white/5 border-black/5 max-md:w-full max-md:justify-between">
-                <TabsTrigger value="details" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white">Detaylar</TabsTrigger>
-                <TabsTrigger value="routes" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Rotalar</TabsTrigger>
-                <TabsTrigger value="artists" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Sanatçılar</TabsTrigger>
-                <TabsTrigger value="books" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white ">Eserler</TabsTrigger>
+                <TabsTrigger value="details" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">Detaylar</TabsTrigger>
+                <TabsTrigger value="routes" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">Rotalar</TabsTrigger>
+                <TabsTrigger value="artists" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">Sanatçılar</TabsTrigger>
+                <TabsTrigger value="books" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">Eserler</TabsTrigger>
               </TabsList>
               <Button 
                 onClick={handleDeleteCollection}
-                className="dark:!bg-red-500/20 !bg-red-100 dark:!text-red-400 !text-red-700 font-medium border-2 !border-red-500/20  rounded-3xl max-md:hidden"
+                className="!bg-red-500 text-white font-medium rounded-3xl max-md:hidden hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
@@ -538,7 +570,7 @@ export default function CollectionEditPage() {
                         onChange={handleInputChange}
                         required
                         maxLength={30}
-                        className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500"
+                        className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 rounded-xl"
                         disabled={actionLoading}
                       />
                     </div>
@@ -554,14 +586,14 @@ export default function CollectionEditPage() {
                         onChange={handleInputChange}
                         rows={4}
                         maxLength={300}
-                        className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500"
+                        className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 rounded-xl"
                         disabled={actionLoading}
                       />
                     </div>
 
                     <Button 
                       type="submit" 
-                      className="!bg-blue-600 hover:!bg-blue-700 text-white"
+                      className="!bg-blue-600 hover:!bg-blue-700 text-white rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                       disabled={actionLoading}
                     >
                       {actionLoading ? "Güncelleniyor..." : "Güncelle"}
@@ -594,7 +626,7 @@ export default function CollectionEditPage() {
                             </div>
                             <Button 
                               onClick={() => handleRemoveItem('route', route.id)}
-                              className="!bg-red-500/15 !text-red-500 hover:!bg-red-500 hover:!text-white border-0 h-8 px-3"
+                              className="dark:!bg-red-500/20 !bg-red-200 !text-red-700 dark:!text-red-400 border-0 h-8 px-3 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                               disabled={actionLoading}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -622,7 +654,7 @@ export default function CollectionEditPage() {
                     <div className="space-y-4">
                       {/* Search */}
                       <div className="relative">
-                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-white" />
                         <Input
                           placeholder="Rota ara..."
                           value={routeSearch}
@@ -633,21 +665,21 @@ export default function CollectionEditPage() {
 
                       {/* Selection Actions */}
                       {selectedRoutes.size > 0 && (
-                        <div className="flex items-center justify-between p-3 bg-blue-500/15 rounded-xl">
-                          <span className="text-blue-500 font-medium">
+                        <div className="flex items-center justify-between p-3 dark:bg-blue-500/20 bg-blue-200 rounded-xl">
+                          <span className="dark:text-blue-400 text-blue-700 font-medium">
                             {selectedRoutes.size} rota seçildi
                           </span>
                           <div className="flex gap-2">
                             <Button
                               onClick={() => setSelectedRoutes(new Set())}
-                              className="!bg-transparent !text-blue-500 hover:!bg-blue-500/20 border-0 h-8 px-3"
+                              className="dark:!text-blue-400 dark:!bg-blue-500/20 !text-blue-700 !bg-blue-100 border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                             >
                               <X className="w-4 h-4" />
                             </Button>
                             <Button
                               onClick={() => handleBatchAdd('routes')}
                               disabled={actionLoading}
-                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3"
+                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                             >
                               {actionLoading ? "Ekleniyor..." : "Ekle"}
                             </Button>
@@ -656,15 +688,16 @@ export default function CollectionEditPage() {
                       )}
 
                       {/* Routes List */}
-                      <div className="space-y-2 max-h-96 overflow-y-auto">
+                      <ScrollArea className="h-[220px]">
+                      <div className="space-y-2 px-3">
                         {getFilteredRoutes().length > 0 ? (
                           getFilteredRoutes().map((route) => (
                             <div 
                               key={route.id} 
                               className={`p-3 rounded-xl cursor-pointer transition-all ${
                                 selectedRoutes.has(route.id)
-                                  ? 'bg-blue-500/15'
-                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10'
+                                  ? 'dark:bg-blue-500/20 bg-blue-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all'
+                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all'
                               }`}
                               onClick={() => handleItemSelection('routes', route.id, !selectedRoutes.has(route.id))}
                             >
@@ -689,13 +722,12 @@ export default function CollectionEditPage() {
                           ))
                         ) : (
                           <div className="text-center py-8">
-                            <p className="text-neutral-400">
+                            <p className="dark:text-neutral-400 text-neutral-500">
                               {routeSearch ? "Arama kriterinize uygun rota bulunamadı" : "Eklenebilir rota bulunamadı"}
                             </p>
                           </div>
                         )}
-                      </div>
-                    </div>
+                      </div>                      </ScrollArea>                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -721,7 +753,7 @@ export default function CollectionEditPage() {
                             </div>
                             <Button 
                               onClick={() => handleRemoveItem('artist', artist.id)}
-                              className="!bg-red-500/15 !text-red-500 hover:!bg-red-500 hover:!text-white border-0 h-8 px-3"
+                              className="dark:!bg-red-500/15 !bg-red-200 dark:!text-red-400 !text-red-700 rounded-xl border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                               disabled={actionLoading}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -749,7 +781,7 @@ export default function CollectionEditPage() {
                     <div className="space-y-4">
                       {/* Search */}
                       <div className="relative">
-                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-white" />
                         <Input
                           placeholder="Sanatçı ara..."
                           value={artistSearch}
@@ -760,21 +792,21 @@ export default function CollectionEditPage() {
 
                       {/* Selection Actions */}
                       {selectedArtists.size > 0 && (
-                        <div className="flex items-center justify-between p-3 bg-blue-500/15 rounded-xl">
-                          <span className="text-blue-500 font-medium">
+                        <div className="flex items-center justify-between p-3 dark:bg-blue-500/20 bg-blue-200 rounded-xl">
+                          <span className="dark:text-blue-500 text-blue-700 font-medium">
                             {selectedArtists.size} sanatçı seçildi
                           </span>
                           <div className="flex gap-2">
                             <Button
                               onClick={() => setSelectedArtists(new Set())}
-                              className="!bg-transparent !text-blue-500 hover:!bg-blue-500/15 border-0 h-8 px-3"
+                              className="dark:!bg-blue-500/15 !bg-blue-100 dark:!text-blue-500 !text-blue-700 border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                             >
                               <X className="w-4 h-4" />
                             </Button>
                             <Button
                               onClick={() => handleBatchAdd('artists')}
                               disabled={actionLoading}
-                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3"
+                              className="dark:!bg-blue-500 !bg-blue-500 hover:dark:!bg-blue-600 hover:!bg-blue-600 text-white border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                             >
                               {actionLoading ? "Ekleniyor..." : "Ekle"}
                             </Button>
@@ -783,15 +815,16 @@ export default function CollectionEditPage() {
                       )}
 
                       {/* Artists List */}
-                      <div className="space-y-2 max-h-96 overflow-y-auto">
+                      <ScrollArea className="h-[220px]">
+                      <div className="space-y-2 px-3">
                         {getFilteredArtists().length > 0 ? (
                           getFilteredArtists().map((artist) => (
                             <div 
                               key={artist.id} 
                               className={`p-3 rounded-xl cursor-pointer transition-all ${
                                 selectedArtists.has(artist.id)
-                                  ? 'bg-blue-500/15'
-                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10'
+                                  ? 'dark:bg-blue-500/20 bg-blue-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all'
+                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all'
                               }`}
                               onClick={() => handleItemSelection('artists', artist.id, !selectedArtists.has(artist.id))}
                             >
@@ -813,12 +846,13 @@ export default function CollectionEditPage() {
                           ))
                         ) : (
                           <div className="text-center py-8">
-                            <p className="text-neutral-400">
+                            <p className="dark:text-neutral-400 text-neutral-500">
                               {artistSearch ? "Arama kriterinize uygun sanatçı bulunamadı" : "Eklenebilir sanatçı bulunamadı"}
                             </p>
                           </div>
                         )}
-                      </div>
+                      </div>                     
+                    </ScrollArea>                    
                     </div>
                   </CardContent>
                 </Card>
@@ -845,7 +879,7 @@ export default function CollectionEditPage() {
                             </div>
                             <Button 
                               onClick={() => handleRemoveItem('book', book.id)}
-                              className="!bg-red-500/15 !text-red-500 hover:!bg-red-500 hover:!text-white border-0 h-8 px-3"
+                              className="dark:!bg-red-500/20 !bg-red-200 !text-red-700 dark:!text-red-400 rounded-xl border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                               disabled={actionLoading}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -873,7 +907,7 @@ export default function CollectionEditPage() {
                     <div className="space-y-4">
                       {/* Search */}
                       <div className="relative">
-                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
+                        <Search className="absolute left-3 top-3 w-4 h-4 dark:text-white" />
                         <Input
                           placeholder="Eser ara..."
                           value={bookSearch}
@@ -884,21 +918,21 @@ export default function CollectionEditPage() {
 
                       {/* Selection Actions */}
                       {selectedBooks.size > 0 && (
-                        <div className="flex items-center justify-between p-3 bg-blue-500/15 rounded-xl">
-                          <span className="text-blue-500 font-medium">
+                        <div className="flex items-center justify-between p-3 dark:bg-blue-500/20 bg-blue-200 rounded-xl">
+                          <span className="dark:text-blue-500 text-blue-700 font-medium">
                             {selectedBooks.size} eser seçildi
                           </span>
                           <div className="flex gap-2">
                             <Button
                               onClick={() => setSelectedBooks(new Set())}
-                              className="!bg-transparent !text-blue-500 hover:!bg-blue-500/15 border-0 h-8 px-3"
+                              className="dark:!text-blue-400 !text-blue-700 dark:!bg-blue-500/20 !bg-blue-100 border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                             >
                               <X className="w-4 h-4" />
                             </Button>
                             <Button
                               onClick={() => handleBatchAdd('books')}
                               disabled={actionLoading}
-                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3"
+                              className="!bg-blue-500 hover:!bg-blue-600 text-white border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                             >
                               {actionLoading ? "Ekleniyor..." : "Ekle"}
                             </Button>
@@ -907,15 +941,16 @@ export default function CollectionEditPage() {
                       )}
 
                       {/* Books List */}
-                      <div className="space-y-2 max-h-96 overflow-y-auto">
+                      <ScrollArea className="h-[220px]">
+                      <div className="space-y-2 px-3">
                         {getFilteredBooks().length > 0 ? (
                           getFilteredBooks().map((book) => (
                             <div 
                               key={book.id} 
                               className={`p-3 rounded-xl cursor-pointer transition-all ${
                                 selectedBooks.has(book.id)
-                                  ? 'bg-blue-500/15'
-                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10'
+                                  ? 'dark:bg-blue-500/20 bg-blue-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all'
+                                  : 'dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all'
                               }`}
                               onClick={() => handleItemSelection('books', book.id, !selectedBooks.has(book.id))}
                             >
@@ -940,13 +975,12 @@ export default function CollectionEditPage() {
                           ))
                         ) : (
                           <div className="text-center py-8">
-                            <p className="text-neutral-400">
+                            <p className="dark:text-neutral-400 text-neutral-500">
                               {bookSearch ? "Arama kriterinize uygun eser bulunamadı" : "Eklenebilir eser bulunamadı"}
                             </p>
                           </div>
                         )}
-                      </div>
-                    </div>
+                      </div>                      </ScrollArea>                    </div>
                   </CardContent>
                 </Card>
               </div>

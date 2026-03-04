@@ -37,6 +37,11 @@ const Popup = dynamic(
   { ssr: false }
 );
 
+const Tooltip = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Tooltip),
+  { ssr: false }
+);
+
 const MarkdownPreview = dynamic(
   () => import('@uiw/react-markdown-preview').then((mod) => mod.default),
   { ssr: false }
@@ -62,29 +67,27 @@ function MapBounds({ markers }: { markers: MarkerData[] }) {
 }
 
 // Kategori simgeleri
-const getCategoryIcon = (category: MarkerCategory) => {
-  const iconSize: [number, number] = [25, 25];
-
+const getCategoryIcon = (category: MarkerCategory, size: [number, number] = [25, 25]) => {
   const iconMap: Record<MarkerCategory, L.Icon> = {
     [MarkerCategory.LIVING_PLACE]: L.icon({
       iconUrl: '/icons/home.svg',
-      iconSize: iconSize,
+      iconSize: size,
     }),
     [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
       iconUrl: '/icons/student.svg',
-      iconSize: iconSize,
+      iconSize: size,
     }),
     [MarkerCategory.WORKING_PLACE]: L.icon({
       iconUrl: '/icons/briefcase.svg',
-      iconSize: iconSize,
+      iconSize: size,
     }),
     [MarkerCategory.EDUCATION_GIVEN]: L.icon({
       iconUrl: '/icons/teacher.svg',
-      iconSize: iconSize,
+      iconSize: size,
     }),
     [MarkerCategory.BURIAL_PLACE]: L.icon({
       iconUrl: '/icons/tombstone.svg',
-      iconSize: iconSize,
+      iconSize: size,
     }),
   };
 
@@ -529,26 +532,27 @@ export default function ArtistDetailPage() {
     <div className="container mx-auto px-5 py-6 ">
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="md:w-1/3 sticky top-8 self-start hidden lg:block">
-          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl mb-9'>
-            <div className="relative h-64 w-full mb-4">
+          <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl mb-9 overflow-hidden'>
+            <div className="relative h-64 w-full">
               {artist.image ? (
                 <Image
                   src={artist.image}
                   alt={artist.name}
                   fill
-                  className="object-cover rounded-3xl rounded-b-none"
+                  className="object-cover"
                   priority={true}
                   placeholder="blur"
                   blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
                 />
               ) : (
-                <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center rounded-3xl rounded-b-none">
-
+                <div className="h-full w-full dark:bg-white/5 bg-black/5 flex items-center justify-center">
                 </div>
               )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-5">
+                <h1 className="text-2xl font-bold text-white drop-shadow-lg">{artist.name}</h1>
+              </div>
             </div>
-
-            <h1 className="text-2xl font-bold mb-4 text-center ">{artist.name}</h1>
           </div>
           {artist.markers && artist.markers.length > 0 && (
             <div className="mb-9 relative">
@@ -575,12 +579,15 @@ export default function ArtistDetailPage() {
                     <Marker
                       key={marker.id || index}
                       position={[marker.lat, marker.lng]}
-                      icon={getCategoryIcon(marker.category)}
+                      icon={getCategoryIcon(marker.category, [35, 35])}
                     >
+                      <Tooltip permanent direction="bottom" className="text-xs font-semibold whitespace-nowrap">
+                        {marker.title}
+                      </Tooltip>
                       <Popup>
-                        <div>
-                          <h4 className="font-medium mb-1">{marker.title}</h4>
-                          <p className="text-sm text-gray-600 mb-2">{marker.description}</p>
+                        <div className="w-72">
+                          <h3 className="font-bold text-base mb-2 dark:text-gray-800 break-words line-clamp-2">{marker.title}</h3>
+                          <p className="text-sm text-gray-600 mb-2 break-words line-clamp-3">{marker.description}</p>
                           {showTurkish ? (
                             <div className="text-xs text-gray-500">
                               {marker.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
@@ -652,25 +659,25 @@ export default function ArtistDetailPage() {
 
         {/* MOBİL VERSİYON HEADER */}
         <div className="lg:hidden">
-          <div className="relative h-64 w-full">
+          <div className="relative h-64 w-full rounded-3xl overflow-hidden dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
             {artist.image ? (
               <Image
                 src={artist.image}
                 alt={artist.name}
                 fill
-                className="object-cover rounded-3xl rounded-b-none"
+                className="object-cover"
                 priority={true}
                 placeholder="blur"
                 blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
               />
             ) : (
-              <div className="h-full w-full dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 border-b-0 flex items-center justify-center rounded-3xl rounded-b-none">
-
+              <div className="h-full w-full flex items-center justify-center">
               </div>
             )}
-          </div>
-          <div className="flex justify-between items-center dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 border-t-0 rounded-3xl rounded-t-none p-3">
-            <h1 className="text-2xl w-full font-bold my-2 text-center">{artist.name}</h1>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 p-5">
+              <h1 className="text-2xl font-bold text-white drop-shadow-lg">{artist.name}</h1>
+            </div>
           </div>
         </div>
 
@@ -971,12 +978,15 @@ export default function ArtistDetailPage() {
                     <Marker
                       key={marker.id || index}
                       position={[marker.lat, marker.lng]}
-                      icon={getCategoryIcon(marker.category)}
+                      icon={getCategoryIcon(marker.category, [35, 35])}
                     >
+                      <Tooltip permanent direction="bottom" className="!text-xs font-semibold whitespace-nowrap rounded-3xl">
+                        {marker.title}
+                      </Tooltip>
                       <Popup>
-                        <div>
-                          <h4 className="font-medium mb-1">{marker.title}</h4>
-                          <p className="text-sm text-gray-600 mb-2">{marker.description}</p>
+                        <div className="w-72">
+                          <h3 className="font-bold text-base mb-2 dark:text-gray-800 break-words line-clamp-2">{marker.title}</h3>
+                          <p className="text-sm text-gray-600 mb-2 break-words line-clamp-3">{marker.description}</p>
                           {showTurkish ? (
                             <div className="text-xs text-gray-500">
                               {marker.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
