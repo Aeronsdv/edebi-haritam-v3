@@ -128,7 +128,7 @@ export default function Home() {
                   <div>
                     <ul className="flex flex-col gap-2">
                       <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="/topluluk/gorevler">
+                        <Link className="flex items-center gap-4 w-full" href="#">
                           <LibraryBig size={20} />
                           <div className="flex flex-col">
                             <h3 className="text-base font-medium">Kütüphane</h3>
@@ -137,7 +137,7 @@ export default function Home() {
                         </Link>
                       </li>
                       <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="/topluluk/gorevler">
+                        <Link className="flex items-center gap-4 w-full" href="#">
                           <Handshake size={20} />
                           <div className="flex flex-col">
                             <h3 className="text-base font-medium">Kulüpler</h3>
@@ -146,7 +146,7 @@ export default function Home() {
                         </Link>
                       </li>
                       <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="/topluluk/gorevler">
+                        <Link className="flex items-center gap-4 w-full" href="#">
                           <Calendar size={20} />
                           <div className="flex flex-col">
                             <h3 className="text-base font-medium">Etkinlikler</h3>
@@ -204,7 +204,7 @@ export default function Home() {
                       <ul className="flex flex-col gap-2">
                         {tasks.map((task, index) => (
                           <li key={task.title} className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/topluluk/gorevler" className="w-full">
+                            <Link href="#" className="w-full">
                               <div className="relative w-full flex flex-col gap-3">
                                 <div className="absolute top-0 right-0 flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
                                   +{task.points} puan
@@ -303,21 +303,21 @@ export default function Home() {
               <div className="flex items-center justify-between">
                 <ul className="flex flex-row items-center group">
                   <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-l-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2">
-                    <Link className="flex items-center gap-2 w-full" href="/topluluk/gorevler">
+                    <Link className="flex items-center gap-2 w-full" href="#">
                       <Compass size={20} />
                       <span className="text-base font-medium">Keşfet</span>
                     </Link>
                   </li>
                 
                   <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10  p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2">
-                    <Link className="flex items-center gap-2 w-full" href="/topluluk/gorevler">
+                    <Link className="flex items-center gap-2 w-full" href="#">
                       <Megaphone size={20} />
                       <span className="text-base font-medium">Duyurular</span>
                     </Link>
                   </li>
 
                   <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-r-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2">
-                    <Link className="flex items-center gap-2 w-full" href="/topluluk/gorevler">
+                    <Link className="flex items-center gap-2 w-full" href="#">
                       <FolderKanban size={20} />
                       <span className="text-base font-medium">Projeler</span>
                     </Link>
@@ -501,7 +501,7 @@ export default function Home() {
                   <div>
                     <ul className="flex flex-col gap-2">
                       <li className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center justify-between gap-4 w-full" href="/topluluk/gorevler">
+                        <Link className="flex items-center justify-between gap-4 w-full" href="#">
                           <div className="flex flex-col">
                             <h3 className="text-base font-medium">#İstanbulŞiiri</h3>
                             <div className="flex items-center gap-2 mt-1">
@@ -520,7 +520,7 @@ export default function Home() {
                         </Link>
                       </li>
                       <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center justify-between gap-4 w-full" href="/topluluk/gorevler">
+                        <Link className="flex items-center justify-between gap-4 w-full" href="#">
                           <div className="flex flex-col">
                             <h3 className="text-base font-medium">#DünyaRomanı</h3>
                             <div className="flex items-center gap-2 mt-1">
@@ -571,7 +571,7 @@ export default function Home() {
                       <div className="flex flex-col">
                         <ul className="flex flex-col gap-2">
                           <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/kullanicilar/ahmet-yazar" className="flex items-center gap-4 w-full">
+                            <Link href="#" className="flex items-center gap-4 w-full">
                               <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
                                 <span className="dark:text-black text-white font-bold text-lg">A</span>
                               </div>
@@ -585,7 +585,7 @@ export default function Home() {
                             </Link>
                           </li>
                           <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/kullanicilar/elif-kritik" className="flex items-center gap-4 w-full">
+                            <Link href="#" className="flex items-center gap-4 w-full">
                               <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
                                 <span className="dark:text-black text-white font-bold text-lg">E</span>
                               </div>
@@ -599,7 +599,7 @@ export default function Home() {
                             </Link>
                           </li>
                           <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/kullanicilar/mert-cevirmen" className="flex items-center gap-4 w-full">
+                            <Link href="#" className="flex items-center gap-4 w-full">
                               <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
                                 <span className="dark:text-black text-white font-bold text-lg">M</span>
                               </div>
@@ -628,7 +628,7 @@ export default function Home() {
                       <div className="flex flex-col">
                         <ul className="flex flex-col gap-2">
                           <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/topluluk/gorevler" className="w-full">
+                            <Link href="#" className="w-full">
                               <div className="flex items-center justify-between w-full">
                                 <div className="flex flex-col">
                                   <h2 className="text-base font-medium">Adil Erdem Bayazıt</h2>
@@ -641,7 +641,7 @@ export default function Home() {
                             </Link>
                           </li>
                           <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/topluluk/gorevler" className="w-full">
+                            <Link href="#" className="w-full">
                               <div className="flex items-center justify-between w-full">
                                 <div className="flex flex-col">
                                   <h2 className="text-base font-medium">Çalıkuşu</h2>
@@ -654,7 +654,7 @@ export default function Home() {
                             </Link>
                           </li>
                           <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/topluluk/gorevler" className="w-full">
+                            <Link href="#" className="w-full">
                               <div className="flex items-center justify-between w-full">
                                 <div className="flex flex-col">
                                   <h2 className="text-base font-medium">İstanbul'un Rotası</h2>
@@ -667,7 +667,7 @@ export default function Home() {
                             </Link>
                           </li>
                           <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="/topluluk/gorevler" className="w-full">
+                            <Link href="#" className="w-full">
                               <div className="flex items-center justify-between w-full">
                                 <div className="flex flex-col">
                                   <h2 className="text-base font-medium">Mert Akkoyun</h2>

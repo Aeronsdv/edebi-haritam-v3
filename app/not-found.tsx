@@ -11,6 +11,7 @@ export default function NotFound() {
       </p>
       <Button asChild>
         <Link href="/">Ana Sayfaya Dön</Link>
+        <Link href="/iletisim">Geri Bildirim</Link>
       </Button>
     </div>
   )

@@ -347,7 +347,7 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
                 data-color-mode={theme === "dark" ? "dark" : "light"}
                 height={250}
                 textareaProps={{
-                  placeholder: "Yanıtınızı buraya yazın... (Markdown desteklenir)"
+                  placeholder: "Yanıtınızı buraya yazın..."
                 }}
               />
             </div>
@@ -374,7 +374,7 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
                 disabled={isSubmitting || !replyContent}
                 variant="default"
                 size="lg"
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 transition-all hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl"
               >
                 <Trash2 size={16} />
                 <span className="hidden sm:inline">Temizle</span>
@@ -383,7 +383,7 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
                 onClick={sendReply}
                 disabled={isSubmitting || !replyContent.trim()}
                 size="lg"
-                className="!bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 transition duration-300 hover:scale-105 flex items-center gap-2"
+                className="!bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 transition-all hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl flex items-center gap-2"
               >
                 {isSubmitting ? (
                   <>
@@ -423,14 +423,14 @@ export default function MyContactDetailPage({ params }: { params: Promise<{ id: 
               <Button
                 onClick={() => router.push("/iletisim/mesajlarim")}
                 variant="default"
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 transition-all hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl"
               >
                 <MessageCircle size={16} />
                 Tüm Mesajlarım
               </Button>
               <Button
                 onClick={() => router.push("/iletisim")}
-                className="!bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2"
+                className="!bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 transition-all hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl"
               >
                 <Plus size={16} />
                 Yeni Mesaj Gönder

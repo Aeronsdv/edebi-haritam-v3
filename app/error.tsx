@@ -22,6 +22,7 @@ export default function Error({
         Üzgünüz, bir hata oluştu. Lütfen sayfayı yenilemeyi deneyin veya daha sonra tekrar gelin.
       </p>
       <Button onClick={reset}>Tekrar Dene</Button>
+      <a href="/iletisim">Geri Bildirim</a>
     </div>
   )
 }

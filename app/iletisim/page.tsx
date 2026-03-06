@@ -232,7 +232,7 @@ export default function ContactPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-blue-600 hover:dark:bg-white/5 hover:bg-black/5 hover:text-neutral-900 text-white  font-semibold py-3 px-6 rounded-md transition duration-300 "
+                  className="w-full bg-blue-600 hover:dark:bg-white/5 hover:bg-blue-700 text-white  font-semibold py-3 px-6 rounded-xl transition-all hover:scale-105 active:scale-95 active:rounded-3xl "
                 >
                   {isSubmitting ? "Gönderiliyor..." : "Mesajı Gönder"}
                 </Button>
@@ -250,8 +250,8 @@ export default function ContactPage() {
             transition={{ duration: 1.5, delay: 0.7 }}
           >
             <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-xl bg-blue-600">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2 rounded-xl bg-blue-600">
                   <MessageCircle color="white" size={20} />
                 </div>
                 <h3 className="text-lg font-semibold dark:text-white">Mesajlarım</h3>
@@ -261,7 +261,7 @@ export default function ContactPage() {
               </p>
               <Button 
                 onClick={() => router.push('/iletisim/mesajlarim')}
-                  className="w-full bg-blue-600 hover:dark:bg-white/5 hover:bg-black/5 hover:text-neutral-900 text-white  font-semibold py-3 px-6 rounded-md transition duration-300 "
+                  className="w-full bg-blue-600 hover:dark:bg-white/5 hover:bg-blue-700 text-white  font-semibold py-3 px-6 rounded-xl transition-all hover:scale-105 active:scale-95 active:rounded-3xl "
               >
                 Mesajlarımı Görüntüle
               </Button>

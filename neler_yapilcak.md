@@ -4,5 +4,5 @@
 - Admin manage klasorundeki listeleme sayfalarına sayfa sayfa gösterme mantığını getirelim.
 - Adminde kullşanıcı arama dropdownlara id ile arama getirelim.
 
--topluluk yap
--ai özelliklerini yap sanatçı ve esereki
+- topluluk yap
+- ai özelliklerini yap sanatçı ve esereki

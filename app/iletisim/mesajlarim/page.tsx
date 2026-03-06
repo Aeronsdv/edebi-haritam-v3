@@ -109,7 +109,7 @@ export default function MyContactsPage() {
             </p>
           </div>
           <Link href="/iletisim">
-            <Button className="!bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-md transition duration-300 hover:scale-105 flex items-center gap-2">
+            <Button className="!bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-xl transition-all hover:scale-105 flex items-center gap-2 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
               <Plus size={20} />
               Yeni Mesaj Gönder
             </Button>
@@ -130,6 +130,7 @@ export default function MyContactsPage() {
             <Link
               key={contact.id}
               href={`/iletisim/mesajlarim/${contact.id}`}
+              className="gap-4 flex flex-col"
             >
               <motion.div
                 key={contact.id}

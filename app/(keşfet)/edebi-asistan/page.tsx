@@ -671,7 +671,7 @@ export default function EdebiAsistanPage() {
                 <Button 
                   type="submit" 
                   disabled={isLoading || !input.trim()}
-                  className="p-6 !bg-blue-500 hover:!bg-blue-600 dark:text-white text-white rounded-xl"
+                  className="p-6 !bg-blue-600 hover:!bg-blue-700 dark:text-white text-white rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                 >
                   <Send size={18} />
                 </Button>
@@ -683,7 +683,7 @@ export default function EdebiAsistanPage() {
           </div>            {/* Quick Questions */}
           <div>
             <h3 className="text-xl font-semibold dark:text-white text-neutral-900 mb-4">💡 Hızlı Sorular</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 ">
               {[
                 "Edebi Haritam sitesi ne işe yarar?",
                 "Haritada sanatçıları nasıl bulabilirim?",
@@ -703,7 +703,7 @@ export default function EdebiAsistanPage() {
               ].map((question, index) => (
                 <button
                   key={index}
-                  className="text-left justify-start h-auto p-3 text-sm dark:bg-white/5 bg-black/5 border-2 dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 hover:border-white/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="text-left justify-start h-auto p-3 text-sm dark:bg-white/5 bg-black/5 border-2 dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 hover:border-white/10 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                   onClick={() => setInput(question)}
                   disabled={isLoading}
                 >

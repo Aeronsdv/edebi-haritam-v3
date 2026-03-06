@@ -5,7 +5,8 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Brain, CircleAlert, Clock, Eye, Pencil, UserPen, Volume2, VolumeX } from 'lucide-react';
+import { Brain, CircleAlert, ChevronRight, Clock, Eye, Pencil, Sparkles, UserPen, Volume2, VolumeX, X } from 'lucide-react';
+import aiGif from '@/public/ai.gif';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import { useToast } from '@/components/ui/use-toast';
 import dynamic from 'next/dynamic';
@@ -66,6 +67,9 @@ export default function BookDetailPage() {
   const [editContentSummary, setEditContentSummary] = useState('');
   const [readingSection, setReadingSection] = useState<string | null>(null);
   const [parsedContents, setParsedContents] = useState<Record<string, string>>({});
+  const [aiExploreLoading, setAiExploreLoading] = useState(false);
+  const [aiExploreResult, setAiExploreResult] = useState<string | null>(null);
+  const [aiExploreError, setAiExploreError] = useState<string | null>(null);
   const { data: session } = useSession();
   const params = useParams();
   const bookId = params.id as string;
@@ -369,6 +373,39 @@ export default function BookDetailPage() {
 
   // Edit form JSX is inlined directly to avoid re-mount on state change
 
+  // AI Explore function
+  const handleAiExplore = async () => {
+    if (aiExploreLoading || !book) return;
+
+    setAiExploreLoading(true);
+    setAiExploreError(null);
+    setAiExploreResult(null);
+
+    try {
+      const response = await fetch('/api/ai/explore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          artistName: book.name,
+          artistContent: book.content,
+          artistContentEdb: book.content_edb,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Bir hata oluştu');
+      }
+
+      setAiExploreResult(data.summary);
+    } catch (err) {
+      setAiExploreError(err instanceof Error ? err.message : 'Bir hata oluştu');
+    } finally {
+      setAiExploreLoading(false);
+    }
+  };
+
   return (
     <div className="container mx-auto px-5 py-6">
       <div className="flex flex-col lg:flex-row gap-8">
@@ -496,11 +533,69 @@ export default function BookDetailPage() {
               <button onClick={() => setShowTurkish(true)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden transition-all duration-200 active:scale-95 active:rounded-3xl "><Eye size={18} /> Türkçe</button>
             )}
             {showTurkish ? (
-              <Link href={`/ai`} className="ai hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl "><Brain size={18} /> Yapay Zeka</Link>
+              <button
+                onClick={handleAiExplore}
+                disabled={aiExploreLoading || !!aiExploreResult}
+                className={`${aiExploreLoading ? 'ai-active ai-active-text' : aiExploreResult ? 'ai-active opacity-60 cursor-not-allowed' : 'hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 ai'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl disabled:cursor-wait`}
+                aria-label="Yapay Zeka ile Keşfet"
+              >
+                {aiExploreLoading ? (
+                  <><Image src={aiGif} alt="AI" width={22} height={22} unoptimized /> <span className="ai-active-text">Düşünüyor...</span></>
+                ) : (
+                  <><Sparkles size={18} /> Keşfet</>
+                )}
+              </button>
             ) : (
-              <Link href={`/ai`} className="ai hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl "><Brain size={18} /> AI</Link>
+              <button
+                onClick={handleAiExplore}
+                disabled={aiExploreLoading || !!aiExploreResult}
+                className={`${aiExploreLoading ? 'ai-active ai-active-text' : aiExploreResult ? 'ai-active opacity-60 cursor-not-allowed' : 'hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 ai'} px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl disabled:cursor-wait`}
+                aria-label="Explore with AI"
+              >
+                {aiExploreLoading ? (
+                  <><Image src={aiGif} alt="AI" width={22} height={22} unoptimized /> <span className="ai-active-text">Thinking...</span></>
+                ) : (
+                  <><Sparkles size={18} /> Explore</>
+                )}
+              </button>
             )}
           </div>
+
+          {/* AI Explore Result Panel */}
+          {(aiExploreResult || aiExploreError) && (
+            <div className="mb-8 ai-card ai-card-border border-2 rounded-3xl p-6 animate-in fade-in slide-in-from-top-2 duration-300 relative">
+              <div className="flex justify-end items-start mb-2  w-full absolute -top-3 -right-3">
+                <button
+                  onClick={() => { setAiExploreResult(null); setAiExploreError(null); }}
+                  className="dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-black transition-colors p-1 rounded-lg hover:dark:bg-white/10 hover:bg-black/10 absolute "
+                  aria-label="Kapat"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              {aiExploreError ? (
+                <div className="dark:bg-red-500/20 bg-red-100 border dark:border-red-500/20 border-red-200 text-red-700 dark:text-red-400 px-4 py-3 rounded-xl flex items-center gap-2">
+                  <CircleAlert size={18} />
+                  {aiExploreError}
+                </div>
+              ) : (
+                <>
+                  <div className="artist-markdown dark:text-neutral-300 text-neutral-600 leading-relaxed">
+                    <MarkdownPreview source={aiExploreResult || ''} style={{ background: 'transparent', padding: 0 }} />
+                  </div>
+                  <div className="mt-5 flex justify-end">
+                    <Link
+                      href={`/ai/${bookId}`}
+                      className="inline-flex items-center gap-2 dark:bg-white dark:text-black hover:scale-105 font-semibold px-5 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"
+                    >
+                      {showTurkish ? 'Daha Fazla Detay' : 'More Details'}
+                      <ChevronRight size={18} />
+                    </Link>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Show either edit form or content */}
           {isEditing ? (
