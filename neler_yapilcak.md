@@ -6,3 +6,6 @@
 
 - topluluk yap
 - ai özelliklerini yap sanatçı ve esereki
+
+- koleksiyona collab özelliği ekle başka kullanıcı eklenip düzenlemesine izin ver
+
