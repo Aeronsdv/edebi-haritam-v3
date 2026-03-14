@@ -219,14 +219,14 @@ export default function Navbar({ session }: { session: Session | null }) {
                                 animate={{ opacity: 1, y: 0}}
                                 transition={{ duration: 1.5, delay: 1.6 }}
                               >
-                                <Link href="/topluluk" legacyBehavior passHref>
-                                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                                  <Link href="/topluluk">
                                     <span className="relative">
                                       Topluluk
                                       <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none animate-bounce">Yakında</span>
                                     </span>
-                                  </NavigationMenuLink>
-                                </Link>
+                                  </Link>
+                                </NavigationMenuLink>
                               </motion.div>
                             </NavigationMenuItem>
                             <NavigationMenuItem>
@@ -235,11 +235,11 @@ export default function Navbar({ session }: { session: Session | null }) {
                                 animate={{ opacity: 1, y: 0}}
                                 transition={{ duration: 1.5, delay: 1.8 }}
                               >
-                                <Link href="/iletisim" legacyBehavior passHref>
-                                  <NavigationMenuLink className={navigationMenuTriggerStyle()}>
+                                <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
+                                  <Link href="/iletisim">
                                     İletişim
-                                  </NavigationMenuLink>
-                                </Link>
+                                  </Link>
+                                </NavigationMenuLink>
                               </motion.div>
                             </NavigationMenuItem>
                         </NavigationMenuList>

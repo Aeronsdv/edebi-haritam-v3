@@ -9,10 +9,14 @@ export default function NotFound() {
       <p className="text-muted-foreground text-center max-w-md">
         Aradığınız sayfa bulunamadı. Sayfa kaldırılmış veya URL değişmiş olabilir.
       </p>
-      <Button asChild>
-        <Link href="/">Ana Sayfaya Dön</Link>
-        <Link href="/iletisim">Geri Bildirim</Link>
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button asChild>
+          <Link href="/">Ana Sayfaya Dön</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/iletisim">Geri Bildirim</Link>
+        </Button>
+      </div>
     </div>
   )
 }

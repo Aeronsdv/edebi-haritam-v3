@@ -209,7 +209,7 @@ export default function ContactPage() {
 
               {/* Mesaj İçeriği */}
               <div>
-                <label className="block text-sm font-semibold text-white mb-2">
+                <label className="block text-sm font-semibold dark:text-white mb-2">
                   Mesaj İçeriği <span className="text-red-400">*</span>
                 </label>
                 <div className="border border-white/20 rounded-md overflow-hidden dark:bg-white/5 bg-black/5">

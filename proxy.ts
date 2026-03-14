@@ -27,7 +27,7 @@ function shouldTrack(pathname: string): boolean {
   return true;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
   // Analytics tracking yapılmalı mı kontrol et
