@@ -214,7 +214,7 @@ export default function BooksPage() {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Web'de Ara - Google Books veritabanından kitap arayın</p>
+                    <p>Web'de Ara kitap arayın</p>
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -287,36 +287,39 @@ export default function BooksPage() {
             {/* Mobile Layout */}
             <div className='flex md:hidden flex-col gap-4'>
               {/* Web'de Ara Butonu - Mobile */}
-              <div className='flex justify-start'>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => setShowGoogleBooksModal(true)}
-                      className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl hover:dark:bg-white/10 hover:bg-black/10 transition-all"
-                    >
-                      <Globe className="w-6 h-6 text-blue-600" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Web'de Ara - Google Books veritabanından kitap arayın</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
+              
 
               {/* Arama Çubuğu - Mobile */}
               <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
                 <div className="flex flex-col gap-3">
-                  <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
-                    <Search className="w-4 h-4 absolute left-3" />
-                    <input
-                      type="text"
-                      placeholder="Eserlerde ara..."
-                      className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      disabled={loading}
-                    />
+                  <div className='flex gap-2'>
+                    <div className='flex justify-start'>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => setShowGoogleBooksModal(true)}
+                            className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 rounded-xl hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all "
+                          >
+                            <Globe className="w-6 h-6 text-blue-600" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Web'de Ara kitap arayın</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <div className='flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative'>
+                      <Search className="w-4 h-4 absolute left-3" />
+                      <input
+                        type="text"
+                        placeholder="Eserlerde ara..."
+                        className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        disabled={loading}
+                      />
+                    </div>
                   </div>
                   <button
                     onClick={handleSearch}
@@ -352,7 +355,7 @@ export default function BooksPage() {
                           <button
                             key={value}
                             onClick={() => setSortBy(value as SortOption)}
-                            className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                            className={`w-full text-left px-3 py-2 rounded-md text-sm transition-all ${
                               sortBy === value 
                                 ? 'bg-blue-600 text-white' 
                                 : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'

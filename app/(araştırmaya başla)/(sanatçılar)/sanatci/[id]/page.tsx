@@ -247,7 +247,7 @@ export default function ArtistDetailPage() {
         utteranceRef.current = new SpeechSynthesisUtterance(sentence);
         utteranceRef.current.lang = showTurkish ? 'tr-TR' : 'en-US';
         utteranceRef.current.rate = 1.5;
-        utteranceRef.current.pitch = 0.5;
+        utteranceRef.current.pitch = 0.9;
 
         // Cümle başladığında
         utteranceRef.current.onstart = () => {
@@ -900,14 +900,14 @@ export default function ArtistDetailPage() {
               <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
                 <h2 className="text-2xl font-bold">Hakkında</h2>
                 {showTurkish === true && (
-                  <button onClick={() => setShowTurkish(false)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Languages size={18} /> English</button>
+                  <button onClick={() => setShowTurkish(false)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden transition-all duration-200 active:scale-95 active:rounded-3xl"><Languages size={18} /> English</button>
                 )}
 
                 <div className="">
                   {isReadingAbout ? (
-                    <button onClick={() => stopSpeaking('about')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Okumayı durdur"><VolumeX size={18} className="animate-pulse" /> Durdur</button>
+                    <button onClick={() => stopSpeaking('about')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl" aria-label="Okumayı durdur"><VolumeX size={18} className="animate-pulse" /> Durdur</button>
                   ) : (
-                    <button onClick={() => speak(artist.content_tr, 'about')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Sesli oku"><Volume2 size={18} /> Dinle</button>
+                    <button onClick={() => speak(artist.content_tr, 'about')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl" aria-label="Sesli oku"><Volume2 size={18} /> Dinle</button>
                   )}
                 </div>
               </div>
@@ -926,14 +926,14 @@ export default function ArtistDetailPage() {
               <div className='flex justify-between items-center mb-4 flex-wrap gap-3'>
                 <h2 className="text-2xl font-bold">About</h2>
                 {showTurkish === false && (
-                  <button onClick={() => setShowTurkish(true)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm"><Languages size={18} /> Türkçe</button>
+                  <button onClick={() => setShowTurkish(true)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-base font-semibold max-sm:flex gap-2 items-center hidden transition-all duration-200 active:scale-95 active:rounded-3xl "><Languages size={18} /> Türkçe</button>
                 )}
 
                 <div>
                   {isReadingAbout ? (
-                    <button onClick={() => stopSpeaking('about')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Stop reading"><VolumeX size={18} className="animate-pulse" /> Stop</button>
+                    <button onClick={() => stopSpeaking('about')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl " aria-label="Stop reading"><VolumeX size={18} className="animate-pulse" /> Stop</button>
                   ) : (
-                    <button onClick={() => speak(artist.content_en, 'about')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Read aloud"><Volume2 size={18} /> Listen</button>
+                    <button onClick={() => speak(artist.content_en, 'about')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl " aria-label="Read aloud"><Volume2 size={18} /> Listen</button>
                   )}
                 </div>
               </div>
@@ -954,9 +954,9 @@ export default function ArtistDetailPage() {
                 <h2 className="text-2xl font-bold">Edebi Kişiliği</h2>
                 <div>
                   {isReadingLiterary ? (
-                    <button onClick={() => stopSpeaking('literary')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Okumayı durdur"><VolumeX size={18} className="animate-pulse" /> Durdur</button>
+                    <button onClick={() => stopSpeaking('literary')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl " aria-label="Okumayı durdur"><VolumeX size={18} className="animate-pulse" /> Durdur</button>
                   ) : (
-                    <button onClick={() => speak(artist.content_edb, 'literary')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Sesli oku"><Volume2 size={18} /> Dinle</button>
+                    <button onClick={() => speak(artist.content_edb, 'literary')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl " aria-label="Sesli oku"><Volume2 size={18} /> Dinle</button>
                   )}
                 </div>
               </div>
@@ -976,9 +976,9 @@ export default function ArtistDetailPage() {
                 <h2 className="text-2xl font-bold">Literary personality</h2>
                 <div>
                   {isReadingLiterary ? (
-                    <button onClick={() => stopSpeaking('literary')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Stop reading"><VolumeX size={18} className="animate-pulse" /> Stop</button>
+                    <button onClick={() => stopSpeaking('literary')} className="dark:bg-red-500/20 dark:text-red-400 bg-red-100 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl " aria-label="Stop reading"><VolumeX size={18} className="animate-pulse" /> Stop</button>
                   ) : (
-                    <button onClick={() => speak(artist.content_edb_en, 'literary')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm" aria-label="Read aloud"><Volume2 size={18} /> Listen</button>
+                    <button onClick={() => speak(artist.content_edb_en, 'literary')} className="dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl " aria-label="Read aloud"><Volume2 size={18} /> Listen</button>
                   )}
                 </div>
               </div>
@@ -1043,7 +1043,7 @@ export default function ArtistDetailPage() {
               </ul>
               {artist.books.length > 2 && (
                 <div className="mt-6 w-full text-center">
-                  <Link href={`/eserler`} className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-6 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm">
+                  <Link href={`/eserler`} className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-6 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl">
                     {showTurkish ? `Tüm kitapları gör (${artist.books.length})` : `View all books (${artist.books.length})`}
                   </Link>
                 </div>
@@ -1153,11 +1153,11 @@ export default function ArtistDetailPage() {
                   {artist.source.map((src, index) => (
                     <li key={index}>
                       {src.source_des ? (
-                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm">
+                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl">
                           {src.source_des}
                         </a>
                       ) : (
-                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl shadow-sm break-all">
+                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl break-all">
                           {src.source}
                         </a>
                       )}

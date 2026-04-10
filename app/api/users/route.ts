@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
           createdAt: true,
           userStats: {
             select: {
-              score: true
+              score: true,
+              achievementScore: true
             }
           },
           _count: {

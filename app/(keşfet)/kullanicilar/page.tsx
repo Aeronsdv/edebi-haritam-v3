@@ -9,6 +9,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Users, MapPin, BookOpen, Calendar, Search, Crown, BadgeCheck, Send, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import { getLevelInfo } from '@/lib/level';
 
 interface User {
   id: string;
@@ -20,6 +21,7 @@ interface User {
   createdAt: Date;
   userStats: Array<{
     score: number;
+    achievementScore: number;
   }>;
   _count: {
     routes: number;
@@ -45,7 +47,8 @@ interface ApiResponse {
 function UserCard({ user }: { user: User }) {
   const userStats = user.userStats[0];
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
-  const userLevel = userStats?.score ? Math.floor(userStats.score / 100) + 1 : 1;
+  const totalPoints = (userStats?.score || 0) + (userStats?.achievementScore || 0);
+  const userLevel = getLevelInfo(totalPoints).level;
 
   return (
     <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 transition-all hover:scale-105">

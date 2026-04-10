@@ -215,7 +215,6 @@ export class AchievementManager {
       prisma.userStat.update({
         where: { id: userId },
         data: {
-          score: { increment: achievement.points },
           achievementScore: { increment: achievement.points }
         }
       }),

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { getLevelInfo } from "@/lib/level";
 import { PenTool, Star, Target, Zap } from "lucide-react";
 
 interface UserStatsCardProps {
@@ -22,9 +23,8 @@ interface UserStatsCardProps {
 }
 
 export function UserStatsCard({ stats }: UserStatsCardProps) {
-  const level = Math.floor(stats.score / 100) + 1;
-  const nextLevelScore = level * 100;
-  const progress = ((stats.score % 100) / 100) * 100;
+  const totalXp = (stats.score || 0) + (stats.achievementScore || 0);
+  const { level, nextLevelTotalXp, progressPercent } = getLevelInfo(totalXp);
 
   const [eggClicks, setEggClicks] = useState(0);
   const [eggBubble, setEggBubble] = useState<string | null>(null);
@@ -100,10 +100,10 @@ export function UserStatsCard({ stats }: UserStatsCardProps) {
             <div className="flex items-center justify-between text-sm dark:text-neutral-400 text-neutral-500">
               <span>Toplam XP</span>
               <span className="font-medium text-foreground">
-                {stats.score} / {nextLevelScore}
+                {totalXp} / {nextLevelTotalXp}
               </span>
             </div>
-            <Progress value={progress} className="h-2" />
+            <Progress value={progressPercent} className="h-2" />
           </div>
 
           {/* Compact stats */}

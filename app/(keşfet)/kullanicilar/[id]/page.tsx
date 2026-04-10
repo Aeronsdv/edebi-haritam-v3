@@ -10,6 +10,7 @@ import { SlidingTabs, SlidingTabsList, SlidingTabsTrigger, SlidingTabsContent } 
 import Link from 'next/link';
 import Image from 'next/image';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
+import { getLevelInfo } from '@/lib/level';
 import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
@@ -112,7 +113,8 @@ async function getUser(userId: string) {
 function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }) {
   const userStats = user.userStats[0];
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
-  const userLevel = userStats?.score ? Math.floor(userStats.score / 100) + 1 : 1;
+  const totalPoints = (userStats?.score || 0) + (userStats?.achievementScore || 0);
+  const userLevel = getLevelInfo(totalPoints).level;
 
   return (
     <Card className="mb-8 overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 ">
@@ -167,7 +169,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
           {userStats && (
             <Badge className="bg-white/5 text-white !border-white/5 !border-2 backdrop-blur-sm flex items-center space-x-1">
               <Award className="w-3 h-3" />
-              <span>Seviye {Math.floor((userStats.score || 0) / 100) + 1}</span>
+              <span>Seviye {userLevel}</span>
             </Badge>
           )}
           {isOwnProfile && (

@@ -193,28 +193,28 @@ export default async function About() {
                         <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Yeni Edebi Haritam V3 🎉</h4>
                         <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">4 <AlignJustify /></span>
                     </div>
-                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/coming-soon" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/3KugKFqroOo" title="Edebi Haritam V3 Tanıtım" frameBorder="0" allowFullScreen></iframe>
                 </div>
                 <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full mb-4">
                     <div className="flex items-center justify-between w-full">
                         <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Yeni Edebi Haritam V2 😎</h4>
                         <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">3 <AlignJustify /></span>
                     </div>
-                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/gIQN2XB9AiI" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/gIQN2XB9AiI" title="Edebi Haritam V2 Tanıtım" frameBorder="0" allowFullScreen></iframe>
                 </div>
                 <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
                     <div className="flex items-center justify-between w-full">
                         <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">Tanıtım Filmi 📹</h4>
                         <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">2 <AlignJustify /></span>
                     </div>
-                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/ymWWfknJPeU" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/ymWWfknJPeU" title="Edebi Haritam Tanıtım Filmi" frameBorder="0" allowFullScreen></iframe>
                 </div>
                 <div className="flex flex-col items-center gap-4 w-[48%] max-md:w-full">
                     <div className="flex items-center justify-between w-full">
                         <h4 className="bg-blue-500 rounded-3xl text-base font-medium px-4 py-2">İlk Lansman 💪</h4>
                         <span className="bg-white/5 border-2 border-white/5 py-2 px-4 rounded-3xl flex items-center gap-2">1 <AlignJustify /></span>
                     </div>
-                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/_1IMGEO1-nY" title="Edebi Haritam İlk Tanıtım" frameBorder="0" allowFullScreen></iframe>
+                    <iframe className="rounded-3xl w-full h-[400px]" src="https://www.youtube.com/embed/_1IMGEO1-nY" title="Edebi Haritam İlk Lansman" frameBorder="0" allowFullScreen></iframe>
                 </div>
             </section>
 

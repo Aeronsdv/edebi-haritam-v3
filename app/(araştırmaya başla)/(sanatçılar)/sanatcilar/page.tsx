@@ -247,7 +247,7 @@ export default function ArtistsPage() {
                           <button
                             key={value}
                             onClick={() => setSortBy(value as SortOption)}
-                            className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
+                            className={`w-full text-left px-3 py-2 rounded-md text-sm transition-all ${
                               sortBy === value 
                                 ? 'bg-blue-600 text-white' 
                                 : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'

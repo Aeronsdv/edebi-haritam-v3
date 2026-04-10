@@ -60,7 +60,7 @@ export async function POST(
     });
 
     // Update user's score
-    const pointsToAdd = status === 'APPROVED' ? score : -Math.floor(score / 5);
+    const pointsToAdd = status === 'APPROVED' ? score : -Math.floor(score / 2);
     await prisma.userStat.upsert({
       where: { id: edit.userId },
       create: {

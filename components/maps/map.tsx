@@ -119,7 +119,7 @@ function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) 
         center={[41.1, 29]}
         zoom={11}
         style={{ height: "100%", width: "100%" }}
-        className="z-0 rounded-xl sm:rounded-2xl lg:rounded-3xl"
+        className="z-0 rounded-3xl"
         preferCanvas={true}
         zoomControl={true}
         scrollWheelZoom={true}
