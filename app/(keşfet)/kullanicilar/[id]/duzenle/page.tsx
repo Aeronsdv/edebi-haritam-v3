@@ -93,7 +93,7 @@ export default async function EditProfilePage({
     <div className="container mx-auto px-4 py-8 max-w-2xl">
       
       
-      <Card className="mt-6 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
+      <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2 dark:text-white text-neutral-900">
             <span>Profili Düzenle</span>
@@ -206,12 +206,12 @@ export default async function EditProfilePage({
 
             {/* Butonlar */}
             <div className="flex space-x-4 pt-6">
-              <Button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white border-0 rounded-xl font-medium">
+              <Button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white border-0 rounded-xl font-medium hover:scale-105 active:scale-95 active:rounded-3xl transition-all" >
                 <Save className="w-4 h-4 mr-2" />
                 Değişiklikleri Kaydet
               </Button>
               <Link href={`/kullanicilar/${user.id}`}>
-                <Button type="button" className="flex-1 dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl">
+                <Button type="button" className="flex-1 dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
                   İptal
                 </Button>
               </Link>

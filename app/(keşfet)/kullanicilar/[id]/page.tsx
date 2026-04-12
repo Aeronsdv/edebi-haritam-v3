@@ -12,7 +12,7 @@ import Image from 'next/image';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
 import { FollowButton } from '@/components/FollowButton';
 import { getLevelInfo } from '@/lib/level';
-import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus } from 'lucide-react';
+import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 // Badge icon mapping
@@ -116,164 +116,228 @@ async function getUser(userId: string) {
 function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }) {
   const followerCount = user._count?.followers || 0;
   const followingCount = user._count?.following || 0;
-  const userStats = user.userStats[0];
+  const userStats = user.userStats?.[0];
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
   const totalPoints = (userStats?.score || 0) + (userStats?.achievementScore || 0);
   const userLevel = getLevelInfo(totalPoints).level;
 
   return (
-    <Card className="mb-8 overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 ">
-      {/* Banner Section */}
-      <div className="relative h-74 bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
-        {user.banner ? (
-          <Image
-            src={user.banner}
-            alt="Kapak fotoğrafı"
-            fill
-            className="object-cover"
-            style={{ objectPosition: `center ${user.bannerPosition ?? 50}%` }}
-            priority
-          />
-        ) : (
-          <>
-            {/* Banner Background Pattern */}
-            <div className="absolute inset-0 opacity-20">
-              <div className="w-full h-full" style={{
-                backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M0 0h40v40H0V0zm40 40h40v40H40V40z' fill-opacity='0.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-              }}></div>
-            </div>
-            {/* Edebi Haritam Text */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <h2 className="text-6xl font-bold text-white/10 tracking-wider">
-                Edebi Haritam
-              </h2>
-            </div>
-          </>
-        )}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 mb-8">
+      {/* LEFT COLUMN: Profile Info Card */}
+      <div className="lg:col-span-5 flex flex-col">
+        <Card className="overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-md border-2 dark:border-white/5 border-black/5 rounded-3xl relative h-full">
 
-        {/* Profile Picture Overlay - Centered */}
-        <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
-          <div className="relative w-32 h-32 rounded-full overflow-hidden dark:bg-white/10 bg-black/10 border-2 dark:border-white/5 border-black/5 shadow-2xl backdrop-blur-sm">
-            {user.image ? (
+          {/* Banner Section */}
+          <div className="relative h-40 sm:h-48 w-full bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
+            {user.banner ? (
               <Image
-                src={user.image}
-                alt={user.name || 'Kullanıcı'}
+                src={user.banner}
+                alt="Kapak fotoğrafı"
                 fill
                 className="object-cover"
+                style={{ objectPosition: `center ${user.bannerPosition ?? 50}%` }}
+                priority
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-white/80 bg-gradient-to-br from-blue-500/20 to-purple-500/20">
-                <Users className="w-16 h-16" />
-              </div>
+              <>
+                <div className="absolute inset-0 opacity-20">
+                  <div className="w-full h-full" style={{
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M0 0h40v40H0V0zm40 40h40v40H40V40z' fill-opacity='0.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+                  }}></div>
+                </div>
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <h2 className="text-4xl md:text-5xl font-black text-white/20 tracking-widest uppercase">
+                    EDEBİ HARİTAM
+                  </h2>
+                </div>
+              </>
             )}
+
+            {/* Profile Picture Overlay - Centered exactly on the bottom edge */}
+            <div className="absolute -bottom-16 md:-bottom-20 left-1/2 transform -translate-x-1/2 z-30">
+              <div className="relative group">
+                <div className="relative w-32 h-32 md:w-36 md:h-36 rounded-full overflow-hidden dark:bg-white/5 bg-black/5 border-4 dark:border-white/5 border-black/5 shadow-2xl backdrop-blur-md">
+                  {user.image ? (
+                    <Image
+                      src={user.image}
+                      alt={user.name || 'Kullanıcı'}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-white/90 bg-gradient-to-br from-blue-500/80 to-purple-500/80">
+                      <Users className="w-16 h-16 md:w-20 md:h-20" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Crown Badge */}
+                {user.isAdmin && (
+                  <div className="absolute -top-1 -right-0 w-4 h-4 rotate-30 w-8 h-8 md:w-10 md:h-10 z-40 drop-shadow-lg">
+                    <Crown className="w-full h-full text-yellow-500 fill-yellow-500" />
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
 
-        {/* User Level Badge and Edit Button */}
-        <div className="absolute top-4 right-4 flex items-center space-x-3">
-          {userStats && (
-            <Badge className="bg-white/5 text-white !border-white/5 !border-2 backdrop-blur-sm flex items-center space-x-1">
-              <Award className="w-3 h-3" />
-              <span>Seviye {userLevel}</span>
-            </Badge>
-          )}
-          {isOwnProfile && (
-            <Link href={`/kullanicilar/${user.id}/duzenle`}>
-              <Button size="sm" className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm rounded-full text-[12px]">
-                <Edit className="w-3 h-3 mr-2" />
-                Profili Düzenle
-              </Button>
-            </Link>
-          )}
-        </div>
+          <CardContent className="px-6 md:px-8 pb-8 relative z-10 pt-20 md:pt-24 flex flex-col items-center text-center">
 
-        {/* Admin Badge */}
-        {user.isAdmin && (
-          <div className="absolute top-4 left-4">
-            <Badge className="dark:bg-white/5 bg-black/5 text-white border-2 dark:border-white/5 border-black/5 backdrop-blur-sm">Admin</Badge>
-          </div>
-        )}
-      </div>
-
-      <CardContent className="pt-20 pb-8">
-        {/* Centered User Info */}
-        <div className="text-center space-y-6">
-          {/* User Name and Join Date */}
-          <div>
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <h1 className="text-3xl font-bold dark:text-white text-neutral-900">{user.name || 'İsimsiz Kullanıcı'}</h1>
+            {/* User Name & Verification */}
+            <div className="flex items-center flex-wrap justify-center gap-2 mb-1 w-full">
+              <h1 className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 tracking-tight">{user.name || 'İsimsiz Kullanıcı'}</h1>
               {user.verified && (
                 <BadgeCheck size={28} className="text-white fill-blue-500 flex-shrink-0" />
               )}
             </div>
-            <div className="flex items-center justify-center space-x-2">
-              <span className="text-sm dark:text-neutral-300 text-neutral-600">
+
+            {/* Join Date */}
+            <div className="flex items-center text-sm dark:text-neutral-400 text-neutral-500 mb-4 font-medium justify-center w-full">
+              <Calendar className="w-4 h-4 mr-1 opacity-70" />
+              <span>
                 {new Date(user.createdAt).toLocaleDateString('tr-TR', {
-                  year: 'numeric',
                   month: 'long',
-                  day: 'numeric'
+                  year: 'numeric'
                 })} tarihinde katıldı
               </span>
             </div>
-            {!isOwnProfile && (
-              <div className="flex justify-center mt-4">
-                <FollowButton userId={user.id} initialFollowerCount={followerCount} />
-              </div>
-            )}
-          </div>
 
-          {/* User Badges */}
-          {user.userBadges && user.userBadges.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-3">
-              {user.userBadges.map((userBadge: any) => (
+            {/* Badges / Level */}
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-4 w-full">
+              {userStats && (
+                <Badge className="dark:bg-white bg-neutral-800 dark:text-black text-white hover:bg-neutral-700 dark:hover:bg-neutral-200 px-3 py-1">
+                  <Award className="w-4 h-4 mr-1" />
+                  <span className="font-medium text-sm">Seviye {userLevel}</span>
+                </Badge>
+              )}
+              {user.userBadges?.map((userBadge: any) => (
                 <UserBadge key={userBadge.id} userBadge={userBadge} />
               ))}
             </div>
-          )}
 
-          {/* Bio with Markdown Support */}
-          {user.bio ? (
-            <div className=" max-w-2xl mx-auto">
-              <div className="dark:text-neutral-300 text-neutral-600 leading-relaxed">
-                <ReactMarkdown
-                  components={{
-                    p: ({ children }) => <p className="mb-3">{children}</p>,
-                    strong: ({ children }) => <strong className="font-semibold dark:text-white text-neutral-900">{children}</strong>,
-                    em: ({ children }) => <em className="italic">{children}</em>,
-                    a: ({ children, href }) => <a href={href} className="text-blue-400 hover:text-blue-300 underline transition-colors">{children}</a>,
-                    ul: ({ children }) => <ul className="list-disc list-inside mb-3 space-y-1">{children}</ul>,
-                    ol: ({ children }) => <ol className="list-decimal list-inside mb-3 space-y-1">{children}</ol>,
-                    li: ({ children }) => <li>{children}</li>,
-                  }}
-                >
-                  {user.bio}
-                </ReactMarkdown>
+            {/* Follow / Edit Button */}
+            <div className="w-full mb-8 flex justify-center">
+              {isOwnProfile ? (
+                <Link href={`/kullanicilar/${user.id}/duzenle`} className="w-full sm:w-auto">
+                  <Button className="w-full sm:w-auto dark:bg-white/5 bg-black/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-900 dark:text-white rounded-xl font-semibold px-6 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+                    <Edit className="w-4 h-4 mr-2" />
+                    Profili Düzenle
+                  </Button>
+                </Link>
+              ) : (
+                <div className="w-full sm:w-auto">
+                  <FollowButton userId={user.id} initialFollowerCount={followerCount} />
+                </div>
+              )}
+            </div>
+
+            {/* Bio */}
+            <div className="w-full text-center lg:text-left mt-auto">
+              <h3 className="text-sm font-bold tracking-widest uppercase dark:text-white mb-2">Hakkımda</h3>
+              {user.bio ? (
+                <div className="dark:text-neutral-400 text-neutral-500 leading-relaxed text-sm format-md">
+                  <ReactMarkdown
+                    components={{
+                      p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
+                      strong: ({ children }) => <strong className="font-semibold dark:text-white text-neutral-900">{children}</strong>,
+                      em: ({ children }) => <em className="italic">{children}</em>,
+                      a: ({ children, href }) => <a href={href} className="text-blue-500 hover:text-blue-400 underline transition-colors">{children}</a>,
+                      ul: ({ children }) => <ul className="list-disc list-inside mb-3 space-y-1">{children}</ul>,
+                      ol: ({ children }) => <ol className="list-decimal list-inside mb-3 space-y-1">{children}</ol>,
+                      li: ({ children }) => <li>{children}</li>,
+                    }}
+                  >
+                    {user.bio}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <p className="dark:text-neutral-500 text-neutral-400 text-sm italic">Bu kullanıcı henüz bir biyografi eklememiş.</p>
+              )}
+            </div>
+
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* RIGHT COLUMN: Stats & Comments */}
+      <div className="lg:col-span-7 flex flex-col space-y-4 lg:space-y-6">
+
+        {/* Modern Stats Grid (Individual Mini Cards) */}
+        <div className="grid grid-cols-3 gap-4">
+          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/10 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+            <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{totalContributions}</div>
+            <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Katkı</div>
+          </Card>
+          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/10 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+            <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followerCount}</div>
+            <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takipçi</div>
+          </Card>
+          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/10 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+            <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followingCount}</div>
+            <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takip</div>
+          </Card>
+        </div>
+
+        {/* Comments / Reviews Mockup Card */}
+        <Card className="flex-grow border-0 rounded-none">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-blue-500/20 rounded-xl">
+                <MessageSquare className="w-5 h-5 text-blue-500" />
               </div>
+              <h3 className="text-xl font-bold dark:text-white tracking-tight">Kullanıcı Değerlendirmeleri</h3>
             </div>
-          ) : (
-            <div className="max-w-2xl mx-auto">
-              <p className="dark:text-neutral-400 text-neutral-500 italic">Bu kullanıcı henüz bir biyografi eklememiş.</p>
-            </div>
-          )}
+            <Badge className="bg-blue-500/10 text-blue-500 border-none">Yakında</Badge>
+          </div>
 
-          {/* Statistics Grid */}
-          <div className="grid grid-cols-3 gap-6 mt-8 max-w-lg mx-auto">
-            <div className="text-center">
-              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{totalContributions}</div>
-              <div className="text-sm dark:text-neutral-300 text-neutral-600">Toplam Katkı</div>
+          <div className="space-y-4">
+            {/* Mock Comment 1 */}
+            <div className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white ">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold dark:text-white text-neutral-900">Ahmet Yılmaz</p>
+                    <p className="text-xs font-medium dark:text-neutral-400 text-neutral-500">2 gün önce</p>
+                  </div>
+                </div>
+                <div className="flex text-yellow-500 space-x-0.5">
+                  {'★★★★★'.split('').map((star, i) => <span key={i}>{star}</span>)}
+                </div>
+              </div>
+              <p className="text-sm dark:text-neutral-300 text-neutral-600 leading-relaxed font-medium">Bu kullanıcının edebi rotaları bir harika! Kesinlikle takip etmenizi öneririm, çok detaylı hazırlıyor.</p>
             </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followerCount}</div>
-              <div className="text-sm dark:text-neutral-300 text-neutral-600">Takipçi</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followingCount}</div>
-              <div className="text-sm dark:text-neutral-300 text-neutral-600">Takip</div>
+
+            {/* Mock Comment 2 */}
+            <div className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center text-white ">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold dark:text-white text-neutral-900">Ayşe Demir</p>
+                    <p className="text-xs font-medium dark:text-neutral-400 text-neutral-500">1 hafta önce</p>
+                  </div>
+                </div>
+                <div className="flex text-yellow-500 space-x-0.5">
+                  {'★★★★☆'.split('').map((star, i) => <span key={i} className={i === 4 ? 'text-neutral-300' : ''}>{star}</span>)}
+                </div>
+              </div>
+              <p className="text-sm dark:text-neutral-300 text-neutral-600 leading-relaxed font-medium">Eklediği kitap analizleri gerçekten çok derinlikli, yazarın anlattıklarını daha iyi kavramamı sağladı.</p>
             </div>
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </Card>
+
+        {/* Action Button (Extracted outside the Card to prevent clipping on scale) */}
+        <button className="w-full py-3 text-sm text-white font-bold hover:bg-blue-600 bg-blue-500 rounded-3xl hover:scale-105 active:scale-95 active:rounded-3xl transition-transform duration-300 shadow-md">
+          Tüm Değerlendirmeleri Gör
+        </button>
+
+      </div>
+    </div>
   );
 }
 

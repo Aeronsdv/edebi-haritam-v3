@@ -171,7 +171,7 @@ export function BannerUploadSection({ userId, currentBanner, currentBannerPositi
           size="sm"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
-          className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-600 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl
+          className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 hover:dark:bg-white/10 hover:bg-black/10 dark:text-neutral-300 text-neutral-600 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl
           "
         >
           <Camera className="w-4 h-4 mr-2" />
@@ -185,7 +185,7 @@ export function BannerUploadSection({ userId, currentBanner, currentBannerPositi
             size="sm"
             onClick={openEditor}
             disabled={uploading}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-600 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl
+            className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 hover:dark:bg-white/10 hover:bg-black/10 dark:text-neutral-300 text-neutral-600 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl
             "
           >
             <Move className="w-4 h-4 mr-2" />
@@ -200,7 +200,7 @@ export function BannerUploadSection({ userId, currentBanner, currentBannerPositi
             size="sm"
             onClick={handleRemove}
             disabled={uploading}
-            className="dark:bg-red-500/10 bg-red-50 dark:text-red-400 text-red-600 dark:border-red-500/20 border-red-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl
+            className="dark:bg-red-500/10 bg-red-100 dark:text-red-400 !text-red-700 dark:border-red-500/20 border-red-200 hover:dark:bg-red-500/20 hover:bg-red-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl
             "
           >
             <X className="w-4 h-4 mr-1" />
