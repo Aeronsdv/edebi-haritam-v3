@@ -2,6 +2,7 @@ import { Achievement, UserAchievement, UserStat } from "@prisma/client";
 
 import { AchievementsGrid } from "./AchievementsGrid";
 import { UserStatsCard } from "./UserStatsCard";
+import { LeaderboardDialogButton } from "@/components/leaderboard/LeaderboardDialogButton";
 
 interface UserAchievementsSectionProps {
   achievements: Achievement[];
@@ -33,6 +34,9 @@ export function UserAchievementsSection({ achievements, userAchievements, userSt
       <div className="lg:col-span-1">
         <div className="sticky top-10">
           <UserStatsCard stats={userStats} />
+          <div className="mt-3">
+            <LeaderboardDialogButton />
+          </div>
         </div>
       </div>
 

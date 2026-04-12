@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Users, MapPin, BookOpen, Calendar, Search, Crown, BadgeCheck, Send, X } from 'lucide-react';
+import { Users, MapPin, BookOpen, Calendar, Search, Crown, BadgeCheck, Send, X, UserPlus } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { getLevelInfo } from '@/lib/level';
 
@@ -28,6 +28,7 @@ interface User {
     collections: number;
     artistEdits: number;
     bookEdits: number;
+    followers: number;
   };
 }
 
@@ -138,6 +139,11 @@ function UserCard({ user }: { user: User }) {
           <div className="flex items-center space-x-2 text-sm dark:text-neutral-300 text-neutral-600">
             <span className="font-medium dark:text-white text-neutral-900">{userLevel}</span>
             <span>Seviye</span>
+          </div>
+          <div className="flex items-center space-x-2 text-sm dark:text-neutral-300 text-neutral-600 col-span-2">
+            <UserPlus className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="font-medium dark:text-white text-neutral-900">{user._count.followers || 0}</span>
+            <span>takipçi</span>
           </div>
         </div>
 

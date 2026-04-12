@@ -107,7 +107,7 @@ const getNotificationColors = (type: string, isRead: boolean) => {
     iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-blue-500/40 to-purple-500/40',
     cardBg: isRead
       ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-      : 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 hover:from-blue-500/30 hover:to-purple-500/30 border border-blue-500/30'
+      : 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 hover:from-blue-500/30 hover:to-purple-500/30'
   }
 
   switch (type.toUpperCase()) {

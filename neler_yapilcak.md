@@ -9,3 +9,4 @@
 
 - koleksiyona collab özelliği ekle başka kullanıcı eklenip düzenlemesine izin ver
 
+- user banlama sistemini tamamla

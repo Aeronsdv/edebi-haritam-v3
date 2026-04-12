@@ -65,7 +65,7 @@ export default async function AdminLayout({
 
   return (
     <div className="min-h-screen">
-      <div className="max-w-[1920px] mx-auto flex flex-col lg:flex-row gap-6 px-5 lg:px-0">
+      <div className="mx-auto flex w-full max-w-[98.6rem] flex-col gap-6 px-5 lg:flex-row lg:px-10">
         {/* Sidebar */}
         <AdminSidebar counts={counts} />
 

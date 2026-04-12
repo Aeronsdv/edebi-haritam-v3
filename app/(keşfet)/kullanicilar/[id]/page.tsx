@@ -10,8 +10,9 @@ import { SlidingTabs, SlidingTabsList, SlidingTabsTrigger, SlidingTabsContent } 
 import Link from 'next/link';
 import Image from 'next/image';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
+import { FollowButton } from '@/components/FollowButton';
 import { getLevelInfo } from '@/lib/level';
-import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy } from 'lucide-react';
+import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 // Badge icon mapping
@@ -97,7 +98,9 @@ async function getUser(userId: string) {
           routes: true,
           collections: true,
           artistEdits: true,
-          bookEdits: true
+          bookEdits: true,
+          followers: true,
+          following: true
         }
       }
     }
@@ -111,6 +114,8 @@ async function getUser(userId: string) {
 }
 
 function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }) {
+  const followerCount = user._count?.followers || 0;
+  const followingCount = user._count?.following || 0;
   const userStats = user.userStats[0];
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
   const totalPoints = (userStats?.score || 0) + (userStats?.achievementScore || 0);
@@ -210,6 +215,11 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
                 })} tarihinde katıldı
               </span>
             </div>
+            {!isOwnProfile && (
+              <div className="flex justify-center mt-4">
+                <FollowButton userId={user.id} initialFollowerCount={followerCount} />
+              </div>
+            )}
           </div>
 
           {/* User Badges */}
@@ -247,18 +257,18 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
           )}
 
           {/* Statistics Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-6 mt-8 max-w-lg mx-auto">
+          <div className="grid grid-cols-3 gap-6 mt-8 max-w-lg mx-auto">
             <div className="text-center">
-              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{user._count.routes}</div>
-              <div className="text-sm dark:text-neutral-300 text-neutral-600">Rota</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{user._count.collections}</div>
-              <div className="text-sm dark:text-neutral-300 text-neutral-600">Koleksiyon</div>
-            </div>
-            <div className="text-center md:col-span-1 col-span-2">
               <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{totalContributions}</div>
               <div className="text-sm dark:text-neutral-300 text-neutral-600">Toplam Katkı</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followerCount}</div>
+              <div className="text-sm dark:text-neutral-300 text-neutral-600">Takipçi</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followingCount}</div>
+              <div className="text-sm dark:text-neutral-300 text-neutral-600">Takip</div>
             </div>
           </div>
         </div>
@@ -533,7 +543,7 @@ export default async function UserProfilePage({
           </SlidingTabsList>
 
           <SlidingTabsContent value="achievements">
-            <UserAchievementsSection 
+            <UserAchievementsSection
               achievements={allAchievements}
               userAchievements={user.userAchievements}
               userStats={user.userStats[0] || {

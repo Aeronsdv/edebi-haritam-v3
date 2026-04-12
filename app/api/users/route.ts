@@ -39,7 +39,8 @@ export async function GET(request: NextRequest) {
               routes: true,
               collections: true,
               artistEdits: true,
-              bookEdits: true
+              bookEdits: true,
+              followers: true
             }
           }
         },
