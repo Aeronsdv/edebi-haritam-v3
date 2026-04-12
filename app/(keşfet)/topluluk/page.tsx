@@ -8,6 +8,7 @@ import hero from "@/public/hero.svg";
 import { motion } from 'framer-motion';
 import ai from "@/public/ai.gif"
 import dynamic from 'next/dynamic';
+import StickyBox from "react-sticky-box";
 
 // Harita bileşenini dinamik olarak yükle (SSR hatalarını önlemek için)
 const ClientMap = dynamic(
@@ -117,7 +118,8 @@ export default function Home() {
         <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
           <div className="flex relative gap-6 w-full">
             {/* Sol Taraf */}
-            <div className="flex flex-col gap-6 w-1/4 sticky top-6 self-start">
+            <div className="w-1/4">
+              <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
               <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                   <div className="flex flex-col ">
                       <h1 className="text-2xl font-bold">Topluluk Merkezi</h1>
@@ -229,6 +231,7 @@ export default function Home() {
                     </div>
                   </div>
               </div>
+              </StickyBox>
             </div>
 
             {/* Orta Taraf */}
@@ -490,7 +493,8 @@ export default function Home() {
             </div>
 
             {/* Sağ Taraf */}
-            <div className="flex flex-col gap-6 w-1/4 sticky top-6 self-start">
+            <div className="w-1/4">
+              <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
               <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                   {/* Popüler Başlıklar */}
                   <div className="flex flex-col ">
@@ -683,6 +687,7 @@ export default function Home() {
                       </div>
                   </div>
                 </div>
+              </StickyBox>
             </div>
           </div>
         </section>

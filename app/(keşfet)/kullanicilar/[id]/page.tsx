@@ -10,6 +10,7 @@ import { SlidingTabs, SlidingTabsList, SlidingTabsTrigger, SlidingTabsContent } 
 import Link from 'next/link';
 import Image from 'next/image';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
+import { UserReviewsSection } from '@/components/UserReviewsSection';
 import { FollowButton } from '@/components/FollowButton';
 import { getLevelInfo } from '@/lib/level';
 import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown } from 'lucide-react';
@@ -264,78 +265,21 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
 
         {/* Modern Stats Grid (Individual Mini Cards) */}
         <div className="grid grid-cols-3 gap-4">
-          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/10 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
             <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{totalContributions}</div>
             <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Katkı</div>
           </Card>
-          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/10 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
             <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followerCount}</div>
             <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takipçi</div>
           </Card>
-          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/10 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
             <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followingCount}</div>
             <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takip</div>
           </Card>
         </div>
 
-        {/* Comments / Reviews Mockup Card */}
-        <Card className="flex-grow border-0 rounded-none">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-blue-500/20 rounded-xl">
-                <MessageSquare className="w-5 h-5 text-blue-500" />
-              </div>
-              <h3 className="text-xl font-bold dark:text-white tracking-tight">Kullanıcı Değerlendirmeleri</h3>
-            </div>
-            <Badge className="bg-blue-500/10 text-blue-500 border-none">Yakında</Badge>
-          </div>
-
-          <div className="space-y-4">
-            {/* Mock Comment 1 */}
-            <div className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white ">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold dark:text-white text-neutral-900">Ahmet Yılmaz</p>
-                    <p className="text-xs font-medium dark:text-neutral-400 text-neutral-500">2 gün önce</p>
-                  </div>
-                </div>
-                <div className="flex text-yellow-500 space-x-0.5">
-                  {'★★★★★'.split('').map((star, i) => <span key={i}>{star}</span>)}
-                </div>
-              </div>
-              <p className="text-sm dark:text-neutral-300 text-neutral-600 leading-relaxed font-medium">Bu kullanıcının edebi rotaları bir harika! Kesinlikle takip etmenizi öneririm, çok detaylı hazırlıyor.</p>
-            </div>
-
-            {/* Mock Comment 2 */}
-            <div className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center text-white ">
-                    <User className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold dark:text-white text-neutral-900">Ayşe Demir</p>
-                    <p className="text-xs font-medium dark:text-neutral-400 text-neutral-500">1 hafta önce</p>
-                  </div>
-                </div>
-                <div className="flex text-yellow-500 space-x-0.5">
-                  {'★★★★☆'.split('').map((star, i) => <span key={i} className={i === 4 ? 'text-neutral-300' : ''}>{star}</span>)}
-                </div>
-              </div>
-              <p className="text-sm dark:text-neutral-300 text-neutral-600 leading-relaxed font-medium">Eklediği kitap analizleri gerçekten çok derinlikli, yazarın anlattıklarını daha iyi kavramamı sağladı.</p>
-            </div>
-          </div>
-        </Card>
-
-        {/* Action Button (Extracted outside the Card to prevent clipping on scale) */}
-        <button className="w-full py-3 text-sm text-white font-bold hover:bg-blue-600 bg-blue-500 rounded-3xl hover:scale-105 active:scale-95 active:rounded-3xl transition-transform duration-300 shadow-md">
-          Tüm Değerlendirmeleri Gör
-        </button>
-
+        <UserReviewsSection userId={user.id} />
       </div>
     </div>
   );

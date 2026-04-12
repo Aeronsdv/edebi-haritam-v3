@@ -48,6 +48,7 @@ enum NotificationType {
   SUPPORT_RESPONSE     @map("SUPPORT_RESPONSE")
   ADMIN                @map("ADMIN")
   USER_FOLLOWED        @map("USER_FOLLOWED")
+  USER_REVIEWED        @map("USER_REVIEWED")
 
   @@map("notification_type")
 }
@@ -176,6 +177,10 @@ model User {
   // Follow Relations
   followers Follow[] @relation("UserFollowing")
   following Follow[] @relation("UserFollowers")
+
+  // Target User Review Relations
+  reviewsReceived UserReview[] @relation("ReviewsReceived")
+  reviewsWritten  UserReview[] @relation("ReviewsWritten")
 }
 
 model UserStat {
@@ -822,4 +827,25 @@ model Follow {
   @@unique([followerId, followingId])
   @@index([followerId])
   @@index([followingId])
+}
+
+// ===========================================
+// DEĞERLENDİRME / YORUM SİSTEMİ
+// ===========================================
+
+model UserReview {
+  id         String   @id @default(cuid())
+  reviewerId String
+  userId     String
+  content    String
+  rating     Int      @default(5)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  reviewer User @relation("ReviewsWritten", fields: [reviewerId], references: [id], onDelete: Cascade)
+  user     User @relation("ReviewsReceived", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewerId, userId])
+  @@index([userId])
+  @@index([reviewerId])
 }
