@@ -28,6 +28,8 @@ export async function GET(request: NextRequest) {
           isAdmin: true,
           verified: true,
           createdAt: true,
+          themeColor: true,
+          buttonColor: true,
           userStats: {
             select: {
               score: true,

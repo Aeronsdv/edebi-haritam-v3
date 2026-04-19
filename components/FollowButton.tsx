@@ -5,13 +5,31 @@ import { useSession } from 'next-auth/react';
 import { UserPlus, UserCheck, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+// Helper to determine text contrast (black/white) based on background hex color
+function getContrastTextColor(hex: string) {
+  if (!hex || hex === 'transparent') return '#ffffff';
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 4) {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  } else if (hex.length === 7) {
+    r = parseInt(hex.slice(1, 3), 16);
+    g = parseInt(hex.slice(3, 5), 16);
+    b = parseInt(hex.slice(5, 7), 16);
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 128 ? '#000000' : '#ffffff';
+}
+
 interface FollowButtonProps {
     userId: string;
     initialFollowerCount: number;
     onFollowerCountChange?: (count: number) => void;
+    buttonColor?: string | null;
 }
 
-export function FollowButton({ userId, initialFollowerCount, onFollowerCountChange }: FollowButtonProps) {
+export function FollowButton({ userId, initialFollowerCount, onFollowerCountChange, buttonColor }: FollowButtonProps) {
     const { data: session } = useSession();
     const [isFollowing, setIsFollowing] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
@@ -89,6 +107,7 @@ export function FollowButton({ userId, initialFollowerCount, onFollowerCountChan
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             disabled={isToggling || isLoading}
+            style={!isFollowing && buttonColor ? { backgroundColor: buttonColor, color: getContrastTextColor(buttonColor) } : undefined}
             className={`
         inline-flex items-center justify-center min-w-[140px] gap-2 px-5 py-2.5 rounded-xl text-sm font-medium
         transition-all duration-300 ease-out backdrop-blur-sm hover:scale-105 active:scale-95 active:rounded-3xl
@@ -96,7 +115,9 @@ export function FollowButton({ userId, initialFollowerCount, onFollowerCountChan
                     ? isHovered && !isLoading
                         ? 'dark:bg-red-500/20 bg-red-100 dark:text-red-400 text-red-700 dark:hover:bg-red-500/30 hover:bg-red-200'
                         : 'dark:bg-white/5 bg-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10'
-                    : 'bg-blue-600 text-white hover:bg-blue-700 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/20'
+                    : buttonColor 
+                        ? 'hover:scale-105 hover:shadow-lg' 
+                        : 'bg-blue-600 text-white hover:bg-blue-700 hover:scale-105 hover:shadow-lg hover:shadow-blue-500/20'
                 }
         disabled:opacity-50 disabled:cursor-not-allowed
       `}

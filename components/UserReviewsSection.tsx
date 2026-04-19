@@ -11,6 +11,14 @@ import { useSession } from 'next-auth/react';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/components/ui/use-toast';
 
+function hexToRgba(hex: string | null | undefined, alpha: number) {
+  if (!hex) return undefined;
+  const r = parseInt(hex.slice(1, 3), 16) || 0;
+  const g = parseInt(hex.slice(3, 5), 16) || 0;
+  const b = parseInt(hex.slice(5, 7), 16) || 0;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 interface Review {
     id: string;
     content: string;
@@ -27,9 +35,11 @@ interface Review {
 
 interface UserReviewsSectionProps {
     userId: string;
+    themeColor?: string | null;
+    buttonColor?: string | null;
 }
 
-export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
+export function UserReviewsSection({ userId, themeColor, buttonColor }: UserReviewsSectionProps) {
     const { data: session } = useSession();
     const [reviews, setReviews] = useState<Review[]>([]);
     const [loading, setLoading] = useState(true);
@@ -170,8 +180,14 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
             <Card className="flex-grow border-0 rounded-none bg-transparent shadow-none">
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center space-x-3">
-                        <div className="p-2 bg-blue-500/20 rounded-xl">
-                            <MessageSquare className="w-5 h-5 text-blue-500" />
+                        <div 
+                            className="p-2 bg-blue-500 rounded-xl"
+                            style={buttonColor ? { backgroundColor: 'var(--user-button-bg)' } : undefined}
+                        >
+                            <MessageSquare 
+                                className="w-5 h-5 text-white" 
+                                style={buttonColor ? { color: 'var(--user-button-text)' } : undefined}
+                            />
                         </div>
                         <h3 className="text-xl font-bold dark:text-white tracking-tight">Kullanıcı Değerlendirmeleri</h3>
                     </div>
@@ -180,7 +196,8 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                         <Button
                             size="sm"
                             onClick={() => setShowReviewForm(true)}
-                            className="!bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-105 transition-all active:scale-95 active:rounded-3xl"
+                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-105 transition-all active:scale-95 active:rounded-3xl overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
+                            style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
                         >
                             Değerlendir
                         </Button>
@@ -188,7 +205,10 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                 </div>
 
                 {showReviewForm && (
-                    <div className="mb-6 p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                    <div 
+                        className="mb-6 p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5"
+                        style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+                    >
                         <h4 className="font-bold dark:text-white mb-3">Değerlendirme Bırak</h4>
                         <div className="flex space-x-1 mb-4 text-neutral-300">
                             {[1, 2, 3, 4, 5].map((star) => (
@@ -207,7 +227,7 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                                 value={content}
                                 onChange={(e) => setContent(e.target.value)}
                                 placeholder="Bu kullanıcı ve eklediği içerikler hakkında ne düşünüyorsunuz?"
-                                className="w-full p-4 rounded-xl dark:!bg-white/5 bg-black/5 focus:outline-none focus:ring-0  resize-none min-h-[100px] text-sm dark:text-white"
+                                className="w-full p-4 rounded-xl dark:bg-white/5 bg-black/5 focus:outline-none focus:ring-0  resize-none min-h-[100px] text-sm dark:text-white"
                                 maxLength={500}
                                 required
                             />
@@ -220,14 +240,15 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                                         type="button"
                                         variant="ghost"
                                         onClick={() => setShowReviewForm(false)}
-                                        className="rounded-xl hover:scale-105 transition-all active:scale-95 active:rounded-3xl"
+                                        className="rounded-xl hover:scale-105 transition-all active:scale-95 active:rounded-3xl overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
                                     >
                                         İptal
                                     </Button>
                                     <Button
                                         type="submit"
                                         disabled={submitting || !content.trim() || content.length > 500}
-                                        className="!bg-blue-600 hover:!bg-blue-700 text-white rounded-xl hover:scale-105 active:scale-95 transition-all"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-105 active:scale-95 transition-all overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
+                                        style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
                                     >
                                         {submitting ? 'Gönderiliyor...' : 'Gönder'}
                                         {!submitting && <Send className="w-4 h-4 ml-2" />}
@@ -249,7 +270,11 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                         </div>
                     ) : (
                         displayedReviews.map((review) => (
-                            <div key={review.id} className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 relative group">
+                            <div 
+                                key={review.id} 
+                                className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 relative group"
+                                style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+                            >
                                 <div className="flex items-center justify-between gap-3 mb-3">
                                     <div className="flex items-center gap-3">
                                         {review.reviewer.image ? (
@@ -302,7 +327,9 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
             {reviews.length > 0 && (
                 <button 
                   onClick={() => setShowModal(true)}
-                  className="w-full  py-3 text-sm text-white font-bold hover:bg-blue-600 bg-blue-500 rounded-3xl hover:scale-105 active:scale-95 active:rounded-3xl transition-transform duration-300 shadow-md">
+                  className="w-full py-3 text-sm text-white font-bold hover:bg-blue-600 bg-blue-500 rounded-3xl hover:scale-105 active:scale-95 active:rounded-3xl transition-transform duration-300 shadow-md"
+                  style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
+                >
                   Tüm Değerlendirmeleri Gör ({reviews.length})
                 </button>
             )}
@@ -353,6 +380,7 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                                     <button 
                                         onClick={() => setRatingFilter(null)}
                                         className={`px-4 h-11 rounded-xl text-sm font-bold transition-all border-2 ${ratingFilter === null ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'}`}
+                                        style={ratingFilter === null && buttonColor ? { backgroundColor: 'var(--user-button-bg)', borderColor: 'transparent', color: 'var(--user-button-text)' } : undefined}
                                     >
                                         Tümü
                                     </button>
@@ -361,6 +389,7 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                                             key={star}
                                             onClick={() => setRatingFilter(star)}
                                             className={`px-3 h-11 rounded-xl text-sm font-bold transition-all border-2 flex items-center gap-1.5 ${ratingFilter === star ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'}`}
+                                            style={ratingFilter === star && buttonColor ? { backgroundColor: 'var(--user-button-bg)', borderColor: 'transparent', color: 'var(--user-button-text)' } : undefined}
                                         >
                                             {star} <Star className={`w-3.5 h-3.5 ${ratingFilter === star ? 'fill-current text-white' : 'fill-current text-yellow-500'}`} />
                                         </button>
@@ -381,7 +410,11 @@ export function UserReviewsSection({ userId }: UserReviewsSectionProps) {
                                 </div>
                             ) : (
                                 filteredReviews.map((review) => (
-                                    <div key={review.id} className="p-5 rounded-2xl dark:bg-white/5 bg-black/5 border-2 border-transparent dark:hover:border-white/10 hover:border-black/10 transition-colors relative group">
+                                    <div 
+                                        key={review.id} 
+                                        className="p-5 rounded-2xl dark:bg-white/5 bg-black/5 border-2 border-transparent dark:hover:border-white/5 hover:border-black/5 transition-colors relative group"
+                                        style={themeColor ? { backgroundColor: 'var(--user-theme-bg)' } : undefined}
+                                    >
                                         <div className="flex items-center justify-between gap-3 mb-3">
                                             <div className="flex items-center gap-3">
                                                 {review.reviewer.image ? (

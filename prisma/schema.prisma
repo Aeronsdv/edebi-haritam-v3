@@ -129,6 +129,8 @@ model User {
   bio            String?
   banner         String?
   bannerPosition String?
+  themeColor     String?
+  buttonColor    String?
   createdAt      DateTime  @default(now())
 
   // Auth Relations

@@ -18,6 +18,8 @@ interface User {
   image: string | null;
   isAdmin: boolean;
   verified: boolean;
+  themeColor?: string | null;
+  buttonColor?: string | null;
   createdAt: Date;
   userStats: Array<{
     score: number;
@@ -45,14 +47,52 @@ interface ApiResponse {
   };
 }
 
+// Helpers
+function hexToRgba(hex: string | null | undefined, alpha: number) {
+  if (!hex) return undefined;
+  const r = parseInt(hex.slice(1, 3), 16) || 0;
+  const g = parseInt(hex.slice(3, 5), 16) || 0;
+  const b = parseInt(hex.slice(5, 7), 16) || 0;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function getContrastTextColor(hex: string | null | undefined) {
+  if (!hex || hex === 'transparent') return '#ffffff';
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 4) {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  } else if (hex.length === 7) {
+    r = parseInt(hex.slice(1, 3), 16);
+    g = parseInt(hex.slice(3, 5), 16);
+    b = parseInt(hex.slice(5, 7), 16);
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 128 ? '#000000' : '#ffffff';
+}
+
 function UserCard({ user }: { user: User }) {
-  const userStats = user.userStats[0];
+  const userStats = user.userStats?.[0];
   const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
   const totalPoints = (userStats?.score || 0) + (userStats?.achievementScore || 0);
   const userLevel = getLevelInfo(totalPoints).level;
 
+  const cardStyle = user.themeColor ? { 
+    backgroundColor: hexToRgba(user.themeColor, 0.1),
+    borderColor: hexToRgba(user.themeColor, 0.2)
+  } : undefined;
+
+  const buttonStyle = user.buttonColor ? {
+    backgroundColor: user.buttonColor,
+    color: getContrastTextColor(user.buttonColor)
+  } : undefined;
+
   return (
-    <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 transition-all hover:scale-105">
+    <Card 
+      className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 h-full flex flex-col"
+      style={cardStyle}
+    >
       <CardHeader className="pb-4">
         <div className="flex items-center space-x-4">
           <div className="relative w-14 h-14 rounded-full flex-shrink-0">
@@ -147,11 +187,16 @@ function UserCard({ user }: { user: User }) {
           </div>
         </div>
 
-        <Link href={`/kullanicilar/${user.id}`}>
-          <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white border-0 rounded-xl font-medium transition-all duration-200">
-            Profili Görüntüle
-          </Button>
-        </Link>
+        <div className="mt-auto">
+          <Link href={`/kullanicilar/${user.id}`}>
+            <Button 
+              className="w-full bg-blue-600 hover:opacity-90 transition-opacity text-white border-0 rounded-xl font-medium transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+              style={buttonStyle}
+            >
+              Profili Görüntüle
+            </Button>
+          </Link>
+        </div>
       </CardContent>
     </Card>
   );

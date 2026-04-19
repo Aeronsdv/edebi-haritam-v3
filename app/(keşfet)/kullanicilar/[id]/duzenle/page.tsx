@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { Camera, Save, Users } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { BannerUploadSection } from '@/components/BannerUploadSection';
+import { ColorPicker } from '@/components/ui/color-picker';
 
 async function getUser(userId: string) {
   const user = await prisma.user.findUnique({
@@ -25,6 +26,8 @@ async function getUser(userId: string) {
       bio: true,
       banner: true,
       bannerPosition: true,
+      themeColor: true,
+      buttonColor: true,
     }
   });
 
@@ -45,6 +48,11 @@ async function updateProfile(formData: FormData) {
   const banner = bannerRaw === '' ? null : (bannerRaw || undefined);
   const bannerPositionRaw = formData.get('bannerPosition') as string | null;
   const bannerPosition = bannerPositionRaw !== null ? bannerPositionRaw : undefined;
+  
+  const themeColorRaw = formData.get('themeColor') as string | null;
+  const themeColor = themeColorRaw === '' ? null : (themeColorRaw || undefined);
+  const buttonColorRaw = formData.get('buttonColor') as string | null;
+  const buttonColor = buttonColorRaw === '' ? null : (buttonColorRaw || undefined);
 
   try {
     await prisma.user.update({
@@ -54,6 +62,8 @@ async function updateProfile(formData: FormData) {
         bio: bio || null,
         ...(banner !== undefined && { banner }),
         ...(bannerPosition !== undefined && { bannerPosition }),
+        ...(themeColor !== undefined && { themeColor }),
+        ...(buttonColor !== undefined && { buttonColor }),
       }
     });
 
@@ -193,6 +203,28 @@ export default async function EditProfilePage({
                 currentBanner={user.banner}
                 currentBannerPosition={user.bannerPosition ? Number(user.bannerPosition) : 50}
               />
+            </div>
+
+            {/* Profil Özelleştirme */}
+            <div className="space-y-6">
+              <div>
+                <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Profil Renkleri <span className="text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full ml-2">Yeni</span></h4>
+                <p className="text-sm dark:text-neutral-400 text-neutral-500">
+                  Profilinizdeki kartların ve butonların nasıl görüneceğini seçin.
+                </p>
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div className="">
+                  <Label className="dark:text-white text-neutral-900 !mb-2">Kart Arkaplan Rengi</Label>
+                  <ColorPicker name="themeColor" defaultValue={user.themeColor} />
+                </div>
+
+                <div className="">
+                  <Label className="dark:text-white text-neutral-900 mb-2">Buton Rengi</Label>
+                  <ColorPicker name="buttonColor" defaultValue={user.buttonColor} />
+                </div>
+              </div>
             </div>
 
             {/* Gizlilik Bildirimi */}

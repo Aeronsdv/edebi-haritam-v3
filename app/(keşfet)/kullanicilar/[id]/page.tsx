@@ -16,6 +16,33 @@ import { getLevelInfo } from '@/lib/level';
 import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
+// Helper function to convert hex color to rgba for glassmorphism
+function hexToRgba(hex: string, alpha: number) {
+  const r = parseInt(hex.slice(1, 3), 16) || 0;
+  const g = parseInt(hex.slice(3, 5), 16) || 0;
+  const b = parseInt(hex.slice(5, 7), 16) || 0;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// Helper to determine text contrast (black/white) based on background hex color
+function getContrastTextColor(hex: string) {
+  if (!hex || hex === 'transparent') return '#ffffff';
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 4) {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  } else if (hex.length === 7) {
+    r = parseInt(hex.slice(1, 3), 16);
+    g = parseInt(hex.slice(3, 5), 16);
+    b = parseInt(hex.slice(5, 7), 16);
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 128 ? '#000000' : '#ffffff';
+}
+
+
+
 // Badge icon mapping
 const BadgeIcons: { [key: string]: any } = {
   Code,
@@ -126,7 +153,10 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 mb-8">
       {/* LEFT COLUMN: Profile Info Card */}
       <div className="lg:col-span-5 flex flex-col">
-        <Card className="overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-md border-2 dark:border-white/5 border-black/5 rounded-3xl relative h-full">
+        <Card 
+          className="overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-md border-2 dark:border-white/5 border-black/5 rounded-3xl relative h-full"
+          style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+        >
 
           {/* Banner Section */}
           <div className="relative h-40 sm:h-48 w-full bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
@@ -220,14 +250,17 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
             <div className="w-full mb-8 flex justify-center">
               {isOwnProfile ? (
                 <Link href={`/kullanicilar/${user.id}/duzenle`} className="w-full sm:w-auto">
-                  <Button className="w-full sm:w-auto dark:bg-white/5 bg-black/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-900 dark:text-white rounded-xl font-semibold px-6 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+                  <Button 
+                    className="w-full sm:w-auto dark:bg-white/5 bg-black/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-900 dark:text-white rounded-xl font-semibold px-6 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+                    style={user.buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)', borderColor: 'transparent' } : undefined}
+                  >
                     <Edit className="w-4 h-4 mr-2" />
                     Profili Düzenle
                   </Button>
                 </Link>
               ) : (
                 <div className="w-full sm:w-auto">
-                  <FollowButton userId={user.id} initialFollowerCount={followerCount} />
+                  <FollowButton userId={user.id} initialFollowerCount={followerCount} buttonColor={user.buttonColor} />
                 </div>
               )}
             </div>
@@ -265,27 +298,36 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
 
         {/* Modern Stats Grid (Individual Mini Cards) */}
         <div className="grid grid-cols-3 gap-4">
-          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+          <Card 
+            className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300"
+            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+          >
             <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{totalContributions}</div>
             <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Katkı</div>
           </Card>
-          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+          <Card 
+            className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300"
+            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+          >
             <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followerCount}</div>
             <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takipçi</div>
           </Card>
-          <Card className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300">
+          <Card 
+            className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm hover:scale-105 transition-transform duration-300"
+            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+          >
             <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followingCount}</div>
             <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takip</div>
           </Card>
         </div>
 
-        <UserReviewsSection userId={user.id} />
+        <UserReviewsSection userId={user.id} themeColor={user.themeColor} buttonColor={user.buttonColor} />
       </div>
     </div>
   );
 }
 
-function RoutesTab({ routes }: { routes: any[] }) {
+function RoutesTab({ routes, themeColor }: { routes: any[], themeColor?: string | null }) {
   if (routes.length === 0) {
     return (
       <div className="text-center py-16">
@@ -321,7 +363,10 @@ function RoutesTab({ routes }: { routes: any[] }) {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {routes.map((route) => (
         <Link key={route.id} href={`/harita/rotalar/${route.id}`}>
-          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all cursor-pointer">
+          <div 
+            className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all cursor-pointer h-full"
+            style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+          >
             <div className="p-6">
               <h2 className="text-xl font-semibold mb-2 line-clamp-2 dark:text-white text-neutral-900">
                 {route.title}
@@ -386,7 +431,7 @@ function RoutesTab({ routes }: { routes: any[] }) {
   );
 }
 
-function CollectionsTab({ collections }: { collections: any[] }) {
+function CollectionsTab({ collections, themeColor, buttonColor }: { collections: any[], themeColor?: string | null, buttonColor?: string | null }) {
   if (collections.length === 0) {
     return (
       <div className="text-center py-16">
@@ -403,7 +448,10 @@ function CollectionsTab({ collections }: { collections: any[] }) {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {collections.map((collection) => (
         <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
-          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105 flex flex-col">
+          <div 
+            className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105 flex flex-col"
+            style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+          >
             {/* Header */}
             <div className="mb-4 flex-1">
               <h2 className="text-xl font-semibold dark:text-white text-neutral-900 mb-2 line-clamp-2">
@@ -433,7 +481,10 @@ function CollectionsTab({ collections }: { collections: any[] }) {
             </div>
 
             {/* View Button */}
-            <div className="w-full text-center px-4 py-2 bg-blue-600 text-white rounded-xl font-medium group-hover:bg-blue-700 transition-colors">
+            <div 
+              className="w-full text-center px-4 py-2 bg-blue-600 text-white rounded-xl font-medium group-hover:opacity-90 transition-opacity"
+              style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
+            >
               Görüntüle
             </div>
           </div>
@@ -443,7 +494,7 @@ function CollectionsTab({ collections }: { collections: any[] }) {
   );
 }
 
-function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: any[] }) {
+function EditsTab({ artistEdits, bookEdits, themeColor }: { artistEdits: any[]; bookEdits: any[], themeColor?: string | null }) {
   const allEdits = [
     ...artistEdits.map(edit => ({ ...edit, type: 'artist' })),
     ...bookEdits.map(edit => ({ ...edit, type: 'book' }))
@@ -464,7 +515,11 @@ function EditsTab({ artistEdits, bookEdits }: { artistEdits: any[]; bookEdits: a
   return (
     <div className="space-y-4">
       {allEdits.map((edit) => (
-        <Card key={`${edit.type}-${edit.id}`} className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
+        <Card 
+          key={`${edit.type}-${edit.id}`} 
+          className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5"
+          style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+        >
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-lg dark:text-white text-neutral-900">
@@ -514,12 +569,28 @@ export default async function UserProfilePage({
     notFound();
   }
 
-  const isOwnProfile = session?.user?.id === user.id; return (
+  const isOwnProfile = session?.user?.id === user.id; 
+  
+  const customStyles = {
+    ...(user.themeColor && { 
+       '--user-theme-bg': hexToRgba(user.themeColor, 0.1), 
+       '--user-theme-border': hexToRgba(user.themeColor, 0.2), 
+    }),
+    ...(user.buttonColor && { 
+       '--user-button-bg': user.buttonColor,
+       '--user-button-text': getContrastTextColor(user.buttonColor)
+    }),
+  } as React.CSSProperties;
+  
+  return (
     <TooltipProvider delayDuration={100}>
-      <div className="container mx-auto px-5 py-8">
+      <div className="container mx-auto px-5 py-8" style={customStyles}>
         <UserHeader user={user} isOwnProfile={isOwnProfile} />
         <SlidingTabs defaultValue="achievements" className="space-y-8">
-          <SlidingTabsList className="grid w-full grid-cols-4 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden">
+          <SlidingTabsList 
+            className="grid w-full grid-cols-4 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden"
+            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+          >
             <SlidingTabsTrigger
               value="achievements"
               className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
@@ -573,15 +644,15 @@ export default async function UserProfilePage({
           </SlidingTabsContent>
 
           <SlidingTabsContent value="routes">
-            <RoutesTab routes={user.routes} />
+            <RoutesTab routes={user.routes} themeColor={user.themeColor} />
           </SlidingTabsContent>
 
           <SlidingTabsContent value="collections">
-            <CollectionsTab collections={user.collections} />
+            <CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />
           </SlidingTabsContent>
 
           <SlidingTabsContent value="edits">
-            <EditsTab artistEdits={user.artistEdits} bookEdits={user.bookEdits} />
+            <EditsTab artistEdits={user.artistEdits} bookEdits={user.bookEdits} themeColor={user.themeColor} />
           </SlidingTabsContent>
         </SlidingTabs>
       </div>

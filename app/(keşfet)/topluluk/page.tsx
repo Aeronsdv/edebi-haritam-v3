@@ -139,7 +139,7 @@ export default function Home() {
                         </Link>
                       </li>
                       <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="#">
+                        <Link className="flex items-center gap-4 w-full" href="/topluluk/kulupler">
                           <Handshake size={20} />
                           <div className="flex flex-col">
                             <h3 className="text-base font-medium">Kulüpler</h3>
