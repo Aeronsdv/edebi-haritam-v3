@@ -1,0 +1,123 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: "Başvuru yapabilmek için giriş yapmalısınız." },
+        { status: 401 }
+      );
+    }
+
+    const body = await req.json();
+    const { clubId, message } = body;
+
+    if (!clubId) {
+      return NextResponse.json(
+        { error: "Kulüp bilgisi eksik." },
+        { status: 400 }
+      );
+    }
+
+    const userId = session.user.id;
+
+    // Kulüp var mı ve aktif mi?
+    const club = await prisma.club.findUnique({
+      where: { id: clubId },
+      select: { id: true, ownerId: true, vicePresidentId: true, privacy: true },
+    });
+
+    if (!club) {
+      return NextResponse.json({ error: "Kulüp bulunamadı." }, { status: 404 });
+    }
+
+    // Kulüp yöneticisi mi?
+    if (club.ownerId === userId || club.vicePresidentId === userId) {
+      return NextResponse.json({ error: "Zaten bu kulübün yöneticisisiniz." }, { status: 400 });
+    }
+
+    // Zaten üye mi?
+    const existingMember = await prisma.clubMember.findUnique({
+      where: { clubId_userId: { clubId, userId } },
+    });
+
+    if (existingMember) {
+      return NextResponse.json({ error: "Zaten bu kulübün üyesisiniz." }, { status: 400 });
+    }
+
+    // Kulüp açıksa direkt üye yap
+    if (club.privacy === "acik") {
+      await prisma.clubMember.create({
+        data: {
+          clubId,
+          userId,
+          role: "MEMBER",
+        },
+      });
+
+      // Başvurularım'da gözükmesi için otomatik onaylı kayıt
+      try {
+        await (prisma as any).clubJoinRequest.create({
+          data: {
+            clubId,
+            userId,
+            message: message?.trim() || null,
+            status: "APPROVED",
+            reviewedAt: new Date(),
+          },
+        });
+      } catch {
+        // Model henüz generate edilmemişse sessizce geç
+      }
+
+      return NextResponse.json({
+        success: true,
+        joined: true,
+        message: "Kulübe başarıyla katıldın!",
+      });
+    }
+
+    // Kapalı/davetli kulüp — başvuru oluştur
+    let existingRequest = null;
+    try {
+      existingRequest = await (prisma as any).clubJoinRequest.findUnique({
+        where: { clubId_userId: { clubId, userId } },
+      });
+    } catch {
+      // Model not generated yet
+    }
+
+    if (existingRequest) {
+      return NextResponse.json({ error: "Bu kulübe zaten başvurunuz bulunuyor." }, { status: 400 });
+    }
+
+    try {
+      await (prisma as any).clubJoinRequest.create({
+        data: {
+          clubId,
+          userId,
+          message: message?.trim() || null,
+        },
+      });
+    } catch {
+      return NextResponse.json({ error: "Başvuru oluşturulamadı. Lütfen daha sonra tekrar deneyin." }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      joined: false,
+      message: "Başvurunuz başarıyla gönderildi.",
+    });
+  } catch (error) {
+    console.error("Club join request API error:", error);
+    return NextResponse.json(
+      { error: "Başvuru gönderilirken bir hata oluştu." },
+      { status: 500 }
+    );
+  }
+}

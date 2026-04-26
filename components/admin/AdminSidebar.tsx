@@ -22,6 +22,8 @@ interface AdminSidebarProps {
     artistEdits: number;
     bookEdits: number;
     openContacts: number;
+    clubRequests: number;
+    clubs: number;
   };
 }
 
@@ -128,7 +130,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
           <div className="flex items-center gap-2 mb-4">
             <FileText className="w-4 h-4 dark:text-orange-400 text-orange-700" />
             <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">İçerik Onayları</h2>
-            {(counts.artistEdits > 0 || counts.bookEdits > 0) && (
+            {(counts.artistEdits > 0 || counts.bookEdits > 0 || counts.clubRequests > 0) && (
               <div className="w-2 h-2 bg-orange-400 rounded-full animate-pulse"></div>
             )}
           </div>
@@ -139,7 +141,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
               <div className="flex-1">
                 <div className="dark:text-white font-medium">Sanatçı Düzenlemeleri</div>
-                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Onay bekleyen içerikler</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Onay bekleyen sanatçılar</div>
               </div>
               {counts.artistEdits > 0 && (
                 <div className="text-xs bg-orange-200 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400 px-2 py-1 rounded-full font-medium">
@@ -154,7 +156,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
               <div className="flex-1">
                 <div className="dark:text-white font-medium">Eser Düzenlemeleri</div>
-                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Onay bekleyen içerikler</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Onay bekleyen eserler</div>
               </div>
               {counts.bookEdits > 0 && (
                 <div className="text-xs bg-orange-200 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400 px-2 py-1 rounded-full font-medium">
@@ -162,6 +164,88 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
                 </div>
               )}
             </Link>
+
+            <Link href="/admin/manage/edits/clubs" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+              <div className="w-10 h-10 dark:bg-orange-500/20 bg-orange-200 rounded-xl flex items-center justify-center">
+                <Users className="w-5 h-5 dark:text-orange-400 text-orange-700" />
+              </div>
+              <div className="flex-1">
+                <div className="dark:text-white font-medium">Kulüp Talepleri</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Onay bekleyen klüpler</div>
+              </div>
+              {counts.clubRequests > 0 && (
+                <div className="text-xs bg-orange-200 dark:bg-orange-500/20 text-orange-700 dark:text-orange-400 px-2 py-1 rounded-full font-medium">
+                  {counts.clubRequests}
+                </div>
+              )}
+            </Link>
+          </div>
+        </div>
+
+        {/* Kullanıcı & İletişim */}
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <Users className="w-4 h-4 dark:text-pink-400 text-pink-700" />
+            <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Kullanıcı & İletişim</h2>
+            {counts.openContacts > 0 && (
+              <div className="w-2 h-2 bg-pink-500 rounded-full animate-pulse"></div>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Link href="/admin/manage/users" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+              <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
+                <Users className="w-5 h-5 dark:text-pink-400 text-pink-700" />
+              </div>
+              <div className="flex-1">
+                <div className="dark:text-white font-medium">Kullanıcılar</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Toplam {counts.users} kullanıcı</div>
+              </div>
+            </Link>
+
+            <Link href="/admin/manage/contacts" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+              <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 dark:text-pink-400 text-pink-700" />
+              </div>
+              <div className="flex-1">
+                <div className="dark:text-white font-medium">İletişim Mesajları</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Bekleyen işlemler</div>
+              </div>
+              {counts.openContacts > 0 && (
+                <div className="text-xs bg-pink-500/20 text-pink-400 px-2 py-1 rounded-full font-medium">
+                  {counts.openContacts}
+                </div>
+              )}
+            </Link>
+
+            <Link href="/admin/manage/notifications" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+              <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
+                <Bell className="w-5 h-5 dark:text-pink-400 text-pink-700" />
+              </div>
+              <div className="flex-1">
+                <div className="dark:text-white font-medium">Bildirimler</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Gönder & Yönet</div>
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        {/* Topluluk Yönetimi */}
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <Settings className="w-4 h-4 dark:text-neutral-400 text-neutral-700" />
+            <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Topluluk Yönetimi</h2>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Link href="/admin/manage/clubs" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+              <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                <Users className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+              </div>
+              <div className="text-center">
+                <div className="dark:text-white font-medium text-sm">Kulüpler</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-xs">{counts.clubs}</div>
+              </div>
+            </Link>
+
           </div>
         </div>
 
@@ -253,58 +337,11 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             </Link>
           </div>
         </div>
-
-        {/* Kullanıcı & İletişim */}
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <Users className="w-4 h-4 dark:text-pink-400 text-pink-700" />
-            <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Kullanıcı & İletişim</h2>
-            {counts.openContacts > 0 && (
-              <div className="w-2 h-2 bg-pink-500 rounded-full animate-pulse"></div>
-            )}
-          </div>
-          <div className="space-y-2">
-            <Link href="/admin/manage/users" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
-              <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
-                <Users className="w-5 h-5 dark:text-pink-400 text-pink-700" />
-              </div>
-              <div className="flex-1">
-                <div className="dark:text-white font-medium">Kullanıcılar</div>
-                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Toplam {counts.users} kullanıcı</div>
-              </div>
-            </Link>
-
-            <Link href="/admin/manage/contacts" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
-              <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
-                <MessageSquare className="w-5 h-5 dark:text-pink-400 text-pink-700" />
-              </div>
-              <div className="flex-1">
-                <div className="dark:text-white font-medium">İletişim Mesajları</div>
-                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Bekleyen işlemler</div>
-              </div>
-              {counts.openContacts > 0 && (
-                <div className="text-xs bg-pink-500/20 text-pink-400 px-2 py-1 rounded-full font-medium">
-                  {counts.openContacts}
-                </div>
-              )}
-            </Link>
-
-            <Link href="/admin/manage/notifications" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
-              <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
-                <Bell className="w-5 h-5 dark:text-pink-400 text-pink-700" />
-              </div>
-              <div className="flex-1">
-                <div className="dark:text-white font-medium">Bildirimler</div>
-                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Gönder & Yönet</div>
-              </div>
-            </Link>
-          </div>
-        </div>
       </div>
     </>
   );
 
-  const totalPending = counts.artistEdits + counts.bookEdits + counts.openContacts;
+  const totalPending = counts.artistEdits + counts.bookEdits + counts.clubRequests + counts.openContacts;
 
   return (
     <>

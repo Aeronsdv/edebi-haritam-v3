@@ -183,6 +183,13 @@ model User {
   // Target User Review Relations
   reviewsReceived UserReview[] @relation("ReviewsReceived")
   reviewsWritten  UserReview[] @relation("ReviewsWritten")
+
+  // Community
+  clubRequests      ClubRequest[]
+  clubJoinRequests  ClubJoinRequest[]
+  clubMemberships   ClubMember[]
+  ownedClubs        Club[]         @relation("ClubOwner")
+  vicePresidentOf   Club[]         @relation("ClubVicePresident")
 }
 
 model UserStat {
@@ -850,4 +857,105 @@ model UserReview {
   @@unique([reviewerId, userId])
   @@index([userId])
   @@index([reviewerId])
+}
+
+// ===========================================
+// TOPLULUK SİSTEMİ
+// ===========================================
+
+enum ClubRole {
+  PRESIDENT      // Başkan
+  VICE_PRESIDENT // Başkan Yardımcısı
+  MODERATOR      // Moderatör
+  MEMBER         // Üye
+}
+
+model ClubRequest {
+  id          String     @id @default(cuid())
+  userId      String
+  name        String
+  category    String?
+  description String
+  rules       String?
+  capacity    String?
+  privacy     String     @default("acik")
+  logo        String?
+  status      EditStatus @default(PENDING)
+  reviewNotes String?    // Admin tarafından red/onay notu
+  reviewedBy  String?    // Onaylayan admin ID
+  reviewedAt  DateTime?  // Onay/red tarihi
+  clubId      String?    // Onaylandığında oluşturulan kulüp ID
+  createdAt   DateTime   @default(now())
+
+  // Relations
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club        Club?      @relation(fields: [clubId], references: [id], onDelete: SetNull)
+}
+
+model Club {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  slug        String     @unique
+  description String
+  logo        String?
+  cover       String?
+  category    String?
+  rules       String?
+  capacity    Int        @default(50)
+  privacy     String     @default("acik") // acik, kapali, davetli
+  points      Int        @default(0)
+  isActive    Boolean    @default(true)
+  ownerId     String
+  vicePresidentId String?   // Başkan Yardımcısı
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  owner         User          @relation("ClubOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  vicePresident User?         @relation("ClubVicePresident", fields: [vicePresidentId], references: [id], onDelete: SetNull)
+  members       ClubMember[]
+  requests      ClubRequest[]
+  joinRequests  ClubJoinRequest[]
+
+  @@index([slug])
+  @@index([ownerId])
+  @@index([isActive])
+}
+
+model ClubMember {
+  id        String   @id @default(cuid())
+  clubId    String
+  userId    String
+  role      ClubRole @default(MEMBER)
+  points    Int      @default(0)
+  joinedAt  DateTime @default(now())
+
+  // Relations
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([clubId])
+  @@index([userId])
+}
+
+model ClubJoinRequest {
+  id          String     @id @default(cuid())
+  clubId      String
+  userId      String
+  message     String?    // Başvuru mesajı
+  status      EditStatus @default(PENDING)
+  reviewNotes String?    // Yönetici notu
+  reviewedBy  String?    // Değerlendiren kişi ID
+  reviewedAt  DateTime?  // Değerlendirme tarihi
+  createdAt   DateTime   @default(now())
+
+  // Relations
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([clubId])
+  @@index([userId])
+  @@index([status])
 }

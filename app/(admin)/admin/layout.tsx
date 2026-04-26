@@ -36,7 +36,9 @@ export default async function AdminLayout({
     newsCount,
     artistEditsCount,
     bookEditsCount,
-    openContactsCount
+    openContactsCount,
+    clubRequestsCount,
+    clubsCount
   ] = await Promise.all([
     prisma.user.count(),
     prisma.artist.count(),
@@ -47,7 +49,9 @@ export default async function AdminLayout({
     prisma.news.count(),
     prisma.artistEdit.count({ where: { status: 'PENDING' } }),
     prisma.bookEdit.count({ where: { status: 'PENDING' } }),
-    prisma.contact.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } })
+    prisma.contact.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
+    prisma.clubRequest.count({ where: { status: 'PENDING' } }),
+    prisma.club.count()
   ]);
 
   const counts = {
@@ -60,7 +64,9 @@ export default async function AdminLayout({
     news: newsCount,
     artistEdits: artistEditsCount,
     bookEdits: bookEditsCount,
-    openContacts: openContactsCount
+    openContacts: openContactsCount,
+    clubRequests: clubRequestsCount,
+    clubs: clubsCount
   };
 
   return (

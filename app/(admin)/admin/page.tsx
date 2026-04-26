@@ -24,7 +24,9 @@ export default async function AdminDashboard() {
       } 
     }
   });
-
+  const clubRequests = await prisma.clubRequest.findMany({
+    where: { status: 'PENDING' }
+  });
   // Recent activities
   const recentActivities = await prisma.activityLog.findMany({
     take: 5,
@@ -211,7 +213,7 @@ export default async function AdminDashboard() {
               </div>
               <div>
                 <div className="text-sm dark:text-neutral-400 text-neutral-500">Bekleyen Onay</div>
-                <div className="text-2xl font-semibold dark:text-white">{artistEdits.length + bookEdits.length}</div>
+                <div className="text-2xl font-semibold dark:text-white">{artistEdits.length + bookEdits.length + clubRequests.length}</div>
               </div>
             </div>
           </div>
@@ -300,6 +302,18 @@ export default async function AdminDashboard() {
               </a>
             )}
 
+            {clubRequests.length > 0 && (
+              <a href="/admin/manage/edits/clubs" className="flex items-center gap-4 p-4 dark:bg-white/5 bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl transition-all group">
+                <div className="w-10 h-10 dark:bg-orange-500/20 bg-orange-200 rounded-lg flex items-center justify-center animate-pulse duration-500">
+                  <Users className="w-5 h-5 dark:text-orange-400 text-orange-700" />
+                </div>
+                <div className="flex-1 animate-pulse duration-500">
+                  <div className="dark:text-white font-medium">Kulüp Talepleri</div>
+                  <div className="dark:text-neutral-400 text-neutral-500 text-sm">{clubRequests.length} onay bekliyor</div>
+                </div>
+              </a>
+            )}
+
             {openContacts.length > 0 && (
                <a href="/admin/manage/contacts" className="flex items-center gap-4 p-4 dark:bg-white/5 bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl transition-all group">
                 <div className="w-10 h-10 bg-neutral-500/20  rounded-lg flex items-center justify-center animate-pulse duration-500">
@@ -312,7 +326,7 @@ export default async function AdminDashboard() {
               </a>
             )}
 
-            {(artistEdits.length === 0 && bookEdits.length === 0 && openContacts.length === 0) && (
+            {(artistEdits.length === 0 && bookEdits.length === 0 && openContacts.length === 0 && clubRequests.length === 0) && (
               <div className="text-center py-8">
                 <CheckCircle2 className="w-16 h-16 text-green-500 mx-auto mb-3" />
                 <div className="dark:text-white font-medium mb-1">Tüm işlemler tamamlandı!</div>
