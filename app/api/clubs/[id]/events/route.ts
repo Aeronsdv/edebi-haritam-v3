@@ -1,0 +1,160 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+type ClubAccess =
+  | { ok: true; role: "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER" }
+  | { ok: false; response: NextResponse };
+
+function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
+  const now = Date.now();
+  const start = new Date(startsAt).getTime();
+  const end = endsAt ? new Date(endsAt).getTime() : start + 2 * 60 * 60 * 1000;
+
+  if (now < start) return "upcoming";
+  if (now > end) return "completed";
+  return "ongoing";
+}
+
+function serializeEvent(event: any) {
+  const { _count, participants, ...rest } = event;
+
+  return {
+    ...rest,
+    participantCount: _count?.participants ?? 0,
+    isJoined: Array.isArray(participants) && participants.length > 0,
+    status: getEventStatus(event.startsAt, event.endsAt),
+  };
+}
+
+async function getClubAccess(clubId: string, userId: string): Promise<ClubAccess> {
+  const club = await prisma.club.findUnique({
+    where: { id: clubId },
+    select: { id: true, ownerId: true, vicePresidentId: true, isActive: true },
+  });
+
+  if (!club || !club.isActive) {
+    return { ok: false, response: NextResponse.json({ error: "Kulüp bulunamadı." }, { status: 404 }) };
+  }
+
+  const membership = await prisma.clubMember.findUnique({
+    where: { clubId_userId: { clubId, userId } },
+    select: { role: true },
+  });
+
+  const role =
+    club.ownerId === userId
+      ? "PRESIDENT"
+      : club.vicePresidentId === userId
+        ? "VICE_PRESIDENT"
+        : membership?.role;
+
+  if (!role) {
+    return { ok: false, response: NextResponse.json({ error: "Bu kulübün etkinliklerini görmek için üye olmalısınız." }, { status: 403 }) };
+  }
+
+  return { ok: true, role };
+}
+
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const access = await getClubAccess(id, session.user.id);
+    if (!access.ok) return access.response;
+
+    const events = await (prisma as any).clubEvent.findMany({
+      where: { clubId: id },
+      include: {
+        creator: { select: { id: true, name: true, image: true } },
+        participants: {
+          where: { userId: session.user.id },
+          select: { id: true },
+        },
+        _count: { select: { participants: true } },
+      },
+      orderBy: [{ startsAt: "asc" }, { createdAt: "asc" }],
+    });
+
+    return NextResponse.json({ events: events.map(serializeEvent) });
+  } catch (error) {
+    console.error("Club events GET error:", error);
+    return NextResponse.json({ error: "Etkinlikler yüklenirken bir hata oluştu." }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const access = await getClubAccess(id, session.user.id);
+    if (!access.ok) return access.response;
+
+    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
+      return NextResponse.json({ error: "Etkinlik oluşturmak için yönetici olmalısınız." }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    const type = typeof body.type === "string" && body.type.trim() ? body.type.trim() : "Okuma Kulübü";
+    const locationType = body.locationType === "physical" ? "physical" : "online";
+    const location = typeof body.location === "string" ? body.location.trim() : "";
+    const capacity = body.capacity === "" || body.capacity === null || body.capacity === undefined ? null : Number(body.capacity);
+    const startsAt = new Date(body.startsAt);
+    const endsAt = body.endsAt ? new Date(body.endsAt) : null;
+
+    if (title.length < 3 || title.length > 120) {
+      return NextResponse.json({ error: "Etkinlik adı 3-120 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    if (Number.isNaN(startsAt.getTime())) {
+      return NextResponse.json({ error: "Geçerli bir başlangıç tarihi seçmelisiniz." }, { status: 400 });
+    }
+
+    if (endsAt && (Number.isNaN(endsAt.getTime()) || endsAt <= startsAt)) {
+      return NextResponse.json({ error: "Bitiş tarihi başlangıçtan sonra olmalı." }, { status: 400 });
+    }
+
+    if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 10000)) {
+      return NextResponse.json({ error: "Kontenjan 1-10000 arasında olmalı." }, { status: 400 });
+    }
+
+    const event = await (prisma as any).clubEvent.create({
+      data: {
+        clubId: id,
+        creatorId: session.user.id,
+        title,
+        description: description || null,
+        type,
+        startsAt,
+        endsAt,
+        locationType,
+        location: location || null,
+        capacity,
+      },
+      include: {
+        creator: { select: { id: true, name: true, image: true } },
+        participants: {
+          where: { userId: session.user.id },
+          select: { id: true },
+        },
+        _count: { select: { participants: true } },
+      },
+    });
+
+    return NextResponse.json({ success: true, event: serializeEvent(event) }, { status: 201 });
+  } catch (error) {
+    console.error("Club events POST error:", error);
+    return NextResponse.json({ error: "Etkinlik oluşturulurken bir hata oluştu." }, { status: 500 });
+  }
+}

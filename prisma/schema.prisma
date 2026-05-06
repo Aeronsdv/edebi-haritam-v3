@@ -188,6 +188,8 @@ model User {
   clubRequests      ClubRequest[]
   clubJoinRequests  ClubJoinRequest[]
   clubMemberships   ClubMember[]
+  clubEventsCreated ClubEvent[]             @relation("ClubEventCreator")
+  clubEventJoins    ClubEventParticipant[]
   ownedClubs        Club[]         @relation("ClubOwner")
   vicePresidentOf   Club[]         @relation("ClubVicePresident")
 }
@@ -916,6 +918,7 @@ model Club {
   members       ClubMember[]
   requests      ClubRequest[]
   joinRequests  ClubJoinRequest[]
+  events        ClubEvent[]
 
   @@index([slug])
   @@index([ownerId])
@@ -958,4 +961,44 @@ model ClubJoinRequest {
   @@index([clubId])
   @@index([userId])
   @@index([status])
+}
+
+model ClubEvent {
+  id           String   @id @default(cuid())
+  clubId       String
+  creatorId    String
+  title        String
+  description  String?
+  type         String   @default("Okuma Kulübü")
+  startsAt     DateTime
+  endsAt       DateTime?
+  locationType String   @default("online") // online, fiziksel
+  location     String?
+  capacity     Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  club         Club                   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  creator      User                   @relation("ClubEventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  participants ClubEventParticipant[]
+
+  @@index([clubId])
+  @@index([creatorId])
+  @@index([startsAt])
+}
+
+model ClubEventParticipant {
+  id       String   @id @default(cuid())
+  eventId  String
+  userId   String
+  joinedAt DateTime @default(now())
+
+  // Relations
+  event ClubEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
 }
