@@ -113,7 +113,7 @@ export async function PUT(
         ...(category !== undefined && { category }),
         ...(capacity !== undefined && { capacity: parseInt(capacity) || 50 }),
         ...(privacy !== undefined && { privacy }),
-        ...(points !== undefined && { points: parseInt(points) || 0 }),
+        ...(points !== undefined && { points: parseFloat(points) || 0 }),
         ...(isActive !== undefined && { isActive }),
         ...(ownerId !== undefined && { ownerId }),
         ...(vicePresidentId !== undefined && { vicePresidentId: vicePresidentId || null }),

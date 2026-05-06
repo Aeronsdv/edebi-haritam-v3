@@ -15,9 +15,7 @@ export async function GET() {
         owner: { select: { id: true, name: true, image: true } },
         vicePresident: { select: { id: true, name: true, image: true } },
         _count: { select: { members: true } },
-        ...(userId
-          ? { members: { where: { userId }, select: { id: true, role: true } } }
-          : {}),
+        members: { select: { id: true, role: true, userId: true, points: true } },
       },
     });
 
@@ -30,15 +28,16 @@ export async function GET() {
           userStatus = "OWNER";
         } else if (club.vicePresident?.id === userId) {
           userStatus = "VICE_PRESIDENT";
-        } else if (club.members && club.members.length > 0) {
+        } else if (club.members?.some((member: any) => member.userId === userId)) {
           userStatus = "MEMBER";
         }
       }
 
       // members dizisini kaldır (sadece userStatus yeterli)
+      const memberPoints = club.members?.reduce((total: number, member: any) => total + member.points, 0) ?? 0;
       const { members, ...rest } = club;
-      return { ...rest, userStatus };
-    });
+      return { ...rest, points: rest.points + memberPoints, userStatus };
+    }).sort((a, b) => b.points - a.points);
 
     return NextResponse.json({ clubs: clubsWithUserStatus });
   } catch (error) {

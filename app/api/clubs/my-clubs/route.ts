@@ -3,6 +3,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+function withDerivedClubPoints(club: any) {
+  const memberPoints = club.members?.reduce((total: number, member: any) => total + member.points, 0) ?? 0;
+  const { members, ...rest } = club;
+  return { ...rest, points: rest.points + memberPoints };
+}
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
@@ -26,6 +32,7 @@ export async function GET() {
         owner: { select: { id: true, name: true, image: true } },
         vicePresident: { select: { id: true, name: true, image: true } },
         _count: { select: { members: true } },
+        members: { select: { points: true } },
       },
       orderBy: { points: "desc" },
     });
@@ -41,6 +48,7 @@ export async function GET() {
         owner: { select: { id: true, name: true, image: true } },
         vicePresident: { select: { id: true, name: true, image: true } },
         _count: { select: { members: true } },
+        members: { select: { points: true } },
       },
       orderBy: { points: "desc" },
     });
@@ -59,6 +67,7 @@ export async function GET() {
             owner: { select: { id: true, name: true, image: true } },
             vicePresident: { select: { id: true, name: true, image: true } },
             _count: { select: { members: true } },
+            members: { select: { points: true } },
           },
         },
       },
@@ -68,11 +77,11 @@ export async function GET() {
     // Yönettiği kulüpler = sahip olduğu + başkan yardımcısı olduğu
     const managedClubs = [
       ...ownedClubs.map((club) => ({
-        ...club,
+        ...withDerivedClubPoints(club),
         userRole: "PRESIDENT" as const,
       })),
       ...vicePresidentClubs.map((club) => ({
-        ...club,
+        ...withDerivedClubPoints(club),
         userRole: "VICE_PRESIDENT" as const,
       })),
     ];
@@ -87,7 +96,7 @@ export async function GET() {
     const joinedClubs = memberships
       .filter((m) => !managedClubIds.has(m.club.id))
       .map((m) => ({
-        ...m.club,
+        ...withDerivedClubPoints(m.club),
         userRole: m.role,
         userPoints: m.points,
         joinedAt: m.joinedAt,

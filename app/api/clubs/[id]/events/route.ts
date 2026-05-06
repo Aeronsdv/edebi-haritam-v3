@@ -13,17 +13,30 @@ function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) 
   const end = endsAt ? new Date(endsAt).getTime() : start + 2 * 60 * 60 * 1000;
 
   if (now < start) return "upcoming";
-  if (now > end) return "completed";
+  if (now >= end) return "completed";
   return "ongoing";
 }
 
-function serializeEvent(event: any) {
+function serializeEvent(event: any, currentUserId?: string) {
   const { _count, participants, ...rest } = event;
+  const participantUsers = Array.isArray(participants)
+    ? participants
+        .map((participant) =>
+          participant.user
+            ? {
+                ...participant.user,
+                joinedAt: participant.joinedAt,
+              }
+            : null
+        )
+        .filter(Boolean)
+    : [];
 
   return {
     ...rest,
     participantCount: _count?.participants ?? 0,
-    isJoined: Array.isArray(participants) && participants.length > 0,
+    isJoined: currentUserId ? participantUsers.some((user) => user.id === currentUserId) : false,
+    participantUsers,
     status: getEventStatus(event.startsAt, event.endsAt),
   };
 }
@@ -64,8 +77,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
     }
 
+    const userId = session.user.id;
     const { id } = await params;
-    const access = await getClubAccess(id, session.user.id);
+    const access = await getClubAccess(id, userId);
     if (!access.ok) return access.response;
 
     const events = await (prisma as any).clubEvent.findMany({
@@ -73,15 +87,17 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       include: {
         creator: { select: { id: true, name: true, image: true } },
         participants: {
-          where: { userId: session.user.id },
-          select: { id: true },
+          include: {
+            user: { select: { id: true, name: true, image: true } },
+          },
+          orderBy: { joinedAt: "asc" },
         },
         _count: { select: { participants: true } },
       },
-      orderBy: [{ startsAt: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ createdAt: "desc" }],
     });
 
-    return NextResponse.json({ events: events.map(serializeEvent) });
+    return NextResponse.json({ events: events.map((event: any) => serializeEvent(event, userId)) });
   } catch (error) {
     console.error("Club events GET error:", error);
     return NextResponse.json({ error: "Etkinlikler yüklenirken bir hata oluştu." }, { status: 500 });
@@ -95,8 +111,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
     }
 
+    const userId = session.user.id;
     const { id } = await params;
-    const access = await getClubAccess(id, session.user.id);
+    const access = await getClubAccess(id, userId);
     if (!access.ok) return access.response;
 
     if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
@@ -132,7 +149,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const event = await (prisma as any).clubEvent.create({
       data: {
         clubId: id,
-        creatorId: session.user.id,
+        creatorId: userId,
         title,
         description: description || null,
         type,
@@ -145,14 +162,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       include: {
         creator: { select: { id: true, name: true, image: true } },
         participants: {
-          where: { userId: session.user.id },
-          select: { id: true },
+          include: {
+            user: { select: { id: true, name: true, image: true } },
+          },
+          orderBy: { joinedAt: "asc" },
         },
         _count: { select: { participants: true } },
       },
     });
 
-    return NextResponse.json({ success: true, event: serializeEvent(event) }, { status: 201 });
+    return NextResponse.json({ success: true, event: serializeEvent(event, userId) }, { status: 201 });
   } catch (error) {
     console.error("Club events POST error:", error);
     return NextResponse.json({ error: "Etkinlik oluşturulurken bir hata oluştu." }, { status: 500 });

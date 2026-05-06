@@ -905,7 +905,7 @@ model Club {
   rules       String?
   capacity    Int        @default(50)
   privacy     String     @default("acik") // acik, kapali, davetli
-  points      Int        @default(0)
+  points      Float      @default(0)
   isActive    Boolean    @default(true)
   ownerId     String
   vicePresidentId String?   // Başkan Yardımcısı
@@ -989,10 +989,12 @@ model ClubEvent {
 }
 
 model ClubEventParticipant {
-  id       String   @id @default(cuid())
-  eventId  String
-  userId   String
-  joinedAt DateTime @default(now())
+  id                String   @id @default(cuid())
+  eventId           String
+  userId            String
+  joinedAt          DateTime @default(now())
+  userPointsAwarded Int      @default(0)
+  clubPointsAwarded Float    @default(0)
 
   // Relations
   event ClubEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)

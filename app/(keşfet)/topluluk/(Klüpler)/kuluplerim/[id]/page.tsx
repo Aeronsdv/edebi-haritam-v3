@@ -20,6 +20,7 @@ import {
   Menu,
   MessageSquare,
   MapPin,
+  Pencil,
   Plus,
   Search,
   Settings,
@@ -30,6 +31,7 @@ import {
   UserCircle2,
   Users,
   X,
+  User,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -101,7 +103,10 @@ interface ClubEventItem {
   participantCount: number;
   isJoined: boolean;
   status: "upcoming" | "ongoing" | "completed";
+  createdAt?: string;
+  updatedAt?: string;
   creator: UserSummary;
+  participantUsers?: Array<UserSummary & { joinedAt?: string }>;
 }
 
 const roleLabels: Record<Role, string> = {
@@ -138,7 +143,7 @@ const eventStatusLabels: Record<ClubEventItem["status"], string> = {
 
 const eventStatusColors: Record<ClubEventItem["status"], string> = {
   upcoming: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-  ongoing: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  ongoing: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
   completed: "bg-black/5 text-neutral-500 dark:bg-white/10 dark:text-neutral-400",
 };
 
@@ -166,11 +171,31 @@ function toDatetimeLocalValue(date: Date) {
   return localDate.toISOString().slice(0, 16);
 }
 
+function toDatetimeLocalInput(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return toDatetimeLocalValue(date);
+}
+
 function getDefaultEventStart() {
   const date = new Date();
   date.setDate(date.getDate() + 1);
   date.setHours(20, 0, 0, 0);
   return toDatetimeLocalValue(date);
+}
+
+function getEmptyEventForm() {
+  return {
+    title: "",
+    description: "",
+    type: eventTypeOptions[0],
+    startsAt: getDefaultEventStart(),
+    endsAt: "",
+    locationType: "online",
+    location: "",
+    capacity: "",
+  };
 }
 
 function getInitials(name?: string | null) {
@@ -211,7 +236,7 @@ function Avatar({ user, className = "h-11 w-11 rounded-xl" }: { user: UserSummar
 
 function StatCard({ icon: Icon, label, value, tone }: { icon: React.ElementType; label: string; value: string; tone: string }) {
   return (
-    <div className="min-w-0 rounded-3xl border-2 border-black/5 bg-black/5 p-4 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5">
+    <div className="min-w-0 rounded-3xl border-2 border-black/5 bg-black/5 p-4  dark:border-white/5 dark:bg-white/5">
       <div className="flex items-center gap-3">
         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>
           <Icon size={18} />
@@ -230,10 +255,10 @@ function UserStatusPanel({ data, compact = false }: { data: ClubResponse; compac
   const progress = rank.nextAt ? Math.min(100, Math.round(((data.userPoints || 0) / rank.nextAt) * 100)) : 100;
 
   return (
-    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5">
+    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4  dark:border-white/5 dark:bg-white/5">
       <div className="mb-4 flex items-center gap-2">
         <UserCircle2 size={20} className="text-blue-500" />
-        <h2 className="text-lg font-bold">Kişisel Durum</h2>
+        <h2 className="text-md font-bold">Kişisel Durum</h2>
       </div>
 
       {data.isMember || data.userRole ? (
@@ -288,18 +313,11 @@ export default function ClubDetailPage() {
   const [eventFilter, setEventFilter] = React.useState<EventFilter>("upcoming");
   const [eventActionId, setEventActionId] = React.useState<string | null>(null);
   const [createEventOpen, setCreateEventOpen] = React.useState(false);
+  const [editingEvent, setEditingEvent] = React.useState<ClubEventItem | null>(null);
+  const [selectedEvent, setSelectedEvent] = React.useState<ClubEventItem | null>(null);
   const [creatingEvent, setCreatingEvent] = React.useState(false);
   const [eventFormError, setEventFormError] = React.useState<string | null>(null);
-  const [eventForm, setEventForm] = React.useState({
-    title: "",
-    description: "",
-    type: eventTypeOptions[0],
-    startsAt: getDefaultEventStart(),
-    endsAt: "",
-    locationType: "online",
-    location: "",
-    capacity: "",
-  });
+  const [eventForm, setEventForm] = React.useState(getEmptyEventForm);
 
   React.useEffect(() => {
     if (status === "unauthenticated") {
@@ -410,14 +428,64 @@ export default function ClubDetailPage() {
   }, [events]);
 
   const filteredEvents = React.useMemo(() => {
+    const sortByCreatedAt = (items: ClubEventItem[]) =>
+      [...items].sort((a, b) => new Date(b.createdAt || b.startsAt).getTime() - new Date(a.createdAt || a.startsAt).getTime());
+
     if (eventFilter === "upcoming") {
-      return upcomingEvents;
+      return sortByCreatedAt(upcomingEvents);
     }
     if (eventFilter === "completed") {
-      return events.filter((event) => event.status === "completed");
+      return sortByCreatedAt(events.filter((event) => event.status === "completed"));
     }
-    return events;
+    return sortByCreatedAt(events);
   }, [eventFilter, events, upcomingEvents]);
+
+  const eventParticipantLeaders = React.useMemo(() => {
+    const counts = new Map<string, { user: UserSummary; count: number }>();
+
+    events.forEach((event) => {
+      event.participantUsers?.forEach((user) => {
+        const current = counts.get(user.id);
+        counts.set(user.id, {
+          user,
+          count: (current?.count || 0) + 1,
+        });
+      });
+    });
+
+    return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 5);
+  }, [events]);
+
+  const nextEvent = upcomingEvents[0] || null;
+
+  const eventActivityFeed = React.useMemo(() => {
+    const items: Array<{ id: string; label: string; time?: string | null; user?: UserSummary; icon: React.ElementType }> = [];
+
+    events.forEach((event) => {
+      items.push({
+        id: `created-${event.id}`,
+        label: `${event.title} etkinliği oluşturuldu.`,
+        time: event.createdAt,
+        user: event.creator,
+        icon: Calendar,
+      });
+
+      event.participantUsers?.forEach((user) => {
+        items.push({
+          id: `joined-${event.id}-${user.id}-${user.joinedAt || ""}`,
+          label: `${user.name || "Bir üye"} ${event.title} etkinliğine katıldı.`,
+          time: user.joinedAt,
+          user,
+          icon: CheckCircle2,
+        });
+      });
+    });
+
+    return items
+      .filter((item) => item.time)
+      .sort((a, b) => new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime())
+      .slice(0, 5);
+  }, [events]);
 
   const handleLeaveClub = async () => {
     if (!club || leaving) return;
@@ -471,6 +539,30 @@ export default function ClubDetailPage() {
     executeLeaveClub();
   };
 
+  const openCreateEventModal = () => {
+    setEditingEvent(null);
+    setEventForm(getEmptyEventForm());
+    setEventFormError(null);
+    setCreateEventOpen(true);
+  };
+
+  const openEditEventModal = (event: ClubEventItem) => {
+    setEditingEvent(event);
+    setSelectedEvent(null);
+    setEventForm({
+      title: event.title,
+      description: event.description || "",
+      type: event.type || eventTypeOptions[0],
+      startsAt: toDatetimeLocalInput(event.startsAt) || getDefaultEventStart(),
+      endsAt: toDatetimeLocalInput(event.endsAt),
+      locationType: event.locationType || "online",
+      location: event.location || "",
+      capacity: event.capacity ? String(event.capacity) : "",
+    });
+    setEventFormError(null);
+    setCreateEventOpen(true);
+  };
+
   const handleCreateEvent = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!club || creatingEvent) return;
@@ -479,8 +571,11 @@ export default function ClubDetailPage() {
     setEventFormError(null);
 
     try {
-      const res = await fetch(`/api/clubs/${encodeURIComponent(club.id)}/events`, {
-        method: "POST",
+      const url = editingEvent
+        ? `/api/clubs/${encodeURIComponent(club.id)}/events/${encodeURIComponent(editingEvent.id)}`
+        : `/api/clubs/${encodeURIComponent(club.id)}/events`;
+      const res = await fetch(url, {
+        method: editingEvent ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(eventForm),
       });
@@ -490,20 +585,26 @@ export default function ClubDetailPage() {
         throw new Error(payload.error || "Etkinlik oluşturulamadı.");
       }
 
-      setEvents((current) => [...current, payload.event].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()));
-      setCreateEventOpen(false);
-      setEventForm({
-        title: "",
-        description: "",
-        type: eventTypeOptions[0],
-        startsAt: getDefaultEventStart(),
-        endsAt: "",
-        locationType: "online",
-        location: "",
-        capacity: "",
+      setEvents((current) => {
+        const next = editingEvent
+          ? current.map((item) => (item.id === editingEvent.id ? payload.event : item))
+          : [...current, payload.event];
+
+        return next.sort((a, b) => new Date(b.createdAt || b.startsAt).getTime() - new Date(a.createdAt || a.startsAt).getTime());
       });
+      if (editingEvent && selectedEvent?.id === editingEvent.id) {
+        setSelectedEvent(payload.event);
+      }
+      if (payload.event?.status === "completed") {
+        setEventFilter("completed");
+      } else if (payload.event?.status === "ongoing") {
+        setEventFilter("upcoming");
+      }
+      setCreateEventOpen(false);
+      setEditingEvent(null);
+      setEventForm(getEmptyEventForm());
     } catch (err) {
-      setEventFormError(err instanceof Error ? err.message : "Etkinlik oluşturulamadı.");
+      setEventFormError(err instanceof Error ? err.message : editingEvent ? "Etkinlik güncellenemedi." : "Etkinlik oluşturulamadı.");
     } finally {
       setCreatingEvent(false);
     }
@@ -528,8 +629,80 @@ export default function ClubDetailPage() {
       }
 
       setEvents((current) => current.map((item) => (item.id === eventId ? payload.event : item)));
+      if (selectedEvent?.id === eventId) {
+        setSelectedEvent(payload.event);
+      }
+      setData((current) => {
+        if (!current) return current;
+
+        const userPointsDelta = typeof payload.userPointsDelta === "number" ? payload.userPointsDelta : 0;
+        const clubPointsDelta = typeof payload.clubPointsDelta === "number" ? payload.clubPointsDelta : 0;
+
+        return {
+          ...current,
+          userPoints: current.userPoints + userPointsDelta,
+          club: {
+            ...current.club,
+            points: current.club.points + userPointsDelta + clubPointsDelta,
+          },
+        };
+      });
     } catch (err) {
       setEventsError(err instanceof Error ? err.message : "Katılım güncellenemedi.");
+    } finally {
+      setEventActionId(null);
+    }
+  };
+
+  const handleCancelEvent = async (eventId: string) => {
+    if (!club || eventActionId) return;
+
+    setEventActionId(eventId);
+    setEventsError(null);
+
+    try {
+      const res = await fetch(`/api/clubs/${encodeURIComponent(club.id)}/events/${encodeURIComponent(eventId)}`, {
+        method: "DELETE",
+      });
+      const payload = await res.json();
+
+      if (!res.ok) {
+        throw new Error(payload.error || "Etkinlik iptal edilemedi.");
+      }
+
+      setEvents((current) => current.filter((item) => item.id !== eventId));
+      if (selectedEvent?.id === eventId) {
+        setSelectedEvent(null);
+      }
+    } catch (err) {
+      setEventsError(err instanceof Error ? err.message : "Etkinlik iptal edilemedi.");
+    } finally {
+      setEventActionId(null);
+    }
+  };
+
+  const handleFinishEvent = async (eventId: string) => {
+    if (!club || eventActionId) return;
+
+    setEventActionId(eventId);
+    setEventsError(null);
+
+    try {
+      const res = await fetch(`/api/clubs/${encodeURIComponent(club.id)}/events/${encodeURIComponent(eventId)}`, {
+        method: "PATCH",
+      });
+      const payload = await res.json();
+
+      if (!res.ok) {
+        throw new Error(payload.error || "Etkinlik bitirilemedi.");
+      }
+
+      setEvents((current) => current.map((item) => (item.id === eventId ? payload.event : item)));
+      if (selectedEvent?.id === eventId) {
+        setSelectedEvent(payload.event);
+      }
+    } catch (err) {
+      setEventsError(err instanceof Error ? err.message : "Etkinlik bitirilemedi.");
     } finally {
       setEventActionId(null);
     }
@@ -567,11 +740,11 @@ export default function ClubDetailPage() {
   return (
     <div className="pb-24">
       <section className="container mx-auto flex w-full max-w-[98.6rem] flex-col gap-4 px-10 max-sm:px-5 lg:gap-6">
-        <header className="overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5">
+        <header className="overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5">
           <div className="p-4 ">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="-mt-8 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-neutral-900 text-white shadow-xl dark:bg-white dark:text-neutral-900">
+                <div className="-mt-8 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
                   {club.logo ? <img src={club.logo} alt={club.name} className="h-full w-full object-cover" /> : <Users size={36} />}
                 </div>
 
@@ -617,7 +790,7 @@ export default function ClubDetailPage() {
             type="button"
             onClick={() => setMobileNavOpen((value) => !value)}
             aria-expanded={mobileNavOpen}
-            className="flex w-full items-center justify-between rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-bold shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5"
+            className="flex w-full items-center justify-between rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-bold dark:border-white/5 dark:bg-white/5"
           >
             <span className="flex items-center gap-2">
               {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
@@ -627,7 +800,7 @@ export default function ClubDetailPage() {
           </button>
 
           {mobileNavOpen && (
-            <div className="mt-3 rounded-3xl border-2 border-black/5 bg-black/5 p-3 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5">
+            <div className="mt-3 rounded-3xl border-2 border-black/5 bg-black/5 p-3 dark:border-white/5 dark:bg-white/5">
               <nav className="grid gap-2 sm:grid-cols-2">
                 {navItems.map((item) => {
                   const Icon = item.icon;
@@ -702,7 +875,7 @@ export default function ClubDetailPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
           <aside className="hidden min-w-0 shrink-0 lg:block lg:w-60 2xl:w-64">
             <div className="lg:sticky lg:top-6">
-              <nav className="grid gap-2 rounded-3xl border-2 border-black/5 bg-black/5 p-3 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:grid-cols-2 lg:grid-cols-1">
+              <nav className="grid gap-2 rounded-3xl border-2 border-black/5 bg-black/5 p-3 dark:border-white/5 dark:bg-white/5 sm:grid-cols-2 lg:grid-cols-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.key;
@@ -739,7 +912,7 @@ export default function ClubDetailPage() {
                 })}
               </nav>
 
-              <div className="mt-4 hidden rounded-3xl border-2 border-black/5 bg-black/5 p-3 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 lg:block">
+              <div className="mt-4 hidden rounded-3xl border-2 border-black/5 bg-black/5 p-3 dark:border-white/5 dark:bg-white/5 lg:block">
                 <Link href="/topluluk/kuluplerim" className="flex items-center gap-2 mb-2 rounded-2xl px-3 py-3 text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10">
                   <Users size={17} />
                   Kulüplerime Dön
@@ -777,7 +950,7 @@ export default function ClubDetailPage() {
             <div className="flex flex-col gap-4 lg:mt-0 lg:gap-6">
               {activeTab === "overview" && (
                 <>
-                  <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                  <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                     <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                       <div className="min-w-0">
                         <h2 className="break-words text-2xl font-bold leading-tight">
@@ -794,7 +967,7 @@ export default function ClubDetailPage() {
                           <Users size={17} />
                           Üyelere Bak
                         </button>
-                        <button onClick={() => setActiveTab("events")} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-emerald-700">
+                        <button onClick={() => setActiveTab("events")} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700">
                           <Calendar size={17} />
                           Etkinlikler
                         </button>
@@ -807,19 +980,20 @@ export default function ClubDetailPage() {
                   </section>
 
                   <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <StatCard icon={Users} label="Toplam Üye" value={club._count.members.toLocaleString("tr-TR")} tone="bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" />
-                    <StatCard icon={Trophy} label="Kulüp Puanı" value={club.points.toLocaleString("tr-TR")} tone="bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300" />
-                    <StatCard icon={Star} label="Senin Puanın" value={(data.userPoints || 0).toLocaleString("tr-TR")} tone="bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300" />
-                    <StatCard icon={Calendar} label="Aktif Etkinlik" value={activeEvents.length.toLocaleString("tr-TR")} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" />
+                    <StatCard icon={Users} label="Toplam Üye" value={club._count.members.toLocaleString("tr-TR")} tone="bg-violet-500/20 text-violet-700 dark:text-violet-200" />
+                    <StatCard icon={Trophy} label="Kulüp Puanı" value={club.points.toLocaleString("tr-TR")} tone="bg-blue-500/20 text-blue-700 dark:text-blue-200" />
+                    <StatCard icon={Star} label="Senin Puanın" value={(data.userPoints || 0).toLocaleString("tr-TR")} tone="bg-orange-500/20 text-orange-700 dark:text-orange-200" />
+                    <StatCard icon={Calendar} label="Aktif Etkinlik" value={activeEvents.length.toLocaleString("tr-TR")} tone="bg-neutral-500/20 text-neutral-700 dark:text-neutral-200" />
                   </section>
 
                   <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                       <h3 className="mb-4 flex items-center gap-2 text-xl font-bold">
                         <Clock size={20} className="text-blue-500" />
                         Son Aktiviteler
                       </h3>
-                      <div className="flex flex-col gap-3">
+                      <div className="max-h-[26rem] overflow-y-auto pr-2">
+                        <div className="flex flex-col gap-3">
                         <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5">
                           <p className="font-semibold">{club.name} kulübü kuruldu.</p>
                           <p className="text-xs text-neutral-500">{formatDate(club.createdAt, true)}</p>
@@ -834,6 +1008,25 @@ export default function ClubDetailPage() {
                             <p className="text-xs text-neutral-500">Başkan Yardımcısı</p>
                           </div>
                         )}
+                        {eventActivityFeed.slice(0, 4).map((item) => {
+                          const Icon = item.icon;
+
+                          return (
+                            <div key={item.id} className="flex items-center gap-3 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
+                              {item.user ? (
+                                <Avatar user={item.user} className="h-9 w-9 rounded-xl" />
+                              ) : (
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                                  <Icon size={17} />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-semibold">{item.label}</p>
+                                {item.time && <p className="text-xs text-neutral-500">{formatDate(item.time, true)}</p>}
+                              </div>
+                            </div>
+                          );
+                        })}
                         {recentMembers.map((member) => (
                           <div key={member.id} className="flex items-center gap-3 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
                             <Avatar user={member.user} className="h-9 w-9 rounded-xl" />
@@ -843,12 +1036,13 @@ export default function ClubDetailPage() {
                             </div>
                           </div>
                         ))}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                       <h3 className="mb-4 flex items-center gap-2 text-xl font-bold">
-                        <Calendar size={20} className="text-emerald-500" />
+                        <Calendar size={20} className="text-blue-500" />
                         Yaklaşan Etkinlikler
                       </h3>
                       {upcomingEvents.length > 0 ? (
@@ -872,7 +1066,7 @@ export default function ClubDetailPage() {
                           ))}
                         </div>
                       ) : (
-                        <div className="flex min-h-60 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/10 px-5 py-10 text-center dark:border-white/10">
+                        <div className="flex min-h-60 flex-col items-center justify-center rounded-2xl text-center">
                           <Calendar size={34} className="text-neutral-400" />
                           <p className="mt-3 font-bold">Henüz etkinlik yok</p>
                           <p className="mt-1 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">İlk etkinlik oluşturulduğunda burada görünecek.</p>
@@ -884,11 +1078,11 @@ export default function ClubDetailPage() {
               )}
 
               {activeTab === "events" && (
-                <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                   <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                     <div>
                       <h2 className="flex items-center gap-2 text-xl font-bold">
-                        <Calendar size={20} className="text-emerald-500" />
+                        <Calendar size={20} className="text-blue-500" />
                         Etkinlikler
                       </h2>
                       <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{filteredEvents.length} etkinlik listeleniyor</p>
@@ -917,11 +1111,8 @@ export default function ClubDetailPage() {
                       {isManager && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setEventFormError(null);
-                            setCreateEventOpen(true);
-                          }}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+                          onClick={openCreateEventModal}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-700"
                         >
                           <Plus size={17} />
                           Etkinlik Oluştur
@@ -938,21 +1129,29 @@ export default function ClubDetailPage() {
                   )}
 
                   {eventsLoading ? (
-                    <div className="grid gap-4 xl:grid-cols-2">
-                      {[1, 2, 3, 4].map((item) => (
-                        <div key={item} className="h-64 animate-pulse rounded-3xl bg-black/5 dark:bg-white/5" />
+                    <div className="flex flex-col gap-4">
+                      {[1, 2, 3].map((item) => (
+                        <div key={item} className="h-44 animate-pulse rounded-3xl bg-black/5 dark:bg-white/5" />
                       ))}
                     </div>
                   ) : filteredEvents.length > 0 ? (
-                    <div className="grid gap-4 xl:grid-cols-2">
-                      {filteredEvents.map((event) => {
+                    <div
+                      className="h-[32rem] w-full overflow-y-scroll rounded-2xl pr-3 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-blue-500/30 hover:scrollbar-thumb-blue-500/50"
+                      style={{ height: "32rem", overflowY: "scroll", scrollbarWidth: "thin" }}
+                    >
+                      <div className="flex flex-col gap-4">
+                        {filteredEvents.map((event) => {
                         const isBusy = eventActionId === event.id;
                         const isFull = !!event.capacity && event.participantCount >= event.capacity && !event.isJoined;
-                        const canChangeParticipation = event.status !== "completed" && !isFull;
+                        const isParticipationOpen = event.status === "upcoming";
+                        const canChangeParticipation = isParticipationOpen && !isFull;
+                        const canManageEvent = isManager && event.status !== "completed";
+                        const canFinishEvent = isManager && event.status === "ongoing";
+                        const canCancelEvent = isManager && event.status === "upcoming";
                         const participationPercent = event.capacity ? Math.min(100, Math.round((event.participantCount / event.capacity) * 100)) : 0;
 
                         return (
-                          <article key={event.id} className="flex min-h-[17rem] flex-col rounded-3xl border border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5">
+                          <article key={event.id} className="flex flex-col rounded-3xl border border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5">
                             <div className="mb-3 flex flex-wrap items-center gap-2">
                               <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${eventStatusColors[event.status]}`}>
                                 {event.status === "ongoing" ? <CheckCircle2 size={13} /> : <Calendar size={13} />}
@@ -1000,7 +1199,7 @@ export default function ClubDetailPage() {
                               </div>
                               {event.capacity && (
                                 <div className="h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${participationPercent}%` }} />
+                                  <div className="h-full rounded-full bg-blue-500" style={{ width: `${participationPercent}%` }} />
                                 </div>
                               )}
                             </div>
@@ -1010,26 +1209,73 @@ export default function ClubDetailPage() {
                                 <Avatar user={event.creator} className="h-8 w-8 rounded-lg" />
                                 <span className="truncate">{event.creator.name || "Kulüp yöneticisi"} oluşturdu</span>
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => handleEventParticipation(event.id, event.isJoined ? "leave" : "join")}
-                                disabled={isBusy || !canChangeParticipation}
-                                className={`inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                                  event.isJoined
-                                    ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                                    : "bg-emerald-600 text-white hover:bg-emerald-700"
-                                }`}
-                              >
-                                {isBusy ? <Loader2 size={16} className="animate-spin" /> : event.isJoined ? <X size={16} /> : <CheckCircle2 size={16} />}
-                                {isFull ? "Kontenjan Dolu" : event.isJoined ? "Katılımı İptal Et" : "Katıl"}
-                              </button>
+                              <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                                {canManageEvent && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditEventModal(event)}
+                                      disabled={isBusy}
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-200 disabled:cursor-wait disabled:opacity-60 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+                                    >
+                                      <Pencil size={16} />
+                                      Düzenle
+                                    </button>
+                                    {canCancelEvent && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCancelEvent(event.id)}
+                                        disabled={isBusy}
+                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
+                                      >
+                                        {isBusy ? <Loader2 size={16} className="animate-spin" /> : <X size={16} />}
+                                        İptal Et
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedEvent(event)}
+                                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-black/5 px-4 text-sm font-bold text-neutral-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                                >
+                                  <Info size={16} />
+                                  Detay
+                                </button>
+                                {canFinishEvent ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleFinishEvent(event.id)}
+                                    disabled={isBusy}
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+                                  >
+                                    {isBusy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                                    Etkinliği Bitir
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleEventParticipation(event.id, event.isJoined ? "leave" : "join")}
+                                    disabled={isBusy || !canChangeParticipation}
+                                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                                      event.isJoined
+                                        ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                                        : "bg-blue-600 text-white hover:bg-blue-700"
+                                    }`}
+                                  >
+                                    {isBusy ? <Loader2 size={16} className="animate-spin" /> : event.isJoined ? <X size={16} /> : <CheckCircle2 size={16} />}
+                                    {!isParticipationOpen ? "Katılım Kapalı" : isFull ? "Kontenjan Dolu" : event.isJoined ? "Katılımı İptal Et" : "Katıl"}
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </article>
                         );
-                      })}
+                        })}
+                      </div>
                     </div>
                   ) : (
-                    <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/10 px-5 py-12 text-center dark:border-white/10">
+                    <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl text-center">
                       <Calendar size={38} className="text-neutral-400" />
                       <p className="mt-3 font-bold">{eventFilter === "completed" ? "Tamamlanan etkinlik yok" : "Henüz etkinlik yok"}</p>
                       <p className="mt-1 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
@@ -1043,7 +1289,7 @@ export default function ClubDetailPage() {
               {activeTab === "members" && (
                 <>
                   {managers.length > 0 && (
-                    <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                       <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
                         <Crown size={20} className="text-yellow-500" />
                         Yönetim Kadrosu
@@ -1066,7 +1312,7 @@ export default function ClubDetailPage() {
                     </section>
                   )}
 
-                  <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                  <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                     <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                       <div>
                         <h2 className="text-xl font-bold">Üyeler</h2>
@@ -1135,7 +1381,7 @@ export default function ClubDetailPage() {
               {activeTab === "info" && (
                 <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
                   <div className="flex flex-col gap-6">
-                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                       <h2 className="mb-3 flex items-center gap-2 text-xl font-bold">
                         <FileText size={20} className="text-blue-500" />
                         Kulüp Açıklaması
@@ -1143,7 +1389,7 @@ export default function ClubDetailPage() {
                       <p className="whitespace-pre-wrap text-sm leading-6 text-neutral-700 dark:text-neutral-300">{club.description}</p>
                     </div>
 
-                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                       <h2 className="mb-3 flex items-center gap-2 text-xl font-bold">
                         <Info size={20} className="text-emerald-500" />
                         Kurallar
@@ -1156,7 +1402,7 @@ export default function ClubDetailPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
                     <h2 className="mb-4 text-xl font-bold">Kulüp Bilgileri</h2>
                     <div className="flex flex-col gap-3 text-sm">
                       <div className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 dark:bg-white/5">
@@ -1204,41 +1450,160 @@ export default function ClubDetailPage() {
 
           <aside className="hidden min-w-0 shrink-0 lg:block lg:w-72 2xl:w-80">
             <div className="sticky top-6 flex flex-col gap-4">
-              <UserStatusPanel data={data} />
-
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5">
-                <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-                  <MessageSquare size={18} className="text-blue-500" />
-                  Duyurular
-                </h2>
-                <div className="rounded-2xl border-2 border-dashed border-black/10 bg-black/5 p-3 text-sm dark:border-white/10 dark:bg-white/5">
-                  <p className="font-bold">Henüz duyuru yok</p>
-                  <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Yönetim duyuruları burada görünecek.</p>
-                </div>
-              </div>
-
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 shadow-lg shadow-black/5 dark:border-white/5 dark:bg-white/5">
-                <h2 className="mb-3 text-base font-bold">Öne Çıkan Üyeler</h2>
-                <div className="flex flex-col gap-2">
-                  {club.members.slice(0, 5).map((member) => (
-                    <Link key={member.id} href={`/kullanicilar/${member.user.id}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-black/5 p-3 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10">
-                      <Avatar user={member.user} className="h-10 w-10 rounded-xl" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold">{member.user.name || "İsimsiz kullanıcı"}</p>
-                        <p className="text-xs text-neutral-500">{member.points} puan</p>
+              {activeTab === "events" ? (
+                <>
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <Calendar size={18} className="text-blue-500" />
+                      Etkinlik Özeti
+                    </h2>
+                    <div className="grid gap-2 text-sm">
+                      <div className="flex items-center justify-between rounded-xl bg-black/5 p-3 dark:bg-white/5">
+                        <span className="text-neutral-500">Toplam</span>
+                        <span className="font-bold">{events.length}</span>
                       </div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
+                      <div className="flex items-center justify-between rounded-xl bg-black/5 p-3 dark:bg-white/5">
+                        <span className="text-neutral-500">Aktif</span>
+                        <span className="font-bold">{activeEvents.length}</span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-xl bg-black/5 p-3 dark:bg-white/5">
+                        <span className="text-neutral-500">Katılımcı kaydı</span>
+                        <span className="font-bold">{events.reduce((total, event) => total + event.participantCount, 0)}</span>
+                      </div>
+                    </div>
+                  </div>
 
-              <div className="rounded-3xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
-                <div className="mb-2 flex items-center gap-2 font-bold">
-                  <Award size={18} />
-                  Kulüp Rozeti
-                </div>
-                <p>{clubRank.label} seviye kulüp rozeti ana sayfada sergilenir.</p>
-              </div>
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <Clock size={18} className="text-blue-500" />
+                      Sıradaki Etkinlik
+                    </h2>
+                    {nextEvent ? (
+                      <button
+                        type="button"
+                        onClick={() => setEventFilter("upcoming")}
+                        className="w-full rounded-2xl bg-black/5 p-4 text-left transition-colors hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10"
+                      >
+                        <span className={`mb-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${eventStatusColors[nextEvent.status]}`}>
+                          {eventStatusLabels[nextEvent.status]}
+                        </span>
+                        <p className="line-clamp-2 text-sm font-bold">{nextEvent.title}</p>
+                        <p className="mt-1 text-xs text-neutral-500">{formatDate(nextEvent.startsAt, true)}</p>
+                        <p className="mt-3 text-xs font-semibold text-blue-600 dark:text-blue-300">{nextEvent.participantCount} katılımcı</p>
+                      </button>
+                    ) : (
+                      <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">
+                        <p className="font-bold">Yaklaşan etkinlik yok</p>
+                        <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Yeni etkinlik oluşturulduğunda burada görünecek.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <Users size={18} className="text-blue-500" />
+                      En Çok Katılanlar
+                    </h2>
+                    {eventParticipantLeaders.length > 0 ? (
+                      <div className="flex flex-col gap-2">
+                        {eventParticipantLeaders.map((leader) => (
+                          <Link key={leader.user.id} href={`/kullanicilar/${leader.user.id}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-black/5 p-3 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10">
+                            <Avatar user={leader.user} className="h-10 w-10 rounded-xl" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-bold">{leader.user.name || "İsimsiz kullanıcı"}</p>
+                              <p className="text-xs text-neutral-500">{leader.count} etkinlik</p>
+                            </div>
+                            <span className="rounded-lg bg-blue-100 px-2 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                              #{leader.count}
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">
+                        <p className="font-bold">Henüz katılım yok</p>
+                        <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Üyeler etkinliklere katıldıkça burada sıralanacak.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <Sparkles size={18} className="text-blue-500" />
+                      Etkinlik Akışı
+                    </h2>
+                    {eventActivityFeed.length > 0 ? (
+                      <div className="flex flex-col gap-2">
+                        {eventActivityFeed.map((item) => {
+                          const Icon = item.icon;
+
+                          return (
+                            <div key={item.id} className="flex min-w-0 items-start gap-3 rounded-xl bg-black/5 p-3 dark:bg-white/5">
+                              {item.user ? (
+                                <Avatar user={item.user} className="h-9 w-9 rounded-xl" />
+                              ) : (
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                                  <Icon size={16} />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="line-clamp-2 text-sm font-semibold">{item.label}</p>
+                                {item.time && <p className="mt-1 text-xs text-neutral-500">{formatDate(item.time, true)}</p>}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">
+                        <p className="font-bold">Henüz hareket yok</p>
+                        <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Etkinlik oluşturma ve katılım hareketleri burada görünecek.</p>
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <UserStatusPanel data={data} />
+
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <MessageSquare size={18} className="text-blue-500" />
+                      Duyurular
+                    </h2>
+                    <div className="rounded-2xl bg-black/5 p-3 text-sm dark:bg-white/5">
+                      <p className="font-bold">Henüz duyuru yok</p>
+                      <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Yönetim duyuruları burada görünecek.</p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                        <User size={18} className="text-blue-500" />
+                        Öne çıkan Üyeler
+                    </h2>
+                    <div className="flex flex-col gap-2">
+                      {club.members.slice(0, 5).map((member) => (
+                        <Link key={member.id} href={`/kullanicilar/${member.user.id}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-black/5 p-3 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10">
+                          <Avatar user={member.user} className="h-10 w-10 rounded-xl" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold">{member.user.name || "İsimsiz kullanıcı"}</p>
+                            <p className="text-xs text-neutral-500">{member.points} puan</p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+                    <div className="mb-2 flex items-center gap-2 font-bold">
+                      <Award size={18} />
+                      Kulüp Rozeti
+                    </div>
+                    <p>{clubRank.label} seviye kulüp rozeti ana sayfada sergilenir.</p>
+                  </div>
+                </>
+              )}
             </div>
           </aside>
         </div>
@@ -1252,22 +1617,27 @@ export default function ClubDetailPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => {
-              if (!creatingEvent) setCreateEventOpen(false);
+              if (!creatingEvent) {
+                setCreateEventOpen(false);
+                setEditingEvent(null);
+              }
             }}
           >
             <motion.form
               onSubmit={handleCreateEvent}
-              className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-black/10 bg-white shadow-2xl shadow-black/25 dark:border-white/10 dark:bg-neutral-950"
+              className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950"
               initial={{ opacity: 0, scale: 0.96, y: 26 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 18 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               onClick={(event) => event.stopPropagation()}
             >
-              <div className="h-1.5 bg-emerald-500" />
               <button
                 type="button"
-                onClick={() => setCreateEventOpen(false)}
+                onClick={() => {
+                  setCreateEventOpen(false);
+                  setEditingEvent(null);
+                }}
                 disabled={creatingEvent}
                 aria-label="Modalı kapat"
                 className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-black/5 text-neutral-500 transition-colors hover:bg-black/10 hover:text-neutral-900 disabled:opacity-50 dark:bg-white/10 dark:text-neutral-400 dark:hover:bg-white/15 dark:hover:text-white"
@@ -1276,13 +1646,14 @@ export default function ClubDetailPage() {
               </button>
 
               <div className="px-5 pb-5 pt-6 sm:px-6 sm:pb-6">
-                <div className="mb-6 flex items-start gap-4 pr-10">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 ring-8 ring-emerald-50 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/5">
+                <div className="mb-6 flex items-center gap-4 pr-10">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 ring-8 ring-blue-50 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/5">
                     <Calendar size={23} />
                   </div>
                   <div>
-                    <p className="mb-1 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Kulüp takvimi</p>
-                    <h2 className="text-2xl font-bold leading-tight text-neutral-950 dark:text-white">Etkinlik oluştur</h2>
+                    <h2 className="text-2xl font-bold leading-tight text-neutral-950 dark:text-white">
+                      {editingEvent ? "Etkinliği düzenle" : "Etkinlik oluştur"}
+                    </h2>
                   </div>
                 </div>
 
@@ -1301,7 +1672,7 @@ export default function ClubDetailPage() {
                       onChange={(event) => setEventForm((current) => ({ ...current, title: event.target.value }))}
                       required
                       maxLength={120}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
@@ -1310,7 +1681,7 @@ export default function ClubDetailPage() {
                     <select
                       value={eventForm.type}
                       onChange={(event) => setEventForm((current) => ({ ...current, type: event.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     >
                       {eventTypeOptions.map((type) => (
                         <option key={type} value={type}>
@@ -1325,7 +1696,7 @@ export default function ClubDetailPage() {
                     <select
                       value={eventForm.locationType}
                       onChange={(event) => setEventForm((current) => ({ ...current, locationType: event.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     >
                       <option value="online">Online</option>
                       <option value="physical">Fiziksel</option>
@@ -1339,7 +1710,7 @@ export default function ClubDetailPage() {
                       value={eventForm.startsAt}
                       onChange={(event) => setEventForm((current) => ({ ...current, startsAt: event.target.value }))}
                       required
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
@@ -1349,7 +1720,7 @@ export default function ClubDetailPage() {
                       type="datetime-local"
                       value={eventForm.endsAt}
                       onChange={(event) => setEventForm((current) => ({ ...current, endsAt: event.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
@@ -1358,7 +1729,7 @@ export default function ClubDetailPage() {
                     <input
                       value={eventForm.location}
                       onChange={(event) => setEventForm((current) => ({ ...current, location: event.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
@@ -1370,7 +1741,7 @@ export default function ClubDetailPage() {
                       max={10000}
                       value={eventForm.capacity}
                       onChange={(event) => setEventForm((current) => ({ ...current, capacity: event.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
@@ -1380,7 +1751,7 @@ export default function ClubDetailPage() {
                       value={eventForm.description}
                       onChange={(event) => setEventForm((current) => ({ ...current, description: event.target.value }))}
                       rows={4}
-                      className="w-full resize-none rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-emerald-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full resize-none rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
                 </div>
@@ -1388,7 +1759,10 @@ export default function ClubDetailPage() {
                 <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                   <button
                     type="button"
-                    onClick={() => setCreateEventOpen(false)}
+                    onClick={() => {
+                      setCreateEventOpen(false);
+                      setEditingEvent(null);
+                    }}
                     disabled={creatingEvent}
                     className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-bold text-neutral-700 transition-colors hover:bg-black/10 disabled:opacity-60 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
                   >
@@ -1397,14 +1771,154 @@ export default function ClubDetailPage() {
                   <button
                     type="submit"
                     disabled={creatingEvent}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition-colors hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
                   >
                     {creatingEvent && <Loader2 size={17} className="animate-spin" />}
-                    Oluştur
+                    {editingEvent ? "Güncelle" : "Oluştur"}
                   </button>
                 </div>
               </div>
             </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {selectedEvent && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 px-4 py-4 backdrop-blur-md sm:items-center sm:py-8"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedEvent(null)}
+          >
+            <motion.div
+              className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950"
+              initial={{ opacity: 0, scale: 0.96, y: 26 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98, y: 18 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedEvent(null)}
+                aria-label="Modalı kapat"
+                className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-black/5 text-neutral-500 transition-colors hover:bg-black/10 hover:text-neutral-900 dark:bg-white/10 dark:text-neutral-400 dark:hover:bg-white/15 dark:hover:text-white"
+              >
+                <X size={18} />
+              </button>
+
+              <div className="px-5 pb-5 pt-6 sm:px-6 sm:pb-6">
+                <div className="mb-5 flex items-start gap-4 pr-10">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 ring-8 ring-blue-50 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/5">
+                    <Calendar size={23} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="mb-2 flex flex-wrap gap-2">
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${eventStatusColors[selectedEvent.status]}`}>
+                        {eventStatusLabels[selectedEvent.status]}
+                      </span>
+                      <span className="rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                        {selectedEvent.type}
+                      </span>
+                    </div>
+                    <h2 className="break-words text-2xl font-bold leading-tight text-neutral-950 dark:text-white">{selectedEvent.title}</h2>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-black/5 p-4 dark:bg-white/5">
+                    <div className="mb-1 flex items-center gap-2 text-xs font-bold text-neutral-500">
+                      <Clock size={14} />
+                      Zaman
+                    </div>
+                    <p className="text-sm font-semibold">{formatDate(selectedEvent.startsAt, true)}</p>
+                    {selectedEvent.endsAt && <p className="mt-1 text-xs text-neutral-500">Bitiş: {formatDate(selectedEvent.endsAt, true)}</p>}
+                  </div>
+                  <div className="rounded-2xl bg-black/5 p-4 dark:bg-white/5">
+                    <div className="mb-1 flex items-center gap-2 text-xs font-bold text-neutral-500">
+                      <MapPin size={14} />
+                      Konum
+                    </div>
+                    <p className="break-words text-sm font-semibold">{selectedEvent.location || (selectedEvent.locationType === "physical" ? "Fiziksel" : "Online")}</p>
+                  </div>
+                </div>
+
+                <div className="mt-4 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
+                  <h3 className="mb-2 text-sm font-bold">Açıklama</h3>
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-neutral-700 dark:text-neutral-300">
+                    {selectedEvent.description || "Açıklama eklenmemiş."}
+                  </p>
+                </div>
+
+                <div className="mt-4 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h3 className="flex items-center gap-2 text-sm font-bold">
+                      <Users size={16} className="text-blue-500" />
+                      Katılımcılar
+                    </h3>
+                    <span className="text-xs font-semibold text-neutral-500">
+                      {selectedEvent.participantCount}{selectedEvent.capacity ? `/${selectedEvent.capacity}` : ""} kişi
+                    </span>
+                  </div>
+
+                  {selectedEvent.participantUsers && selectedEvent.participantUsers.length > 0 ? (
+                    <div className="max-h-72 overflow-y-auto pr-2">
+                      <div className="grid gap-2 sm:grid-cols-2">
+                      {selectedEvent.participantUsers.map((user) => (
+                        <Link key={`${selectedEvent.id}-${user.id}`} href={`/kullanicilar/${user.id}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-white/70 p-3 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30">
+                          <Avatar user={user} className="h-9 w-9 rounded-xl" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold">{user.name || "İsimsiz kullanıcı"}</p>
+                            {user.joinedAt && <p className="text-xs text-neutral-500">{formatDate(user.joinedAt, true)}</p>}
+                          </div>
+                        </Link>
+                      ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border-2 border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">
+                      Henüz katılımcı yok.
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  {isManager && selectedEvent.status !== "completed" && (
+                    <>
+                      {selectedEvent.status === "ongoing" && (
+                        <button
+                          type="button"
+                          onClick={() => handleFinishEvent(selectedEvent.id)}
+                          disabled={eventActionId === selectedEvent.id}
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+                        >
+                          {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
+                          Etkinliği Bitir
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openEditEventModal(selectedEvent)}
+                        disabled={eventActionId === selectedEvent.id}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+                      >
+                        <Pencil size={17} />
+                        Düzenle
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEvent(null)}
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-bold text-neutral-700 transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                  >
+                    Kapat
+                  </button>
+                </div>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1421,7 +1935,7 @@ export default function ClubDetailPage() {
             }}
           >
             <motion.div
-              className="w-full max-w-md rounded-3xl border-2 border-black/10 bg-white/50 dark:bg-black/50 p-6 shadow-2xl shadow-black/20 dark:border-white/10"
+              className="w-full max-w-md rounded-3xl border-2 border-black/10 bg-white/50 dark:bg-black/50 p-6 dark:border-white/10"
               initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -1429,7 +1943,7 @@ export default function ClubDetailPage() {
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-5 flex items-start gap-4">
-                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                <div className={`flex h-11 w-11 shrink-0 items-center ring-8 ring-red-50 dark:ring-red-500/5 justify-center rounded-2xl ${
                   leaveModal.type === "confirm"
                     ? "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300"
                     : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"

@@ -62,8 +62,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       );
     }
 
+    const memberPoints = club.members.reduce((total, member) => total + member.points, 0);
+
     return NextResponse.json({
-      club,
+      club: {
+        ...club,
+        points: club.points + memberPoints,
+      },
       isMember: !!userMemberInfo,
       userRole: derivedRole ?? null,
       userPoints: userMemberInfo?.points ?? 0,
