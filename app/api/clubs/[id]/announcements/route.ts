@@ -1,0 +1,102 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+async function getClubAccess(clubId: string, userId: string) {
+  const club = await prisma.club.findUnique({
+    where: { id: clubId },
+    select: { id: true, ownerId: true, vicePresidentId: true, isActive: true },
+  });
+
+  if (!club || !club.isActive) {
+    return { ok: false as const, response: NextResponse.json({ error: "Kulüp bulunamadı." }, { status: 404 }) };
+  }
+
+  const membership = await prisma.clubMember.findUnique({
+    where: { clubId_userId: { clubId, userId } },
+    select: { role: true },
+  });
+
+  const role =
+    club.ownerId === userId
+      ? "PRESIDENT"
+      : club.vicePresidentId === userId
+        ? "VICE_PRESIDENT"
+        : membership?.role;
+
+  if (!role) {
+    return { ok: false as const, response: NextResponse.json({ error: "Duyuruları görmek için kulüp üyesi olmalısınız." }, { status: 403 }) };
+  }
+
+  return { ok: true as const, role };
+}
+
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const access = await getClubAccess(id, session.user.id);
+    if (!access.ok) return access.response;
+
+    const announcements = await (prisma as any).clubAnnouncement.findMany({
+      where: { clubId: id },
+      include: {
+        creator: { select: { id: true, name: true, image: true } },
+      },
+      orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
+    });
+
+    return NextResponse.json({ announcements });
+  } catch (error) {
+    console.error("Club announcements GET error:", error);
+    return NextResponse.json({ error: "Duyurular yüklenirken bir hata oluştu." }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const userId = session.user.id;
+    const access = await getClubAccess(id, userId);
+    if (!access.ok) return access.response;
+
+    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
+      return NextResponse.json({ error: "Duyuru eklemek için yönetici olmalısınız." }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const content = typeof body.content === "string" ? body.content.trim() : "";
+    const isPinned = !!body.isPinned;
+
+    if (title.length < 3 || title.length > 120) {
+      return NextResponse.json({ error: "Duyuru başlığı 3-120 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    if (content.length < 5 || content.length > 4000) {
+      return NextResponse.json({ error: "Duyuru metni 5-4000 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    const announcement = await (prisma as any).clubAnnouncement.create({
+      data: { clubId: id, creatorId: userId, title, content, isPinned },
+      include: {
+        creator: { select: { id: true, name: true, image: true } },
+      },
+    });
+
+    return NextResponse.json({ success: true, announcement }, { status: 201 });
+  } catch (error) {
+    console.error("Club announcements POST error:", error);
+    return NextResponse.json({ error: "Duyuru oluşturulurken bir hata oluştu." }, { status: 500 });
+  }
+}

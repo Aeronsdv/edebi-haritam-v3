@@ -39,7 +39,7 @@ import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 
 type Role = "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER";
-type ActiveTab = "overview" | "events" | "members" | "info";
+type ActiveTab = "overview" | "events" | "members" | "info" | "announcements" | "leaderboard";
 type MemberFilter = "all" | "managers" | "members";
 type EventFilter = "all" | "upcoming" | "completed";
 type LeaveModalState =
@@ -109,6 +109,16 @@ interface ClubEventItem {
   participantUsers?: Array<UserSummary & { joinedAt?: string }>;
 }
 
+interface ClubAnnouncementItem {
+  id: string;
+  title: string;
+  content: string;
+  isPinned: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  creator: UserSummary;
+}
+
 const roleLabels: Record<Role, string> = {
   PRESIDENT: "Başkan",
   VICE_PRESIDENT: "Başkan Yardımcısı",
@@ -129,7 +139,7 @@ const navItems = [
   { key: "events", label: "Etkinlikler", icon: Calendar, enabled: true },
   { key: "members", label: "Üyeler", icon: Users, enabled: true },
   { key: "library", label: "Kütüphane", icon: Library, enabled: false },
-  { key: "leaderboard", label: "Liderlik Tablosu", icon: Trophy, enabled: false },
+  { key: "leaderboard", label: "Liderlik Tablosu", icon: Trophy, enabled: true },
   { key: "info", label: "Kurallar & Bilgi", icon: Info, enabled: true },
 ] as const;
 
@@ -318,6 +328,10 @@ export default function ClubDetailPage() {
   const [creatingEvent, setCreatingEvent] = React.useState(false);
   const [eventFormError, setEventFormError] = React.useState<string | null>(null);
   const [eventForm, setEventForm] = React.useState(getEmptyEventForm);
+  const [announcements, setAnnouncements] = React.useState<ClubAnnouncementItem[]>([]);
+  const [announcementsLoading, setAnnouncementsLoading] = React.useState(false);
+  const [announcementsError, setAnnouncementsError] = React.useState<string | null>(null);
+  const [selectedAnnouncement, setSelectedAnnouncement] = React.useState<ClubAnnouncementItem | null>(null);
 
   React.useEffect(() => {
     if (status === "unauthenticated") {
@@ -384,11 +398,39 @@ export default function ClubDetailPage() {
     }
   }, [data?.club?.id, fetchEvents]);
 
+  const fetchAnnouncements = React.useCallback(async () => {
+    if (status !== "authenticated" || !clubId) return;
+
+    setAnnouncementsLoading(true);
+    setAnnouncementsError(null);
+
+    try {
+      const res = await fetch(`/api/clubs/${encodeURIComponent(clubId)}/announcements`);
+      const payload = await res.json();
+
+      if (!res.ok) {
+        throw new Error(payload.error || "Duyurular yüklenemedi.");
+      }
+
+      setAnnouncements(payload.announcements || []);
+    } catch (err) {
+      setAnnouncementsError(err instanceof Error ? err.message : "Duyurular yüklenemedi.");
+    } finally {
+      setAnnouncementsLoading(false);
+    }
+  }, [clubId, status]);
+
+  React.useEffect(() => {
+    if (data?.club?.id) {
+      fetchAnnouncements();
+    }
+  }, [data?.club?.id, fetchAnnouncements]);
+
   const club = data?.club;
   const isManager = data?.userRole === "PRESIDENT" || data?.userRole === "VICE_PRESIDENT";
   const showLeaveClub = !!data?.userRole;
   const clubRank = getRank(club?.points ?? 0);
-  const activeNavLabel = navItems.find((item) => item.key === activeTab)?.label || "Kulüp Menüsü";
+  const activeNavLabel = activeTab === "announcements" ? "Duyurular" : navItems.find((item) => item.key === activeTab)?.label || "Kulüp Menüsü";
 
   const managers = React.useMemo(() => {
     if (!club) return [];
@@ -416,6 +458,23 @@ export default function ClubDetailPage() {
       .sort((a, b) => new Date(b.joinedAt).getTime() - new Date(a.joinedAt).getTime())
       .slice(0, 4);
   }, [club]);
+
+  const leaderboardMembers = React.useMemo(() => {
+    if (!club) return [];
+    return [...club.members].sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      return new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime();
+    });
+  }, [club]);
+
+  const topLeaderboardMembers = leaderboardMembers.slice(0, 3);
+  const currentUserId = session?.user?.id;
+  const currentMemberRank = React.useMemo(() => {
+    if (!currentUserId) return null;
+    const index = leaderboardMembers.findIndex((member) => member.user.id === currentUserId);
+    if (index === -1) return null;
+    return { rank: index + 1, member: leaderboardMembers[index] };
+  }, [currentUserId, leaderboardMembers]);
 
   const activeEvents = React.useMemo(() => {
     return events.filter((event) => event.status !== "completed");
@@ -741,14 +800,14 @@ export default function ClubDetailPage() {
     <div className="pb-24">
       <section className="container mx-auto flex w-full max-w-[98.6rem] flex-col gap-4 px-10 max-sm:px-5 lg:gap-6">
         <header className="overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5">
-          <div className="p-4 ">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="-mt-8 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
+          <div className="p-4 sm:p-5">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
                   {club.logo ? <img src={club.logo} alt={club.name} className="h-full w-full object-cover" /> : <Users size={36} />}
                 </div>
 
-                <div className="min-w-0 pb-1">
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="break-words text-2xl font-bold leading-tight sm:text-3xl">{club.name}</h1>
                     {club.category && (
@@ -842,16 +901,16 @@ export default function ClubDetailPage() {
               </nav>
 
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <Link href="/topluluk/kuluplerim" className="flex items-center gap-2 rounded-2xl bg-black/5 px-3 py-3 text-sm font-semibold hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10">
+                <Link href="/topluluk/kuluplerim" className="flex items-center gap-2 rounded-2xl bg-black/5 px-3 py-3 text-sm font-semibold hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
                   <Users size={17} />
                   Kulüplerime Dön
                 </Link>
-                <Link href="/topluluk/kulupler" className="flex items-center gap-2 rounded-2xl bg-black/5 px-3 py-3 text-sm font-semibold hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10">
+                <Link href="/topluluk/kulupler" className="flex items-center gap-2 rounded-2xl bg-black/5 px-3 py-3 text-sm font-semibold hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
                   <Compass size={17} />
                   Kulüp Keşfet
                 </Link>
                 {isManager && (
-                  <Link href={`/topluluk/kuluplerim/yonet/${club.id}`} className="flex items-center gap-2 rounded-2xl bg-neutral-900 px-3 py-3 text-sm font-bold text-white hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-neutral-900">
+                  <Link href={`/topluluk/kuluplerim/yonet/${club.id}`} className="flex items-center gap-2 rounded-2xl bg-neutral-900 px-3 py-3 transition-all text-sm font-bold text-white hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-neutral-900">
                     <Settings size={17} />
                     Yönet
                   </Link>
@@ -913,16 +972,16 @@ export default function ClubDetailPage() {
               </nav>
 
               <div className="mt-4 hidden rounded-3xl border-2 border-black/5 bg-black/5 p-3 dark:border-white/5 dark:bg-white/5 lg:block">
-                <Link href="/topluluk/kuluplerim" className="flex items-center gap-2 mb-2 rounded-2xl px-3 py-3 text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10">
+                <Link href="/topluluk/kuluplerim" className="flex items-center gap-2 mb-2 rounded-2xl px-3 py-3 text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
                   <Users size={17} />
                   Kulüplerime Dön
                 </Link>
-                <Link href="/topluluk/kulupler" className="flex items-center gap-2 mb-2 rounded-2xl px-3 py-3 text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10">
+                <Link href="/topluluk/kulupler" className="flex items-center gap-2 mb-2 rounded-2xl px-3 py-3 text-sm font-semibold hover:bg-black/5 dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
                   <Compass size={17} />
                   Kulüp Keşfet
                 </Link>
                 {isManager && (
-                  <Link href={`/topluluk/kuluplerim/yonet/${club.id}`} className="flex items-center gap-2 mb-2 rounded-2xl bg-neutral-900 px-3 py-3 text-sm font-bold text-white hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-neutral-900">
+                  <Link href={`/topluluk/kuluplerim/yonet/${club.id}`} className="flex items-center gap-2 mb-2 rounded-2xl bg-neutral-900 px-3 py-3 transition-all text-sm font-bold text-white hover:scale-[1.02] active:scale-95 dark:bg-white dark:text-neutral-900">
                     <Settings size={17} />
                     Yönet
                   </Link>
@@ -963,15 +1022,11 @@ export default function ClubDetailPage() {
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2">
-                        <button onClick={() => setActiveTab("members")} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700">
+                        <button onClick={() => setActiveTab("members")} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
                           <Users size={17} />
                           Üyelere Bak
                         </button>
-                        <button onClick={() => setActiveTab("events")} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700">
-                          <Calendar size={17} />
-                          Etkinlikler
-                        </button>
-                        <button onClick={() => setActiveTab("info")} className="inline-flex items-center gap-2 rounded-xl bg-black/5 px-4 py-2.5 text-sm font-bold dark:bg-white/10">
+                        <button onClick={() => setActiveTab("info")} className="inline-flex items-center gap-2 rounded-xl bg-black/5 px-4 py-2.5 text-sm font-bold dark:bg-white/5 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
                           <Info size={17} />
                           Bilgi
                         </button>
@@ -1378,6 +1433,114 @@ export default function ClubDetailPage() {
                 </>
               )}
 
+              {activeTab === "leaderboard" && (
+                <section className="flex flex-col gap-5">
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="flex items-center gap-2 text-2xl font-bold">
+                          <Trophy size={23} className="text-blue-500" />
+                          Liderlik Tablosu
+                        </h2>
+                        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                          Kulüp içi puan sıralaması. Etkinlik katılımları ve kulüp görevleri burada görünür.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-blue-100 px-4 py-3 text-sm font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                        {leaderboardMembers.length} üye
+                      </div>
+                    </div>
+                  </div>
+
+                  {topLeaderboardMembers.length > 0 && (
+                    <div className="grid gap-3 md:grid-cols-3">
+                      {topLeaderboardMembers.map((member, index) => {
+                        const rank = index + 1;
+                        const rankTone =
+                          rank === 1
+                            ? "border-yellow-200 bg-yellow-50 text-yellow-800 dark:border-yellow-500/20 dark:bg-yellow-500/10 dark:text-yellow-200"
+                            : rank === 2
+                              ? "border-neutral-200 bg-neutral-50 text-neutral-800 dark:border-white/10 dark:bg-white/10 dark:text-neutral-200"
+                              : "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-500/20 dark:bg-orange-500/10 dark:text-orange-200";
+
+                        return (
+                          <Link key={member.id} href={`/kullanicilar/${member.user.id}`} className={`rounded-3xl border-2 p-5 transition-all hover:scale-[1.02] ${rankTone}`}>
+                            <div className="mb-4 flex items-center justify-between">
+                              <span className="text-3xl font-black">#{rank}</span>
+                              <Trophy size={24} />
+                            </div>
+                            <div className="flex min-w-0 items-center gap-3">
+                              <Avatar user={member.user} className="h-14 w-14 rounded-2xl" />
+                              <div className="min-w-0">
+                                <p className="truncate text-lg font-bold">{member.user.name || "İsimsiz kullanıcı"}</p>
+                                <p className="text-sm font-semibold">{member.points.toLocaleString("tr-TR")} puan</p>
+                              </div>
+                            </div>
+                            <div className="mt-4 flex flex-wrap gap-2">
+                              <span className={`rounded-xl bg-white/70 px-3 py-1 text-xs font-bold dark:bg-black/20 ${getRank(member.points).color}`}>
+                                {getRank(member.points).label}
+                              </span>
+                              <span className={`rounded-xl px-3 py-1 text-xs font-bold ${roleColors[member.role]}`}>
+                                {roleLabels[member.role]}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <h3 className="mb-4 flex items-center gap-2 text-xl font-bold">
+                      <Users size={20} className="text-blue-500" />
+                      Tüm Sıralama
+                    </h3>
+
+                    {leaderboardMembers.length > 0 ? (
+                      <div className="max-h-[34rem] overflow-y-auto pr-2">
+                        <div className="flex flex-col gap-2">
+                          {leaderboardMembers.map((member, index) => {
+                            const rank = index + 1;
+                            const rankInfo = getRank(member.points);
+                            const isCurrentUser = member.user.id === session?.user?.id;
+
+                            return (
+                              <Link
+                                key={member.id}
+                                href={`/kullanicilar/${member.user.id}`}
+                                className={`flex min-w-0 items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-black/10 dark:hover:bg-white/10 ${
+                                  isCurrentUser ? "bg-blue-100/80 dark:bg-blue-500/15" : "bg-black/5 dark:bg-white/5"
+                                }`}
+                              >
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 text-sm font-black dark:bg-black/20">
+                                  #{rank}
+                                </div>
+                                <Avatar user={member.user} className="h-11 w-11 rounded-xl" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-sm font-bold">{member.user.name || "İsimsiz kullanıcı"}</p>
+                                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+                                    <span className={`font-bold ${rankInfo.color}`}>{rankInfo.label}</span>
+                                    <span className="text-neutral-500">{roleLabels[member.role]}</span>
+                                  </div>
+                                </div>
+                                <div className="shrink-0 text-right">
+                                  <p className="font-black text-blue-600 dark:text-blue-300">{member.points.toLocaleString("tr-TR")}</p>
+                                  <p className="text-[11px] text-neutral-500">puan</p>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border-2 border-dashed border-black/10 py-12 text-center text-sm text-neutral-500 dark:border-white/10">
+                        Henüz sıralanacak üye yok.
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
               {activeTab === "info" && (
                 <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
                   <div className="flex flex-col gap-6">
@@ -1443,6 +1606,60 @@ export default function ClubDetailPage() {
                       )}
                     </div>
                   </div>
+                </section>
+              )}
+
+              {activeTab === "announcements" && (
+                <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                  <div className="mb-5">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-2xl font-bold">
+                        <MessageSquare size={22} className="text-blue-500" />
+                        Duyuru Detayı
+                      </h2>
+                      <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                        Sağ panelden bir duyuru seçtiğinde detayları burada görünür.
+                      </p>
+                    </div>
+                  </div>
+
+                  {announcementsError && (
+                    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200">
+                      <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                      <span>{announcementsError}</span>
+                    </div>
+                  )}
+
+                  {announcementsLoading ? (
+                    <div className="space-y-3">
+                      {[1, 2, 3].map((item) => (
+                        <div key={item} className="h-28 animate-pulse rounded-2xl bg-black/5 dark:bg-white/5" />
+                      ))}
+                    </div>
+                  ) : selectedAnnouncement ? (
+                    <article className="rounded-2xl bg-white/70 p-5 dark:bg-black/20">
+                      <div className="mb-4 flex flex-wrap items-center gap-2">
+                        {selectedAnnouncement.isPinned && (
+                          <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                            Sabit
+                          </span>
+                        )}
+                        <span className="text-xs font-semibold text-neutral-500">{formatDate(selectedAnnouncement.createdAt, true)}</span>
+                      </div>
+                      <h3 className="break-words text-2xl font-bold leading-tight">{selectedAnnouncement.title}</h3>
+                      <div className="mt-4 flex min-w-0 items-center gap-2 text-xs text-neutral-500">
+                        <Avatar user={selectedAnnouncement.creator} className="h-8 w-8 rounded-lg" />
+                        <span className="truncate">{selectedAnnouncement.creator.name || "Kulüp yöneticisi"} yayınladı</span>
+                      </div>
+                      <p className="mt-5 whitespace-pre-wrap text-sm leading-7 text-neutral-700 dark:text-neutral-300">{selectedAnnouncement.content}</p>
+                    </article>
+                  ) : (
+                    <div className="rounded-2xl border-2 border-dashed border-black/10 py-12 text-center dark:border-white/10">
+                      <MessageSquare size={34} className="mx-auto text-neutral-400" />
+                      <p className="mt-3 font-bold">Duyuru seçilmedi</p>
+                      <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Sağ paneldeki duyurulardan birinin detayına bas.</p>
+                    </div>
+                  )}
                 </section>
               )}
             </div>
@@ -1562,19 +1779,118 @@ export default function ClubDetailPage() {
                     )}
                   </div>
                 </>
+              ) : activeTab === "leaderboard" ? (
+                <>
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <Trophy size={18} className="text-blue-500" />
+                      Senin Sıran
+                    </h2>
+                    {currentMemberRank ? (
+                      <div className="rounded-2xl bg-blue-100 p-4 dark:bg-blue-500/15">
+                        <div className="flex items-center gap-3">
+                          <Avatar user={currentMemberRank.member.user} className="h-11 w-11 rounded-xl" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold">{currentMemberRank.member.user.name || "İsimsiz kullanıcı"}</p>
+                            <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">#{currentMemberRank.rank} sıradasın</p>
+                          </div>
+                        </div>
+                        <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                          <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20">
+                            <p className="text-xs text-neutral-500">Puan</p>
+                            <p className="font-black">{currentMemberRank.member.points.toLocaleString("tr-TR")}</p>
+                          </div>
+                          <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20">
+                            <p className="text-xs text-neutral-500">Rütbe</p>
+                            <p className={`font-black ${getRank(currentMemberRank.member.points).color}`}>{getRank(currentMemberRank.member.points).label}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">
+                        <p className="font-bold">Sıra yok</p>
+                        <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Kulüp üyesi olduğunda sıralaman burada görünür.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <Star size={18} className="text-blue-500" />
+                      Puan Kazanma
+                    </h2>
+                    <div className="flex flex-col gap-2 text-sm">
+                      <div className="rounded-xl bg-black/5 p-3 dark:bg-white/5">
+                        <p className="font-bold">Etkinliğe katıl</p>
+                        <p className="mt-1 text-xs text-neutral-500">Kullanıcıya +5, kulübe +2.5 puan.</p>
+                      </div>
+                      <div className="rounded-xl bg-black/5 p-3 dark:bg-white/5">
+                        <p className="font-bold">Aktif kal</p>
+                        <p className="mt-1 text-xs text-neutral-500">Sohbet, görev ve kütüphane puanları sonraki fazda eklenecek.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                      <Crown size={18} className="text-blue-500" />
+                      İlk 5
+                    </h2>
+                    <div className="flex flex-col gap-2">
+                      {leaderboardMembers.slice(0, 5).map((member, index) => (
+                        <Link key={member.id} href={`/kullanicilar/${member.user.id}`} className="flex min-w-0 items-center gap-3 rounded-xl bg-black/5 p-3 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10">
+                          <span className="w-8 shrink-0 text-sm font-black">#{index + 1}</span>
+                          <Avatar user={member.user} className="h-9 w-9 rounded-xl" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold">{member.user.name || "İsimsiz kullanıcı"}</p>
+                            <p className="text-xs text-neutral-500">{member.points.toLocaleString("tr-TR")} puan</p>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </>
               ) : (
                 <>
                   <UserStatusPanel data={data} />
 
                   <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-                    <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-                      <MessageSquare size={18} className="text-blue-500" />
-                      Duyurular
-                    </h2>
-                    <div className="rounded-2xl bg-black/5 p-3 text-sm dark:bg-white/5">
-                      <p className="font-bold">Henüz duyuru yok</p>
-                      <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Yönetim duyuruları burada görünecek.</p>
+                    <div className="mb-3 flex items-center gap-2">
+                      <h2 className="flex items-center gap-2 text-base font-bold">
+                        <MessageSquare size={18} className="text-blue-500" />
+                        Duyurular
+                      </h2>
                     </div>
+                    {announcements.slice(0, 2).length > 0 ? (
+                      <div className="flex flex-col gap-2">
+                        {announcements.slice(0, 2).map((announcement) => (
+                          <button
+                            key={announcement.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedAnnouncement(announcement);
+                              setActiveTab("announcements");
+                            }}
+                            className="rounded-2xl bg-black/5 p-3 text-left text-sm transition-colors hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10"
+                          >
+                            <div className="mb-1 flex flex-wrap items-center gap-2">
+                              {announcement.isPinned && (
+                                <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                                  Sabit
+                                </span>
+                              )}
+                              <span className="text-[11px] font-semibold text-neutral-500">{formatDate(announcement.createdAt)}</span>
+                            </div>
+                            <p className="line-clamp-2 font-bold">{announcement.title}</p>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl bg-black/5 p-3 text-sm dark:bg-white/5">
+                        <p className="font-bold">Henüz duyuru yok</p>
+                        <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Yönetim duyuruları burada görünecek.</p>
+                      </div>
+                    )}
                   </div>
 
                   <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">

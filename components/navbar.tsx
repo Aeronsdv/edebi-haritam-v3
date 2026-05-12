@@ -525,7 +525,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 </div>
 
                                                 <Link
-                                                    href="/iletisim"
+                                                    href="/topluluk"
                                                     className="block p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
                                                     onClick={() => setIsOpen(false)}
                                                 >

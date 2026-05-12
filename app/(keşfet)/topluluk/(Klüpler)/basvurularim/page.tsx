@@ -102,7 +102,7 @@ function CreationCard({ req }: { req: CreationRequest }) {
           <span className="capitalize">{req.privacy === "acik" ? "Açık" : req.privacy === "kapali" ? "Kapalı" : "Davetli"}</span>
         </div>
         {req.status === "APPROVED" && req.club && (
-          <Link href={`#`} className="flex items-center gap-1.5 text-sm font-medium bg-emerald-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 transition-all">
+          <Link href={`/topluluk/kuluplerim/${req.club.id}`} className="flex items-center gap-1.5 text-sm font-medium bg-emerald-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 transition-all">
             Kulübe Git <ChevronRight size={16} />
           </Link>
         )}
@@ -176,7 +176,7 @@ function JoinCard({ req }: { req: JoinRequest }) {
           <span className="text-sm text-neutral-500">{req.status === "PENDING" ? "Başvurun değerlendiriliyor" : req.status === "APPROVED" ? "Kulübe kabul edildin" : "Başvurun reddedildi"}</span>
         </div>
         {req.status === "APPROVED" && (
-          <Link href={`#`} className="flex items-center gap-1.5 text-sm font-medium bg-indigo-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 transition-all">
+          <Link href={`/topluluk/kuluplerim/${req.club.id}`} className="flex items-center gap-1.5 text-sm font-medium bg-indigo-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 transition-all">
             Kulübe Git <ChevronRight size={16} />
           </Link>
         )}

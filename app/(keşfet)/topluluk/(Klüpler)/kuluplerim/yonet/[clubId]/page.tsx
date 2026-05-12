@@ -38,6 +38,15 @@ interface JoinRequestData {
   user: { id: string; name: string | null; image: string | null; email: string | null }
 }
 
+interface AnnouncementData {
+  id: string
+  title: string
+  content: string
+  isPinned: boolean
+  createdAt: string
+  creator: { id: string; name: string | null; image: string | null }
+}
+
 const roleLabels: Record<string, string> = {
   PRESIDENT: "Başkan", VICE_PRESIDENT: "Başkan Yardımcısı",
   MODERATOR: "Moderatör", MEMBER: "Üye",
@@ -132,15 +141,22 @@ export default function ClubManagePage() {
   const [club, setClub] = React.useState<ClubDetail | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
-  const [activeTab, setActiveTab] = React.useState<"settings" | "members" | "requests" | "danger">("settings")
+  const [activeTab, setActiveTab] = React.useState<"settings" | "members" | "requests" | "announcements" | "danger">("settings")
   const [toast, setToast] = React.useState<{ msg: string; type: "ok" | "err" } | null>(null)
   const [joinRequests, setJoinRequests] = React.useState<JoinRequestData[]>([])
+  const [announcements, setAnnouncements] = React.useState<AnnouncementData[]>([])
   const [processingReqId, setProcessingReqId] = React.useState<string | null>(null)
+  const [creatingAnnouncement, setCreatingAnnouncement] = React.useState(false)
 
   // Form state
   const [form, setForm] = React.useState({
     name: "", description: "", rules: "", capacity: "50",
     privacy: "acik", category: "", logo: "", cover: "",
+  })
+  const [announcementForm, setAnnouncementForm] = React.useState({
+    title: "",
+    content: "",
+    isPinned: false,
   })
 
   const showToast = (msg: string, type: "ok" | "err" = "ok") => {
@@ -165,6 +181,12 @@ export default function ClubManagePage() {
           logo: data.club.logo || "",
           cover: data.club.cover || "",
         })
+
+        const announcementRes = await fetch(`/api/clubs/${encodeURIComponent(data.club.id)}/announcements`)
+        const announcementData = await announcementRes.json()
+        if (announcementRes.ok) {
+          setAnnouncements(announcementData.announcements || [])
+        }
       } else {
         showToast(data.error || "Kulüp bulunamadı.", "err")
       }
@@ -203,6 +225,29 @@ export default function ClubManagePage() {
       if (data.success) { showToast(data.message); fetchClub() }
       else showToast(data.error || "Hata.", "err")
     } catch { showToast("Bağlantı hatası.", "err") }
+  }
+
+  const handleCreateAnnouncement = async () => {
+    setCreatingAnnouncement(true)
+    try {
+      const res = await fetch(`/api/clubs/${encodeURIComponent(clubId)}/announcements`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(announcementForm),
+      })
+      const data = await res.json()
+      if (data.success) {
+        showToast("Duyuru yayınlandı!")
+        setAnnouncementForm({ title: "", content: "", isPinned: false })
+        fetchClub()
+      } else {
+        showToast(data.error || "Duyuru oluşturulamadı.", "err")
+      }
+    } catch {
+      showToast("Bağlantı hatası.", "err")
+    } finally {
+      setCreatingAnnouncement(false)
+    }
   }
 
   const handleDeleteClub = async () => {
@@ -279,6 +324,7 @@ export default function ClubManagePage() {
               { key: "settings" as const, label: "Ayarlar", icon: <Settings size={16} /> },
               { key: "members" as const, label: "Üyeler", icon: <Users size={16} /> },
               { key: "requests" as const, label: "Başvurular", icon: <ClipboardList size={16} />, badge: joinRequests.length },
+              { key: "announcements" as const, label: "Duyurular", icon: <MessageSquare size={16} />, badge: announcements.length },
               ...(isOwner ? [{ key: "danger" as const, label: "Tehlikeli", icon: <AlertTriangle size={16} /> }] : []),
             ] as { key: typeof activeTab; label: string; icon: React.ReactNode; badge?: number }[]).map((tab) => (
               <button key={tab.key} onClick={() => setActiveTab(tab.key)}
@@ -480,6 +526,83 @@ export default function ClubManagePage() {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Announcements Tab */}
+          {activeTab === "announcements" && (
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="flex flex-col gap-3">
+                <h3 className="flex items-center gap-2 text-lg font-bold">
+                  <MessageSquare size={18} className="text-blue-500" /> Yayınlanan Duyurular
+                </h3>
+                {announcements.length > 0 ? (
+                  <div className="flex flex-col gap-3">
+                    {announcements.map((announcement) => (
+                      <div key={announcement.id} className="rounded-2xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+                        <div className="mb-2 flex flex-wrap items-center gap-2">
+                          {announcement.isPinned && (
+                            <span className="rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                              Sabit
+                            </span>
+                          )}
+                          <span className="text-xs text-neutral-500">
+                            {new Date(announcement.createdAt).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                        <p className="font-bold">{announcement.title}</p>
+                        <p className="mt-2 line-clamp-3 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{announcement.content}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border-2 border-dashed border-black/10 py-10 text-center text-sm text-neutral-500 dark:border-white/10">
+                    Henüz duyuru yayınlanmadı.
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5">
+                <h3 className="mb-4 text-lg font-bold">Yeni Duyuru</h3>
+                <div className="flex flex-col gap-3">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm font-semibold">Başlık</span>
+                    <input
+                      value={announcementForm.title}
+                      onChange={(e) => setAnnouncementForm((current) => ({ ...current, title: e.target.value }))}
+                      maxLength={120}
+                      className="rounded-xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm font-semibold">Duyuru Metni</span>
+                    <textarea
+                      value={announcementForm.content}
+                      onChange={(e) => setAnnouncementForm((current) => ({ ...current, content: e.target.value }))}
+                      rows={7}
+                      maxLength={4000}
+                      className="resize-none rounded-xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm leading-6 outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 rounded-xl bg-black/5 p-3 text-sm font-semibold dark:bg-white/5">
+                    <input
+                      type="checkbox"
+                      checked={announcementForm.isPinned}
+                      onChange={(e) => setAnnouncementForm((current) => ({ ...current, isPinned: e.target.checked }))}
+                    />
+                    Sabit duyuru olarak öne çıkar
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleCreateAnnouncement}
+                    disabled={creatingAnnouncement}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {creatingAnnouncement ? <Loader2 size={17} className="animate-spin" /> : <MessageSquare size={17} />}
+                    Duyuruyu Yayınla
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

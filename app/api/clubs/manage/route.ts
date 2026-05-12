@@ -57,7 +57,15 @@ export async function GET(req: NextRequest) {
       // Model not generated yet
     }
 
-    return NextResponse.json({ club, joinRequests });
+    const memberPoints = club.members.reduce((total, member) => total + member.points, 0);
+
+    return NextResponse.json({
+      club: {
+        ...club,
+        points: club.points + memberPoints,
+      },
+      joinRequests,
+    });
   } catch (error) {
     console.error("Club manage GET error:", error);
     return NextResponse.json({ error: "Bir hata oluştu." }, { status: 500 });

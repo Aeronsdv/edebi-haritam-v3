@@ -190,6 +190,7 @@ model User {
   clubMemberships   ClubMember[]
   clubEventsCreated ClubEvent[]             @relation("ClubEventCreator")
   clubEventJoins    ClubEventParticipant[]
+  clubAnnouncementsCreated ClubAnnouncement[] @relation("ClubAnnouncementCreator")
   ownedClubs        Club[]         @relation("ClubOwner")
   vicePresidentOf   Club[]         @relation("ClubVicePresident")
 }
@@ -919,6 +920,7 @@ model Club {
   requests      ClubRequest[]
   joinRequests  ClubJoinRequest[]
   events        ClubEvent[]
+  announcements ClubAnnouncement[]
 
   @@index([slug])
   @@index([ownerId])
@@ -1003,4 +1005,23 @@ model ClubEventParticipant {
   @@unique([eventId, userId])
   @@index([eventId])
   @@index([userId])
+}
+
+model ClubAnnouncement {
+  id        String   @id @default(cuid())
+  clubId    String
+  creatorId String
+  title     String
+  content   String
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  club    Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  creator User @relation("ClubAnnouncementCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@index([creatorId])
+  @@index([createdAt])
 }
