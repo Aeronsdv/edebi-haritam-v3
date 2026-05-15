@@ -191,6 +191,9 @@ model User {
   clubEventsCreated ClubEvent[]             @relation("ClubEventCreator")
   clubEventJoins    ClubEventParticipant[]
   clubAnnouncementsCreated ClubAnnouncement[] @relation("ClubAnnouncementCreator")
+  clubMessages      ClubMessage[]
+  clubLibraryWorks  ClubLibraryWork[]  @relation("ClubLibraryWorkAuthor")
+  clubLibraryEntries ClubLibraryEntry[] @relation("ClubLibraryEntryAuthor")
   ownedClubs        Club[]         @relation("ClubOwner")
   vicePresidentOf   Club[]         @relation("ClubVicePresident")
 }
@@ -873,6 +876,20 @@ enum ClubRole {
   MEMBER         // Üye
 }
 
+enum ClubLibraryCategory {
+  POETRY
+  STORY
+  NOVEL
+  ESSAY
+  REVIEW
+}
+
+enum ClubLibraryPublishStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED
+}
+
 model ClubRequest {
   id          String     @id @default(cuid())
   userId      String
@@ -921,6 +938,8 @@ model Club {
   joinRequests  ClubJoinRequest[]
   events        ClubEvent[]
   announcements ClubAnnouncement[]
+  messages      ClubMessage[]
+  libraryWorks  ClubLibraryWork[]
 
   @@index([slug])
   @@index([ownerId])
@@ -1023,5 +1042,71 @@ model ClubAnnouncement {
 
   @@index([clubId])
   @@index([creatorId])
+  @@index([createdAt])
+}
+
+model ClubMessage {
+  id        String   @id @default(cuid())
+  clubId    String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  club   Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, createdAt])
+  @@index([authorId])
+}
+
+model ClubLibraryWork {
+  id              String              @id @default(cuid())
+  clubId          String
+  authorId        String
+  category        ClubLibraryCategory
+  title           String
+  description     String?
+  reviewedSubject String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  // Relations
+  club    Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  author  User               @relation("ClubLibraryWorkAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  entries ClubLibraryEntry[]
+
+  @@index([clubId, category])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model ClubLibraryEntry {
+  id          String                   @id @default(cuid())
+  workId      String
+  authorId    String
+  title       String
+  description String?
+  content     String
+  season      Int?
+  episode     Int?
+  pageNumber  Int?
+  fileUrl     String?
+  fileName    String?
+  fileType    String?
+  fileSize    Int?
+  status      ClubLibraryPublishStatus @default(PUBLISHED)
+  publishedAt DateTime?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+
+  // Relations
+  work   ClubLibraryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  author User            @relation("ClubLibraryEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([workId])
+  @@index([authorId])
+  @@index([status, publishedAt])
   @@index([createdAt])
 }

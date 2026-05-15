@@ -1,0 +1,107 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { getClubAccess, getPublishData, saveLibraryFile } from "@/lib/club-library";
+
+function toPositiveInt(value: FormDataEntryValue | null) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 999) return null;
+  return parsed;
+}
+
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string; workId: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { id, workId } = await params;
+    const access = await getClubAccess(id, session.user.id);
+    if (!access.ok) return access.response;
+
+    const work = await (prisma as any).clubLibraryWork.findUnique({
+      where: { id: workId },
+      select: { id: true, clubId: true, authorId: true, category: true },
+    });
+
+    if (!work || work.clubId !== id) {
+      return NextResponse.json({ error: "Eser bulunamadı." }, { status: 404 });
+    }
+
+    if (work.authorId !== session.user.id) {
+      return NextResponse.json({ error: "Bu esere sadece sahibi bölüm veya sayfa ekleyebilir." }, { status: 403 });
+    }
+
+    const formData = await req.formData();
+    const title = typeof formData.get("title") === "string" ? String(formData.get("title")).trim() : "";
+    const description = typeof formData.get("description") === "string" ? String(formData.get("description")).trim() : "";
+    const content = typeof formData.get("content") === "string" ? String(formData.get("content")).trim() : "";
+    const season = toPositiveInt(formData.get("season"));
+    const episode = toPositiveInt(formData.get("episode"));
+    const publishData = getPublishData(formData.get("status"), formData.get("publishedAt"));
+
+    if ("error" in publishData) {
+      return NextResponse.json({ error: publishData.error }, { status: 400 });
+    }
+
+    if (title.length < 3 || title.length > 120) {
+      return NextResponse.json({ error: "Başlık 3-120 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    if (description.length > 280) {
+      return NextResponse.json({ error: "Açıklama en fazla 280 karakter olabilir." }, { status: 400 });
+    }
+
+    if (content.length < 20 || content.length > 12000) {
+      return NextResponse.json({ error: "İçerik 20-12000 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    if ((work.category === "STORY" || work.category === "NOVEL") && (!season || !episode)) {
+      return NextResponse.json({ error: "Hikaye ve roman için sezon ve bölüm numarası gerekli." }, { status: 400 });
+    }
+
+    const file = formData.get("file");
+    const fileMeta = await saveLibraryFile(file instanceof File ? file : null);
+
+    const pageNumber =
+      work.category === "POETRY"
+        ? ((await (prisma as any).clubLibraryEntry.aggregate({
+            where: { workId },
+            _max: { pageNumber: true },
+          }))._max.pageNumber || 0) + 1
+        : null;
+
+    const entry = await (prisma as any).clubLibraryEntry.create({
+      data: {
+        workId,
+        authorId: session.user.id,
+        title,
+        description: description || null,
+        content,
+        season: work.category === "STORY" || work.category === "NOVEL" ? season : null,
+        episode: work.category === "STORY" || work.category === "NOVEL" ? episode : null,
+        pageNumber,
+        status: publishData.status,
+        publishedAt: publishData.publishedAt,
+        ...(fileMeta || {}),
+      },
+      include: {
+        author: { select: { id: true, name: true, image: true } },
+      },
+    });
+
+    await (prisma as any).clubLibraryWork.update({
+      where: { id: workId },
+      data: { updatedAt: new Date() },
+    });
+
+    return NextResponse.json({ success: true, entry }, { status: 201 });
+  } catch (error) {
+    console.error("Club library entry POST error:", error);
+    const message = error instanceof Error ? error.message : "İçerik eklenirken bir hata oluştu.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

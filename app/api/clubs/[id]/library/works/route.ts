@@ -1,0 +1,71 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { getClubAccess, isLibraryCategory } from "@/lib/club-library";
+
+const categoryLabels: Record<string, string> = {
+  POETRY: "Şiir Defteri",
+  STORY: "Hikaye",
+  NOVEL: "Roman",
+  ESSAY: "Deneme",
+  REVIEW: "İnceleme",
+};
+
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const access = await getClubAccess(id, session.user.id);
+    if (!access.ok) return access.response;
+
+    const body = await req.json();
+    const category = body.category;
+    const title = typeof body.title === "string" ? body.title.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    const reviewedSubject = typeof body.reviewedSubject === "string" ? body.reviewedSubject.trim() : "";
+
+    if (!isLibraryCategory(category)) {
+      return NextResponse.json({ error: "Geçerli bir kategori seçmelisiniz." }, { status: 400 });
+    }
+
+    if (category === "POETRY") {
+      const existing = await (prisma as any).clubLibraryWork.findFirst({
+        where: { clubId: id, authorId: session.user.id, category },
+      });
+
+      if (existing) {
+        return NextResponse.json({ success: true, work: existing });
+      }
+    }
+
+    const resolvedTitle = title || (category === "POETRY" ? `${session.user.name || "Şair"} - Şiir Defteri` : categoryLabels[category]);
+    if (resolvedTitle.length < 3 || resolvedTitle.length > 120) {
+      return NextResponse.json({ error: "Başlık 3-120 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    if (description.length > 280) {
+      return NextResponse.json({ error: "Açıklama en fazla 280 karakter olabilir." }, { status: 400 });
+    }
+
+    const work = await (prisma as any).clubLibraryWork.create({
+      data: {
+        clubId: id,
+        authorId: session.user.id,
+        category,
+        title: resolvedTitle,
+        description: description || null,
+        reviewedSubject: category === "REVIEW" ? reviewedSubject || null : null,
+      },
+    });
+
+    return NextResponse.json({ success: true, work }, { status: 201 });
+  } catch (error) {
+    console.error("Club library work POST error:", error);
+    return NextResponse.json({ error: "Eser oluşturulurken bir hata oluştu." }, { status: 500 });
+  }
+}

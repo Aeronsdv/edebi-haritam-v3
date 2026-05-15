@@ -37,9 +37,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
+import { ClubChatRoom } from "@/components/clubs/ClubChatRoom";
+import { ClubLibraryPanel, ClubLibrarySidebar, type ClubLibraryWork } from "@/components/clubs/ClubLibraryPanel";
 
 type Role = "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER";
-type ActiveTab = "overview" | "events" | "members" | "info" | "announcements" | "leaderboard";
+type ActiveTab = "overview" | "chat" | "events" | "members" | "library" | "info" | "announcements" | "leaderboard";
 type MemberFilter = "all" | "managers" | "members";
 type EventFilter = "all" | "upcoming" | "completed";
 type LeaveModalState =
@@ -135,10 +137,10 @@ const roleColors: Record<Role, string> = {
 
 const navItems = [
   { key: "overview", label: "Genel Bakış", icon: Sparkles, enabled: true },
-  { key: "chat", label: "Sohbet Odası", icon: MessageSquare, enabled: false },
+  { key: "chat", label: "Sohbet Odası", icon: MessageSquare, enabled: true },
   { key: "events", label: "Etkinlikler", icon: Calendar, enabled: true },
   { key: "members", label: "Üyeler", icon: Users, enabled: true },
-  { key: "library", label: "Kütüphane", icon: Library, enabled: false },
+  { key: "library", label: "Kütüphane", icon: Library, enabled: true },
   { key: "leaderboard", label: "Liderlik Tablosu", icon: Trophy, enabled: true },
   { key: "info", label: "Kurallar & Bilgi", icon: Info, enabled: true },
 ] as const;
@@ -332,6 +334,9 @@ export default function ClubDetailPage() {
   const [announcementsLoading, setAnnouncementsLoading] = React.useState(false);
   const [announcementsError, setAnnouncementsError] = React.useState<string | null>(null);
   const [selectedAnnouncement, setSelectedAnnouncement] = React.useState<ClubAnnouncementItem | null>(null);
+  const [libraryWorks, setLibraryWorks] = React.useState<ClubLibraryWork[]>([]);
+  const [libraryLoading, setLibraryLoading] = React.useState(false);
+  const [libraryError, setLibraryError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (status === "unauthenticated") {
@@ -426,6 +431,34 @@ export default function ClubDetailPage() {
     }
   }, [data?.club?.id, fetchAnnouncements]);
 
+  const fetchLibrary = React.useCallback(async () => {
+    if (status !== "authenticated" || !clubId) return;
+
+    setLibraryLoading(true);
+    setLibraryError(null);
+
+    try {
+      const res = await fetch(`/api/clubs/${encodeURIComponent(clubId)}/library`);
+      const payload = await res.json();
+
+      if (!res.ok) {
+        throw new Error(payload.error || "Kütüphane yüklenemedi.");
+      }
+
+      setLibraryWorks(payload.works || []);
+    } catch (err) {
+      setLibraryError(err instanceof Error ? err.message : "Kütüphane yüklenemedi.");
+    } finally {
+      setLibraryLoading(false);
+    }
+  }, [clubId, status]);
+
+  React.useEffect(() => {
+    if (data?.club?.id) {
+      fetchLibrary();
+    }
+  }, [data?.club?.id, fetchLibrary]);
+
   const club = data?.club;
   const isManager = data?.userRole === "PRESIDENT" || data?.userRole === "VICE_PRESIDENT";
   const showLeaveClub = !!data?.userRole;
@@ -469,6 +502,17 @@ export default function ClubDetailPage() {
 
   const topLeaderboardMembers = leaderboardMembers.slice(0, 3);
   const currentUserId = session?.user?.id;
+  const currentUser = React.useMemo(
+    () =>
+      currentUserId
+        ? {
+            id: currentUserId,
+            name: session?.user?.name ?? null,
+            image: session?.user?.image ?? null,
+          }
+        : null,
+    [currentUserId, session?.user?.image, session?.user?.name]
+  );
   const currentMemberRank = React.useMemo(() => {
     if (!currentUserId) return null;
     const index = leaderboardMembers.findIndex((member) => member.user.id === currentUserId);
@@ -1001,12 +1045,21 @@ export default function ClubDetailPage() {
             </div>
           </aside>
 
-          <main className="min-w-0 flex-1 basis-0">
-            <div className="lg:hidden">
+          <div className="w-full min-w-0 lg:flex-1 lg:basis-0">
+            <div className="lg:hidden max-md:mb-4">
               <UserStatusPanel data={data} compact />
             </div>
 
             <div className="flex flex-col gap-4 lg:mt-0 lg:gap-6">
+              {activeTab === "chat" && currentUser && (
+                <ClubChatRoom
+                  club={club}
+                  currentUser={currentUser}
+                  userRole={data.userRole}
+                  nextEvent={nextEvent}
+                />
+              )}
+
               {activeTab === "overview" && (
                 <>
                   <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
@@ -1341,6 +1394,18 @@ export default function ClubDetailPage() {
                 </section>
               )}
 
+              {activeTab === "library" && (
+                <ClubLibraryPanel
+                  clubId={club.id}
+                  works={libraryWorks}
+                  loading={libraryLoading}
+                  error={libraryError}
+                  currentUserId={currentUserId}
+                  isManager={isManager}
+                  onRefresh={fetchLibrary}
+                />
+              )}
+
               {activeTab === "members" && (
                 <>
                   {managers.length > 0 && (
@@ -1663,8 +1728,9 @@ export default function ClubDetailPage() {
                 </section>
               )}
             </div>
-          </main>
+          </div>
 
+          {activeTab !== "chat" && (
           <aside className="hidden min-w-0 shrink-0 lg:block lg:w-72 2xl:w-80">
             <div className="sticky top-6 flex flex-col gap-4">
               {activeTab === "events" ? (
@@ -1779,6 +1845,8 @@ export default function ClubDetailPage() {
                     )}
                   </div>
                 </>
+              ) : activeTab === "library" ? (
+                <ClubLibrarySidebar works={libraryWorks} loading={libraryLoading} />
               ) : activeTab === "leaderboard" ? (
                 <>
                   <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
@@ -1922,6 +1990,7 @@ export default function ClubDetailPage() {
               )}
             </div>
           </aside>
+          )}
         </div>
       </section>
 
