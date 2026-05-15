@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotificationsForUsers } from "@/lib/notifications";
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     // Kulüp var mı ve aktif mi?
     const club = await prisma.club.findUnique({
       where: { id: clubId },
-      select: { id: true, ownerId: true, vicePresidentId: true, privacy: true },
+      select: { id: true, name: true, ownerId: true, vicePresidentId: true, privacy: true },
     });
 
     if (!club) {
@@ -75,6 +76,13 @@ export async function POST(req: NextRequest) {
         // Model henüz generate edilmemişse sessizce geç
       }
 
+      await createNotificationsForUsers({
+        userIds: [club.ownerId, club.vicePresidentId].filter((id): id is string => !!id && id !== userId),
+        title: `${club.name} kulübüne yeni üye katıldı`,
+        message: "Açık kulübe yeni bir üye katıldı.",
+        url: `/topluluk/kuluplerim/yonet/${clubId}`
+      });
+
       return NextResponse.json({
         success: true,
         joined: true,
@@ -107,6 +115,13 @@ export async function POST(req: NextRequest) {
     } catch {
       return NextResponse.json({ error: "Başvuru oluşturulamadı. Lütfen daha sonra tekrar deneyin." }, { status: 500 });
     }
+
+    await createNotificationsForUsers({
+      userIds: [club.ownerId, club.vicePresidentId].filter((id): id is string => !!id && id !== userId),
+      title: `${club.name} için yeni başvuru`,
+      message: "Kulübüne yeni bir katılma başvurusu geldi.",
+      url: `/topluluk/kuluplerim/yonet/${clubId}`
+    });
 
     return NextResponse.json({
       success: true,

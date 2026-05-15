@@ -63,6 +63,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         prisma.clubMember.delete({
           where: { id: membership.id },
         }),
+        (prisma as any).clubJoinRequest.deleteMany({
+          where: { clubId: club.id, userId },
+        }),
       ]);
 
       return NextResponse.json({ success: true, promotedUserId: club.vicePresidentId });
@@ -71,6 +74,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     await prisma.$transaction([
       prisma.clubMember.delete({
         where: { id: membership.id },
+      }),
+      (prisma as any).clubJoinRequest.deleteMany({
+        where: { clubId: club.id, userId },
       }),
       ...(club.vicePresidentId === userId
         ? [

@@ -29,6 +29,75 @@ export async function createNotification({
   }
 }
 
+export async function createNotificationsForUsers({
+  userIds,
+  title,
+  message,
+  url,
+  type = NotificationType.ADMIN
+}: {
+  userIds: string[]
+  title: string
+  message: string
+  url?: string
+  type?: NotificationType
+}) {
+  const uniqueUserIds = [...new Set(userIds)].filter(Boolean)
+  if (uniqueUserIds.length === 0) return
+
+  try {
+    await prisma.notification.createMany({
+      data: uniqueUserIds.map((userId) => ({
+        userId,
+        type,
+        title,
+        message,
+        url
+      }))
+    })
+  } catch (error) {
+    console.error('Error creating notifications:', error)
+  }
+}
+
+export async function notifyClubMembers({
+  clubId,
+  excludeUserIds = [],
+  title,
+  message,
+  url
+}: {
+  clubId: string
+  excludeUserIds?: string[]
+  title: string
+  message: string
+  url?: string
+}) {
+  try {
+    const club = await prisma.club.findUnique({
+      where: { id: clubId },
+      select: {
+        ownerId: true,
+        vicePresidentId: true,
+        members: { select: { userId: true } }
+      }
+    })
+
+    if (!club) return
+
+    const excluded = new Set(excludeUserIds)
+    const userIds = [
+      club.ownerId,
+      club.vicePresidentId,
+      ...club.members.map((member) => member.userId)
+    ].filter((userId): userId is string => !!userId && !excluded.has(userId))
+
+    await createNotificationsForUsers({ userIds, title, message, url })
+  } catch (error) {
+    console.error('Error notifying club members:', error)
+  }
+}
+
 // Kullanıcıya düzenleme işlemi ile ilgili bildirim gönder
 export async function sendEditNotification({
   userId,

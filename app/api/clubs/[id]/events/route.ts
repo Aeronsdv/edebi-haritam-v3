@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyClubMembers } from "@/lib/notifications";
 
 type ClubAccess =
   | { ok: true; role: "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER" }
@@ -169,6 +170,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         },
         _count: { select: { participants: true } },
       },
+    });
+
+    await notifyClubMembers({
+      clubId: id,
+      excludeUserIds: [userId],
+      title: `Yeni kulüp etkinliği: ${title}`,
+      message: "Kulübünde yeni bir etkinlik oluşturuldu.",
+      url: `/topluluk/kuluplerim/${id}`
     });
 
     return NextResponse.json({ success: true, event: serializeEvent(event, userId) }, { status: 201 });

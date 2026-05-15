@@ -15,6 +15,11 @@ export type ClubAccess =
   | { ok: true; role: ClubRole; isManager: boolean }
   | { ok: false; response: NextResponse };
 
+export const LIBRARY_ENTRY_CREATE_POINTS = 10;
+export const LIBRARY_ENTRY_CREATE_POINT_STEPS = [10, 7.5, 5, 2.5, 1] as const;
+export const LIBRARY_WORK_DELETE_USER_POINTS = 10;
+export const LIBRARY_ENTRY_VIEW_POINTS = 2;
+
 const allowedFileExtensions = new Set([".pdf", ".doc", ".docx", ".txt", ".jpg", ".jpeg", ".png", ".webp"]);
 const maxLibraryFileSize = 10 * 1024 * 1024;
 
@@ -79,6 +84,70 @@ export function canSeeEntry(entry: { authorId: string; status: string; published
   const publishedAt = entry.publishedAt ? new Date(entry.publishedAt).getTime() : 0;
   const isDueScheduled = entry.status === "SCHEDULED" && publishedAt > 0 && publishedAt <= Date.now();
   return entry.status === "PUBLISHED" || isDueScheduled;
+}
+
+export function getClubMemberRoleForPoints(role: ClubRole) {
+  return role === "PRESIDENT" || role === "VICE_PRESIDENT" || role === "MODERATOR" ? role : "MEMBER";
+}
+
+export function roundLibraryPoints(points: number) {
+  return Math.round(points * 100) / 100;
+}
+
+export function calculateLibraryEntryCreatePoints(recentEntryCount: number) {
+  return LIBRARY_ENTRY_CREATE_POINT_STEPS[Math.max(0, recentEntryCount)] ?? 1;
+}
+
+export async function getRecentLibraryEntryCount(tx: any, userId: string, now = new Date()) {
+  const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+  return tx.clubLibraryEntry.count({
+    where: {
+      authorId: userId,
+      createdAt: {
+        gte: twentyFourHoursAgo,
+      },
+    },
+  });
+}
+
+export function awardClubLibraryUserPointsTx(tx: any, clubId: string, userId: string, role: ClubRole, points: number, clubPoints = 0) {
+  const operations = [
+    tx.clubMember.upsert({
+      where: { clubId_userId: { clubId, userId } },
+      update: { points: { increment: points } },
+      create: { clubId, userId, role: getClubMemberRoleForPoints(role), points },
+    }),
+    tx.userStat.upsert({
+      where: { id: userId },
+      update: { score: { increment: points } },
+      create: { id: userId, score: points },
+    }),
+  ];
+
+  if (clubPoints > 0) {
+    operations.push(
+      tx.club.update({
+        where: { id: clubId },
+        data: { points: { increment: clubPoints } },
+      })
+    );
+  }
+
+  return Promise.all(operations);
+}
+
+export function deductClubLibraryUserPointsTx(tx: any, clubId: string, userId: string, points: number) {
+  return Promise.all([
+    tx.clubMember.updateMany({
+      where: { clubId, userId },
+      data: { points: { decrement: points } },
+    }),
+    tx.userStat.updateMany({
+      where: { id: userId },
+      data: { score: { decrement: points } },
+    }),
+  ]);
 }
 
 export async function saveLibraryFile(file: File | null) {

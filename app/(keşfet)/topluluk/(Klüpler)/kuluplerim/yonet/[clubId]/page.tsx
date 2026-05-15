@@ -10,6 +10,7 @@ import {
 import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { useRouter, useParams } from "next/navigation"
+import { useToast } from "@/components/ui/use-toast"
 
 interface MemberData {
   id: string
@@ -136,13 +137,13 @@ export default function ClubManagePage() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const params = useParams()
+  const { toast } = useToast()
   const clubId = params.clubId as string
 
   const [club, setClub] = React.useState<ClubDetail | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
   const [activeTab, setActiveTab] = React.useState<"settings" | "members" | "requests" | "announcements" | "danger">("settings")
-  const [toast, setToast] = React.useState<{ msg: string; type: "ok" | "err" } | null>(null)
   const [joinRequests, setJoinRequests] = React.useState<JoinRequestData[]>([])
   const [announcements, setAnnouncements] = React.useState<AnnouncementData[]>([])
   const [processingReqId, setProcessingReqId] = React.useState<string | null>(null)
@@ -159,10 +160,16 @@ export default function ClubManagePage() {
     isPinned: false,
   })
 
-  const showToast = (msg: string, type: "ok" | "err" = "ok") => {
-    setToast({ msg, type })
-    setTimeout(() => setToast(null), 3000)
-  }
+  const showToast = React.useCallback(
+    (msg: string, type: "ok" | "err" = "ok", title?: string) => {
+      toast({
+        title: title || (type === "ok" ? "İşlem tamamlandı" : "İşlem başarısız"),
+        description: msg,
+        variant: type === "err" ? "destructive" : undefined,
+      })
+    },
+    [toast]
+  )
 
   const fetchClub = React.useCallback(async () => {
     try {
@@ -188,11 +195,11 @@ export default function ClubManagePage() {
           setAnnouncements(announcementData.announcements || [])
         }
       } else {
-        showToast(data.error || "Kulüp bulunamadı.", "err")
+        showToast(data.error || "Kulüp bulunamadı.", "err", "Kulüp yüklenemedi")
       }
-    } catch { showToast("Bağlantı hatası.", "err") }
+    } catch { showToast("Bağlantı hatası.", "err", "Kulüp yüklenemedi") }
     finally { setLoading(false) }
-  }, [clubId])
+  }, [clubId, showToast])
 
   React.useEffect(() => {
     if (status === "unauthenticated") { router.push("/"); return }
@@ -208,9 +215,9 @@ export default function ClubManagePage() {
         body: JSON.stringify({ clubId, ...form, capacity: parseInt(form.capacity) || 50 }),
       })
       const data = await res.json()
-      if (data.success) { showToast("Ayarlar kaydedildi!"); fetchClub() }
-      else showToast(data.error || "Hata.", "err")
-    } catch { showToast("Bağlantı hatası.", "err") }
+      if (data.success) { showToast("Kulüp ayarları kaydedildi.", "ok", "Ayarlar kaydedildi"); fetchClub() }
+      else showToast(data.error || "Ayarlar kaydedilemedi.", "err", "Ayarlar kaydedilemedi")
+    } catch { showToast("Bağlantı hatası.", "err", "Ayarlar kaydedilemedi") }
     finally { setSaving(false) }
   }
 
@@ -222,9 +229,17 @@ export default function ClubManagePage() {
         body: JSON.stringify({ action, clubId, memberId, targetUserId, role, requestId, reviewNotes }),
       })
       const data = await res.json()
-      if (data.success) { showToast(data.message); fetchClub() }
-      else showToast(data.error || "Hata.", "err")
-    } catch { showToast("Bağlantı hatası.", "err") }
+      if (data.success) {
+        showToast(data.message || "Kulüp yönetimi güncellendi.", "ok", "İşlem tamamlandı")
+        fetchClub()
+        return true
+      }
+      showToast(data.error || "İşlem tamamlanamadı.", "err", "İşlem başarısız")
+      return false
+    } catch {
+      showToast("Bağlantı hatası.", "err", "İşlem başarısız")
+      return false
+    }
   }
 
   const handleCreateAnnouncement = async () => {
@@ -237,14 +252,14 @@ export default function ClubManagePage() {
       })
       const data = await res.json()
       if (data.success) {
-        showToast("Duyuru yayınlandı!")
+        showToast("Duyuru kulüp sayfasında yayınlandı.", "ok", "Duyuru yayınlandı")
         setAnnouncementForm({ title: "", content: "", isPinned: false })
         fetchClub()
       } else {
-        showToast(data.error || "Duyuru oluşturulamadı.", "err")
+        showToast(data.error || "Duyuru oluşturulamadı.", "err", "Duyuru oluşturulamadı")
       }
     } catch {
-      showToast("Bağlantı hatası.", "err")
+      showToast("Bağlantı hatası.", "err", "Duyuru oluşturulamadı")
     } finally {
       setCreatingAnnouncement(false)
     }
@@ -252,8 +267,8 @@ export default function ClubManagePage() {
 
   const handleDeleteClub = async () => {
     if (!confirm("Kulübü silmek istediğine emin misin? Bu işlem geri alınamaz.")) return
-    await handleMemberAction("DELETE_CLUB")
-    router.push("/topluluk/kuluplerim")
+    const deleted = await handleMemberAction("DELETE_CLUB")
+    if (deleted) router.push("/topluluk/kuluplerim")
   }
 
   const isOwner = club?.ownerId === session?.user?.id
@@ -277,14 +292,6 @@ export default function ClubManagePage() {
 
   return (
     <div className="pb-24">
-      {/* Toast */}
-      {toast && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-xl text-sm font-medium shadow-lg animate-pulse ${
-          toast.type === "ok" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
-            : "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400"
-        }`}>{toast.msg}</div>
-      )}
-
       <section className="flex mx-auto max-w-[70rem] min-h-[40vh] px-10 max-sm:px-5">
         <div className="flex flex-col gap-6 w-full">
 

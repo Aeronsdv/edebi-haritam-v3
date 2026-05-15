@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyClubMembers } from "@/lib/notifications";
 
 async function getClubAccess(clubId: string, userId: string) {
   const club = await prisma.club.findUnique({
     where: { id: clubId },
-    select: { id: true, ownerId: true, vicePresidentId: true, isActive: true },
+    select: { id: true, name: true, ownerId: true, vicePresidentId: true, isActive: true },
   });
 
   if (!club || !club.isActive) {
@@ -29,7 +30,7 @@ async function getClubAccess(clubId: string, userId: string) {
     return { ok: false as const, response: NextResponse.json({ error: "Duyuruları görmek için kulüp üyesi olmalısınız." }, { status: 403 }) };
   }
 
-  return { ok: true as const, role };
+  return { ok: true as const, role, club };
 }
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -92,6 +93,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       include: {
         creator: { select: { id: true, name: true, image: true } },
       },
+    });
+
+    await notifyClubMembers({
+      clubId: id,
+      excludeUserIds: [userId],
+      title: `${access.club.name} kulübünde yeni duyuru`,
+      message: title,
+      url: `/topluluk/kuluplerim/${id}`
     });
 
     return NextResponse.json({ success: true, announcement }, { status: 201 });

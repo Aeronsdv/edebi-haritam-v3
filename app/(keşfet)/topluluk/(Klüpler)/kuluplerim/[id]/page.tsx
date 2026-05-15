@@ -39,6 +39,7 @@ import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ClubChatRoom } from "@/components/clubs/ClubChatRoom";
 import { ClubLibraryPanel, ClubLibrarySidebar, type ClubLibraryWork } from "@/components/clubs/ClubLibraryPanel";
+import { useToast } from "@/components/ui/use-toast";
 
 type Role = "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER";
 type ActiveTab = "overview" | "chat" | "events" | "members" | "library" | "info" | "announcements" | "leaderboard";
@@ -178,6 +179,10 @@ function formatDate(value?: string | null, withTime = false) {
   });
 }
 
+function formatPointValue(value?: number | null) {
+  return (value || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+}
+
 function toDatetimeLocalValue(date: Date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return localDate.toISOString().slice(0, 16);
@@ -308,6 +313,7 @@ export default function ClubDetailPage() {
   const router = useRouter();
   const params = useParams();
   const { data: session, status } = useSession();
+  const { toast } = useToast();
   const clubId = Array.isArray(params.id) ? params.id[0] : params.id;
 
   const [data, setData] = React.useState<ClubResponse | null>(null);
@@ -364,7 +370,15 @@ export default function ClubDetailPage() {
         if (!cancelled) setData(payload);
       })
       .catch((err: Error & { status?: number }) => {
-        if (!cancelled) setError({ message: err.message || "Bir hata oluştu.", status: err.status });
+        if (!cancelled) {
+          const message = err.message || "Bir hata oluştu.";
+          setError({ message, status: err.status });
+          toast({
+            title: "Kulüp yüklenemedi",
+            description: message,
+            variant: "destructive",
+          });
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -373,7 +387,7 @@ export default function ClubDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [clubId, router, status]);
+  }, [clubId, router, status, toast]);
 
   const fetchEvents = React.useCallback(async () => {
     if (status !== "authenticated" || !clubId) return;
@@ -391,11 +405,17 @@ export default function ClubDetailPage() {
 
       setEvents(payload.events || []);
     } catch (err) {
-      setEventsError(err instanceof Error ? err.message : "Etkinlikler yüklenemedi.");
+      const message = err instanceof Error ? err.message : "Etkinlikler yüklenemedi.";
+      setEventsError(message);
+      toast({
+        title: "Etkinlikler yüklenemedi",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setEventsLoading(false);
     }
-  }, [clubId, status]);
+  }, [clubId, status, toast]);
 
   React.useEffect(() => {
     if (data?.club?.id) {
@@ -419,11 +439,17 @@ export default function ClubDetailPage() {
 
       setAnnouncements(payload.announcements || []);
     } catch (err) {
-      setAnnouncementsError(err instanceof Error ? err.message : "Duyurular yüklenemedi.");
+      const message = err instanceof Error ? err.message : "Duyurular yüklenemedi.";
+      setAnnouncementsError(message);
+      toast({
+        title: "Duyurular yüklenemedi",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setAnnouncementsLoading(false);
     }
-  }, [clubId, status]);
+  }, [clubId, status, toast]);
 
   React.useEffect(() => {
     if (data?.club?.id) {
@@ -447,11 +473,17 @@ export default function ClubDetailPage() {
 
       setLibraryWorks(payload.works || []);
     } catch (err) {
-      setLibraryError(err instanceof Error ? err.message : "Kütüphane yüklenemedi.");
+      const message = err instanceof Error ? err.message : "Kütüphane yüklenemedi.";
+      setLibraryError(message);
+      toast({
+        title: "Kütüphane yüklenemedi",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setLibraryLoading(false);
     }
-  }, [clubId, status]);
+  }, [clubId, status, toast]);
 
   React.useEffect(() => {
     if (data?.club?.id) {
@@ -600,6 +632,11 @@ export default function ClubDetailPage() {
         type: "blocked",
         message: "Başkan olarak ayrılmak için önce bir başkan yardımcısı ataman gerekir.",
       });
+      toast({
+        title: "Kulüpten çıkılamaz",
+        description: "Başkan olarak ayrılmak için önce bir başkan yardımcısı ataman gerekir.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -620,11 +657,21 @@ export default function ClubDetailPage() {
         throw new Error(payload.error || "Kulüpten ayrılırken bir hata oluştu.");
       }
 
+      toast({
+        title: "Kulüpten ayrıldın",
+        description: `${club.name} üyeliğin kapatıldı.`,
+      });
       router.push("/topluluk/kuluplerim");
     } catch (err) {
+      const message = err instanceof Error ? err.message : "Kulüpten ayrılırken bir hata oluştu.";
       setLeaveModal({
         type: "error",
-        message: err instanceof Error ? err.message : "Kulüpten ayrılırken bir hata oluştu.",
+        message,
+      });
+      toast({
+        title: "Kulüpten çıkılamadı",
+        description: message,
+        variant: "destructive",
       });
     } finally {
       setLeaving(false);
@@ -706,8 +753,18 @@ export default function ClubDetailPage() {
       setCreateEventOpen(false);
       setEditingEvent(null);
       setEventForm(getEmptyEventForm());
+      toast({
+        title: editingEvent ? "Etkinlik güncellendi" : "Etkinlik oluşturuldu",
+        description: `${payload.event?.title || "Etkinlik"} kulüp takvimine işlendi.`,
+      });
     } catch (err) {
-      setEventFormError(err instanceof Error ? err.message : editingEvent ? "Etkinlik güncellenemedi." : "Etkinlik oluşturulamadı.");
+      const message = err instanceof Error ? err.message : editingEvent ? "Etkinlik güncellenemedi." : "Etkinlik oluşturulamadı.";
+      setEventFormError(message);
+      toast({
+        title: editingEvent ? "Etkinlik güncellenemedi" : "Etkinlik oluşturulamadı",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setCreatingEvent(false);
     }
@@ -750,8 +807,26 @@ export default function ClubDetailPage() {
           },
         };
       });
+      const userPointsDelta = typeof payload.userPointsDelta === "number" ? payload.userPointsDelta : 0;
+      const clubPointsDelta = typeof payload.clubPointsDelta === "number" ? payload.clubPointsDelta : 0;
+      const pointText =
+        userPointsDelta || clubPointsDelta
+          ? `Senin puanın ${userPointsDelta >= 0 ? "+" : ""}${formatPointValue(userPointsDelta)}, kulüp puanı ${
+              clubPointsDelta >= 0 ? "+" : ""
+            }${formatPointValue(clubPointsDelta)}.`
+          : undefined;
+      toast({
+        title: action === "join" ? "Etkinliğe katıldın" : "Katılım iptal edildi",
+        description: pointText,
+      });
     } catch (err) {
-      setEventsError(err instanceof Error ? err.message : "Katılım güncellenemedi.");
+      const message = err instanceof Error ? err.message : "Katılım güncellenemedi.";
+      setEventsError(message);
+      toast({
+        title: "Katılım güncellenemedi",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setEventActionId(null);
     }
@@ -777,8 +852,18 @@ export default function ClubDetailPage() {
       if (selectedEvent?.id === eventId) {
         setSelectedEvent(null);
       }
+      toast({
+        title: "Etkinlik iptal edildi",
+        description: "Etkinlik kulüp takviminden kaldırıldı.",
+      });
     } catch (err) {
-      setEventsError(err instanceof Error ? err.message : "Etkinlik iptal edilemedi.");
+      const message = err instanceof Error ? err.message : "Etkinlik iptal edilemedi.";
+      setEventsError(message);
+      toast({
+        title: "Etkinlik iptal edilemedi",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setEventActionId(null);
     }
@@ -804,8 +889,18 @@ export default function ClubDetailPage() {
       if (selectedEvent?.id === eventId) {
         setSelectedEvent(payload.event);
       }
+      toast({
+        title: "Etkinlik tamamlandı",
+        description: `${payload.event?.title || "Etkinlik"} tamamlandı olarak işaretlendi.`,
+      });
     } catch (err) {
-      setEventsError(err instanceof Error ? err.message : "Etkinlik bitirilemedi.");
+      const message = err instanceof Error ? err.message : "Etkinlik bitirilemedi.";
+      setEventsError(message);
+      toast({
+        title: "Etkinlik bitirilemedi",
+        description: message,
+        variant: "destructive",
+      });
     } finally {
       setEventActionId(null);
     }
@@ -2311,7 +2406,7 @@ export default function ClubDetailPage() {
       <AnimatePresence>
         {leaveModal && (
           <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 px-4 py-4 backdrop-blur-md sm:items-center sm:py-8"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -2320,7 +2415,7 @@ export default function ClubDetailPage() {
             }}
           >
             <motion.div
-              className="w-full max-w-md rounded-3xl border-2 border-black/10 bg-white/50 dark:bg-black/50 p-6 dark:border-white/10"
+              className="w-full max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
               initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -2328,9 +2423,9 @@ export default function ClubDetailPage() {
               onClick={(event) => event.stopPropagation()}
             >
               <div className="mb-5 flex items-start gap-4">
-                <div className={`flex h-11 w-11 shrink-0 items-center ring-8 ring-red-50 dark:ring-red-500/5 justify-center rounded-2xl ${
+                <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
                   leaveModal.type === "confirm"
-                    ? "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300"
+                    ? "bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300 ring-red-50 dark:ring-red-500/5 ring-8"
                     : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
                 }`}>
                   {leaveModal.type === "confirm" ? <LogOut size={22} /> : <AlertTriangle size={22} />}

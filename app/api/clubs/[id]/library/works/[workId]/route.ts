@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { deductClubLibraryUserPointsTx, getClubAccess, LIBRARY_WORK_DELETE_USER_POINTS } from "@/lib/club-library";
+
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; workId: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { id, workId } = await params;
+    const access = await getClubAccess(id, session.user.id);
+    if (!access.ok) return access.response;
+
+    const work = await (prisma as any).clubLibraryWork.findUnique({
+      where: { id: workId },
+      select: { id: true, clubId: true, authorId: true },
+    });
+
+    if (!work || work.clubId !== id) {
+      return NextResponse.json({ error: "Eser bulunamadı." }, { status: 404 });
+    }
+
+    if (!access.isManager && work.authorId !== session.user.id) {
+      return NextResponse.json({ error: "Bu eseri silme yetkiniz yok." }, { status: 403 });
+    }
+
+    await (prisma as any).$transaction(async (tx: any) => {
+      await tx.clubLibraryWork.delete({
+        where: { id: workId },
+      });
+
+      await deductClubLibraryUserPointsTx(tx, id, work.authorId, LIBRARY_WORK_DELETE_USER_POINTS);
+    });
+
+    return NextResponse.json({ success: true, pointsDeducted: LIBRARY_WORK_DELETE_USER_POINTS });
+  } catch (error) {
+    console.error("Club library work DELETE error:", error);
+    return NextResponse.json({ error: "Eser silinirken bir hata oluştu." }, { status: 500 });
+  }
+}

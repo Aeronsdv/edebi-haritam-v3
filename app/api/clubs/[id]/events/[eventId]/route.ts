@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotificationsForUsers } from "@/lib/notifications";
 
 function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
   const now = Date.now();
@@ -59,6 +60,7 @@ async function getManagerAccess(clubId: string, eventId: string, userId: string)
     select: {
       id: true,
       clubId: true,
+      title: true,
       startsAt: true,
       endsAt: true,
       club: {
@@ -236,6 +238,13 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
         where: { id: eventId },
       }),
     ]);
+
+    await createNotificationsForUsers({
+      userIds: participants.map((participant: any) => participant.userId).filter((participantUserId: string) => participantUserId !== userId),
+      title: `Etkinlik iptal edildi: ${access.event.title}`,
+      message: "Katıldığın kulüp etkinliği iptal edildi.",
+      url: `/topluluk/kuluplerim/${id}`
+    });
 
     return NextResponse.json({ success: true });
   } catch (error) {

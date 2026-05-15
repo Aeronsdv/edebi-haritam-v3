@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getClubAccess, getPublishData, saveLibraryFile } from "@/lib/club-library";
+import { deductClubLibraryUserPointsTx, getClubAccess, getPublishData, LIBRARY_WORK_DELETE_USER_POINTS, saveLibraryFile } from "@/lib/club-library";
 
 function toPositiveInt(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -15,7 +15,7 @@ async function getEditableEntry(entryId: string, clubId: string, userId: string,
   const entry = await (prisma as any).clubLibraryEntry.findUnique({
     where: { id: entryId },
     include: {
-      work: { select: { id: true, clubId: true, category: true } },
+      work: { select: { id: true, clubId: true, authorId: true, category: true } },
     },
   });
 
@@ -73,6 +73,22 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Hikaye ve roman için sezon ve bölüm numarası gerekli." }, { status: 400 });
     }
 
+    if (category === "STORY" || category === "NOVEL") {
+      const duplicateEpisode = await (prisma as any).clubLibraryEntry.findFirst({
+        where: {
+          workId: editable.entry.workId,
+          season,
+          episode,
+          NOT: { id: entryId },
+        },
+        select: { id: true },
+      });
+
+      if (duplicateEpisode) {
+        return NextResponse.json({ error: "Bu sezon ve bölüm numarası başka bir bölümde kullanılıyor." }, { status: 409 });
+      }
+    }
+
     const file = formData.get("file");
     const fileMeta = await saveLibraryFile(file instanceof File ? file : null);
 
@@ -120,13 +136,32 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const editable = await getEditableEntry(entryId, id, session.user.id, access.isManager);
     if (!editable.ok) return editable.response;
 
-    await (prisma as any).clubLibraryEntry.delete({ where: { id: entryId } });
-    await (prisma as any).clubLibraryWork.update({
-      where: { id: editable.entry.workId },
-      data: { updatedAt: new Date() },
+    const result = await (prisma as any).$transaction(async (tx: any) => {
+      await tx.clubLibraryEntry.delete({ where: { id: entryId } });
+
+      const remainingEntries = await tx.clubLibraryEntry.count({
+        where: { workId: editable.entry.workId },
+      });
+
+      if (remainingEntries === 0) {
+        await tx.clubLibraryWork.delete({
+          where: { id: editable.entry.workId },
+        });
+
+        await deductClubLibraryUserPointsTx(tx, id, editable.entry.work.authorId, LIBRARY_WORK_DELETE_USER_POINTS);
+
+        return { workDeleted: true, pointsDeducted: LIBRARY_WORK_DELETE_USER_POINTS };
+      }
+
+      await tx.clubLibraryWork.update({
+        where: { id: editable.entry.workId },
+        data: { updatedAt: new Date() },
+      });
+
+      return { workDeleted: false, pointsDeducted: 0 };
     });
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, workDeleted: result.workDeleted, pointsDeducted: result.pointsDeducted });
   } catch (error) {
     console.error("Club library entry DELETE error:", error);
     return NextResponse.json({ error: "İçerik silinirken bir hata oluştu." }, { status: 500 });

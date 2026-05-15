@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createNotificationsForUsers, notifyClubMembers } from "@/lib/notifications";
 
 // Kulüp detaylarını getir (yönetim için)
 export async function GET(req: NextRequest) {
@@ -89,7 +90,7 @@ export async function PUT(req: NextRequest) {
 
     const club = await prisma.club.findUnique({
       where: { id: clubId },
-      select: { ownerId: true, vicePresidentId: true },
+      select: { name: true, ownerId: true, vicePresidentId: true },
     });
 
     if (!club) {
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
 
     const club = await prisma.club.findUnique({
       where: { id: clubId },
-      select: { ownerId: true, vicePresidentId: true },
+      select: { name: true, ownerId: true, vicePresidentId: true },
     });
 
     if (!club) {
@@ -159,10 +160,22 @@ export async function POST(req: NextRequest) {
         if (!memberId || !role) {
           return NextResponse.json({ error: "Eksik bilgi." }, { status: 400 });
         }
+        const member = await prisma.clubMember.findUnique({
+          where: { id: memberId },
+          select: { userId: true },
+        });
         await prisma.clubMember.update({
           where: { id: memberId },
           data: { role },
         });
+        if (member?.userId) {
+          await createNotificationsForUsers({
+            userIds: [member.userId],
+            title: `${club.name} rolün güncellendi`,
+            message: `Kulüp rolün ${role} olarak güncellendi.`,
+            url: `/topluluk/kuluplerim/${clubId}`
+          });
+        }
         return NextResponse.json({ success: true, message: "Rol güncellendi." });
       }
 
@@ -170,7 +183,36 @@ export async function POST(req: NextRequest) {
         if (!memberId) {
           return NextResponse.json({ error: "Üye ID gerekli." }, { status: 400 });
         }
-        await prisma.clubMember.delete({ where: { id: memberId } });
+        const member = await prisma.clubMember.findUnique({
+          where: { id: memberId },
+          select: { userId: true },
+        });
+        await prisma.$transaction([
+          prisma.clubMember.delete({ where: { id: memberId } }),
+          ...(member?.userId === club.vicePresidentId
+            ? [
+                prisma.club.update({
+                  where: { id: clubId },
+                  data: { vicePresidentId: null },
+                }),
+              ]
+            : []),
+          ...(member?.userId
+            ? [
+                (prisma as any).clubJoinRequest.deleteMany({
+                  where: { clubId, userId: member.userId },
+                }),
+              ]
+            : []),
+        ]);
+        if (member?.userId) {
+          await createNotificationsForUsers({
+            userIds: [member.userId],
+            title: `${club.name} kulübünden çıkarıldın`,
+            message: "Kulüp yönetimi üyeliğini sonlandırdı.",
+            url: `/topluluk/kuluplerim/${clubId}`
+          });
+        }
         return NextResponse.json({ success: true, message: "Üye çıkarıldı." });
       }
 
@@ -190,6 +232,12 @@ export async function POST(req: NextRequest) {
           where: { clubId, userId: targetUserId },
           data: { role: "VICE_PRESIDENT" },
         });
+        await createNotificationsForUsers({
+          userIds: [targetUserId],
+          title: `${club.name} başkan yardımcısı oldun`,
+          message: "Kulüp başkanı seni başkan yardımcısı olarak atadı.",
+          url: `/topluluk/kuluplerim/yonet/${clubId}`
+        });
         return NextResponse.json({ success: true, message: "Başkan yardımcısı atandı." });
       }
 
@@ -206,6 +254,12 @@ export async function POST(req: NextRequest) {
           await prisma.clubMember.updateMany({
             where: { clubId, userId: vpId },
             data: { role: "MEMBER" },
+          });
+          await createNotificationsForUsers({
+            userIds: [vpId],
+            title: `${club.name} rolün güncellendi`,
+            message: "Başkan yardımcısı rolün kaldırıldı.",
+            url: `/topluluk/kuluplerim/${clubId}`
           });
         }
         return NextResponse.json({ success: true, message: "Başkan yardımcısı kaldırıldı." });
@@ -229,6 +283,12 @@ export async function POST(req: NextRequest) {
           await prisma.clubMember.create({
             data: { clubId, userId: joinReq.userId, role: "MEMBER" },
           });
+          await createNotificationsForUsers({
+            userIds: [joinReq.userId],
+            title: `${club.name} başvurun onaylandı`,
+            message: "Artık kulübün bir üyesisin.",
+            url: `/topluluk/kuluplerim/${clubId}`
+          });
           return NextResponse.json({ success: true, message: "Başvuru onaylandı ve üye eklendi." });
         } catch (e) {
           console.error("Approve request error:", e);
@@ -241,10 +301,18 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "Başvuru ID gerekli." }, { status: 400 });
         }
         try {
-          await (prisma as any).clubJoinRequest.update({
+          const joinReq = await (prisma as any).clubJoinRequest.update({
             where: { id: requestId },
             data: { status: "REJECTED", reviewedBy: userId, reviewedAt: new Date(), reviewNotes: reviewNotes || null },
           });
+          if (joinReq?.userId && joinReq.clubId === clubId) {
+            await createNotificationsForUsers({
+              userIds: [joinReq.userId],
+              title: `${club.name} başvurun reddedildi`,
+              message: reviewNotes?.trim() || "Kulüp yönetimi başvurunu reddetti.",
+              url: "/topluluk/kuluplerim"
+            });
+          }
           return NextResponse.json({ success: true, message: "Başvuru reddedildi." });
         } catch (e) {
           console.error("Reject request error:", e);
@@ -256,6 +324,13 @@ export async function POST(req: NextRequest) {
         if (!isOwner) {
           return NextResponse.json({ error: "Sadece başkan kulübü silebilir." }, { status: 403 });
         }
+        await notifyClubMembers({
+          clubId,
+          excludeUserIds: [userId],
+          title: `${club.name} kapatıldı`,
+          message: "Üyesi olduğun kulüp yönetim tarafından kapatıldı.",
+          url: "/topluluk/kuluplerim"
+        });
         await prisma.club.update({
           where: { id: clubId },
           data: { isActive: false },

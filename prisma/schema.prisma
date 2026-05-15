@@ -194,13 +194,15 @@ model User {
   clubMessages      ClubMessage[]
   clubLibraryWorks  ClubLibraryWork[]  @relation("ClubLibraryWorkAuthor")
   clubLibraryEntries ClubLibraryEntry[] @relation("ClubLibraryEntryAuthor")
+  clubLibraryFollows ClubLibraryFollow[]
+  clubLibraryEntryViews ClubLibraryEntryView[]
   ownedClubs        Club[]         @relation("ClubOwner")
   vicePresidentOf   Club[]         @relation("ClubVicePresident")
 }
 
 model UserStat {
   id                 String    @id
-  score              Int       @default(0)
+  score              Float     @default(0)
   achievementScore   Int       @default(0)
   viewedArtists      Int       @default(0)
   viewedBooks        Int       @default(0)
@@ -951,7 +953,7 @@ model ClubMember {
   clubId    String
   userId    String
   role      ClubRole @default(MEMBER)
-  points    Int      @default(0)
+  points    Float    @default(0)
   joinedAt  DateTime @default(now())
 
   // Relations
@@ -1076,9 +1078,26 @@ model ClubLibraryWork {
   club    Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
   author  User               @relation("ClubLibraryWorkAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   entries ClubLibraryEntry[]
+  followers ClubLibraryFollow[]
 
   @@index([clubId, category])
   @@index([authorId])
+  @@index([createdAt])
+}
+
+model ClubLibraryFollow {
+  id        String   @id @default(cuid())
+  workId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  // Relations
+  work ClubLibraryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workId, userId])
+  @@index([workId])
+  @@index([userId])
   @@index([createdAt])
 }
 
@@ -1096,6 +1115,7 @@ model ClubLibraryEntry {
   fileName    String?
   fileType    String?
   fileSize    Int?
+  views       Int                      @default(0)
   status      ClubLibraryPublishStatus @default(PUBLISHED)
   publishedAt DateTime?
   createdAt   DateTime                 @default(now())
@@ -1104,9 +1124,26 @@ model ClubLibraryEntry {
   // Relations
   work   ClubLibraryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
   author User            @relation("ClubLibraryEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  viewsBy ClubLibraryEntryView[]
 
   @@index([workId])
   @@index([authorId])
   @@index([status, publishedAt])
   @@index([createdAt])
+}
+
+model ClubLibraryEntryView {
+  id       String   @id @default(cuid())
+  entryId  String
+  userId   String
+  viewedAt DateTime @default(now())
+
+  // Relations
+  entry ClubLibraryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, userId, viewedAt])
+  @@index([entryId])
+  @@index([userId])
+  @@index([viewedAt])
 }
