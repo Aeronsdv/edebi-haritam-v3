@@ -1,9 +1,9 @@
 "use client"
 
 import * as React from "react"
-import { 
-  Users, Search, ShieldAlert, Award, 
-  Calendar, Trophy, Crown, ArrowRight, UserPlus, FileSignature, 
+import {
+  Users, Search, ShieldAlert, Award,
+  Calendar, Trophy, Crown, ArrowRight, UserPlus, FileSignature,
   TrendingUp, Compass, Loader2, CheckCircle2, Settings
 } from "lucide-react";
 import Link from "next/link";
@@ -110,11 +110,11 @@ export default function KuluplerPage() {
     <div className="pb-24">
       <section className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
         <div className="flex relative gap-6 w-full">
-          
+
           {/* Sol Taraf - Kulüp Menüsü */}
           <div className="w-1/4">
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
-              
+
               <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                 <div className="flex flex-col">
                   <h1 className="text-2xl font-bold">Kulüpler</h1>
@@ -161,7 +161,7 @@ export default function KuluplerPage() {
                 </ul>
 
                 {/* Kullanıcı Kulüp Özeti */}
-                <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4"> 
+                <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <Award className="font-semibold text-blue-600 dark:text-blue-400" size={18} />
                     <p className="font-semibold text-blue-900 dark:text-blue-100">{clubs.length} Aktif Kulüp</p>
@@ -174,7 +174,7 @@ export default function KuluplerPage() {
 
           {/* Orta Taraf - Kulüp Listesi */}
           <div className="flex-1 flex flex-col gap-6">
-            
+
             {/* Header & Search */}
             <div className="flex flex-col gap-4">
               <div className="w-full flex items-start justify-between">
@@ -192,9 +192,9 @@ export default function KuluplerPage() {
 
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" size={20} />
-                <input 
-                  type="text" 
-                  placeholder="Kulüp adı, kategori veya yönetici ara..." 
+                <input
+                  type="text"
+                  placeholder="Kulüp adı, kategori veya yönetici ara..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full bg-black/5 dark:bg-white/5 border-2 border-black/5 dark:border-white/5 rounded-2xl py-3 pl-12 pr-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-500 focus:border-blue-500/50 transition-colors"
@@ -246,7 +246,7 @@ export default function KuluplerPage() {
                             </div>
                           </div>
                         </div>
-                        
+
                         <div className="flex flex-col items-end gap-1">
                           <div className="flex items-center gap-1.5 bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-400 px-3 py-1 rounded-xl font-bold">
                             <Trophy size={16} />
@@ -361,13 +361,13 @@ export default function KuluplerPage() {
                 )}
               </div>
             )}
-            
+
           </div>
 
           {/* Sağ Taraf - Sıralama */}
           <div className="w-1/4">
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
-              
+
               {/* Liderlik Tablosu */}
               <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                 <div className="flex flex-col">

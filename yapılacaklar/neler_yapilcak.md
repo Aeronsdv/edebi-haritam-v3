@@ -65,3 +65,6 @@
 ## EĞER KULÜP ÜYESİ DEĞİLSE
 
 - Sadece adminin oluşturduğu etkinlikler listelenecek.
+
+
+STİCKERLAR EKLENCEK SOHBET BODASUINA
