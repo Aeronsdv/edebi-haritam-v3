@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,11 +17,27 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { isim, kategori, amac, kurallar, kapasite, gizlilik, logo } = body;
+    const trimmedName = typeof isim === "string" ? isim.trim() : "";
+    const trimmedDescription = typeof amac === "string" ? amac.trim() : "";
 
     // Validation
-    if (!isim?.trim() || !amac?.trim()) {
+    if (!trimmedName || !trimmedDescription) {
       return NextResponse.json(
         { error: "Lütfen kulüp adını ve amacını doldurun." },
+        { status: 400 }
+      );
+    }
+
+    if (trimmedName.length > CLUB_NAME_MAX_LENGTH) {
+      return NextResponse.json(
+        { error: `Kulüp adı en fazla ${CLUB_NAME_MAX_LENGTH} karakter olabilir.` },
+        { status: 400 }
+      );
+    }
+
+    if (trimmedDescription.length > CLUB_DESCRIPTION_MAX_LENGTH) {
+      return NextResponse.json(
+        { error: `Kulüp açıklaması en fazla ${CLUB_DESCRIPTION_MAX_LENGTH} karakter olabilir.` },
         { status: 400 }
       );
     }
@@ -28,9 +45,9 @@ export async function POST(req: NextRequest) {
     // Create club request record
     const clubRequest = await prisma.clubRequest.create({
       data: {
-        name: isim.trim(),
+        name: trimmedName,
         category: kategori?.trim(),
-        description: amac.trim(),
+        description: trimmedDescription,
         rules: kurallar?.trim(),
         capacity: kapasite,
         privacy: gizlilik,

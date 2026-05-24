@@ -4,7 +4,14 @@ import * as React from "react"
 import { 
   Users, Crown, Shield, Settings, Trophy, ArrowRight, 
   MessagesSquare, Calendar, Star, LogOut, Compass,
-  FileSignature, Award, ChevronRight, Loader2
+  FileSignature, Award, ChevronRight, Loader2,
+  Info,
+  BookOpen,
+  X,
+  PlusCircle,
+  MinusCircle,
+  Gauge,
+  ShieldAlert
 } from "lucide-react";
 import Link from "next/link";
 import StickyBox from "react-sticky-box";
@@ -23,7 +30,7 @@ interface ClubData {
   capacity: number;
   userRole: string;
   userPoints?: number;
-  joinedAt?: string;
+  createdAt?: string;
   owner: { id: string; name: string | null; image: string | null };
   vicePresident?: { id: string; name: string | null; image: string | null } | null;
   _count: { members: number };
@@ -60,91 +67,87 @@ function getRankLabel(points: number) {
 
 function ClubCard({ club, isManaged }: { club: ClubData; isManaged: boolean }) {
   const rank = getRankLabel(club.points);
-  const gradient = isManaged
-    ? "from-amber-500 to-orange-600"
-    : "from-indigo-500 to-purple-600";
+  
 
   return (
-    <article className="group rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-6 flex flex-col gap-4 hover:border-blue-500/30 transition-all shadow-lg shadow-black/5">
-      <div className="flex items-start justify-between">
-        <div className="flex gap-4">
-          {club.logo ? (
-            <img src={club.logo} alt={club.name} className="w-14 h-14 rounded-2xl object-cover shadow-inner" />
-          ) : (
-            <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${gradient} flex items-center justify-center text-white shadow-inner`}>
-              <Users size={24} />
-            </div>
-          )}
-          <div className="flex flex-col gap-1">
-            <h2 className="text-xl font-bold group-hover:text-blue-500 transition-colors">{club.name}</h2>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-lg ${roleColors[club.userRole]}`}>
-                {roleIcons[club.userRole]}
-                {roleLabels[club.userRole]}
-              </span>
-              {club.category && (
-                <span className="text-xs px-2 py-0.5 bg-black/10 dark:bg-white/10 rounded-lg text-neutral-600 dark:text-neutral-300 font-medium">
-                  #{club.category}
-                </span>
+    <article className="group overflow-hidden rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 transition-all ">
+      <div className="p-6 flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-5 max-sm:flex-col">
+          <div className="flex gap-4 min-w-0">
+            {club.logo ? (
+              <img src={club.logo} alt={club.name} className="w-16 h-16 rounded-2xl object-cover shrink-0" />
+            ) : (
+              <div className={`w-16 h-16 rounded-2xl dark:bg-white/5 bg-black/5 flex items-center justify-center dark:text-white text-2xl font-bold shrink-0`}>
+                <Users size={28} />
+              </div>
+            )}
+            <div className="flex flex-col gap-2 min-w-0">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-2xl font-bold text-neutral-900 dark:text-white group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition-colors line-clamp-1">{club.name}</h2>
+                      {club.category && (
+                      <span className="shrink-0 px-2.5 py-1 bg-black/5 dark:bg-white/5 rounded-lg text-xs text-neutral-500 dark:text-neutral-400 font-medium">#{club.category}</span>
+                      )}
+                  </div>
+                  <div className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-lg bg-yellow-50 px-2.5 py-1 text-xs font-semibold text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-300">
+                    <Trophy size={13} />
+                    {club.points.toLocaleString("tr-TR")} kulüp puanı
+                  </div>
+                </div>
+              </div>
+          </div>
+          <div className="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-stretch">
+            <div className="flex gap-2 mt-2">
+              {isManaged && (
+                <Link
+                  href={`/topluluk/kuluplerim/yonet/${club.id}`}
+                  className="flex items-center gap-1.5 text-sm font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-4 py-2.5 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+                >
+                  <Settings size={16} />
+                  Yönet
+                </Link>
               )}
+              <Link
+                href={`/topluluk/kuluplerim/${club.id}`}
+                className="flex items-center gap-1.5 text-sm font-medium bg-blue-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+              >
+                Kulübe Git
+                <ChevronRight size={16} />
+              </Link>
             </div>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <div className="flex items-center gap-1.5 bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-400 px-3 py-1 rounded-xl font-bold text-sm">
-            <Trophy size={14} />
-            {club.points.toLocaleString()}
-          </div>
-          <span className={`text-xs font-medium flex items-center gap-1 ${rank.color}`}>
-            <Crown size={12} />
-            {rank.label}
-          </span>
-        </div>
-      </div>
 
-      <p className="text-sm text-neutral-600 dark:text-neutral-400 line-clamp-2">{club.description}</p>
+        <p className="text-base text-neutral-700 dark:text-neutral-300 leading-relaxed line-clamp-2 mt-2">
+          {club.description}
+        </p>
 
-      <hr className="border-black/5 dark:border-white/5" />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-5 text-sm text-neutral-600 dark:text-neutral-400">
-          <div className="flex items-center gap-1.5">
-            <Users size={16} className="text-neutral-400" />
-            <span className="font-semibold text-neutral-900 dark:text-white">{club._count.members}</span>
-            <span>Üye</span>
-          </div>
-          {club.userPoints !== undefined && (
-            <div className="flex items-center gap-1.5">
-              <Star size={16} className="text-neutral-400" />
-              <span className="font-semibold text-neutral-900 dark:text-white">{club.userPoints}</span>
-              <span>Puanın</span>
+        <div className="grid grid-cols-3 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1 mt-2">
+          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-4 flex flex-col items-center">
+            <div className="flex items-center gap-2">
+              <Users size={18} className="dark:text-violet-400 text-violet-500" />
+              <span className="text-lg font-bold text-neutral-900 dark:text-white">{club._count.members}</span>
             </div>
-          )}
-          {club.joinedAt && (
-            <div className="flex items-center gap-1.5">
-              <Calendar size={16} className="text-neutral-400" />
-              <span>{new Date(club.joinedAt).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" })}</span>
+            <span className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">Üye</span>
+          </div>
+          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-4 flex flex-col items-center">
+            <div className="flex items-center gap-2">
+              <Star size={18} className="dark:text-blue-400 text-blue-500" />
+              <span className="text-lg font-bold text-neutral-900 dark:text-white">{club.userPoints ?? 0}</span>
             </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {isManaged && (
-            <Link
-              href={`/topluluk/kuluplerim/yonet/${club.id}`}
-              className="flex items-center gap-1.5 text-sm font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-4 py-2 rounded-xl hover:scale-105 active:scale-95 transition-all"
-            >
-              <Settings size={16} />
-              Yönet
-            </Link>
-          )}
-          <Link
-            href={`/topluluk/kuluplerim/${club.id}`}
-            className="flex items-center gap-1.5 text-sm font-medium bg-blue-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 transition-all"
-          >
-            Kulübe Git
-            <ChevronRight size={16} />
-          </Link>
+            <span className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">Senin Puanın</span>
+          </div>
+          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-4 flex flex-col items-center">
+            <div className="flex items-center gap-2">
+              <Calendar size={18} className="dark:text-orange-400 text-orange-500" />
+              <span className="text-lg font-bold text-neutral-900 dark:text-white">
+                {club.createdAt
+                  ? new Date(club.createdAt).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "numeric" })
+                  : "-"}
+              </span>
+            </div>
+            <span className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">Oluşturulma Tarihi</span>
+          </div>
         </div>
       </div>
     </article>
@@ -179,6 +182,8 @@ export default function KuluplerimPage() {
   const [joined, setJoined] = React.useState<ClubData[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [activeTab, setActiveTab] = React.useState<"all" | "managed" | "joined">("all");
+  const [scoreModalOpen, setScoreModalOpen] = React.useState(false);
+  
 
   React.useEffect(() => {
     if (status === "unauthenticated") {
@@ -287,9 +292,8 @@ export default function KuluplerimPage() {
                 </div>
                 <Link
                   href="/topluluk/kulupler/olustur"
-                  className="flex items-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 transition-all"
+                  className="flex items-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                 >
-                  <Crown size={18} />
                   Kulüp Kur
                 </Link>
               </div>
@@ -304,16 +308,16 @@ export default function KuluplerimPage() {
                   <button
                     key={tab.key}
                     onClick={() => setActiveTab(tab.key)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all hover:scale-105 active:scale-95 ${
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:scale-105 active:scale-95 active:rounded-3xl ${
                       activeTab === tab.key
-                        ? "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900"
-                        : "bg-black/5 dark:bg-white/5 text-neutral-600 dark:text-neutral-400 hover:bg-black/10 dark:hover:bg-white/10"
+                        ? "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 "
+                        : "bg-black/5 dark:bg-white/5 text-neutral-500 dark:text-neutral-400 hover:bg-black/10 dark:hover:bg-white/10"
                     }`}
                   >
                     {tab.label}
                     <span className={`text-xs px-1.5 py-0.5 rounded-lg ${
                       activeTab === tab.key
-                        ? "bg-white/20 dark:bg-black/20"
+                        ? "bg-white/15 dark:bg-black/15"
                         : "bg-black/10 dark:bg-white/10"
                     }`}>
                       {tab.count}
@@ -338,7 +342,7 @@ export default function KuluplerimPage() {
                 {filteredManaged.length > 0 && (
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white">
+                      <div className="w-8 h-8 rounded-xl bg-violet-500 flex items-center justify-center text-white">
                         <Crown size={16} />
                       </div>
                       <div>
@@ -358,7 +362,7 @@ export default function KuluplerimPage() {
                 {filteredJoined.length > 0 && (
                   <div className="flex flex-col gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white">
+                      <div className="w-8 h-8 rounded-xl bg-orange-500 flex items-center justify-center text-white">
                         <Users size={16} />
                       </div>
                       <div>
@@ -394,14 +398,14 @@ export default function KuluplerimPage() {
               <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                 <div className="flex flex-col">
                   <h2 className="text-2xl font-bold flex items-center gap-2">
-                    <Trophy className="text-yellow-500" /> Özet
+                   Özet
                   </h2>
-                  <p className="text-sm dark:text-neutral-400 text-neutral-500 mt-1">Kulüp istatistiklerin</p>
+                  <p className="text-sm dark:text-neutral-400 text-neutral-500">Kulüp istatistiklerin</p>
                 </div>
 
                 <div className="flex flex-col gap-3">
                   <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-4 flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white">
+                    <div className="w-10 h-10 rounded-xl dark:bg-violet-500/20 bg-violet-200 flex items-center justify-center dark:text-violet-400 text-violet-700">
                       <Crown size={18} />
                     </div>
                     <div className="flex flex-col">
@@ -411,7 +415,7 @@ export default function KuluplerimPage() {
                   </div>
 
                   <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-4 flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white">
+                    <div className="w-10 h-10 rounded-xl dark:bg-orange-500/20 bg-orange-200 flex items-center justify-center dark:text-orange-400 text-orange-700">
                       <Users size={18} />
                     </div>
                     <div className="flex flex-col">
@@ -421,7 +425,7 @@ export default function KuluplerimPage() {
                   </div>
 
                   <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-4 flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white">
+                    <div className="w-10 h-10 rounded-xl dark:bg-blue-500/20 bg-blue-200 flex items-center justify-center dark:text-blue-400 text-blue-700">
                       <Star size={18} />
                     </div>
                     <div className="flex flex-col">
@@ -434,32 +438,27 @@ export default function KuluplerimPage() {
                 </div>
               </div>
 
-              {/* Hızlı Eylemler */}
-              <div className="flex flex-col gap-4 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-                <h2 className="text-xl font-bold">Hızlı Eylemler</h2>
-                <div className="flex flex-col gap-2">
-                  <Link href="/topluluk/kulupler/olustur" className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center gap-3 transition-all hover:scale-105 active:scale-95">
-                    <Crown size={18} className="text-amber-500" />
-                    <span className="text-sm font-medium">Yeni Kulüp Kur</span>
-                  </Link>
-                  <Link href="/topluluk/kulupler" className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center gap-3 transition-all hover:scale-105 active:scale-95">
-                    <Compass size={18} className="text-blue-500" />
-                    <span className="text-sm font-medium">Kulüp Keşfet</span>
-                  </Link>
-                  <Link href="/topluluk" className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center gap-3 transition-all hover:scale-105 active:scale-95">
-                    <MessagesSquare size={18} className="text-green-500" />
-                    <span className="text-sm font-medium">Topluluk Akışı</span>
-                  </Link>
+              {/* Bilgi Kutusu */}
+              <div className="rounded-3xl border-2 border-blue-200 bg-blue-100 p-5 text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-200">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white">
+                    <Info size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold dark:text-white text-blue-900">Puan Sistemi</div>
+                    <p className="text-sm text-blue-800/80 dark:text-blue-200/80">
+                      Kulüp puanlarının nasıl kazanılıp kaybedildiğini incele.
+                    </p>
+                  </div>
                 </div>
-              </div>
-
-              {/* Bilgi Notu */}
-              <div className="bg-blue-100 text-blue-800 dark:bg-blue-500/10 dark:text-blue-400 rounded-3xl p-5 text-sm flex flex-col gap-2 border border-blue-200 dark:border-blue-900/50">
-                <div className="flex items-center gap-2 font-bold">
-                  <Award size={18} />
-                  Kulüp Puanı Nasıl Kazanılır?
-                </div>
-                <p>Kulüp etkinliklerine katılarak, sohbet odalarında aktif olarak ve görevleri tamamlayarak puan kazanabilirsin.</p>
+                <button
+                  type="button"
+                  onClick={() => setScoreModalOpen(true)}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700 hover:scale-105 active:scale-95 active:rounded-3xl"
+                >
+                  <BookOpen size={16} />
+                  Daha fazla bilgi al
+                </button>
               </div>
 
             </StickyBox>
@@ -467,6 +466,115 @@ export default function KuluplerimPage() {
 
         </div>
       </section>
+
+      {scoreModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 px-4 py-4 backdrop-blur-md sm:items-center sm:py-8"
+          onClick={() => setScoreModalOpen(false)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setScoreModalOpen(false)}
+              aria-label="Modalı kapat"
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-black/5 text-neutral-500 transition-colors hover:bg-black/10 hover:text-neutral-900 dark:bg-white/10 dark:text-neutral-400 dark:hover:bg-white/15 dark:hover:text-white"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="border-b border-black/5 p-6 pb-5 pr-14 text-left dark:border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
+                <Trophy size={22} />
+              </div>
+              <div>
+                <h2 className="text-2xl font-black text-neutral-900 dark:text-white">Kulüp puan sistemi</h2>
+                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                  Bu puanlar şu anda etkinlik katılımı ve kulüp kütüphanesi akışlarından hesaplanır.
+                </p>
+              </div>
+            </div>
+            </div>
+
+          <div className="flex flex-col gap-5 p-6">
+            <div className="grid grid-cols-3 gap-3 max-md:grid-cols-1">
+              <div className="rounded-2xl bg-emerald-100 p-4 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
+                <PlusCircle className="mb-3" size={22} />
+                <p className="font-black">Etkinlik katılımı</p>
+                <p className="mt-1 text-sm opacity-80">Katılan üyeye +5, kulübe +2.5 puan eklenir.</p>
+              </div>
+              <div className="rounded-2xl bg-blue-100 p-4 text-blue-900 dark:bg-blue-500/10 dark:text-blue-200">
+                <BookOpen className="mb-3" size={22} />
+                <p className="font-black">Kütüphane üretimi</p>
+                <p className="mt-1 text-sm opacity-80">Yeni içerik üyeye puan, kulübe de bunun yarısını kazandırır.</p>
+              </div>
+              <div className="rounded-2xl bg-rose-100 p-4 text-rose-900 dark:bg-rose-500/10 dark:text-rose-200">
+                <MinusCircle className="mb-3" size={22} />
+                <p className="font-black">Geri alınan puan</p>
+                <p className="mt-1 text-sm opacity-80">Ayrılma, iptal ve silme akışlarında daha önce verilen puanlar geri alınabilir.</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+              <div className="rounded-2xl border border-black/5 bg-black/[0.03] p-5 dark:border-white/10 dark:bg-white/[0.03]">
+                <h3 className="flex items-center gap-2 text-lg font-black text-neutral-900 dark:text-white">
+                  <PlusCircle size={19} className="text-emerald-500" />
+                  Puan kazandıran durumlar
+                </h3>
+                <ul className="mt-4 flex flex-col gap-3 text-sm text-neutral-700 dark:text-neutral-300">
+                  <li>Yaklaşan bir kulüp etkinliğine katılmak üyeye +5 puan kazandırır.</li>
+                  <li>Aynı etkinlik katılımı kulüp toplamına +2.5 puan ekler.</li>
+                  <li>Kulüp kütüphanesine yeni içerik eklemek kullanıcıya puan kazandırır.</li>
+                  <li>İçerik üretim puanı son 24 saatteki üretim sayısına göre kademelidir: 10, 7.5, 5, 2.5 ve sonrası 1 puan.</li>
+                  <li>Kütüphane içeriği oluşturulduğunda kulübe, kullanıcı puanının yarısı kadar puan eklenir.</li>
+                  <li>Bir kütüphane içeriği okunduğunda yazara +2 okuma puanı işlenir.</li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-black/5 bg-black/[0.03] p-5 dark:border-white/10 dark:bg-white/[0.03]">
+                <h3 className="flex items-center gap-2 text-lg font-black text-neutral-900 dark:text-white">
+                  <MinusCircle size={19} className="text-rose-500" />
+                  Puan kaybettiren durumlar
+                </h3>
+                <ul className="mt-4 flex flex-col gap-3 text-sm text-neutral-700 dark:text-neutral-300">
+                  <li>Etkinlik başlamadan önce katılımdan ayrılınca verilen +5 üye puanı ve +2.5 kulüp puanı geri alınır.</li>
+                  <li>Yönetici yaklaşan bir etkinliği iptal ederse katılımcılara ve kulübe verilen etkinlik puanları geri düşer.</li>
+                  <li>Kütüphane eseri tamamen silinirse eser sahibinden 10 puan düşülür.</li>
+                  <li>Bir eserin son sayfası/bölümü/içeriği silinirse eser de silinir ve eser sahibinden 10 puan düşülür.</li>
+                  <li>Tekil kütüphane içeriği silinip eser kalmaya devam ederse mevcut akışta puan düşmez.</li>
+                  <li>Kütüphane silme cezaları kullanıcı puanını düşürür; kulüp puanı bu silme işleminde geri alınmaz.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+              <div className="rounded-2xl bg-yellow-100 p-5 text-yellow-900 dark:bg-yellow-500/10 dark:text-yellow-100">
+                <h3 className="flex items-center gap-2 text-lg font-black">
+                  <Gauge size={19} />
+                  Sıralamada görünen puan
+                </h3>
+                <p className="mt-2 text-sm leading-6">
+                  Keşif ve sıralama kartlarında görünen kulüp puanı, kulübün kendi puanı ile üyelerin kulüp içi puanlarının toplamından oluşur.
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-neutral-100 p-5 text-neutral-800 dark:bg-white/10 dark:text-neutral-200">
+                <h3 className="flex items-center gap-2 text-lg font-black">
+                  <ShieldAlert size={19} />
+                  Henüz puan vermeyen alanlar
+                </h3>
+                <p className="mt-2 text-sm leading-6">
+                  Sohbet mesajları, başvuru yönetimi ve genel moderasyon işlemleri şu an doğrudan puan kazandıran veya kaybettiren akışlar olarak görünmüyor.
+                </p>
+              </div>
+            </div>
+          </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

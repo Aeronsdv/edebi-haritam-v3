@@ -11,6 +11,7 @@ import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { useRouter, useParams } from "next/navigation"
 import { useToast } from "@/components/ui/use-toast"
+import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits"
 
 interface MemberData {
   id: string
@@ -59,6 +60,26 @@ const roleColors: Record<string, string> = {
   MODERATOR: "bg-purple-100 text-purple-800 dark:bg-purple-500/15 dark:text-purple-400",
   MEMBER: "bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
 }
+
+function CharacterCounter({ value, max }: { value: string; max: number }) {
+  const remaining = Math.max(0, max - value.length)
+  const isTight = remaining <= Math.ceil(max * 0.12)
+
+  return (
+    <span
+      aria-live="polite"
+      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+        isTight
+          ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+          : "bg-black/5 text-neutral-500 dark:bg-white/10 dark:text-neutral-400"
+      }`}
+    >
+      {remaining} kaldı
+    </span>
+  )
+}
+
+const limitText = (value: string, max: number) => value.slice(0, max)
 
 function RequestCard({ req, processing, onApprove, onReject }: {
   req: JoinRequestData; processing: boolean
@@ -207,12 +228,30 @@ export default function ClubManagePage() {
   }, [status, router, fetchClub])
 
   const handleSave = async () => {
+    const trimmedName = form.name.trim()
+    const trimmedDescription = form.description.trim()
+
+    if (!trimmedName) {
+      showToast("Kulüp adı boş bırakılamaz.", "err", "Eksik bilgi")
+      return
+    }
+
+    if (trimmedName.length > CLUB_NAME_MAX_LENGTH) {
+      showToast(`Kulüp adı en fazla ${CLUB_NAME_MAX_LENGTH} karakter olabilir.`, "err", "Karakter sınırı")
+      return
+    }
+
+    if (trimmedDescription.length > CLUB_DESCRIPTION_MAX_LENGTH) {
+      showToast(`Açıklama en fazla ${CLUB_DESCRIPTION_MAX_LENGTH} karakter olabilir.`, "err", "Karakter sınırı")
+      return
+    }
+
     setSaving(true)
     try {
       const res = await fetch("/api/clubs/manage", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clubId, ...form, capacity: parseInt(form.capacity) || 50 }),
+        body: JSON.stringify({ clubId, ...form, name: trimmedName, description: trimmedDescription, capacity: parseInt(form.capacity) || 50 }),
       })
       const data = await res.json()
       if (data.success) { showToast("Kulüp ayarları kaydedildi.", "ok", "Ayarlar kaydedildi"); fetchClub() }
@@ -353,13 +392,21 @@ export default function ClubManagePage() {
           {activeTab === "settings" && (
             <div className="grid grid-cols-2 gap-6">
               <div className="col-span-2 flex flex-col gap-1">
-                <label className="text-sm font-semibold">Kulüp Adı</label>
-                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+                <div className="flex items-center justify-between gap-3">
+                  <label className="text-sm font-semibold">Kulüp Adı</label>
+                  <CharacterCounter value={form.name} max={CLUB_NAME_MAX_LENGTH} />
+                </div>
+                <input value={form.name} onChange={(e) => setForm({ ...form, name: limitText(e.target.value, CLUB_NAME_MAX_LENGTH) })}
+                  maxLength={CLUB_NAME_MAX_LENGTH}
                   className="bg-black/5 dark:bg-white/5 border-2 border-black/5 dark:border-white/5 rounded-xl px-4 py-3 outline-none focus:border-blue-500/50 transition-colors" />
               </div>
               <div className="col-span-2 flex flex-col gap-1">
-                <label className="text-sm font-semibold">Açıklama</label>
-                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3}
+                <div className="flex items-center justify-between gap-3">
+                  <label className="text-sm font-semibold">Açıklama</label>
+                  <CharacterCounter value={form.description} max={CLUB_DESCRIPTION_MAX_LENGTH} />
+                </div>
+                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: limitText(e.target.value, CLUB_DESCRIPTION_MAX_LENGTH) })} rows={3}
+                  maxLength={CLUB_DESCRIPTION_MAX_LENGTH}
                   className="bg-black/5 dark:bg-white/5 border-2 border-black/5 dark:border-white/5 rounded-xl px-4 py-3 outline-none focus:border-blue-500/50 transition-colors resize-none" />
               </div>
               <div className="flex flex-col gap-1">

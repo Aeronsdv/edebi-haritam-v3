@@ -20,12 +20,33 @@ import {
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
+import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
 
 const steps = [
   { id: "temel", title: "Temel Bilgiler" },
   { id: "detay", title: "Detaylar & Amaç" },
   { id: "ayarlar", title: "Ayarlar" }
 ];
+
+function CharacterCounter({ value, max }: { value: string; max: number }) {
+  const remaining = Math.max(0, max - value.length);
+  const isTight = remaining <= Math.ceil(max * 0.12);
+
+  return (
+    <span
+      aria-live="polite"
+      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+        isTight
+          ? "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+          : "bg-black/5 text-neutral-500 dark:bg-white/10 dark:text-neutral-400"
+      }`}
+    >
+      {remaining} kaldı
+    </span>
+  );
+}
+
+const limitText = (value: string, max: number) => value.slice(0, max);
 
 export default function KulupOlusturPage() {
   const { data: session } = useSession();
@@ -59,9 +80,19 @@ export default function KulupOlusturPage() {
         triggerShake();
         return false;
       }
+      if (formData.isim.trim().length > CLUB_NAME_MAX_LENGTH) {
+        setError(`Kulüp adı en fazla ${CLUB_NAME_MAX_LENGTH} karakter olabilir.`);
+        triggerShake();
+        return false;
+      }
     } else if (currentStep === 1) {
       if (!formData.amac.trim()) {
         setError("Lütfen kulüp amacını ve topluluğa katkısını açıklayınız.");
+        triggerShake();
+        return false;
+      }
+      if (formData.amac.trim().length > CLUB_DESCRIPTION_MAX_LENGTH) {
+        setError(`Kulüp açıklaması en fazla ${CLUB_DESCRIPTION_MAX_LENGTH} karakter olabilir.`);
         triggerShake();
         return false;
       }
@@ -79,6 +110,12 @@ export default function KulupOlusturPage() {
       return;
     }
 
+    const userId = session.user?.id;
+    if (!userId) {
+      setError("Resim yüklemek için giriş yapmalısınız.");
+      return;
+    }
+
     // Client-side validation
     if (file.size > 2 * 1024 * 1024) {
       setError("Dosya boyutu 2MB'den küçük olmalıdır.");
@@ -90,7 +127,7 @@ export default function KulupOlusturPage() {
 
     const uploadData = new FormData();
     uploadData.append("image", file);
-    uploadData.append("entityId", session.user.id || "temp");
+    uploadData.append("entityId", userId);
     uploadData.append("entityType", "CLUB_REQUEST");
     uploadData.append("purpose", "LOGO");
 
@@ -214,8 +251,8 @@ export default function KulupOlusturPage() {
             </div>
 
             {/* Stepper Progress Muted */}
-            <div className="flex justify-between items-center relative px-2 mb-4">
-              <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 dark:bg-white/10 bg-black/5 rounded-full overflow-hidden">
+            <div className="flex justify-between items-start relative px-2 mb-4">
+              <div className="absolute left-7 right-7 top-5 h-1 dark:bg-white/10 bg-black/5 rounded-full overflow-hidden">
                 <motion.div 
                   className="h-full bg-blue-500"
                   initial={{ width: "0%" }}
@@ -224,7 +261,7 @@ export default function KulupOlusturPage() {
                 />
               </div>
               {steps.map((step, idx) => (
-                <div key={step.id} className="flex flex-col items-center gap-2">
+                <div key={step.id} className="relative z-10 flex flex-col items-center gap-2">
                   <div 
                     className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-colors duration-300 ${
                       idx <= currentStep 
@@ -267,13 +304,17 @@ export default function KulupOlusturPage() {
                     className="flex flex-col gap-6"
                   >
                     <div className="flex flex-col gap-3">
-                      <label htmlFor="isim" className="text-base font-semibold text-neutral-900 dark:text-white flex flex-row items-center gap-2">
-                        <Type size={18} className="text-blue-500" /> Kulüp Adı
-                      </label>
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor="isim" className="text-base font-semibold text-neutral-900 dark:text-white flex flex-row items-center gap-2">
+                          <Type size={18} className="text-blue-500" /> Kulüp Adı
+                        </label>
+                        <CharacterCounter value={formData.isim} max={CLUB_NAME_MAX_LENGTH} />
+                      </div>
                       <input 
                         id="isim" 
                         value={formData.isim}
-                        onChange={(e) => setFormData({ ...formData, isim: e.target.value })}
+                        onChange={(e) => setFormData({ ...formData, isim: limitText(e.target.value, CLUB_NAME_MAX_LENGTH) })}
+                        maxLength={CLUB_NAME_MAX_LENGTH}
                         placeholder="Örn: Bilim Kurgu Severler Loncası" 
                         className="w-full bg-white dark:bg-black/50 border-2 border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
                         required
@@ -364,13 +405,17 @@ export default function KulupOlusturPage() {
                     className="flex flex-col gap-6"
                   >
                     <div className="flex flex-col gap-3">
-                      <label htmlFor="amac" className="text-base font-semibold text-neutral-900 dark:text-white flex flex-row items-center gap-2">
-                        <Target size={18} className="text-blue-500" /> Kulüp Amacı
-                      </label>
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor="amac" className="text-base font-semibold text-neutral-900 dark:text-white flex flex-row items-center gap-2">
+                          <Target size={18} className="text-blue-500" /> Kulüp Amacı
+                        </label>
+                        <CharacterCounter value={formData.amac} max={CLUB_DESCRIPTION_MAX_LENGTH} />
+                      </div>
                       <textarea 
                         id="amac" 
                         value={formData.amac}
-                        onChange={(e) => setFormData({ ...formData, amac: e.target.value })}
+                        onChange={(e) => setFormData({ ...formData, amac: limitText(e.target.value, CLUB_DESCRIPTION_MAX_LENGTH) })}
+                        maxLength={CLUB_DESCRIPTION_MAX_LENGTH}
                         placeholder="Bu kulübü neden kurmak istiyorsunuz? Topluluğa ne gibi katkılar sağlayacaksınız?" 
                         className="w-full min-h-[150px] resize-y bg-white dark:bg-black/50 border-2 border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
                         required

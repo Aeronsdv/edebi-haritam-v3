@@ -1,0 +1,2 @@
+export const CLUB_NAME_MAX_LENGTH = 60;
+export const CLUB_DESCRIPTION_MAX_LENGTH = 600;

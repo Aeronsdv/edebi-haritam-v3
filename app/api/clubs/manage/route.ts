@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers, notifyClubMembers } from "@/lib/notifications";
+import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
 
 // Kulüp detaylarını getir (yönetim için)
 export async function GET(req: NextRequest) {
@@ -83,9 +84,23 @@ export async function PUT(req: NextRequest) {
 
     const body = await req.json();
     const { clubId, name, description, rules, capacity, privacy, logo, cover, category } = body;
+    const trimmedName = typeof name === "string" ? name.trim() : undefined;
+    const trimmedDescription = typeof description === "string" ? description.trim() : undefined;
 
     if (!clubId) {
       return NextResponse.json({ error: "Kulüp ID gerekli." }, { status: 400 });
+    }
+
+    if (trimmedName !== undefined && !trimmedName) {
+      return NextResponse.json({ error: "Kulüp adı boş bırakılamaz." }, { status: 400 });
+    }
+
+    if (trimmedName && trimmedName.length > CLUB_NAME_MAX_LENGTH) {
+      return NextResponse.json({ error: `Kulüp adı en fazla ${CLUB_NAME_MAX_LENGTH} karakter olabilir.` }, { status: 400 });
+    }
+
+    if (trimmedDescription !== undefined && trimmedDescription.length > CLUB_DESCRIPTION_MAX_LENGTH) {
+      return NextResponse.json({ error: `Açıklama en fazla ${CLUB_DESCRIPTION_MAX_LENGTH} karakter olabilir.` }, { status: 400 });
     }
 
     const club = await prisma.club.findUnique({
@@ -105,8 +120,8 @@ export async function PUT(req: NextRequest) {
     const updated = await prisma.club.update({
       where: { id: clubId },
       data: {
-        ...(name && { name: name.trim() }),
-        ...(description !== undefined && { description: description.trim() }),
+        ...(trimmedName !== undefined && { name: trimmedName }),
+        ...(trimmedDescription !== undefined && { description: trimmedDescription }),
         ...(rules !== undefined && { rules: rules?.trim() || null }),
         ...(capacity !== undefined && { capacity: parseInt(capacity) || 50 }),
         ...(privacy && { privacy }),
