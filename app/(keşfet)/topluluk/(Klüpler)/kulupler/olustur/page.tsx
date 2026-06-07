@@ -265,7 +265,7 @@ export default function KulupOlusturPage() {
                   <div 
                     className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-colors duration-300 ${
                       idx <= currentStep 
-                        ? "bg-blue-600 text-white shadow-lg shadow-blue-500" 
+                        ? "bg-blue-600 text-white" 
                         : "bg-black text-white dark:bg-white dark:text-black"
                     }`}
                   >

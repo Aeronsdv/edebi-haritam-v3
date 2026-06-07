@@ -4,7 +4,7 @@ import * as React from "react"
 import { 
   Users, Crown, Shield, Settings, Trophy, ArrowRight, 
   MessagesSquare, Calendar, Star, LogOut, Compass,
-  FileSignature, Award, ChevronRight, Loader2,
+  FileSignature, Award, ChevronDown, ChevronRight, Loader2,
   Info,
   BookOpen,
   X,
@@ -17,6 +17,12 @@ import Link from "next/link";
 import StickyBox from "react-sticky-box";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ClubData {
   id: string;
@@ -70,10 +76,10 @@ function ClubCard({ club, isManaged }: { club: ClubData; isManaged: boolean }) {
   
 
   return (
-    <article className="group overflow-hidden rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 transition-all ">
-      <div className="p-6 flex flex-col gap-5">
-        <div className="flex items-start justify-between gap-5 max-sm:flex-col">
-          <div className="flex gap-4 min-w-0">
+    <article className="group overflow-hidden rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 transition-all max-sm:rounded-2xl">
+      <div className="p-6 flex flex-col gap-5 max-sm:p-4">
+        <div className="flex items-start justify-between gap-5 max-md:flex-col">
+          <div className="flex gap-4 min-w-0 max-sm:w-full">
             {club.logo ? (
               <img src={club.logo} alt={club.name} className="w-16 h-16 rounded-2xl object-cover shrink-0" />
             ) : (
@@ -84,7 +90,7 @@ function ClubCard({ club, isManaged }: { club: ClubData; isManaged: boolean }) {
             <div className="flex flex-col gap-2 min-w-0">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-2xl font-bold text-neutral-900 dark:text-white group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition-colors line-clamp-1">{club.name}</h2>
+                    <h2 className="text-2xl font-bold text-neutral-900 dark:text-white group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition-colors line-clamp-1 max-sm:text-xl">{club.name}</h2>
                       {club.category && (
                       <span className="shrink-0 px-2.5 py-1 bg-black/5 dark:bg-white/5 rounded-lg text-xs text-neutral-500 dark:text-neutral-400 font-medium">#{club.category}</span>
                       )}
@@ -97,11 +103,11 @@ function ClubCard({ club, isManaged }: { club: ClubData; isManaged: boolean }) {
               </div>
           </div>
           <div className="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-stretch">
-            <div className="flex gap-2 mt-2">
+            <div className="flex gap-2 mt-2 max-sm:w-full max-sm:flex-col">
               {isManaged && (
                 <Link
                   href={`/topluluk/kuluplerim/yonet/${club.id}`}
-                  className="flex items-center gap-1.5 text-sm font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-4 py-2.5 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+                  className="flex items-center justify-center gap-1.5 text-sm font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-4 py-2.5 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all max-sm:w-full"
                 >
                   <Settings size={16} />
                   Yönet
@@ -109,7 +115,7 @@ function ClubCard({ club, isManaged }: { club: ClubData; isManaged: boolean }) {
               )}
               <Link
                 href={`/topluluk/kuluplerim/${club.id}`}
-                className="flex items-center gap-1.5 text-sm font-medium bg-blue-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+                className="flex items-center justify-center gap-1.5 text-sm font-medium bg-blue-600 text-white px-4 py-2 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all max-sm:w-full"
               >
                 Kulübe Git
                 <ChevronRight size={16} />
@@ -175,6 +181,95 @@ function EmptyState({ title, description, icon: Icon }: { title: string; descrip
   );
 }
 
+function MobileClubMenu({
+  totalCount,
+  managedCount,
+  joinedCount,
+}: {
+  totalCount: number;
+  managedCount: number;
+  joinedCount: number;
+}) {
+  return (
+    <div className="lg:hidden">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-black/5 bg-black/5 p-4 text-left transition-colors hover:bg-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10"
+          >
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+            <Users size={18} />
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-base font-bold text-neutral-900 dark:text-white">Kulüplerim</p>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">{totalCount} kulüp</p>
+          </div>
+        </div>
+            <ChevronDown size={18} className="shrink-0 text-neutral-500 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+          </button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="start"
+          style={{ width: "var(--radix-dropdown-menu-trigger-width)" }}
+          className="rounded-3xl border-2 border-black/50 bg-white/50 p-3 shadow-xl dark:border-white/10 dark:bg-black/50 backdrop-blur-3xl mt-2"
+        >
+          <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+            <Link className="flex w-full items-center gap-3" href="/topluluk/kulupler">
+              <Compass size={18} />
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-medium">Kulüp Keşfet</h3>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">Yeni kulüpler bul</p>
+              </div>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className="cursor-pointer rounded-xl bg-blue-50 px-3 py-3 text-blue-900 focus:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-100 dark:focus:bg-blue-500/20">
+            <Link className="flex w-full items-center gap-3" href="/topluluk/kuluplerim">
+              <Users size={18} className="text-blue-600 dark:text-blue-400" />
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-medium">Kulüplerim</h3>
+                <p className="text-xs text-blue-600 dark:text-blue-400">Üye olduğun kulüpler</p>
+              </div>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+            <Link className="flex w-full items-center gap-3" href="/topluluk/basvurularim">
+              <FileSignature size={18} />
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-medium">Başvurularım</h3>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">Bekleyen başvurular</p>
+              </div>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+            <Link className="flex w-full items-center gap-3" href="/topluluk">
+              <ArrowRight size={18} />
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-medium">Topluluğa Dön</h3>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">Ana akışa dön</p>
+              </div>
+            </Link>
+          </DropdownMenuItem>
+
+        <div className="mx-1 mt-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
+          <div className="mb-1 flex items-center gap-2 font-semibold text-blue-900 dark:text-blue-100">
+            <Award size={16} />
+            {totalCount} Kulüp
+          </div>
+          <p>
+            {managedCount > 0
+              ? `${managedCount} kulübü yönetiyorsun, ${joinedCount} kulübe üyesin.`
+              : "Kulüplere katılarak puan kazanmaya başla!"}
+          </p>
+        </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
 export default function KuluplerimPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -210,11 +305,11 @@ export default function KuluplerimPage() {
 
   return (
     <div className="pb-24">
-      <section className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-        <div className="flex relative gap-6 w-full">
+      <section className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 mt-20 lg:mt-0 max-sm:pl-5 max-sm:pr-5">
+        <div className="relative flex w-full gap-6">
 
           {/* Sol Sidebar */}
-          <div className="w-1/4">
+          <div className="hidden w-1/4 lg:block">
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
               <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                 <div className="flex flex-col">
@@ -280,26 +375,28 @@ export default function KuluplerimPage() {
           </div>
 
           {/* Ana İçerik */}
-          <div className="flex-1 flex flex-col gap-6">
+          <div className="flex-1 flex min-w-0 flex-col gap-6">
+            <MobileClubMenu totalCount={totalCount} managedCount={managed.length} joinedCount={joined.length} />
+
             {/* Header */}
             <div className="flex flex-col gap-4">
-              <div className="w-full flex items-start justify-between">
+              <div className="w-full flex items-start justify-between gap-4 max-sm:flex-col">
                 <div>
-                  <h1 className="text-4xl font-bold">Kulüplerim</h1>
+                  <h1 className="text-4xl font-bold max-sm:text-3xl">Kulüplerim</h1>
                   <p className="text-sm dark:text-neutral-400 text-neutral-500 max-w-xl mt-1">
                     Yönettiğin ve üye olduğun kulüpleri buradan takip edebilir, kulüp sayfalarına erişebilirsin.
                   </p>
                 </div>
                 <Link
                   href="/topluluk/kulupler/olustur"
-                  className="flex items-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+                  className="flex items-center justify-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all max-sm:w-full"
                 >
                   Kulüp Kur
                 </Link>
               </div>
 
               {/* Filtre Tabları */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {[
                   { key: "all" as const, label: "Tümü", count: totalCount },
                   { key: "managed" as const, label: "Yönettiğim", count: managed.length },
@@ -308,7 +405,7 @@ export default function KuluplerimPage() {
                   <button
                     key={tab.key}
                     onClick={() => setActiveTab(tab.key)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:scale-105 active:scale-95 active:rounded-3xl ${
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:scale-105 active:scale-95 active:rounded-3xl max-sm:px-3 max-sm:text-xs ${
                       activeTab === tab.key
                         ? "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 "
                         : "bg-black/5 dark:bg-white/5 text-neutral-500 dark:text-neutral-400 hover:bg-black/10 dark:hover:bg-white/10"
@@ -391,7 +488,7 @@ export default function KuluplerimPage() {
           </div>
 
           {/* Sağ Sidebar */}
-          <div className="w-1/4">
+          <div className="hidden w-1/4 lg:block">
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
 
               {/* Hızlı İstatistikler */}
