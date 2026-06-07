@@ -19,223 +19,451 @@ const ClientMap = dynamic(
   }
 );
 
-export default function Home() {
+const quickModes = ["Standart", "Soru", "Etkinlik"];
+const tasks = [
+  { title: "Yeni rota ekle", progress: 71, points: 60, progressLabel: "5/7" },
+  { title: "Yeni bir başlık ekle", progress: 20, points: 140, progressLabel: "3/15" },
+  { title: "Bir kitap ekle", progress: 34, points: 25, progressLabel: "1/3" },
+];
+const feedPosts = [
+  {
+    id: "announcement",
+    author: {
+      name: "Edebi Haritam",
+      username: "Topluluk Ekibi",
+      userId: "edebiharitam",
+      initials: "EH",
+      gradient: "from-sky-500 to-indigo-500",
+      timeAgo: "4 saat önce",
+    },
+    content:
+      "Bu akşam 21.00'de “Şiiri Şehirde Okumak” canlı yayınımız var. Şehirde şiir deneyimlerini konuşmak ve sizden gelen seçkileri dinlemek için canlı yayına bekleriz.",
+    tags: ["CanlıYayın", "Şiir", "Topluluk"],
+    poll: {
+      question: "Canlı yayında hangi formatı dinlemek istersin?",
+      options: [
+        { label: "Şehri Şiirle Geziyoruz", percentage: 52 },
+        { label: "Sizden Gelen Seçkiler", percentage: 34 },
+        { label: "Atölye Notları", percentage: 14 },
+      ],
+      totalVotes: 286,
+      timeRemaining: "6 saat kaldı",
+    },
+    stats: { likes: 412, reposts: 44, comments: 133, bookmarks: 68, shares: 45 },
+  },
+  {
+    id: "route-update",
+    author: {
+      name: "Elif Naz Gür",
+      username: "Harita Editörü",
+      userId: "elifnaz",
+      initials: "EN",
+      gradient: "from-rose-500 to-amber-400",
+      timeAgo: "45 dakika önce",
+    },
+    content:
+      "Galata şiir yürüyüşümüzden taze notlar! En çok ilgi gören durak “Şehzadebaşı Sohbetleri” oldu. Rota taslağını paylaştım, #İstanbulŞiiri etiketiyle fikirlerinizi bırakın!",
+    media: {
+      type: "image",
+      url: "https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&w=1200&q=80",
+      alt: "Galata şiir yürüyüşü",
+    },
+    tags: ["Galata", "Şiir", "RotaGüncellemesi"],
+    stats: { likes: 186, reposts: 32, comments: 58, bookmarks: 24, shares: 18 },
+  },
+  {
+    id: "workshop",
+    author: {
+      name: "Edebiyat Atölyesi",
+      username: "Atölye",
+      userId: "edebiyatatolyesi",
+      initials: "EA",
+      gradient: "from-amber-500 to-rose-500",
+      timeAgo: "2 saat önce",
+    },
+    content:
+      "Haftasonu “İstanbul Öykülerinde Mekân” oturumundan tartıştığımız başlıkları derledim. Notlara katkı bırakabilirsiniz!",
+    tags: ["AtölyeNotları", "MekanOkuması"],
+    highlights: {
+      collections: [
+        {
+          title: "Şehrin Ritmi",
+          meta: "24 içerik",
+          image: "https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=80",
+        },
+        {
+          title: "Kent Hafızası - Üsküdar",
+          meta: "15 içerik",
+          image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=600&q=80",
+        },
+      ],
+      works: [
+        { title: "Surların Ardında", detail: "Nazlı Uğur" },
+        { title: "Siyah Beyaz Tramvay", detail: "Deniz Konuk" },
+      ],
+      artists: [
+        { title: "Zehra Kalkan", detail: "Kent fotoğrafçısı" },
+        { title: "Arif Akyüz", detail: "Sesli anlatıcı" },
+      ],
+    },
+    stats: { likes: 142, reposts: 27, comments: 57, bookmarks: 19, shares: 12 },
+  },
+];
 
-  const quickModes = ["Standart", "Soru", "Etkinlik"];
-  const tasks = [
-    { title: "Yeni rota ekle", progress: 71, points: 60, progressLabel: "5/7" },
-    { title: "Yeni bir başlık ekle", progress: 20, points: 140, progressLabel: "3/15" },
-    { title: "Bir kitap ekle", progress: 34, points: 25, progressLabel: "1/3" },
-  ];
-  const feedPosts = [
-    {
-      id: "announcement",
-      author: {
-        name: "Edebi Haritam",
-        username: "Topluluk Ekibi",
-        userId: "edebiharitam",
-        initials: "EH",
-        gradient: "from-sky-500 to-indigo-500",
-        timeAgo: "4 saat önce",
-      },
-      content:
-        "Bu akşam 21.00'de “Şiiri Şehirde Okumak” canlı yayınımız var. Şehirde şiir deneyimlerini konuşmak ve sizden gelen seçkileri dinlemek için canlı yayına bekleriz.",
-      tags: ["CanlıYayın", "Şiir", "Topluluk"],
-      poll: {
-        question: "Canlı yayında hangi formatı dinlemek istersin?",
-        options: [
-          { label: "Şehri Şiirle Geziyoruz", percentage: 52 },
-          { label: "Sizden Gelen Seçkiler", percentage: 34 },
-          { label: "Atölye Notları", percentage: 14 },
-        ],
-        totalVotes: 286,
-        timeRemaining: "6 saat kaldı",
-      },
-      stats: { likes: 412, reposts: 44, comments: 133, bookmarks: 68, shares: 45 },
-    },
-    {
-      id: "route-update",
-      author: {
-        name: "Elif Naz Gür",
-        username: "Harita Editörü",
-        userId: "elifnaz",
-        initials: "EN",
-        gradient: "from-rose-500 to-amber-400",
-        timeAgo: "45 dakika önce",
-      },
-      content:
-        "Galata şiir yürüyüşümüzden taze notlar! En çok ilgi gören durak “Şehzadebaşı Sohbetleri” oldu. Rota taslağını paylaştım, #İstanbulŞiiri etiketiyle fikirlerinizi bırakın!",
-      media: {
-        type: "image",
-        url: "https://images.unsplash.com/photo-1505693314120-0d443867891c?auto=format&fit=crop&w=1200&q=80",
-        alt: "Galata şiir yürüyüşü",
-      },
-      tags: ["Galata", "Şiir", "RotaGüncellemesi"],
-      stats: { likes: 186, reposts: 32, comments: 58, bookmarks: 24, shares: 18 },
-    },
-    {
-      id: "workshop",
-      author: {
-        name: "Edebiyat Atölyesi",
-        username: "Atölye",
-        userId: "edebiyatatolyesi",
-        initials: "EA",
-        gradient: "from-amber-500 to-rose-500",
-        timeAgo: "2 saat önce",
-      },
-      content:
-        "Haftasonu “İstanbul Öykülerinde Mekân” oturumundan tartıştığımız başlıkları derledim. Notlara katkı bırakabilirsiniz!",
-      tags: ["AtölyeNotları", "MekanOkuması"],
-      highlights: {
-        collections: [
-          {
-            title: "Şehrin Ritmi",
-            meta: "24 içerik",
-            image: "https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=80",
-          },
-          {
-            title: "Kent Hafızası - Üsküdar",
-            meta: "15 içerik",
-            image: "https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=600&q=80",
-          },
-        ],
-        works: [
-          { title: "Surların Ardında", detail: "Nazlı Uğur" },
-          { title: "Siyah Beyaz Tramvay", detail: "Deniz Konuk" },
-        ],
-        artists: [
-          { title: "Zehra Kalkan", detail: "Kent fotoğrafçısı" },
-          { title: "Arif Akyüz", detail: "Sesli anlatıcı" },
-        ],
-      },
-      stats: { likes: 142, reposts: 27, comments: 57, bookmarks: 19, shares: 12 },
-    },
-  ];
+const RightSidebarContent = () => {
+  return (
+    <>
+      {/* Popüler Başlıklar */}
+      <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+        <div className="flex flex-col ">
+          <h1 className="text-2xl font-bold">Şu an Popüler</h1>
+          <p className="text-sm dark:text-neutral-400 text-neutral-500">En çok konuşulan başlıklar.</p>
+        </div>
+
+        <div>
+          <ul className="flex flex-col gap-2">
+            <li className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center justify-between gap-4 w-full" href="#">
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">#İstanbulŞiiri</h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-1">
+                      <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
+                      <span className="text-xs dark:text-neutral-400 text-neutral-500">2.3k</span>
+                    </div>
+                    <span className="text-xs dark:text-neutral-400 text-neutral-500">·</span>
+                    <span className="text-xs dark:text-green-400 text-green-600">↑ 24%</span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <ChevronUp size={20} className="dark:text-green-400 text-green-700" />
+                  <span className="text-xs dark:text-neutral-400 text-neutral-500">popüler</span>
+                </div>
+              </Link>
+            </li>
+            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center justify-between gap-4 w-full" href="#">
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">#DünyaRomanı</h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-1">
+                      <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
+                      <span className="text-xs dark:text-neutral-400 text-neutral-500">1.8k</span>
+                    </div>
+                    <span className="text-xs dark:text-neutral-400 text-neutral-500">·</span>
+                    <span className="text-xs dark:text-red-400 text-red-600">↓ 12%</span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <ChevronDown size={20} className="dark:text-red-400 text-red-700" />
+                  <span className="text-xs dark:text-neutral-400 text-neutral-500">düşen</span>
+                </div>
+              </Link>
+            </li>
+            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center justify-between gap-4 w-full" href="/harita">
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">#Roman</h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <div className="flex items-center gap-1">
+                      <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
+                      <span className="text-xs dark:text-neutral-400 text-neutral-500">3.1k</span>
+                    </div>
+                    <span className="text-xs dark:text-neutral-400 text-neutral-500">·</span>
+                    <span className="text-xs dark:text-yellow-400 text-yellow-600">→ 3%</span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-1">
+                  <ChartLine size={20} className="dark:text-yellow-400 text-yellow-700" />
+                  <span className="text-xs dark:text-neutral-400 text-neutral-500">sabit</span>
+                </div>
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      {/* Senin için */}
+      <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+        <div className="flex flex-col">
+          <div className="flex flex-col mb-6">
+            <h1 className="text-2xl font-bold">Senin için</h1>
+            <p className="text-sm dark:text-neutral-400 text-neutral-500">Senin için özel kullanıcılar.</p>
+          </div>
+          <div className="flex flex-col">
+            <ul className="flex flex-col gap-2">
+              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                <Link href="#" className="flex items-center gap-4 w-full">
+                  <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
+                    <span className="dark:text-black text-white font-bold text-lg">A</span>
+                  </div>
+                  <div className="flex flex-col flex-1">
+                    <h3 className="text-base font-medium">Ahmet Yazar</h3>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">@ahmetyazar</p>
+                  </div>
+                  <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                    Takip Et
+                  </div>
+                </Link>
+              </li>
+              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                <Link href="#" className="flex items-center gap-4 w-full">
+                  <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
+                    <span className="dark:text-black text-white font-bold text-lg">E</span>
+                  </div>
+                  <div className="flex flex-col flex-1">
+                    <h3 className="text-base font-medium">Elif Kritik</h3>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">@elifkritik</p>
+                  </div>
+                  <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                    Takip Et
+                  </div>
+                </Link>
+              </li>
+              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                <Link href="#" className="flex items-center gap-4 w-full">
+                  <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
+                    <span className="dark:text-black text-white font-bold text-lg">M</span>
+                  </div>
+                  <div className="flex flex-col flex-1">
+                    <h3 className="text-base font-medium">Mert Çevirmen</h3>
+                    <p className="text-sm dark:text-neutral-400 text-neutral-500">@mertcevirmen</p>
+                  </div>
+                  <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                    Takip Et
+                  </div>
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Haftanın Yıldızları */}
+      <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+        <div className="flex flex-col">
+          <div className="flex flex-col mb-6">
+            <h1 className="text-2xl font-bold">Haftanın Yıldızları</h1>
+            <p className="text-sm dark:text-neutral-400 text-neutral-500">Haftanın en iyi içerikleri.</p>
+          </div>
+
+          <div className="flex flex-col">
+            <ul className="flex flex-col gap-2">
+              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                <Link href="#" className="w-full">
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex flex-col">
+                      <h2 className="text-base font-medium">Adil Erdem Bayazıt</h2>
+                      <p className="text-base dark:text-neutral-400 text-neutral-500">Şair</p>
+                    </div>
+                    <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                      Keşfet
+                    </div>
+                  </div>
+                </Link>
+              </li>
+              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                <Link href="#" className="w-full">
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex flex-col">
+                      <h2 className="text-base font-medium">Çalıkuşu</h2>
+                      <p className="text-base dark:text-neutral-400 text-neutral-500">Reşat Nuri Güntekin</p>
+                    </div>
+                    <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                      Oku
+                    </div>
+                  </div>
+                </Link>
+              </li>
+              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                <Link href="#" className="w-full">
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex flex-col">
+                      <h2 className="text-base font-medium">İstanbul'un Rotası</h2>
+                      <p className="text-base dark:text-neutral-400 text-neutral-500">7 durak</p>
+                    </div>
+                    <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                      İncele
+                    </div>
+                  </div>
+                </Link>
+              </li>
+              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                <Link href="#" className="w-full">
+                  <div className="flex items-center justify-between w-full">
+                    <div className="flex flex-col">
+                      <h2 className="text-base font-medium">Mert Akkoyun</h2>
+                      <p className="text-base dark:text-neutral-400 text-neutral-500">En çok ilgi alan.</p>
+                    </div>
+                    <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                      İncele
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+
+const LeftSidebarContent = () => {
+  return (
+    <>
+      <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+        <div className="flex flex-col ">
+            <h1 className="text-2xl font-bold">Topluluk Merkezi</h1>
+            <p className="text-sm dark:text-neutral-400 text-neutral-500">Edebiyat meraklılarının buluşma noktası.</p>
+        </div>
+
+        {/* Topluluk Bilgileri */}
+        <div>
+          <ul className="flex flex-col gap-2">
+            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center gap-4 w-full" href="#">
+                <LibraryBig size={20} />
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">Kütüphane</h3>
+                  <p className="text-base dark:text-neutral-400 text-neutral-500">Sende bir kitap yaz!</p>
+                </div>
+              </Link>
+            </li>
+            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center gap-4 w-full" href="/topluluk/kulupler">
+                <Handshake size={20} />
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">Kulüpler</h3>
+                  <p className="text-base dark:text-neutral-400 text-neutral-500">Kulüpleri keşfet</p>
+                </div>
+              </Link>
+            </li>
+            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center gap-4 w-full" href="#">
+                <Calendar size={20} />
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">Etkinlikler</h3>
+                  <p className="text-base dark:text-neutral-400 text-neutral-500">Etkinlikleri keşfet</p>
+                </div>
+              </Link>
+            </li>
+            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center gap-4 w-full" href="/harita">
+                <Map size={20} />
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">Edebi Harita</h3>
+                  <p className="text-base dark:text-neutral-400 text-neutral-500">Sanal haritayı keşfet</p>
+                </div>
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        {/* Topluluk İstatistikleri */}
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <Users size={16} className="" />
+            <p className="text-base dark:text-neutral-400 text-neutral-500">4.6k</p>
+          </div>
+          <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
+          <div className="flex items-center gap-2">
+            <Book size={16} className="" />
+            <p className="text-base dark:text-neutral-400 text-neutral-500">263</p>
+          </div>
+          <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
+          <div className="flex items-center gap-2">
+            <Eye size={16} className="" />
+            <p className="text-base dark:text-neutral-400 text-neutral-500">1.4k</p>
+          </div>
+        </div>
+
+        {/* Topluluk Puanı */}
+        <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4"> 
+          <div className="flex items-center gap-2 mb-2">
+            <Sparkles className="font-semibold" size={16} />
+            <p className="font-semibold">Topluluk Puanın: 2.230</p>
+          </div>
+          <p className="">Hedefine ulaşabilmen için görevleri tamamla!</p>
+        </div>
+      </div>
+      <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+        <div className="flex flex-col">
+          <div className="flex flex-col mb-6">
+            <h1 className="text-2xl font-bold">Görevler</h1>
+            <p className="text-sm dark:text-neutral-400 text-neutral-500">Görevlerini asla aksatma!</p>
+          </div>
+
+          <div className="flex flex-col">
+            <ul className="flex flex-col gap-2">
+              {tasks.map((task, index) => (
+                <li key={task.title} className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+                  <Link href="#" className="w-full">
+                    <div className="relative w-full flex flex-col gap-3">
+                      <div className="absolute top-0 right-0 flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
+                        +{task.points} puan
+                      </div>
+                      <div className="flex flex-col gap-3">
+                        <div className="flex flex-col">
+                          <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Görev {String(index + 1).padStart(2, "0")}</span>
+                          <h2 className="text-base font-medium">{task.title}</h2>
+                        </div>
+                        <div className="flex items-center gap-3 w-full">
+                          <div className="w-full h-1.5 rounded-full bg-neutral-200/70 dark:bg-white/10 overflow-hidden">
+                            <div className="h-full rounded-full bg-neutral-900 dark:bg-blue-400 transition-[width] duration-500 ease-out" style={{ width: `${task.progress}%` }}></div>
+                          </div>
+                          <span className="text-sm font-medium text-neutral-600 dark:text-neutral-300">{task.progressLabel}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+
+export default function Home() {
+  const [mobileRightSidebarOpen, setMobileRightSidebarOpen] = React.useState(false);
 
   return (
     <>
       <div className="pb-24">
         <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <div className="flex relative gap-6 w-full">
+          <div className="flex flex-col lg:flex-row relative gap-6 w-full">
             {/* Sol Taraf */}
-            <div className="w-1/4">
+            <div className="hidden lg:block lg:w-1/4">
               <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
-              <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-                  <div className="flex flex-col ">
-                      <h1 className="text-2xl font-bold">Topluluk Merkezi</h1>
-                      <p className="text-sm dark:text-neutral-400 text-neutral-500">Edebiyat meraklılarının buluşma noktası.</p>
-                  </div>
-
-                  {/* Topluluk Bilgileri */}
-                  <div>
-                    <ul className="flex flex-col gap-2">
-                      <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="#">
-                          <LibraryBig size={20} />
-                          <div className="flex flex-col">
-                            <h3 className="text-base font-medium">Kütüphane</h3>
-                            <p className="text-base dark:text-neutral-400 text-neutral-500">Sende bir kitap yaz!</p>
-                          </div>
-                        </Link>
-                      </li>
-                      <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="/topluluk/kulupler">
-                          <Handshake size={20} />
-                          <div className="flex flex-col">
-                            <h3 className="text-base font-medium">Kulüpler</h3>
-                            <p className="text-base dark:text-neutral-400 text-neutral-500">Kulüpleri keşfet</p>
-                          </div>
-                        </Link>
-                      </li>
-                      <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="#">
-                          <Calendar size={20} />
-                          <div className="flex flex-col">
-                            <h3 className="text-base font-medium">Etkinlikler</h3>
-                            <p className="text-base dark:text-neutral-400 text-neutral-500">Etkinlikleri keşfet</p>
-                          </div>
-                        </Link>
-                      </li>
-                      <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center gap-4 w-full" href="/harita">
-                          <Map size={20} />
-                          <div className="flex flex-col">
-                            <h3 className="text-base font-medium">Edebi Harita</h3>
-                            <p className="text-base dark:text-neutral-400 text-neutral-500">Sanal haritayı keşfet</p>
-                          </div>
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
-
-                  {/* Topluluk İstatistikleri */}
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                      <Users size={16} className="" />
-                      <p className="text-base dark:text-neutral-400 text-neutral-500">4.6k</p>
-                    </div>
-                    <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
-                    <div className="flex items-center gap-2">
-                      <Book size={16} className="" />
-                      <p className="text-base dark:text-neutral-400 text-neutral-500">263</p>
-                    </div>
-                    <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
-                    <div className="flex items-center gap-2">
-                      <Eye size={16} className="" />
-                      <p className="text-base dark:text-neutral-400 text-neutral-500">1.4k</p>
-                    </div>
-                  </div>
-
-                  {/* Topluluk Puanı */}
-                  <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4"> 
-                    <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="font-semibold" size={16} />
-                      <p className="font-semibold">Topluluk Puanın: 2.230</p>
-                    </div>
-                    <p className="">Hedefine ulaşabilmen için görevleri tamamla!</p>
-                  </div>
-              </div>
-              <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-                  <div className="flex flex-col">
-                    <div className="flex flex-col mb-6">
-                      <h1 className="text-2xl font-bold">Görevler</h1>
-                      <p className="text-sm dark:text-neutral-400 text-neutral-500">Görevlerini asla aksatma!</p>
-                    </div>
-
-                    <div className="flex flex-col">
-                      <ul className="flex flex-col gap-2">
-                        {tasks.map((task, index) => (
-                          <li key={task.title} className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="w-full">
-                              <div className="relative w-full flex flex-col gap-3">
-                                <div className="absolute top-0 right-0 flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                                  +{task.points} puan
-                                </div>
-                                <div className="flex flex-col gap-3">
-                                  <div className="flex flex-col">
-                                    <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Görev {String(index + 1).padStart(2, "0")}</span>
-                                    <h2 className="text-base font-medium">{task.title}</h2>
-                                  </div>
-                                  <div className="flex items-center gap-3 w-full">
-                                    <div className="w-full h-1.5 rounded-full bg-neutral-200/70 dark:bg-white/10 overflow-hidden">
-                                      <div className="h-full rounded-full bg-neutral-900 dark:bg-blue-400 transition-[width] duration-500 ease-out" style={{ width: `${task.progress}%` }}></div>
-                                    </div>
-                                    <span className="text-sm font-medium text-neutral-600 dark:text-neutral-300">{task.progressLabel}</span>
-                                  </div>
-                                </div>
-                              </div>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-              </div>
+                <LeftSidebarContent />
               </StickyBox>
             </div>
 
+            {/* Mobil Sağ Sidebar Dropdown */}
+            <div className="lg:hidden w-full">
+              <button
+                type="button"
+                onClick={() => setMobileRightSidebarOpen(!mobileRightSidebarOpen)}
+                className="flex w-full items-center justify-between rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-bold dark:border-white/5 dark:bg-white/5"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles size={18} className="text-blue-500" />
+                  Topluluk Menüsü
+                </span>
+                <ChevronDown size={16} className={`transition-transform duration-200 ${mobileRightSidebarOpen ? "rotate-180" : ""}`} />
+              </button>
+              {mobileRightSidebarOpen && (
+                <div className="mt-3 flex flex-col gap-4">
+                  <LeftSidebarContent />
+                </div>
+              )}
+            </div>
+
             {/* Orta Taraf */}
-            <div className="flex-1 flex-col gap-6 flex">
+            <div className="w-full lg:flex-1 flex flex-col gap-6 mt-20 lg:mt-0">
               <div className="w-full flex items-start justify-between">
                 <div>
                   <h1 className="text-4xl font-bold">Topluluk Akışı</h1>
@@ -303,8 +531,8 @@ export default function Home() {
               </div>
 
               {/* Navbar */}
-              <div className="flex items-center justify-between">
-                <ul className="flex flex-row items-center group">
+              <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+                <ul className="flex flex-row items-center group overflow-x-auto max-w-full">
                   <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-l-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2">
                     <Link className="flex items-center gap-2 w-full" href="#">
                       <Compass size={20} />
@@ -326,7 +554,13 @@ export default function Home() {
                     </Link>
                   </li>
                 </ul>
-                <span className="flex items-center gap-2 dark:bg-white/5 bg-black/5 rounded-3xl p-4 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"><Settings />Akışı Özeleştir</span>
+                <button
+                  type="button"
+                  className="flex items-center justify-center gap-2 dark:bg-white/5 bg-black/5 rounded-3xl p-4 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all w-full sm:w-auto text-base font-medium"
+                >
+                  <Settings size={20} />
+                  Akışı Özelleştir
+                </button>
               </div>
 
               {/* Akış */}
@@ -493,200 +727,9 @@ export default function Home() {
             </div>
 
             {/* Sağ Taraf */}
-            <div className="w-1/4">
+            <div className="hidden lg:block lg:w-1/4">
               <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
-              <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-                  {/* Popüler Başlıklar */}
-                  <div className="flex flex-col ">
-                      <h1 className="text-2xl font-bold">Şu an Popüler</h1>
-                      <p className="text-sm dark:text-neutral-400 text-neutral-500">En çok konuşulan başlıklar.</p>
-                  </div>
-
-                  <div>
-                    <ul className="flex flex-col gap-2">
-                      <li className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center justify-between gap-4 w-full" href="#">
-                          <div className="flex flex-col">
-                            <h3 className="text-base font-medium">#İstanbulŞiiri</h3>
-                            <div className="flex items-center gap-2 mt-1">
-                              <div className="flex items-center gap-1">
-                                <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
-                                <span className="text-xs dark:text-neutral-400 text-neutral-500">2.3k</span>
-                              </div>
-                              <span className="text-xs dark:text-neutral-400 text-neutral-500">·</span>
-                              <span className="text-xs dark:text-green-400 text-green-600">↑ 24%</span>
-                            </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-1">
-                            <ChevronUp size={20} className="dark:text-green-400 text-green-700" />
-                            <span className="text-xs dark:text-neutral-400 text-neutral-500">popüler</span>
-                          </div>
-                        </Link>
-                      </li>
-                      <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center justify-between gap-4 w-full" href="#">
-                          <div className="flex flex-col">
-                            <h3 className="text-base font-medium">#DünyaRomanı</h3>
-                            <div className="flex items-center gap-2 mt-1">
-                              <div className="flex items-center gap-1">
-                                <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
-                                <span className="text-xs dark:text-neutral-400 text-neutral-500">1.8k</span>
-                              </div>
-                              <span className="text-xs dark:text-neutral-400 text-neutral-500">·</span>
-                              <span className="text-xs dark:text-red-400 text-red-600">↓ 12%</span>
-                            </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-1">
-                            <ChevronDown size={20} className="dark:text-red-400 text-red-700" />
-                            <span className="text-xs dark:text-neutral-400 text-neutral-500">düşen</span>
-                          </div>
-                        </Link>
-                      </li>
-                      <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                        <Link className="flex items-center justify-between gap-4 w-full" href="/harita">
-                          <div className="flex flex-col">
-                            <h3 className="text-base font-medium">#Roman</h3>
-                            <div className="flex items-center gap-2 mt-1">
-                              <div className="flex items-center gap-1">
-                                <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
-                                <span className="text-xs dark:text-neutral-400 text-neutral-500">3.1k</span>
-                              </div>
-                              <span className="text-xs dark:text-neutral-400 text-neutral-500">·</span>
-                              <span className="text-xs dark:text-yellow-400 text-yellow-600">→ 3%</span>
-                            </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-1">
-                            <ChartLine size={20} className="dark:text-yellow-400 text-yellow-700" />
-                            <span className="text-xs dark:text-neutral-400 text-neutral-500">sabit</span>
-                          </div>
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
-              </div>
-
-                {/* Senin için */}
-                <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-                    <div className="flex flex-col">
-                      <div className="flex flex-col mb-6">
-                        <h1 className="text-2xl font-bold">Senin için</h1>
-                        <p className="text-sm dark:text-neutral-400 text-neutral-500">Senin için özel kullanıcılar.</p>
-                      </div>
-                      <div className="flex flex-col">
-                        <ul className="flex flex-col gap-2">
-                          <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="flex items-center gap-4 w-full">
-                              <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
-                                <span className="dark:text-black text-white font-bold text-lg">A</span>
-                              </div>
-                              <div className="flex flex-col flex-1">
-                                <h3 className="text-base font-medium">Ahmet Yazar</h3>
-                                <p className="text-sm dark:text-neutral-400 text-neutral-500">@ahmetyazar</p>
-                              </div>
-                              <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                                Takip Et
-                              </div>
-                            </Link>
-                          </li>
-                          <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="flex items-center gap-4 w-full">
-                              <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
-                                <span className="dark:text-black text-white font-bold text-lg">E</span>
-                              </div>
-                              <div className="flex flex-col flex-1">
-                                <h3 className="text-base font-medium">Elif Kritik</h3>
-                                <p className="text-sm dark:text-neutral-400 text-neutral-500">@elifkritik</p>
-                              </div>
-                              <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                                Takip Et
-                              </div>
-                            </Link>
-                          </li>
-                          <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="flex items-center gap-4 w-full">
-                              <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
-                                <span className="dark:text-black text-white font-bold text-lg">M</span>
-                              </div>
-                              <div className="flex flex-col flex-1">
-                                <h3 className="text-base font-medium">Mert Çevirmen</h3>
-                                <p className="text-sm dark:text-neutral-400 text-neutral-500">@mertcevirmen</p>
-                              </div>
-                              <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                                Takip Et
-                              </div>
-                            </Link>
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-                </div>
-
-                {/* Haftanın Yıldızları */}
-                <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-                  <div className="flex flex-col">
-                      <div className="flex flex-col mb-6">
-                        <h1 className="text-2xl font-bold">Haftanın Yıldızları</h1>
-                        <p className="text-sm dark:text-neutral-400 text-neutral-500">Haftanın en iyi içerikleri.</p>
-                      </div>
-
-                      <div className="flex flex-col">
-                        <ul className="flex flex-col gap-2">
-                          <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="w-full">
-                              <div className="flex items-center justify-between w-full">
-                                <div className="flex flex-col">
-                                  <h2 className="text-base font-medium">Adil Erdem Bayazıt</h2>
-                                  <p className="text-base dark:text-neutral-400 text-neutral-500">Şair</p>
-                                </div>
-                                <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                              Keşfet
-                                </div>
-                              </div>
-                            </Link>
-                          </li>
-                          <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="w-full">
-                              <div className="flex items-center justify-between w-full">
-                                <div className="flex flex-col">
-                                  <h2 className="text-base font-medium">Çalıkuşu</h2>
-                                  <p className="text-base dark:text-neutral-400 text-neutral-500">Reşat Nuri Güntekin</p>
-                                </div>
-                                <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                                Oku
-                                </div>
-                              </div>
-                            </Link>
-                          </li>
-                          <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="w-full">
-                              <div className="flex items-center justify-between w-full">
-                                <div className="flex flex-col">
-                                  <h2 className="text-base font-medium">İstanbul'un Rotası</h2>
-                                  <p className="text-base dark:text-neutral-400 text-neutral-500">7 durak</p>
-                                </div>
-                                <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                                İncele
-                                </div>
-                              </div>
-                            </Link>
-                          </li>
-                          <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                            <Link href="#" className="w-full">
-                              <div className="flex items-center justify-between w-full">
-                                <div className="flex flex-col">
-                                  <h2 className="text-base font-medium">Mert Akkoyun</h2>
-                                  <p className="text-base dark:text-neutral-400 text-neutral-500">En çok ilgi alan.</p>
-                                </div>
-                                <div className="flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                                İncele
-                                </div>
-                              </div>
-                            </Link>
-                          </li>
-                        </ul>
-                      </div>
-                  </div>
-                </div>
+                <RightSidebarContent />
               </StickyBox>
             </div>
           </div>

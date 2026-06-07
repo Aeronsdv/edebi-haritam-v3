@@ -120,16 +120,20 @@ export async function GET() {
         }
 
         // Dosya boyutlarını kontrol et
-        const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+        const uploadDir = path.resolve(process.cwd(), 'public', 'uploads');
         const imagesWithMeta = await Promise.all(
             images.map(async (img) => {
                 let fileSize = 0;
                 let fileExists = false;
                 try {
-                    const filePath = path.join(uploadDir, img.fileName);
-                    const stat = await fs.stat(filePath);
-                    fileSize = stat.size;
-                    fileExists = true;
+                    const safeFileName = path.basename(img.fileName);
+                    const filePath = path.resolve(uploadDir, safeFileName);
+                    
+                    if (filePath.startsWith(uploadDir)) {
+                        const stat = await fs.stat(filePath);
+                        fileSize = stat.size;
+                        fileExists = true;
+                    }
                 } catch {
                     fileExists = false;
                 }
@@ -211,15 +215,22 @@ export async function DELETE(request: NextRequest) {
         });
 
         // Fiziksel dosyaları sil
-        const uploadDir = path.join(process.cwd(), 'public', 'uploads');
+        const uploadDir = path.resolve(process.cwd(), 'public', 'uploads');
         const deleteResults = await Promise.allSettled(
             imagesToDelete.map(async (img) => {
                 try {
-                    const filePath = path.join(uploadDir, img.fileName);
+                    const safeFileName = path.basename(img.fileName);
+                    const filePath = path.resolve(uploadDir, safeFileName);
+
+                    // Güvenlik kontrolü: dosya yolunun uploads klasörünün dışına çıkmadığından emin olalım
+                    if (!filePath.startsWith(uploadDir)) {
+                        return { id: img.id, success: false, error: 'Güvenlik ihlali: Geçersiz dosya yolu' };
+                    }
+
                     await fs.unlink(filePath);
                     return { id: img.id, success: true };
                 } catch {
-                    // Dosya zaten yoksa devam et
+                    // Dosya zaten diskte yoksa devam et
                     return { id: img.id, success: true, note: 'File not found' };
                 }
             })
