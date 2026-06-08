@@ -96,7 +96,7 @@ async function reviewClubRequest(formData: FormData) {
         type: 'ADMIN',
         title: 'Kulüp talebiniz onaylandı! 🎉',
         message: `"${request.name}" kulübünüz başarıyla oluşturuldu. Artık kulübünüzü yönetebilirsiniz.`,
-        url: `/topluluk/kulupler/${slug}`,
+        url: `/topluluk/kuluplerim/${slug}`,
       }
     });
 
@@ -121,7 +121,7 @@ async function reviewClubRequest(formData: FormData) {
         message: reviewNotes
           ? `"${request.name}" kulüp talebiniz reddedildi. Sebep: ${reviewNotes}`
           : `"${request.name}" kulüp talebiniz reddedildi.`,
-        url: `/topluluk/kulupler/basvurular`,
+        url: `/topluluk/basvurularim`,
       }
     });
   }

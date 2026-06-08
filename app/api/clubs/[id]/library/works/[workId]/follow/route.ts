@@ -27,9 +27,6 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "Seri bulunamadı." }, { status: 404 });
     }
 
-    if (work.authorId === session.user.id) {
-      return NextResponse.json({ error: "Kendi serinizi takip edemezsiniz." }, { status: 403 });
-    }
 
     await (prisma as any).clubLibraryFollow.upsert({
       where: { workId_userId: { workId, userId: session.user.id } },

@@ -12,6 +12,7 @@ import { useSession } from "next-auth/react"
 import { useRouter, useParams } from "next/navigation"
 import { useToast } from "@/components/ui/use-toast"
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits"
+import { LoginRequired } from "@/components/community/LoginRequired"
 
 interface MemberData {
   id: string
@@ -223,9 +224,8 @@ export default function ClubManagePage() {
   }, [clubId, showToast])
 
   React.useEffect(() => {
-    if (status === "unauthenticated") { router.push("/"); return }
     if (status === "authenticated") fetchClub()
-  }, [status, router, fetchClub])
+  }, [status, fetchClub])
 
   const handleSave = async () => {
     const trimmedName = form.name.trim()
@@ -312,12 +312,21 @@ export default function ClubManagePage() {
 
   const isOwner = club?.ownerId === session?.user?.id
 
-  if (loading) return (
+  if (status === "loading" || loading) return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
       <Loader2 size={32} className="animate-spin text-blue-500" />
       <p className="text-sm text-neutral-500">Kulüp bilgileri yükleniyor...</p>
     </div>
   )
+
+  if (status === "unauthenticated") {
+    return (
+      <LoginRequired
+        title="Kulüp Yönetimine Erişmek İçin Giriş Yapmalısın"
+        description="Sahibi olduğun veya yönetici rolüne sahip olduğun kulüplerin ayarlarını düzenlemek, üyeleri ve başvuruları yönetmek için giriş yapmalısın."
+      />
+    )
+  }
 
   if (!club) return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">

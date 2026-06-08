@@ -17,6 +17,7 @@ import Link from "next/link";
 import StickyBox from "react-sticky-box";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { LoginRequired } from "@/components/community/LoginRequired";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -278,13 +279,8 @@ export default function KuluplerimPage() {
   const [loading, setLoading] = React.useState(true);
   const [activeTab, setActiveTab] = React.useState<"all" | "managed" | "joined">("all");
   const [scoreModalOpen, setScoreModalOpen] = React.useState(false);
-  
 
   React.useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/");
-      return;
-    }
     if (status === "authenticated") {
       fetch("/api/clubs/my-clubs")
         .then((res) => res.json())
@@ -297,7 +293,24 @@ export default function KuluplerimPage() {
         .catch(console.error)
         .finally(() => setLoading(false));
     }
-  }, [status, router]);
+  }, [status]);
+
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <LoginRequired
+        title="Kulüplerine Erişmek İçin Giriş Yapmalısın"
+        description="Üye olduğun veya yönettiğin edebiyat kulüplerini görmek, etkinliklere katılmak ve tartışmalara dahil olmak için bir hesaba ihtiyacın var."
+      />
+    );
+  }
 
   const filteredManaged = activeTab === "joined" ? [] : managed;
   const filteredJoined = activeTab === "managed" ? [] : joined;

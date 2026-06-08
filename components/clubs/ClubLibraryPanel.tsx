@@ -339,7 +339,7 @@ function FilterChip({ label, onClear }: { label: string; onClear: () => void }) 
 }
 
 function canFollowWork(work: ClubLibraryWork) {
-  return !work.isOwn;
+  return true;
 }
 
 export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: ClubLibraryWork[]; loading: boolean; onOpenWork?: (work: ClubLibraryWork) => void }) {
@@ -428,7 +428,23 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
   const [ownershipFilter, setOwnershipFilter] = React.useState<LibraryOwnershipFilter>("all");
   const [sortFilter, setSortFilter] = React.useState<LibrarySortFilter>("updated-desc");
   const [filtersOpen, setFiltersOpen] = React.useState(false);
-  const [query, setQuery] = React.useState("");
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [activeSearch, setActiveSearch] = React.useState("");
+
+  const handleSearch = () => {
+    setActiveSearch(searchTerm);
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleSearch();
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchTerm("");
+    setActiveSearch("");
+  };
   const [modalOpen, setModalOpen] = React.useState(false);
   const [form, setForm] = React.useState(emptyForm);
   const [submitting, setSubmitting] = React.useState(false);
@@ -458,7 +474,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
   }, [form.category, ownWorksForCategory, selectedFormWork]);
 
   const filteredWorks = React.useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    const normalized = activeSearch.trim().toLowerCase();
 
     return works
       .filter((work) => {
@@ -481,7 +497,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         if (sortFilter === "followers") return (b.followerCount || 0) - (a.followerCount || 0);
         return new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime();
       });
-  }, [categoryFilter, ownershipFilter, query, sortFilter, statusFilter, works]);
+  }, [categoryFilter, ownershipFilter, activeSearch, sortFilter, statusFilter, works]);
 
   const activeFilterCount = [
     categoryFilter !== "all",
@@ -495,7 +511,8 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
     setStatusFilter("all");
     setOwnershipFilter("all");
     setSortFilter("updated-desc");
-    setQuery("");
+    setSearchTerm("");
+    setActiveSearch("");
     toast({ title: "Filtreler temizlendi", description: "Kütüphane listesi varsayılan görünüme döndü." });
   };
 
@@ -927,43 +944,76 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
             <span>{publishedCount} yayın</span>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {canFollowWork(work) && (
-              <button
-                type="button"
-                onClick={() => toggleFollowWork(work)}
-                disabled={followingWorkId === work.id}
-                className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${
-                  work.isFollowing
-                    ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:hover:bg-yellow-500/25"
-                    : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                }`}
-              >
-                {followingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={work.isFollowing ? "fill-current" : ""} />}
-                {work.isFollowing ? "Takipte" : "Takip Et"}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedWork(work);
-                setSelectedEntry(sortedEntries[0] || null);
-              }}
-              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-            >
-              <BookOpen size={16} />
-              Aç
-            </button>
-            {work.canEdit && (
-              <button
-                type="button"
-                onClick={() => deleteWork(work)}
-                disabled={deletingWorkId === work.id}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
-              >
-                {deletingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                Sil
-              </button>
+          <div className="flex flex-col gap-2">
+            {work.canEdit ? (
+              <>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedWork(work);
+                      setSelectedEntry(sortedEntries[0] || null);
+                    }}
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+                  >
+                    <BookOpen size={16} />
+                    Aç
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteWork(work)}
+                    disabled={deletingWorkId === work.id}
+                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
+                  >
+                    {deletingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                    Sil
+                  </button>
+                </div>
+                {canFollowWork(work) && (
+                  <button
+                    type="button"
+                    onClick={() => toggleFollowWork(work)}
+                    disabled={followingWorkId === work.id}
+                    className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                      work.isFollowing
+                        ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:hover:bg-yellow-500/25"
+                        : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                    }`}
+                  >
+                    {followingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={work.isFollowing ? "fill-current" : ""} />}
+                    {work.isFollowing ? "Takipte" : "Takip Et"}
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {canFollowWork(work) && (
+                  <button
+                    type="button"
+                    onClick={() => toggleFollowWork(work)}
+                    disabled={followingWorkId === work.id}
+                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                      work.isFollowing
+                        ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:hover:bg-yellow-500/25"
+                        : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                    }`}
+                  >
+                    {followingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={work.isFollowing ? "fill-current" : ""} />}
+                    {work.isFollowing ? "Takipte" : "Takip Et"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedWork(work);
+                    setSelectedEntry(sortedEntries[0] || null);
+                  }}
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+                >
+                  <BookOpen size={16} />
+                  Aç
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -1033,6 +1083,17 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </button>
               )}
             </div>
+            {selectedWork.canEdit && (
+              <button
+                type="button"
+                onClick={() => deleteWork(selectedWork)}
+                disabled={deletingWorkId === selectedWork.id}
+                className="mb-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25 sm:hidden"
+              >
+                {deletingWorkId === selectedWork.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                {getWorkDeleteLabel(selectedWork.category)}
+              </button>
+            )}
             {canFollowWork(selectedWork) && (
               <button
                 type="button"
@@ -1046,17 +1107,6 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
               >
                 {followingWorkId === selectedWork.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={selectedWork.isFollowing ? "fill-current" : ""} />}
                 {selectedWork.isFollowing ? "Takipte" : "Takip Et"}
-              </button>
-            )}
-            {selectedWork.canEdit && (
-              <button
-                type="button"
-                onClick={() => deleteWork(selectedWork)}
-                disabled={deletingWorkId === selectedWork.id}
-                className="mb-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25 sm:hidden"
-              >
-                {deletingWorkId === selectedWork.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                {getWorkDeleteLabel(selectedWork.category)}
               </button>
             )}
 
@@ -1286,36 +1336,72 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
   };
 
   return (
-    <section className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
-      <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+    <div className="flex flex-col gap-6 w-full">
+      {/* 1. Kütüphane Başlığı (Üstte, Kart Dışında) */}
+      <div className="w-full flex items-start justify-between px-1">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-bold">
-            <Library size={21} className="text-blue-500" />
-            Kulüp Kütüphanesi
-          </h2>
+          <h1 className="text-4xl font-bold">Kulüp Kütüphanesi</h1>
           <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Üyelerin şiir defterleri, sezonlu hikayeleri, romanları ve yazıları.</p>
         </div>
-        <button type="button" onClick={openCreateModal} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700">
-          <Plus size={17} />
-          İçerik Ekle
-        </button>
+        <div>
+          <button type="button" onClick={openCreateModal} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 hover:bg-blue-700 whitespace-nowrap">
+            <Plus size={17} />
+            İçerik Ekle
+          </button>
+        </div>
       </div>
 
-      <div className="mb-5 rounded-3xl border-2 border-black/5 bg-white/60 p-4 dark:border-white/5 dark:bg-black/20">
+      {/* 2. Arama & Filtreleme Kısmı (Ayrı Bir Kart) */}
+      <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Başlık, yazar, açıklama veya içerikte ara..." className="h-11 w-full rounded-xl border-2 border-black/5 bg-white/80 pl-10 pr-10 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
-            {query && (
-              <button type="button" onClick={() => setQuery("")} aria-label="Aramayı temizle" className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-neutral-200">
-                <X size={15} />
+          <div className="flex flex-col md:flex-row gap-3 flex-1 min-w-0">
+            <div className="flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative">
+              <Search className="w-4 h-4 absolute left-3 text-neutral-400" />
+              <input
+                type="text"
+                placeholder="Başlık, yazar, açıklama veya içerikte ara..."
+                className="w-full focus:outline-none bg-transparent transition-all rounded-xl dark:text-white text-neutral-900 text-sm"
+                value={searchTerm}
+                onChange={(event) => setSearchTerm(event.target.value)}
+                onKeyDown={handleKeyPress}
+                disabled={loading}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleSearch}
+              disabled={loading}
+              className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            >
+              Gönder
+            </button>
+            {activeSearch && (
+              <button
+                type="button"
+                onClick={clearSearch}
+                disabled={loading}
+                className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+              >
+                Temizle
               </button>
             )}
           </div>
-          <button type="button" onClick={() => setFiltersOpen((current) => !current)} className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors ${filtersOpen || activeFilterCount > 0 ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"}`}>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((current) => !current)}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-all whitespace-nowrap hover:scale-105 active:scale-95 active:rounded-3xl ${
+              filtersOpen || activeFilterCount > 0
+                ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                : "dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10"
+            }`}
+          >
             <SlidersHorizontal size={17} />
             Filtreler
-            {activeFilterCount > 0 && <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] text-white dark:bg-blue-500">{activeFilterCount}</span>}
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] text-white dark:bg-blue-500">
+                {activeFilterCount}
+              </span>
+            )}
           </button>
         </div>
 
@@ -1328,30 +1414,30 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                     <Filter size={13} />
                     Kategori
                   </span>
-                  <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value as LibraryCategory | "all")} className="h-11 w-full rounded-xl border-2 border-black/5 bg-white/80 px-3 text-sm font-bold outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20">
-                    <option value="all">Tüm kategoriler</option>
-                    {categories.map((category) => <option key={category} value={category}>{libraryCategoryLabels[category]}</option>)}
+                  <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value as LibraryCategory | "all")} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
+                    <option value="all" className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">Tüm kategoriler</option>
+                    {categories.map((category) => <option key={category} value={category} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{libraryCategoryLabels[category]}</option>)}
                   </select>
                 </label>
 
                 <label>
                   <span className="mb-2 block text-xs font-black uppercase text-neutral-500">Yayın Durumu</span>
-                  <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as LibraryStatusFilter)} className="h-11 w-full rounded-xl border-2 border-black/5 bg-white/80 px-3 text-sm font-bold outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20">
-                    {(Object.keys(statusFilterLabels) as LibraryStatusFilter[]).map((status) => <option key={status} value={status}>{statusFilterLabels[status]}</option>)}
+                  <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as LibraryStatusFilter)} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
+                    {(Object.keys(statusFilterLabels) as LibraryStatusFilter[]).map((status) => <option key={status} value={status} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{statusFilterLabels[status]}</option>)}
                   </select>
                 </label>
 
                 <label>
                   <span className="mb-2 block text-xs font-black uppercase text-neutral-500">Kapsam</span>
-                  <select value={ownershipFilter} onChange={(event) => setOwnershipFilter(event.target.value as LibraryOwnershipFilter)} className="h-11 w-full rounded-xl border-2 border-black/5 bg-white/80 px-3 text-sm font-bold outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20">
-                    {(Object.keys(ownershipFilterLabels) as LibraryOwnershipFilter[]).map((filter) => <option key={filter} value={filter}>{ownershipFilterLabels[filter]}</option>)}
+                  <select value={ownershipFilter} onChange={(event) => setOwnershipFilter(event.target.value as LibraryOwnershipFilter)} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
+                    {(Object.keys(ownershipFilterLabels) as LibraryOwnershipFilter[]).map((filter) => <option key={filter} value={filter} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{ownershipFilterLabels[filter]}</option>)}
                   </select>
                 </label>
 
                 <label>
                   <span className="mb-2 block text-xs font-black uppercase text-neutral-500">Sıralama</span>
-                  <select value={sortFilter} onChange={(event) => setSortFilter(event.target.value as LibrarySortFilter)} className="h-11 w-full rounded-xl border-2 border-black/5 bg-white/80 px-3 text-sm font-bold outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20">
-                    {(Object.keys(sortFilterLabels) as LibrarySortFilter[]).map((filter) => <option key={filter} value={filter}>{sortFilterLabels[filter]}</option>)}
+                  <select value={sortFilter} onChange={(event) => setSortFilter(event.target.value as LibrarySortFilter)} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
+                    {(Object.keys(sortFilterLabels) as LibrarySortFilter[]).map((filter) => <option key={filter} value={filter} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{sortFilterLabels[filter]}</option>)}
                   </select>
                 </label>
               </div>
@@ -1359,10 +1445,10 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           )}
         </AnimatePresence>
 
-        {(query || activeFilterCount > 0) && (
+        {(activeSearch || activeFilterCount > 0) && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-neutral-500">Aktif filtreler:</span>
-            {query && <FilterChip label={`Arama: ${query}`} onClear={() => setQuery("")} />}
+            {activeSearch && <FilterChip label={`Arama: ${activeSearch}`} onClear={clearSearch} />}
             {categoryFilter !== "all" && <FilterChip label={libraryCategoryLabels[categoryFilter]} onClear={() => setCategoryFilter("all")} />}
             {statusFilter !== "all" && <FilterChip label={statusFilterLabels[statusFilter]} onClear={() => setStatusFilter("all")} />}
             {ownershipFilter !== "all" && <FilterChip label={ownershipFilterLabels[ownershipFilter]} onClear={() => setOwnershipFilter("all")} />}
@@ -1722,7 +1808,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           border-color: var(--color-border-default) !important;
         }
       `}</style>
-    </section>
+    </div>
   );
 }
 

@@ -1,0 +1,172 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import {
+  deductCommunityLibraryUserPointsTx,
+  getPublishData,
+  LIBRARY_WORK_DELETE_USER_POINTS,
+  saveCommunityLibraryFile,
+} from "@/lib/community-library";
+
+function toPositiveInt(value: FormDataEntryValue | null) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 999) return null;
+  return parsed;
+}
+
+async function getEditableEntry(entryId: string, userId: string, isAdmin: boolean) {
+  const entry = await (prisma as any).communityLibraryEntry.findUnique({
+    where: { id: entryId },
+    include: {
+      work: { select: { id: true, authorId: true, category: true } },
+    },
+  });
+
+  if (!entry) {
+    return { ok: false as const, response: NextResponse.json({ error: "İçerik bulunamadı." }, { status: 404 }) };
+  }
+
+  if (!isAdmin && entry.authorId !== userId) {
+    return { ok: false as const, response: NextResponse.json({ error: "Bu içerik üzerinde yetkiniz yok." }, { status: 403 }) };
+  }
+
+  return { ok: true as const, entry };
+}
+
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ entryId: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { entryId } = await params;
+    const isAdmin = session.user.isAdmin || false;
+
+    const editable = await getEditableEntry(entryId, session.user.id, isAdmin);
+    if (!editable.ok) return editable.response;
+
+    const formData = await req.formData();
+    const title = typeof formData.get("title") === "string" ? String(formData.get("title")).trim() : "";
+    const description = typeof formData.get("description") === "string" ? String(formData.get("description")).trim() : "";
+    const content = typeof formData.get("content") === "string" ? String(formData.get("content")).trim() : "";
+    const season = toPositiveInt(formData.get("season"));
+    const episode = toPositiveInt(formData.get("episode"));
+    const publishData = getPublishData(formData.get("status"), formData.get("publishedAt"));
+
+    if ("error" in publishData) {
+      return NextResponse.json({ error: publishData.error }, { status: 400 });
+    }
+
+    if (title.length < 3 || title.length > 120) {
+      return NextResponse.json({ error: "Başlık 3-120 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    if (description.length > 280) {
+      return NextResponse.json({ error: "Açıklama en fazla 280 karakter olabilir." }, { status: 400 });
+    }
+
+    if (content.length < 20 || content.length > 12000) {
+      return NextResponse.json({ error: "İçerik 20-12000 karakter arasında olmalı." }, { status: 400 });
+    }
+
+    const category = editable.entry.work.category;
+    if ((category === "STORY" || category === "NOVEL") && (!season || !episode)) {
+      return NextResponse.json({ error: "Hikaye ve roman için sezon ve bölüm numarası gerekli." }, { status: 400 });
+    }
+
+    if (category === "STORY" || category === "NOVEL") {
+      const duplicateEpisode = await (prisma as any).communityLibraryEntry.findFirst({
+        where: {
+          workId: editable.entry.workId,
+          season,
+          episode,
+          NOT: { id: entryId },
+        },
+        select: { id: true },
+      });
+
+      if (duplicateEpisode) {
+        return NextResponse.json({ error: "Bu sezon ve bölüm numarası başka bir bölümde kullanılıyor." }, { status: 409 });
+      }
+    }
+
+    const file = formData.get("file");
+    const fileMeta = await saveCommunityLibraryFile(file instanceof File ? file : null);
+
+    const entry = await (prisma as any).communityLibraryEntry.update({
+      where: { id: entryId },
+      data: {
+        title,
+        description: description || null,
+        content,
+        season: category === "STORY" || category === "NOVEL" ? season : null,
+        episode: category === "STORY" || category === "NOVEL" ? episode : null,
+        status: publishData.status,
+        publishedAt: publishData.publishedAt,
+        ...(fileMeta || {}),
+      },
+      include: {
+        author: { select: { id: true, name: true, image: true } },
+      },
+    });
+
+    await (prisma as any).communityLibraryWork.update({
+      where: { id: editable.entry.workId },
+      data: { updatedAt: new Date() },
+    });
+
+    return NextResponse.json({ success: true, entry });
+  } catch (error) {
+    console.error("Community library entry PUT error:", error);
+    const message = error instanceof Error ? error.message : "İçerik güncellenirken bir hata oluştu.";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ entryId: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    }
+
+    const { entryId } = await params;
+    const isAdmin = session.user.isAdmin || false;
+
+    const editable = await getEditableEntry(entryId, session.user.id, isAdmin);
+    if (!editable.ok) return editable.response;
+
+    const result = await (prisma as any).$transaction(async (tx: any) => {
+      await tx.communityLibraryEntry.delete({ where: { id: entryId } });
+
+      const remainingEntries = await tx.communityLibraryEntry.count({
+        where: { workId: editable.entry.workId },
+      });
+
+      if (remainingEntries === 0) {
+        await tx.communityLibraryWork.delete({
+          where: { id: editable.entry.workId },
+        });
+
+        await deductCommunityLibraryUserPointsTx(tx, editable.entry.work.authorId, LIBRARY_WORK_DELETE_USER_POINTS);
+
+        return { workDeleted: true, pointsDeducted: LIBRARY_WORK_DELETE_USER_POINTS };
+      }
+
+      await tx.communityLibraryWork.update({
+        where: { id: editable.entry.workId },
+        data: { updatedAt: new Date() },
+      });
+
+      return { workDeleted: false, pointsDeducted: 0 };
+    });
+
+    return NextResponse.json({ success: true, workDeleted: result.workDeleted, pointsDeducted: result.pointsDeducted });
+  } catch (error) {
+    console.error("Community library entry DELETE error:", error);
+    return NextResponse.json({ error: "İçerik silinirken bir hata oluştu." }, { status: 500 });
+  }
+}

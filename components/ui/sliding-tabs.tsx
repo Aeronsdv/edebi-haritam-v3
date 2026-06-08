@@ -12,6 +12,7 @@ interface SlidingTabsProps {
 interface SlidingTabsListProps {
   children: React.ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }
 
 interface SlidingTabsTriggerProps {
@@ -30,7 +31,7 @@ export function SlidingTabs({ defaultValue, children, className }: SlidingTabsPr
   );
 }
 
-export function SlidingTabsList({ children, className }: SlidingTabsListProps) {
+export function SlidingTabsList({ children, className, style }: SlidingTabsListProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [indicatorStyle, setIndicatorStyle] = useState({});
 
@@ -54,7 +55,7 @@ export function SlidingTabsList({ children, className }: SlidingTabsListProps) {
   }, []);
 
   return (
-    <TabsList className={`relative ${className || ''}`}>
+    <TabsList className={`relative ${className || ''}`} style={style}>
       {/* Sliding background indicator */}
       <div 
         className="absolute inset-y-2 bg-blue-500 rounded-xl shadow-lg transition-all duration-500 ease-out z-0"

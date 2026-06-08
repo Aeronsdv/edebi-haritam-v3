@@ -206,18 +206,18 @@ export async function POST(req: NextRequest) {
           prisma.clubMember.delete({ where: { id: memberId } }),
           ...(member?.userId === club.vicePresidentId
             ? [
-                prisma.club.update({
-                  where: { id: clubId },
-                  data: { vicePresidentId: null },
-                }),
-              ]
+              prisma.club.update({
+                where: { id: clubId },
+                data: { vicePresidentId: null },
+              }),
+            ]
             : []),
           ...(member?.userId
             ? [
-                (prisma as any).clubJoinRequest.deleteMany({
-                  where: { clubId, userId: member.userId },
-                }),
-              ]
+              (prisma as any).clubJoinRequest.deleteMany({
+                where: { clubId, userId: member.userId },
+              }),
+            ]
             : []),
         ]);
         if (member?.userId) {
@@ -325,7 +325,7 @@ export async function POST(req: NextRequest) {
               userIds: [joinReq.userId],
               title: `${club.name} başvurun reddedildi`,
               message: reviewNotes?.trim() || "Kulüp yönetimi başvurunu reddetti.",
-              url: "/topluluk/kuluplerim"
+              url: "/topluluk/basvurularim"
             });
           }
           return NextResponse.json({ success: true, message: "Başvuru reddedildi." });

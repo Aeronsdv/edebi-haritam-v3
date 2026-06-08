@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import * as React from "react"
 import {
@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import StickyBox from "react-sticky-box";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -105,7 +105,7 @@ const clubNavigationItems = [
 ] as const;
 
 export default function KuluplerPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [clubs, setClubs] = React.useState<ClubData[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -116,7 +116,7 @@ export default function KuluplerPage() {
 
   const handleJoinRequest = async (clubId: string) => {
     if (!session?.user) {
-      window.location.href = "/";
+      signIn("google");
       return;
     }
     setJoiningClubId(clubId);
@@ -131,11 +131,11 @@ export default function KuluplerPage() {
       if (data.success) {
         setJoinedClubs((prev) => new Map(prev).set(clubId, !!data.joined));
       } else {
-        setJoinError(data.error || "Bir hata olu\u015ftu.");
+        setJoinError(data.error || "Bir hata oluştu.");
         setTimeout(() => setJoinError(null), 3000);
       }
     } catch {
-      setJoinError("Ba\u011flant\u0131 hatas\u0131.");
+      setJoinError("Bağlantı hatası.");
       setTimeout(() => setJoinError(null), 3000);
     } finally {
       setJoiningClubId(null);
@@ -143,16 +143,28 @@ export default function KuluplerPage() {
   };
 
   React.useEffect(() => {
-    fetch("/api/clubs/list")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.error) {
-          setClubs(data.clubs || []);
-        }
-      })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+    if (status !== "loading") {
+      fetch("/api/clubs/list")
+        .then((res) => res.json())
+        .then((data) => {
+          if (!data.error) {
+            setClubs(data.clubs || []);
+          }
+        })
+        .catch(console.error)
+        .finally(() => setLoading(false));
+    }
+  }, [status]);
+
+  const topClubs = React.useMemo(() => [...clubs].sort((a, b) => b.points - a.points).slice(0, 5), [clubs]);
+
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
 
   const filteredClubs = clubs.filter((club) => {
     if (!searchQuery.trim()) return true;
@@ -164,8 +176,6 @@ export default function KuluplerPage() {
       club.description.toLowerCase().includes(q)
     );
   });
-
-  const topClubs = React.useMemo(() => [...clubs].sort((a, b) => b.points - a.points).slice(0, 5), [clubs]);
 
   return (
     <div className="pb-24">

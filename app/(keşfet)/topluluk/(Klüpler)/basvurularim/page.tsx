@@ -10,6 +10,7 @@ import Link from "next/link";
 import StickyBox from "react-sticky-box";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { LoginRequired } from "@/components/community/LoginRequired";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -217,7 +218,6 @@ export default function BasvurularimPage() {
   const [activeTab, setActiveTab] = React.useState<"all" | "creation" | "join">("all");
 
   React.useEffect(() => {
-    if (status === "unauthenticated") { router.push("/"); return; }
     if (status === "authenticated") {
       fetch("/api/clubs/my-applications")
         .then((res) => res.json())
@@ -230,7 +230,24 @@ export default function BasvurularimPage() {
         .catch(console.error)
         .finally(() => setLoading(false));
     }
-  }, [status, router]);
+  }, [status]);
+
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <LoginRequired
+        title="Başvurularına Erişmek İçin Giriş Yapmalısın"
+        description="Kulüp oluşturma ve kulüplere katılma başvurularını takip etmek için bir hesaba ihtiyacın var."
+      />
+    );
+  }
 
   const filteredCreation = activeTab === "join" ? [] : creationReqs;
   const filteredJoin = activeTab === "creation" ? [] : joinReqs;

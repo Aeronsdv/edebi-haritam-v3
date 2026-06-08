@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
           userStats: {
             select: {
               score: true,
+              communityScore: true,
               achievementScore: true
             }
           },

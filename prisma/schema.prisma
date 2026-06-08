@@ -196,6 +196,10 @@ model User {
   clubLibraryEntries ClubLibraryEntry[] @relation("ClubLibraryEntryAuthor")
   clubLibraryFollows ClubLibraryFollow[]
   clubLibraryEntryViews ClubLibraryEntryView[]
+  communityLibraryWorks  CommunityLibraryWork[]  @relation("CommunityLibraryWorkAuthor")
+  communityLibraryEntries CommunityLibraryEntry[] @relation("CommunityLibraryEntryAuthor")
+  communityLibraryFollows CommunityLibraryFollow[] @relation("CommunityLibraryFollower")
+  communityLibraryEntryViews CommunityLibraryEntryView[] @relation("CommunityLibraryEntryViewer")
   ownedClubs        Club[]         @relation("ClubOwner")
   vicePresidentOf   Club[]         @relation("ClubVicePresident")
 }
@@ -203,6 +207,7 @@ model User {
 model UserStat {
   id                 String    @id
   score              Float     @default(0)
+  communityScore     Float     @default(0)
   achievementScore   Int       @default(0)
   viewedArtists      Int       @default(0)
   viewedBooks        Int       @default(0)
@@ -1147,3 +1152,91 @@ model ClubLibraryEntryView {
   @@index([userId])
   @@index([viewedAt])
 }
+
+// ===========================================
+// TOPLULUK (COMMUNITY) KÜTÜPHANE SİSTEMİ
+// ===========================================
+
+model CommunityLibraryWork {
+  id              String              @id @default(cuid())
+  authorId        String
+  category        ClubLibraryCategory
+  title           String
+  description     String?
+  reviewedSubject String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  // Relations
+  author    User                     @relation("CommunityLibraryWorkAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  entries   CommunityLibraryEntry[]
+  followers CommunityLibraryFollow[]
+
+  @@index([category])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model CommunityLibraryFollow {
+  id        String   @id @default(cuid())
+  workId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  // Relations
+  work CommunityLibraryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  user User                 @relation("CommunityLibraryFollower", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workId, userId])
+  @@index([workId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model CommunityLibraryEntry {
+  id          String                   @id @default(cuid())
+  workId      String
+  authorId    String
+  title       String
+  description String?
+  content     String
+  season      Int?
+  episode     Int?
+  pageNumber  Int?
+  fileUrl     String?
+  fileName    String?
+  fileType    String?
+  fileSize    Int?
+  views       Int                      @default(0)
+  status      ClubLibraryPublishStatus @default(PUBLISHED)
+  publishedAt DateTime?
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+
+  // Relations
+  work    CommunityLibraryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  author  User                 @relation("CommunityLibraryEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  viewsBy CommunityLibraryEntryView[]
+
+  @@index([workId])
+  @@index([authorId])
+  @@index([status, publishedAt])
+  @@index([createdAt])
+}
+
+model CommunityLibraryEntryView {
+  id       String   @id @default(cuid())
+  entryId  String
+  userId   String
+  viewedAt DateTime @default(now())
+
+  // Relations
+  entry CommunityLibraryEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  user  User                  @relation("CommunityLibraryEntryViewer", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, userId, viewedAt])
+  @@index([entryId])
+  @@index([userId])
+  @@index([viewedAt])
+}
+

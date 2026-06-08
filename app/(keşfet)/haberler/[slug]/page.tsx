@@ -149,7 +149,7 @@ export default async function NewsPage({ params }: Props) {
                 </div>
 
                 {/* Content Section */}
-                <div className="dark:bg-white/5 bg-black/5 rounded-3xl p-6 border-2 dark:border-white/5 border-black/5 backdrop-blur-sm mb-8">
+                <div className="mb-8">
                     <NewsContent content={news.content} />
                 </div>
 

@@ -4,8 +4,9 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { AchievementManager, AchievementEventType } from '@/lib/achievements/manager';
 import { awardClubLibraryUserPointsTx, canSeeEntry, getClubAccess, LIBRARY_ENTRY_VIEW_POINTS, type ClubRole } from '@/lib/club-library';
+import { canSeeEntry as canSeeCommunityEntry, LIBRARY_ENTRY_VIEW_POINTS as COMMUNITY_LIBRARY_ENTRY_VIEW_POINTS } from '@/lib/community-library';
 
-type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry';
+type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry';
 
 export async function POST(request: NextRequest) {
   try {
@@ -127,6 +128,88 @@ export async function POST(request: NextRequest) {
           const pointsAwarded = entry.authorId !== user.id ? LIBRARY_ENTRY_VIEW_POINTS : 0;
           if (pointsAwarded > 0) {
             await awardClubLibraryUserPointsTx(tx, entry.work.clubId, entry.authorId, authorRole, LIBRARY_ENTRY_VIEW_POINTS);
+          }
+
+          return { updated, pointsAwarded };
+        });
+
+        return NextResponse.json({ ...updatedEntry.updated, pointsAwarded: updatedEntry.pointsAwarded }, { status: 200 });
+      }
+
+      case 'communityLibraryEntry': {
+        const entry = await (prisma as any).communityLibraryEntry.findUnique({
+          where: { id },
+          include: {
+            work: {
+              select: {
+                authorId: true,
+              },
+            },
+          },
+        });
+
+        if (!entry) {
+          return NextResponse.json(
+            { error: 'Kütüphane içeriği bulunamadı' },
+            { status: 404 }
+          );
+        }
+
+        if (!canSeeCommunityEntry(entry, user.id, user.isAdmin || false)) {
+          return NextResponse.json(
+            { error: 'Bu içeriği görüntüleme yetkiniz yok' },
+            { status: 403 }
+          );
+        }
+
+        existingView = await (prisma as any).communityLibraryEntryView.findFirst({
+          where: {
+            entryId: id,
+            userId: user.id,
+            viewedAt: {
+              gte: twentyFourHoursAgo
+            }
+          }
+        });
+
+        if (existingView) {
+          return NextResponse.json(
+            { message: 'Bu kütüphane içeriğini son 24 saat içinde zaten görüntülediniz' },
+            { status: 200 }
+          );
+        }
+
+        const updatedEntry = await (prisma as any).$transaction(async (tx: any) => {
+          await tx.communityLibraryEntryView.create({
+            data: {
+              entryId: id,
+              userId: user.id
+            }
+          });
+
+          const updated = await tx.communityLibraryEntry.update({
+            where: { id },
+            data: {
+              views: {
+                increment: 1
+              }
+            }
+          });
+
+          const pointsAwarded = entry.authorId !== user.id ? COMMUNITY_LIBRARY_ENTRY_VIEW_POINTS : 0;
+          if (pointsAwarded > 0) {
+            await tx.userStat.upsert({
+              where: { id: entry.authorId },
+              update: { 
+                score: { increment: pointsAwarded },
+                communityScore: { increment: pointsAwarded },
+              },
+              create: { 
+                id: entry.authorId, 
+                score: pointsAwarded,
+                communityScore: pointsAwarded,
+              },
+            });
           }
 
           return { updated, pointsAwarded };

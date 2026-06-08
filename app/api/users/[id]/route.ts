@@ -97,7 +97,8 @@ export async function GET(
         createdAt: true,
         userStats: {
           select: {
-            score: true
+            score: true,
+            communityScore: true
           }
         },
         _count: {

@@ -36,6 +36,7 @@ import {
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { LoginRequired } from "@/components/community/LoginRequired";
 import { AnimatePresence, motion } from "framer-motion";
 import { ClubChatRoom } from "@/components/clubs/ClubChatRoom";
 import { ClubLibraryPanel, ClubLibrarySidebar, type ClubLibraryWork } from "@/components/clubs/ClubLibraryPanel";
@@ -345,11 +346,6 @@ export default function ClubDetailPage() {
   const [libraryError, setLibraryError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (status === "unauthenticated") {
-      router.push("/");
-      return;
-    }
-
     if (status !== "authenticated" || !clubId) return;
 
     let cancelled = false;
@@ -906,7 +902,24 @@ export default function ClubDetailPage() {
     }
   };
 
-  if (loading || status === "loading") {
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <LoginRequired
+        title="Kulübe Erişmek İçin Giriş Yapmalısın"
+        description="Bu kulübün detaylarına, sohbete, etkinliklere ve kütüphanesine erişmek için bir hesaba ihtiyacın var."
+      />
+    );
+  }
+
+  if (loading) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4">
         <Loader2 size={34} className="animate-spin text-blue-500" />

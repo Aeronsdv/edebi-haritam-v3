@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
+import { LoginRequired } from "@/components/community/LoginRequired";
 
 const steps = [
   { id: "temel", title: "Temel Bilgiler" },
@@ -49,7 +50,7 @@ function CharacterCounter({ value, max }: { value: string; max: number }) {
 const limitText = (value: string, max: number) => value.slice(0, max);
 
 export default function KulupOlusturPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({
@@ -72,6 +73,23 @@ export default function KulupOlusturPage() {
     setIsShaking(true);
     setTimeout(() => setIsShaking(false), 500);
   };
+
+  if (status === "loading") {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <LoginRequired
+        title="Yeni Kulüp Oluşturmak İçin Giriş Yapmalısın"
+        description="Edebi topluluğumuza yeni bir renk katmak, kendi okuma veya yazma kulübünü kurmak için bir hesaba ihtiyacın var."
+      />
+    );
+  }
 
   const validateStep = () => {
     if (currentStep === 0) {
@@ -284,16 +302,6 @@ export default function KulupOlusturPage() {
               transition={{ duration: 0.5, ease: "easeInOut" }}
               className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 sm:p-10 shadow-lg shadow-black/5"
             >
-              {!session && (
-                 <div className="dark:bg-yellow-500/20 bg-yellow-100 text-yellow-800 dark:text-yellow-400 p-4 rounded-xl flex flex-col gap-1 text-sm mb-6">
-                    <div className="flex items-center gap-2 font-bold">
-                      <ShieldAlert size={18} />
-                      Giriş Yapılmadı
-                    </div>
-                    <span>Talebinizi iletebilmek için giriş yapmanız gerekmektedir.</span>
-                 </div>
-              )}
-
               <AnimatePresence mode="wait">
                 {currentStep === 0 && (
                   <motion.div

@@ -19,7 +19,7 @@ function serializeWork(work: any, userId: string, isManager: boolean) {
     entryCount: entries.length,
     isOwn: work.authorId === userId,
     canEdit: isManager || work.authorId === userId,
-    isFollowing: work.authorId !== userId && Array.isArray(work.followers) ? work.followers.some((follow: any) => follow.userId === userId) : false,
+    isFollowing: Array.isArray(work.followers) ? work.followers.some((follow: any) => follow.userId === userId) : false,
     followerCount: work._count?.followers ?? 0,
     followers: undefined,
     _count: undefined,

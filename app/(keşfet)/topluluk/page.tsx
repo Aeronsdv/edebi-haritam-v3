@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useSession } from "next-auth/react";
 import { PencilLine, Brain, ChevronRight, Languages, Volume1, Book, Eye, Group, MapPin, Users, Sparkle, Sparkles, Handshake, Calendar, Map, ChevronUp, ChevronDown, ChartLine, SendHorizontal, Mic, Smile, Hash, Image as ImageIcon, LibraryBig, Compass, Megaphone, FolderKanban, TrainFrontTunnel, Settings, Heart, Repeat2, MessageCircle, Bookmark, Share2, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -310,6 +311,22 @@ const RightSidebarContent = () => {
 };
 
 const LeftSidebarContent = () => {
+  const { data: session } = useSession();
+  const [communityScore, setCommunityScore] = React.useState<number | null>(null);
+
+  React.useEffect(() => {
+    if (session?.user?.id) {
+      fetch(`/api/users/${session.user.id}`)
+        .then((res) => res.json())
+        .then((payload) => {
+          if (payload.success && payload.data?.userStats?.[0]) {
+            setCommunityScore(payload.data.userStats[0].communityScore ?? 0);
+          }
+        })
+        .catch((err) => console.error("Error fetching community score:", err));
+    }
+  }, [session?.user?.id]);
+
   return (
     <>
       <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
@@ -321,8 +338,17 @@ const LeftSidebarContent = () => {
         {/* Topluluk Bilgileri */}
         <div>
           <ul className="flex flex-col gap-2">
+            <li className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+              <Link className="flex items-center gap-4 w-full" href="/topluluk">
+                <Compass size={20} />
+                <div className="flex flex-col">
+                  <h3 className="text-base font-medium">Topluluk Akışı</h3>
+                  <p className="text-base dark:text-neutral-400/80 text-blue-600/80">Paylaşımları keşfet</p>
+                </div>
+              </Link>
+            </li>
             <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-              <Link className="flex items-center gap-4 w-full" href="#">
+              <Link className="flex items-center gap-4 w-full" href="/topluluk/kutuphane">
                 <LibraryBig size={20} />
                 <div className="flex flex-col">
                   <h3 className="text-base font-medium">Kütüphane</h3>
@@ -379,12 +405,12 @@ const LeftSidebarContent = () => {
         </div>
 
         {/* Topluluk Puanı */}
-        <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4"> 
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="font-semibold" size={16} />
-            <p className="font-semibold">Topluluk Puanın: 2.230</p>
+        <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-3"> 
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="font-semibold shrink-0" size={16} />
+            <p className="font-semibold text-sm">Topluluk Puanın: {communityScore !== null ? communityScore.toLocaleString("tr-TR") : "..."}</p>
           </div>
-          <p className="">Hedefine ulaşabilmen için görevleri tamamla!</p>
+          <p className="text-xs opacity-75">Hedefine ulaşabilmen için görevleri tamamla!</p>
         </div>
       </div>
       <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
