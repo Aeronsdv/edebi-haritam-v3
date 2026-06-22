@@ -24,12 +24,9 @@ import {
   type CommunityLibraryWork,
 } from "@/components/community/CommunityLibraryPanel";
 import { LoginRequired } from "@/components/community/LoginRequired";
+import { CommunityLeftSidebar } from "@/components/community/CommunityLeftSidebar";
 
-const tasks = [
-  { title: "Yeni rota ekle", progress: 71, points: 60, progressLabel: "5/7" },
-  { title: "Yeni bir başlık ekle", progress: 20, points: 140, progressLabel: "3/15" },
-  { title: "Bir kitap ekle", progress: 34, points: 25, progressLabel: "1/3" },
-];
+
 
 export default function CommunityLibraryPage() {
   const router = useRouter();
@@ -97,126 +94,7 @@ export default function CommunityLibraryPage() {
     );
   }
 
-  const LeftSidebarContent = () => (
-    <>
-      <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-        <div className="flex flex-col">
-          <h1 className="text-2xl font-bold">Topluluk Merkezi</h1>
-          <p className="text-sm dark:text-neutral-400 text-neutral-500">Edebiyat meraklılarının buluşma noktası.</p>
-        </div>
 
-        <div>
-          <ul className="flex flex-col gap-2">
-            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-              <Link className="flex items-center gap-4 w-full" href="/topluluk">
-                <Compass size={20} />
-                <div className="flex flex-col">
-                  <h3 className="text-base font-medium">Topluluk Akışı</h3>
-                  <p className="text-base dark:text-neutral-400 text-neutral-500">Paylaşımları keşfet</p>
-                </div>
-              </Link>
-            </li>
-            <li className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-              <Link className="flex items-center gap-4 w-full" href="/topluluk/kutuphane">
-                <LibraryBig size={20} />
-                <div className="flex flex-col">
-                  <h3 className="text-base font-medium">Kütüphane</h3>
-                  <p className="text-base dark:text-neutral-400/80 text-blue-600/80">Sende bir kitap yaz!</p>
-                </div>
-              </Link>
-            </li>
-            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-              <Link className="flex items-center gap-4 w-full" href="/topluluk/kulupler">
-                <Handshake size={20} />
-                <div className="flex flex-col">
-                  <h3 className="text-base font-medium">Kulüpler</h3>
-                  <p className="text-base dark:text-neutral-400 text-neutral-500">Kulüpleri keşfet</p>
-                </div>
-              </Link>
-            </li>
-            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-              <Link className="flex items-center gap-4 w-full" href="#">
-                <Calendar size={20} />
-                <div className="flex flex-col">
-                  <h3 className="text-base font-medium">Etkinlikler</h3>
-                  <p className="text-base dark:text-neutral-400 text-neutral-500">Etkinlikleri keşfet</p>
-                </div>
-              </Link>
-            </li>
-            <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-              <Link className="flex items-center gap-4 w-full" href="/harita">
-                <Map size={20} />
-                <div className="flex flex-col">
-                  <h3 className="text-base font-medium">Edebi Harita</h3>
-                  <p className="text-base dark:text-neutral-400 text-neutral-500">Sanal haritayı keşfet</p>
-                </div>
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <Users size={16} />
-            <p className="text-base dark:text-neutral-400 text-neutral-500">4.6k</p>
-          </div>
-          <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
-          <div className="flex items-center gap-2">
-            <Book size={16} />
-            <p className="text-base dark:text-neutral-400 text-neutral-500">263</p>
-          </div>
-          <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
-          <div className="flex items-center gap-2">
-            <Eye size={16} />
-            <p className="text-base dark:text-neutral-400 text-neutral-500">1.4k</p>
-          </div>
-        </div>
-
-        <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-3">
-          <div className="flex items-center gap-2 mb-1">
-            <Sparkles className="font-semibold shrink-0" size={16} />
-            <p className="font-semibold text-sm">Topluluk Puanın: {communityScore !== null ? communityScore.toLocaleString("tr-TR") : "..."}</p>
-          </div>
-          <p className="text-xs opacity-75">Hedefine ulaşabilmen için görevleri tamamla!</p>
-        </div>
-      </div>
-
-      <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-        <div className="flex flex-col mb-6">
-          <h1 className="text-2xl font-bold">Görevler</h1>
-          <p className="text-sm dark:text-neutral-400 text-neutral-500">Görevlerini asla aksatma!</p>
-        </div>
-
-        <div className="flex flex-col">
-          <ul className="flex flex-col gap-2">
-            {tasks.map((task, index) => (
-              <li key={task.title} className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                <Link href="#" className="w-full">
-                  <div className="relative w-full flex flex-col gap-3">
-                    <div className="absolute top-0 right-0 flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-3 py-1 text-sm font-semibold">
-                      +{task.points} puan
-                    </div>
-                    <div className="flex flex-col gap-3">
-                      <div className="flex flex-col">
-                        <span className="text-xs uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Görev {String(index + 1).padStart(2, "0")}</span>
-                        <h2 className="text-base font-medium">{task.title}</h2>
-                      </div>
-                      <div className="flex items-center gap-3 w-full">
-                        <div className="w-full h-1.5 rounded-full bg-neutral-200/70 dark:bg-white/10 overflow-hidden">
-                          <div className="h-full rounded-full bg-neutral-900 dark:bg-blue-400 transition-[width] duration-500 ease-out" style={{ width: `${task.progress}%` }}></div>
-                        </div>
-                        <span className="text-sm font-medium text-neutral-600 dark:text-neutral-300">{task.progressLabel}</span>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </>
-  );
 
   return (
     <div className="pb-24">
@@ -225,7 +103,7 @@ export default function CommunityLibraryPage() {
           {/* Sol Sidebar (Desktop) */}
           <div className="hidden lg:block lg:w-1/4">
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
-              <LeftSidebarContent />
+              <CommunityLeftSidebar />
             </StickyBox>
           </div>
 
@@ -244,7 +122,7 @@ export default function CommunityLibraryPage() {
             </button>
             {mobileMenuOpen && (
               <div className="mt-3 flex flex-col gap-4">
-                <LeftSidebarContent />
+                <CommunityLeftSidebar />
                 <CommunityLibrarySidebar works={works} loading={loading} />
               </div>
             )}

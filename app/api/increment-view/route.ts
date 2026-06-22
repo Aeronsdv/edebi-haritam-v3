@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { AchievementManager, AchievementEventType } from '@/lib/achievements/manager';
 import { awardClubLibraryUserPointsTx, canSeeEntry, getClubAccess, LIBRARY_ENTRY_VIEW_POINTS, type ClubRole } from '@/lib/club-library';
 import { canSeeEntry as canSeeCommunityEntry, LIBRARY_ENTRY_VIEW_POINTS as COMMUNITY_LIBRARY_ENTRY_VIEW_POINTS } from '@/lib/community-library';
+import { progressDailyTask } from "@/lib/daily-tasks";
 
 type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry';
 
@@ -383,6 +384,14 @@ export async function POST(request: NextRequest) {
     let unlockedAchievements: any[] = [];
     if (achievementEventType) {
       unlockedAchievements = await AchievementManager.trackEvent(user.id, achievementEventType);
+    }
+
+    if (type === 'artist' || type === 'book') {
+      try {
+        await progressDailyTask(user.id, "EXPLORE");
+      } catch (err) {
+        console.error("Error progressing daily task EXPLORE:", err);
+      }
     }
 
     return NextResponse.json({ 

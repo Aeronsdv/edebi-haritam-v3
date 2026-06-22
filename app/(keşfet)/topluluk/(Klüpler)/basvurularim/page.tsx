@@ -413,7 +413,7 @@ export default function BasvurularimPage() {
                     Kulüp oluşturma ve kulübe katılma başvurularının durumunu buradan takip edebilirsin.
                   </p>
                 </div>
-                <Link href="/topluluk/kulupler/olustur" className="flex shrink-0 items-center justify-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all max-md:w-full">
+                <Link href="/topluluk/kulupler/olustur" className="flex shrink-0 whitespace-nowrap items-center justify-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all max-md:w-full">
                  Kulüp Kur
                 </Link>
               </div>

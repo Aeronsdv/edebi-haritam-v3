@@ -882,7 +882,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
     const publishedCount = sortedEntries.filter(isEntryPublishedForDisplay).length;
 
     return (
-      <article key={work.id} className={`flex min-h-[18rem] flex-col rounded-3xl border bg-white/70 p-5 shadow-sm dark:bg-black/20 ${
+      <article key={work.id} className={`flex min-h-[18rem] flex-col rounded-3xl border-2 bg-black/5 p-5 shadow-sm dark:bg-white/5 ${
         work.isFollowing
           ? "border-yellow-300/80 ring-2 ring-yellow-500/10 dark:border-yellow-400/30"
           : hasNewEpisode

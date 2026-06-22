@@ -320,7 +320,7 @@ export default function KuluplerPage() {
                     İlgi alanlarına uygun kulüplere katıl, sohbet odalarında tartışmalara dahil ol, rozet kazan ve kulübünü liderliğe taşı!
                   </p>
                 </div>
-                <Link href="/topluluk/kulupler/olustur" className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 font-semibold text-white transition-all hover:scale-105 active:scale-95 active:rounded-3xl dark:bg-white dark:text-neutral-900 max-md:w-full">
+                <Link href="/topluluk/kulupler/olustur" className="flex shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 font-semibold text-white transition-all hover:scale-105 active:scale-95 active:rounded-3xl dark:bg-white dark:text-neutral-900 max-md:w-full">
                   Kulüp Kur
                 </Link>
               </div>

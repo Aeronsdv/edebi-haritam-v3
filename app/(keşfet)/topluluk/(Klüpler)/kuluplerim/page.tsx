@@ -394,7 +394,7 @@ export default function KuluplerimPage() {
             {/* Header */}
             <div className="flex flex-col gap-4">
               <div className="w-full flex items-start justify-between gap-4 max-sm:flex-col">
-                <div>
+                <div className="min-w-0">
                   <h1 className="text-4xl font-bold max-sm:text-3xl">Kulüplerim</h1>
                   <p className="text-sm dark:text-neutral-400 text-neutral-500 max-w-xl mt-1">
                     Yönettiğin ve üye olduğun kulüpleri buradan takip edebilir, kulüp sayfalarına erişebilirsin.
@@ -402,7 +402,7 @@ export default function KuluplerimPage() {
                 </div>
                 <Link
                   href="/topluluk/kulupler/olustur"
-                  className="flex items-center justify-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all max-sm:w-full"
+                  className="flex shrink-0 whitespace-nowrap items-center justify-center gap-2 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-5 py-2.5 rounded-xl font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all max-sm:w-full"
                 >
                   Kulüp Kur
                 </Link>
