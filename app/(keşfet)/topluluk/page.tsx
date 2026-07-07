@@ -287,6 +287,18 @@ export default function Home() {
   const [showCommentInput, setShowCommentInput] = React.useState<{ [postId: string]: boolean }>({})
   const [newCommentText, setNewCommentText] = React.useState<{ [postId: string]: string }>({})
 
+  // Comment draft attachment states mapped by postId
+  const [commentAttachedImage, setCommentAttachedImage] = React.useState<Record<string, string | null>>({})
+  const [commentUploadingImage, setCommentUploadingImage] = React.useState<Record<string, boolean>>({})
+  const [commentShowPollBuilder, setCommentShowPollBuilder] = React.useState<Record<string, boolean>>({})
+  const [commentPollQuestion, setCommentPollQuestion] = React.useState<Record<string, string>>({})
+  const [commentPollOptions, setCommentPollOptions] = React.useState<Record<string, string[]>>({})
+  const [commentAttachedWork, setCommentAttachedWork] = React.useState<Record<string, any | null>>({})
+  const [commentAttachedEntry, setCommentAttachedEntry] = React.useState<Record<string, any | null>>({})
+  const [libraryPickerActiveCommentPostId, setLibraryPickerActiveCommentPostId] = React.useState<string | null>(null)
+  const activeCommentUploadPostId = React.useRef<string | null>(null)
+  const commentImageInputRef = React.useRef<HTMLInputElement>(null)
+
   const [activeMediaPostId, setActiveMediaPostId] = React.useState<string | null>(null)
   const [mediaComments, setMediaComments] = React.useState<Comment[]>([])
   const [loadingMediaComments, setLoadingMediaComments] = React.useState(false)
@@ -740,15 +752,114 @@ export default function Home() {
     setShowCommentInput(prev => ({ ...prev, [postId]: !prev[postId] }))
   }
 
+  const handleCommentImageUpload = async (postId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setCommentUploadingImage(prev => ({ ...prev, [postId]: true }))
+    const formDataUpload = new FormData()
+    formDataUpload.append("image", file)
+    formDataUpload.append("entityId", "temp-comment-" + Date.now())
+    formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
+    formDataUpload.append("purpose", "COMMENT_IMAGE")
+
+    try {
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formDataUpload,
+      })
+
+      if (!response.ok) {
+        throw new Error("Görsel yüklenemedi.")
+      }
+
+      const data = await response.json()
+      if (data.success && data.url) {
+        setCommentAttachedImage(prev => ({ ...prev, [postId]: data.url }))
+        toast({
+          title: "Görsel Eklendi",
+          description: "Görsel yoruma başarıyla iliştirildi.",
+        })
+      }
+    } catch (err: any) {
+      toast({
+        title: "Hata",
+        description: err.message || "Görsel yüklenirken bir hata oluştu.",
+        variant: "destructive",
+      })
+    } finally {
+      setCommentUploadingImage(prev => ({ ...prev, [postId]: false }))
+    }
+  }
+
+  const openCommentLibraryPicker = async (postId: string) => {
+    setLibraryPickerActiveCommentPostId(postId)
+    setShowLibraryPicker(true)
+    setLoadingLibrary(true)
+    try {
+      const res = await fetch("/api/community/library")
+      if (res.ok) {
+        const data = await res.json()
+        const myWorks = data.works || []
+        setLibraryWorks(myWorks)
+      }
+    } catch (err) {
+      console.error("Loading library failed:", err)
+    } finally {
+      setLoadingLibrary(false)
+    }
+  }
+
+  const handleCommentAddPollOption = (postId: string) => {
+    const current = commentPollOptions[postId] || ["", ""]
+    if (current.length < 4) {
+      setCommentPollOptions(prev => ({ ...prev, [postId]: [...current, ""] }))
+    }
+  }
+
+  const handleCommentRemovePollOption = (postId: string, index: number) => {
+    const current = commentPollOptions[postId] || ["", ""]
+    if (current.length > 2) {
+      setCommentPollOptions(prev => ({ ...prev, [postId]: current.filter((_, i) => i !== index) }))
+    }
+  }
+
+  const handleCommentPollOptionChange = (postId: string, index: number, val: string) => {
+    const current = commentPollOptions[postId] || ["", ""]
+    const updated = [...current]
+    updated[index] = val
+    setCommentPollOptions(prev => ({ ...prev, [postId]: updated }))
+  }
+
   const handlePublishComment = async (postId: string) => {
     const content = newCommentText[postId] || ""
-    if (content.trim() === "") return
+    const img = commentAttachedImage[postId] || null
+    const work = commentAttachedWork[postId] || null
+    const entry = commentAttachedEntry[postId] || null
+    const pollActive = commentShowPollBuilder[postId] || false
+    const pollQ = commentPollQuestion[postId] || ""
+    const pollOpts = commentPollOptions[postId] || ["", ""]
+
+    const isTextEmpty = content.trim() === ""
+    const isPollActive = pollActive && pollQ.trim() !== ""
+    const hasImage = !!img
+
+    if (isTextEmpty && !isPollActive && !hasImage) return
 
     try {
       const res = await fetch(`/api/community/posts/${postId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({
+          content,
+          image: img,
+          attachedWorkId: work?.id || null,
+          attachedEntryId: entry?.id || null,
+          poll: isPollActive ? {
+            question: pollQ,
+            options: pollOpts.filter(o => o.trim() !== "")
+          } : null,
+        }),
       })
       const data = await res.json()
       if (res.ok && data.success) {
@@ -760,6 +871,12 @@ export default function Home() {
         }))
         setNewCommentText(prev => ({ ...prev, [postId]: "" }))
         setShowCommentInput(prev => ({ ...prev, [postId]: false }))
+        setCommentAttachedImage(prev => ({ ...prev, [postId]: null }))
+        setCommentAttachedWork(prev => ({ ...prev, [postId]: null }))
+        setCommentAttachedEntry(prev => ({ ...prev, [postId]: null }))
+        setCommentShowPollBuilder(prev => ({ ...prev, [postId]: false }))
+        setCommentPollQuestion(prev => ({ ...prev, [postId]: "" }))
+        setCommentPollOptions(prev => ({ ...prev, [postId]: ["", ""] }))
         toast({ title: "Başarılı", description: "Yorumunuz paylaşıldı." })
       } else {
         toast({ title: "Hata", description: data.error || "Yorum eklenemedi.", variant: "destructive" })
@@ -1470,23 +1587,159 @@ export default function Home() {
 
                               {/* Hızlı Yorum Yazma Formu */}
                               {showCommentInput[targetPost.id] && (
-                                <div onClick={(e) => e.stopPropagation()} className="mt-2 border-t border-black/5 dark:border-white/5 pt-4 flex gap-2 items-center">
-                                  <input
-                                    type="text"
+                                <div onClick={(e) => e.stopPropagation()} className="mt-4 border-t border-black/5 dark:border-white/5 pt-4 flex flex-col gap-3">
+                                  <textarea
                                     placeholder="Yanıtını paylaş..."
                                     value={newCommentText[targetPost.id] || ""}
                                     onChange={(e) => setNewCommentText(prev => ({ ...prev, [targetPost.id]: e.target.value }))}
-                                    onKeyDown={(e) => { if (e.key === "Enter") handlePublishComment(targetPost.id); }}
-                                    className="flex-1 text-xs rounded-xl px-4 py-2.5 bg-neutral-100 dark:bg-neutral-800 outline-none border border-transparent focus:border-blue-500/20 text-neutral-800 dark:text-white"
+                                    className="w-full text-xs rounded-xl px-4 py-3 bg-neutral-100 dark:bg-neutral-800 outline-none border border-transparent focus:border-blue-500/20 text-neutral-800 dark:text-white resize-none font-sans min-h-[50px]"
                                     autoFocus
                                   />
-                                  <button
-                                    type="button"
-                                    onClick={() => handlePublishComment(targetPost.id)}
-                                    className="bg-blue-600 text-white rounded-xl p-2.5 hover:scale-105 active:scale-95 transition-all"
-                                  >
-                                    <SendHorizontal size={14} />
-                                  </button>
+
+                                  {/* Görsel Önizleme */}
+                                  {commentAttachedImage[targetPost.id] && (
+                                    <div className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[150px] bg-black/5 dark:bg-white/5 flex items-center justify-center group/img self-start max-w-full my-1">
+                                      <img src={commentAttachedImage[targetPost.id]!} alt="Yüklenen görsel" className="max-h-[150px] object-contain rounded-2xl" />
+                                      <button
+                                        type="button"
+                                        onClick={() => setCommentAttachedImage(prev => ({ ...prev, [targetPost.id]: null }))}
+                                        className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-all shadow-md"
+                                        title="Görseli kaldır"
+                                      >
+                                        <X size={12} />
+                                      </button>
+                                    </div>
+                                  )}
+
+                                  {/* Eser/Bölüm Tavsiye Rozeti */}
+                                  {(commentAttachedWork[targetPost.id] || commentAttachedEntry[targetPost.id]) && (
+                                    <div className="flex items-center gap-2 self-start bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold my-1">
+                                      <BookOpen size={12} className="shrink-0" />
+                                      <span>
+                                        Ekli: {commentAttachedEntry[targetPost.id] ? `"${commentAttachedEntry[targetPost.id].title}" (Bölüm)` : `"${commentAttachedWork[targetPost.id]?.title}" (Eser)`}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setCommentAttachedWork(prev => ({ ...prev, [targetPost.id]: null }))
+                                          setCommentAttachedEntry(prev => ({ ...prev, [targetPost.id]: null }))
+                                        }}
+                                        className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1"
+                                      >
+                                        <X size={10} />
+                                      </button>
+                                    </div>
+                                  )}
+
+                                  {/* Anket Oluşturucu */}
+                                  {commentShowPollBuilder[targetPost.id] && (
+                                    <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-3 flex flex-col gap-2 my-1">
+                                      <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-1">
+                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setCommentShowPollBuilder(prev => ({ ...prev, [targetPost.id]: false }))
+                                            setCommentPollQuestion(prev => ({ ...prev, [targetPost.id]: "" }))
+                                            setCommentPollOptions(prev => ({ ...prev, [targetPost.id]: ["", ""] }))
+                                          }}
+                                          className="hover:bg-black/10 dark:hover:bg-white/10 rounded-full p-0.5 transition-colors"
+                                        >
+                                          <X size={14} />
+                                        </button>
+                                      </div>
+
+                                      <input
+                                        type="text"
+                                        placeholder="Bir soru sor..."
+                                        value={commentPollQuestion[targetPost.id] || ""}
+                                        onChange={(e) => setCommentPollQuestion(prev => ({ ...prev, [targetPost.id]: e.target.value }))}
+                                        className="bg-neutral-100 dark:bg-neutral-800 text-xs font-semibold rounded-lg px-3 py-1.5 border border-transparent focus:border-blue-500/30 outline-none text-neutral-800 dark:text-white"
+                                      />
+
+                                      <div className="flex flex-col gap-1.5">
+                                        {(commentPollOptions[targetPost.id] || ["", ""]).map((option, index) => (
+                                          <div key={index} className="flex items-center gap-1.5">
+                                            <input
+                                              type="text"
+                                              placeholder={`Seçenek ${index + 1}`}
+                                              value={option}
+                                              onChange={(e) => handleCommentPollOptionChange(targetPost.id, index, e.target.value)}
+                                              className="flex-1 bg-neutral-100 dark:bg-neutral-800 text-[10px] rounded-lg px-3 py-1.5 border border-transparent focus:border-blue-500/30 outline-none text-neutral-800 dark:text-white"
+                                            />
+                                            {(commentPollOptions[targetPost.id] || ["", ""]).length > 2 && (
+                                              <button
+                                                type="button"
+                                                onClick={() => handleCommentRemovePollOption(targetPost.id, index)}
+                                                className="text-red-500 hover:bg-red-500/10 rounded-lg p-1.5 transition-colors"
+                                              >
+                                                <X size={12} />
+                                              </button>
+                                            )}
+                                          </div>
+                                        ))}
+                                      </div>
+
+                                      {(commentPollOptions[targetPost.id] || ["", ""]).length < 4 && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCommentAddPollOption(targetPost.id)}
+                                          className="self-start flex items-center gap-1 text-[10px] font-semibold text-blue-500 hover:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 px-2.5 py-1 rounded-lg transition-all"
+                                        >
+                                          <Plus size={10} /> Seçenek Ekle
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {/* Alt Araç Barı ve Gönder Butonu */}
+                                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/5 dark:border-white/5">
+                                    <div className="flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => openCommentLibraryPicker(targetPost.id)}
+                                        className="flex items-center gap-1 px-2.5 py-1 rounded-full dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 transition-all font-semibold text-[10px] text-neutral-700 dark:text-neutral-200"
+                                      >
+                                        <Library size={11} />
+                                        <span>Eser</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          activeCommentUploadPostId.current = targetPost.id;
+                                          commentImageInputRef.current?.click();
+                                        }}
+                                        disabled={commentUploadingImage[targetPost.id]}
+                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[10px] ${commentAttachedImage[targetPost.id] ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
+                                      >
+                                        {commentUploadingImage[targetPost.id] ? (
+                                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                        ) : (
+                                          <ImageIcon size={11} />
+                                        )}
+                                        <span>{commentUploadingImage[targetPost.id] ? "..." : "Görsel"}</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => setCommentShowPollBuilder(prev => ({ ...prev, [targetPost.id]: !prev[targetPost.id] }))}
+                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[10px] ${commentShowPollBuilder[targetPost.id] ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
+                                      >
+                                        <BarChart3 size={11} />
+                                        <span>Anket</span>
+                                      </button>
+                                    </div>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => handlePublishComment(targetPost.id)}
+                                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                                    >
+                                      <span>Yanıtla</span>
+                                      <SendHorizontal size={11} />
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -1514,6 +1767,19 @@ export default function Home() {
           </div>
         </section>
       </div>
+
+      {/* Yorum Görsel Yükleme Butonu ve Gizli Input */}
+      <input
+        type="file"
+        ref={commentImageInputRef}
+        onChange={(e) => {
+          if (activeCommentUploadPostId.current) {
+            handleCommentImageUpload(activeCommentUploadPostId.current, e);
+          }
+        }}
+        accept="image/*"
+        className="hidden"
+      />
 
       {/* KÜTÜPHANE SEÇİCİ MODAL (Pop-up overlay) */}
       <AnimatePresence>
@@ -1565,10 +1831,17 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={() => {
-                            setAttachedWork(work)
-                            setAttachedEntry(null)
+                            if (libraryPickerActiveCommentPostId) {
+                              setCommentAttachedWork(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: work }))
+                              setCommentAttachedEntry(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: null }))
+                              setLibraryPickerActiveCommentPostId(null)
+                              toast({ title: "Seçildi", description: `"${work.title}" eseri yoruma eklendi.` })
+                            } else {
+                              setAttachedWork(work)
+                              setAttachedEntry(null)
+                              toast({ title: "Seçildi", description: `"${work.title}" eseri gönderiye eklendi.` })
+                            }
                             setShowLibraryPicker(false)
-                            toast({ title: "Seçildi", description: `"${work.title}" eseri gönderiye eklendi.` })
                           }}
                           className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-xl transition-all"
                         >
@@ -1580,7 +1853,7 @@ export default function Home() {
                         <div className="mt-2 border-t dark:border-white/5 border-black/5 pt-2 flex flex-col gap-2">
                           <span className="text-[10px] font-bold text-neutral-400">Bölümler:</span>
                           <div className="flex flex-col gap-1.5 pl-2">
-                            {work.entries.map((entry) => (
+                            {work.entries.map((entry: any) => (
                               <div key={entry.id} className="flex items-center justify-between text-xs py-1 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg px-2">
                                 <span className="text-neutral-700 dark:text-neutral-300 font-medium">
                                   {entry.title}
@@ -1588,10 +1861,17 @@ export default function Home() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    setAttachedWork(work)
-                                    setAttachedEntry(entry)
+                                    if (libraryPickerActiveCommentPostId) {
+                                      setCommentAttachedWork(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: work }))
+                                      setCommentAttachedEntry(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: entry }))
+                                      setLibraryPickerActiveCommentPostId(null)
+                                      toast({ title: "Seçildi", description: `"${entry.title}" bölümü yoruma eklendi.` })
+                                    } else {
+                                      setAttachedWork(work)
+                                      setAttachedEntry(entry)
+                                      toast({ title: "Seçildi", description: `"${entry.title}" bölümü gönderiye eklendi.` })
+                                    }
                                     setShowLibraryPicker(false)
-                                    toast({ title: "Seçildi", description: `"${entry.title}" bölümü gönderiye eklendi.` })
                                   }}
                                   className="text-blue-500 hover:underline font-bold text-xs"
                                 >

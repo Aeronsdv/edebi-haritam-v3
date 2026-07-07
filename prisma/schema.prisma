@@ -210,6 +210,10 @@ model User {
   communityPostComments   CommunityPostComment[]
   communityPollVotes      CommunityPostPollVote[]
   communityPostBookmarks  CommunityPostBookmark[]
+  communityCommentPollVotes CommunityPostCommentPollVote[]
+  communityCommentLikes     CommunityPostCommentLike[]
+  communityCommentBookmarks CommunityPostCommentBookmark[]
+  communityCommentReposts   CommunityPostCommentRepost[]
 }
 
 model UserStat {
@@ -1181,6 +1185,7 @@ model CommunityLibraryWork {
   entries   CommunityLibraryEntry[]
   followers CommunityLibraryFollow[]
   communityPosts CommunityPost[]
+  communityComments CommunityPostComment[] @relation("CommentAttachedWork")
 
   @@index([category])
   @@index([authorId])
@@ -1228,6 +1233,7 @@ model CommunityLibraryEntry {
   author  User                 @relation("CommunityLibraryEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   viewsBy CommunityLibraryEntryView[]
   communityPosts CommunityPost[]
+  communityComments CommunityPostComment[] @relation("CommentAttachedEntry")
 
   @@index([workId])
   @@index([authorId])
@@ -1364,17 +1370,66 @@ model CommunityPostLike {
 }
 
 model CommunityPostComment {
-  id        String        @id @default(cuid())
-  postId    String
-  content   String
-  authorId  String
-  createdAt DateTime      @default(now())
+  id              String        @id @default(cuid())
+  postId          String
+  content         String
+  authorId        String
+  attachedWorkId  String?
+  attachedEntryId String?
+  image           String?
+  parentId        String?       // Ebeveyn yorumun ID'si (eğer bir yoruma yanıt ise)
+  createdAt       DateTime      @default(now())
 
-  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post            CommunityPost          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author          User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  attachedWork    CommunityLibraryWork?  @relation("CommentAttachedWork", fields: [attachedWorkId], references: [id], onDelete: SetNull)
+  attachedEntry   CommunityLibraryEntry? @relation("CommentAttachedEntry", fields: [attachedEntryId], references: [id], onDelete: SetNull)
+  poll            CommunityPostCommentPoll?
+  
+  parent          CommunityPostComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies         CommunityPostComment[] @relation("CommentReplies")
+  likes           CommunityPostCommentLike[]
+  bookmarks       CommunityPostCommentBookmark[]
+  reposts         CommunityPostCommentRepost[]
 
   @@index([postId])
   @@index([authorId])
+  @@index([parentId])
+}
+
+model CommunityPostCommentPoll {
+  id             String                          @id @default(cuid())
+  commentId      String                          @unique
+  question       String
+  createdAt      DateTime                        @default(now())
+  updatedAt      DateTime                        @updatedAt
+
+  comment        CommunityPostComment            @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  options        CommunityPostCommentPollOption[]
+}
+
+model CommunityPostCommentPollOption {
+  id        String                         @id @default(cuid())
+  pollId    String
+  text      String
+  createdAt DateTime                       @default(now())
+
+  poll      CommunityPostCommentPoll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes     CommunityPostCommentPollVote[]
+}
+
+model CommunityPostCommentPollVote {
+  id        String                         @id @default(cuid())
+  optionId  String
+  userId    String
+  createdAt DateTime                       @default(now())
+
+  option    CommunityPostCommentPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user      User                           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
+  @@index([optionId])
+  @@index([userId])
 }
 
 model CommunityTag {
@@ -1446,5 +1501,47 @@ model CommunityPostBookmark {
 
   @@unique([postId, userId])
   @@index([postId])
+  @@index([userId])
+}
+
+model CommunityPostCommentLike {
+  id        String               @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime             @default(now())
+
+  comment   CommunityPostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+  @@index([userId])
+}
+
+model CommunityPostCommentBookmark {
+  id        String               @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime             @default(now())
+
+  comment   CommunityPostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+  @@index([userId])
+}
+
+model CommunityPostCommentRepost {
+  id        String               @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime             @default(now())
+
+  comment   CommunityPostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
   @@index([userId])
 }
