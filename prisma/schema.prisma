@@ -205,6 +205,11 @@ model User {
   communityEventsCreated CommunityEvent[]             @relation("CommunityEventCreator")
   communityEventJoins    CommunityEventParticipant[]  @relation("CommunityEventParticipantUser")
   dailyTasks             UserDailyTask[]
+  communityPosts          CommunityPost[]
+  communityPostLikes      CommunityPostLike[]
+  communityPostComments   CommunityPostComment[]
+  communityPollVotes      CommunityPostPollVote[]
+  communityPostBookmarks  CommunityPostBookmark[]
 }
 
 model UserStat {
@@ -950,6 +955,7 @@ model Club {
   announcements ClubAnnouncement[]
   messages      ClubMessage[]
   libraryWorks  ClubLibraryWork[]
+  communityPosts CommunityPost[]
 
   @@index([slug])
   @@index([ownerId])
@@ -1174,6 +1180,7 @@ model CommunityLibraryWork {
   author    User                     @relation("CommunityLibraryWorkAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   entries   CommunityLibraryEntry[]
   followers CommunityLibraryFollow[]
+  communityPosts CommunityPost[]
 
   @@index([category])
   @@index([authorId])
@@ -1220,6 +1227,7 @@ model CommunityLibraryEntry {
   work    CommunityLibraryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
   author  User                 @relation("CommunityLibraryEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   viewsBy CommunityLibraryEntryView[]
+  communityPosts CommunityPost[]
 
   @@index([workId])
   @@index([authorId])
@@ -1306,4 +1314,137 @@ model UserDailyTask {
   @@index([date])
 }
 
+// ===========================================
+// TOPLULUK GÖNDERİ SİSTEMİ
+// ===========================================
 
+model CommunityPost {
+  id              String                 @id @default(cuid())
+  content         String
+  category        String                 // "KESFET", "DUYURU", "PROJE"
+  authorId        String
+  attachedWorkId  String?
+  attachedEntryId String?
+  clubId          String?                // Opsiyonel: Proje gönderileri için ilgili kulüp
+  image           String?
+  repostOfId      String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  // Relations
+  author          User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  attachedWork    CommunityLibraryWork?  @relation(fields: [attachedWorkId], references: [id], onDelete: SetNull)
+  attachedEntry   CommunityLibraryEntry? @relation(fields: [attachedEntryId], references: [id], onDelete: SetNull)
+  club            Club?                  @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  repostOf        CommunityPost?         @relation("CommunityReposts", fields: [repostOfId], references: [id], onDelete: Cascade)
+  reposts         CommunityPost[]        @relation("CommunityReposts")
+  likes           CommunityPostLike[]
+  comments        CommunityPostComment[]
+  tags            CommunityPostTagMap[]
+  poll            CommunityPostPoll?
+  bookmarks       CommunityPostBookmark[]
+
+  @@index([authorId])
+  @@index([category])
+  @@index([createdAt])
+}
+
+model CommunityPostLike {
+  id        String        @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime      @default(now())
+
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+}
+
+model CommunityPostComment {
+  id        String        @id @default(cuid())
+  postId    String
+  content   String
+  authorId  String
+  createdAt DateTime      @default(now())
+
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([authorId])
+}
+
+model CommunityTag {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  useCount  Int           @default(0)
+  createdAt DateTime      @default(now())
+
+  posts     CommunityPostTagMap[]
+}
+
+model CommunityPostTagMap {
+  postId    String
+  tagId     String
+
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag       CommunityTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([postId])
+  @@index([tagId])
+}
+
+model CommunityPostPoll {
+  id             String                  @id @default(cuid())
+  postId         String                  @unique
+  question       String
+  expiresAt      DateTime?
+  createdAt      DateTime                @default(now())
+
+  post           CommunityPost           @relation(fields: [postId], references: [id], onDelete: Cascade)
+  options        CommunityPostPollOption[]
+}
+
+model CommunityPostPollOption {
+  id        String        @id @default(cuid())
+  pollId    String
+  text      String
+  createdAt DateTime      @default(now())
+
+  poll      CommunityPostPoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes     CommunityPostPollVote[]
+
+  @@index([pollId])
+}
+
+model CommunityPostPollVote {
+  id        String        @id @default(cuid())
+  optionId  String
+  userId    String
+  createdAt DateTime      @default(now())
+
+  option    CommunityPostPollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user      User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([optionId, userId])
+  @@index([optionId])
+  @@index([userId])
+}
+
+model CommunityPostBookmark {
+  id        String        @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime      @default(now())
+
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+}

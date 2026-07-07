@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
+import { useSearchParams } from "next/navigation";
 
 const MDEditor = dynamic(
   () => import("@uiw/react-md-editor").then((mod) => mod.default),
@@ -456,6 +457,29 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
   const [followingWorkId, setFollowingWorkId] = React.useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = React.useState<DeleteConfirmation | null>(null);
   const viewedEntryIdsRef = React.useRef<Set<string>>(new Set());
+
+  const searchParams = useSearchParams();
+  const workIdParam = searchParams.get("workId");
+  const entryIdParam = searchParams.get("entryId");
+  const [initializedFromUrl, setInitializedFromUrl] = React.useState(false);
+
+  React.useEffect(() => {
+    if (works.length > 0 && !loading && !initializedFromUrl) {
+      if (workIdParam) {
+        const foundWork = works.find(w => w.id === workIdParam);
+        if (foundWork) {
+          setSelectedWork(foundWork);
+          if (entryIdParam) {
+            const foundEntry = foundWork.entries.find(e => e.id === entryIdParam);
+            if (foundEntry) {
+              setSelectedEntry(foundEntry);
+            }
+          }
+        }
+      }
+      setInitializedFromUrl(true);
+    }
+  }, [works, loading, workIdParam, entryIdParam, initializedFromUrl]);
 
   const isManager = isAdmin;
 

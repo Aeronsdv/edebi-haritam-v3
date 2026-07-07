@@ -223,7 +223,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                   <Link href="/topluluk">
                                     <span className="relative">
                                       Topluluk
-                                      <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none animate-bounce">Yakında</span>
+                                      <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none">BETA</span>
                                     </span>
                                   </Link>
                                 </NavigationMenuLink>
@@ -531,7 +531,7 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                 >
                                                     <span className="relative">
                                                         Topluluk
-                                                        <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none animate-bounce">Yakında</span>
+                                                        <span className="absolute -top-3 -right-3 text-[9px] font-bold bg-blue-500 text-white px-1 py-0.5 rounded-full leading-none">BETA</span>
                                                     </span>
                                                 </Link>
 

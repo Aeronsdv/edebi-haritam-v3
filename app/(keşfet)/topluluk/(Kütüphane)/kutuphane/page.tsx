@@ -101,7 +101,7 @@ export default function CommunityLibraryPage() {
       <section className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
         <div className="flex flex-col lg:flex-row relative gap-6 w-full">
           {/* Sol Sidebar (Desktop) */}
-          <div className="hidden lg:block lg:w-1/4">
+          <div className="hidden lg:block lg:w-80 lg:shrink-0">
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
               <CommunityLeftSidebar />
             </StickyBox>
@@ -129,7 +129,7 @@ export default function CommunityLibraryPage() {
           </div>
 
           {/* Orta Kütüphane Paneli */}
-          <div className="w-full lg:flex-1 flex flex-col gap-6 mt-6 lg:mt-0">
+          <div className="w-full lg:flex-1 lg:min-w-0 flex flex-col gap-6 mt-6 lg:mt-0">
             <CommunityLibraryPanel
               works={works}
               loading={loading}
@@ -141,7 +141,7 @@ export default function CommunityLibraryPage() {
           </div>
 
           {/* Sağ Sidebar (Desktop) */}
-          <div className="hidden lg:block lg:w-1/4">
+          <div className="hidden lg:block lg:w-80 lg:shrink-0">
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
               <CommunityLibrarySidebar works={works} loading={loading} />
             </StickyBox>

@@ -65,6 +65,7 @@ export async function GET() {
             return byId;
         });
         await checkEntity('user', (ids) => prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true } }));
+        await checkEntity('community_post', (ids) => (prisma as any).communityPost.findMany({ where: { id: { in: ids } }, select: { id: true } }));
 
         // Stale tespiti: aynı entityId+entityType+purpose kombinasyonunda
         // birden fazla görsel varsa en yenisi hariç diğerleri stale
