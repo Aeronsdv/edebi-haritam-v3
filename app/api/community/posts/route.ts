@@ -255,7 +255,194 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ posts: serializedPosts });
+    let commentReposts: any[] = [];
+    if (!category || category === "all" || category === "KESFET") {
+      commentReposts = await (prisma as any).communityPostCommentRepost.findMany({
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          comment: {
+            include: {
+              author: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  image: true,
+                },
+              },
+              attachedWork: {
+                select: {
+                  id: true,
+                  title: true,
+                  category: true,
+                  description: true,
+                },
+              },
+              attachedEntry: {
+                select: {
+                  id: true,
+                  title: true,
+                  season: true,
+                  episode: true,
+                  pageNumber: true,
+                },
+              },
+              likes: {
+                select: {
+                  userId: true,
+                },
+              },
+              bookmarks: {
+                select: {
+                  userId: true,
+                },
+              },
+              reposts: {
+                select: {
+                  userId: true,
+                },
+              },
+              replies: {
+                select: {
+                  id: true,
+                },
+              },
+              poll: {
+                include: {
+                  options: {
+                    include: {
+                      votes: {
+                        select: {
+                          userId: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              parent: {
+                include: {
+                  author: {
+                    select: {
+                      id: true,
+                      name: true,
+                      email: true,
+                    },
+                  },
+                },
+              },
+              post: {
+                include: {
+                  author: {
+                    select: {
+                      id: true,
+                      name: true,
+                      email: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      });
+    }
+
+    const serializedCommentReposts = commentReposts.map((repost: any) => {
+      const comment = repost.comment;
+      if (!comment) return null;
+      const totalVotes = comment.poll
+        ? comment.poll.options.reduce((sum: number, opt: any) => sum + opt.votes.length, 0)
+        : 0;
+      const userVoteOptionId = comment.poll
+        ? comment.poll.options.find((opt: any) => opt.votes.some((v: any) => v.userId === currentUserId))?.id
+        : null;
+
+      const replyToAuthor = comment.parent 
+        ? comment.parent.author 
+        : comment.post?.author;
+      const replyToUsername = replyToAuthor?.email 
+        ? replyToAuthor.email.split("@")[0] 
+        : (replyToAuthor?.name || "uye");
+
+      return {
+        id: `comment-repost-${repost.id}`,
+        content: "",
+        category: "KESFET",
+        createdAt: repost.createdAt,
+        isCommentRepost: true,
+        author: {
+          id: repost.user.id,
+          name: repost.user.name || "Edebi Haritam Üyesi",
+          username: repost.user.email ? repost.user.email.split("@")[0] : "edebi_uye",
+          image: repost.user.image,
+        },
+        attachedWork: null,
+        attachedEntry: null,
+        club: null,
+        image: null,
+        likesCount: 0,
+        isLiked: false,
+        commentsCount: 0,
+        tags: [],
+        poll: null,
+        isBookmarked: false,
+        isReposted: comment.reposts.some((r: any) => r.userId === currentUserId),
+        repostsCount: comment.reposts.length,
+        repostOf: {
+          id: comment.id,
+          content: comment.content,
+          category: "KESFET",
+          createdAt: comment.createdAt,
+          image: comment.image,
+          isComment: true,
+          postId: comment.postId,
+          replyToUsername,
+          replyToUserId: replyToAuthor?.id || null,
+          author: {
+            id: comment.author.id,
+            name: comment.author.name || "Edebi Haritam Üyesi",
+            username: comment.author.email ? comment.author.email.split("@")[0] : "edebi_uye",
+            image: comment.author.image,
+          },
+          attachedWork: comment.attachedWork,
+          attachedEntry: comment.attachedEntry,
+          club: null,
+          likesCount: comment.likes.length,
+          isLiked: comment.likes.some((l: any) => l.userId === currentUserId),
+          commentsCount: comment.replies.length,
+          poll: comment.poll
+            ? {
+                id: comment.poll.id,
+                question: comment.poll.question,
+                options: comment.poll.options.map((opt: any) => ({
+                  id: opt.id,
+                  label: opt.text,
+                  percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
+                  voteCount: opt.votes.length,
+                })),
+                totalVotes,
+                userVoteOptionId,
+              }
+            : null,
+        },
+      };
+    }).filter(Boolean);
+
+    const allPosts = [...serializedPosts, ...serializedCommentReposts];
+    allPosts.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return NextResponse.json({ posts: allPosts });
   } catch (error) {
     console.error("Posts GET error:", error);
     return NextResponse.json({ error: "Gönderiler yüklenirken bir hata oluştu." }, { status: 500 });

@@ -92,6 +92,11 @@ interface Post {
   isReposted: boolean
   repostsCount: number
   repostOf?: Post | null
+  isComment?: boolean
+  isCommentRepost?: boolean
+  postId?: string | null
+  replyToUsername?: string | null
+  replyToUserId?: string | null
 }
 
 interface Comment {
@@ -99,6 +104,18 @@ interface Comment {
   content: string
   createdAt: string
   author: PostAuthor
+  image?: string | null
+  attachedWork?: { id: string; title: string; category: string; description: string | null } | null
+  attachedEntry?: { id: string; title: string; season?: number | null; episode?: number | null; pageNumber?: number | null } | null
+  poll?: PostPoll | null
+  likesCount?: number
+  isLiked?: boolean
+  bookmarksCount?: number
+  isBookmarked?: boolean
+  repostsCount?: number
+  isReposted?: boolean
+  repliesCount?: number
+  parentId?: string | null
 }
 
 // Sağ Sidebar bileşeni (Dinamik etiketlerle)
@@ -195,9 +212,9 @@ const renderPostContent = (text: string) => {
   });
 };
 
-const AnimatedCounter = ({ count }: { count: number }) => {
+const AnimatedCounter = ({ count, className, containerClass }: { count: number, className?: string, containerClass?: string }) => {
   return (
-    <span className="inline-flex items-center overflow-hidden h-5 relative select-none">
+    <span className={`inline-flex items-center overflow-hidden h-5 relative select-none ${containerClass || ""}`}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={count}
@@ -205,7 +222,7 @@ const AnimatedCounter = ({ count }: { count: number }) => {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -12, opacity: 0 }}
           transition={{ type: "spring", stiffness: 350, damping: 20 }}
-          className="font-bold font-sans text-xs tracking-tight"
+          className={className || "font-bold font-sans text-xs tracking-tight"}
         >
           {count}
         </motion.span>
@@ -213,6 +230,50 @@ const AnimatedCounter = ({ count }: { count: number }) => {
     </span>
   );
 };
+
+const formatFullDateTime = (dateInput: Date | string | number | null | undefined): string => {
+  if (!dateInput) return ""
+  const date = new Date(dateInput)
+  
+  let hours = date.getHours()
+  const minutes = date.getMinutes().toString().padStart(2, "0")
+  const ampm = hours >= 12 ? "PM" : "AM"
+  hours = hours % 12
+  hours = hours ? hours : 12
+  
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  const monthName = months[date.getMonth()]
+  const day = date.getDate()
+  const year = date.getFullYear()
+  
+  return `${hours}:${minutes} ${ampm} · ${monthName} ${day}, ${year}`
+}
+
+const getViewsCount = (postId: string, likes: number, comments: number): string => {
+  let hash = 0
+  for (let i = 0; i < postId.length; i++) {
+    hash = postId.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  const baseViews = Math.abs(hash % 900) + 120
+  const finalViews = baseViews + (likes * 25) + (comments * 12)
+  
+  if (finalViews >= 1000000) {
+    return (finalViews / 1000000).toFixed(1) + "M"
+  }
+  if (finalViews >= 1000) {
+    return (finalViews / 1000).toFixed(1) + "K"
+  }
+  return finalViews.toString()
+}
+
+const shortenName = (name: string | null | undefined): string => {
+  if (!name) return ""
+  const parts = name.trim().split(/\s+/)
+  if (parts.length >= 3) {
+    return `${parts[0]} ${parts[parts.length - 1]}`
+  }
+  return name
+}
 
 export default function Home() {
   const { data: session, status } = useSession()
@@ -303,6 +364,18 @@ export default function Home() {
   const [mediaComments, setMediaComments] = React.useState<Comment[]>([])
   const [loadingMediaComments, setLoadingMediaComments] = React.useState(false)
   const [mediaCommentText, setMediaCommentText] = React.useState("")
+  
+  // Dedicated states for media modal comment editor
+  const [libraryPickerSource, setLibraryPickerSource] = React.useState<"main" | "comment" | "media">("main")
+  const [mediaAttachedWork, setMediaAttachedWork] = React.useState<any | null>(null)
+  const [mediaAttachedEntry, setMediaAttachedEntry] = React.useState<any | null>(null)
+  const [mediaShowPollBuilder, setMediaShowPollBuilder] = React.useState<boolean>(false)
+  const [mediaPollQuestion, setMediaPollQuestion] = React.useState<string>("")
+  const [mediaPollOptions, setMediaPollOptions] = React.useState<string[]>(["", ""])
+  const [mediaAttachedImage, setMediaAttachedImage] = React.useState<string | null>(null)
+  const [mediaUploadingImage, setMediaUploadingImage] = React.useState<boolean>(false)
+  const mediaImageInputRef = React.useRef<HTMLInputElement | null>(null)
+
   const [isMobile, setIsMobile] = React.useState(false)
 
   React.useEffect(() => {
@@ -316,38 +389,150 @@ export default function Home() {
     if (activeMediaPostId) {
       setLoadingMediaComments(true)
       const mainPost = posts.find(p => p.id === activeMediaPostId);
-      const targetId = mainPost?.repostOf?.id || activeMediaPostId;
-      fetch(`/api/community/posts/${targetId}/comments`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.comments) {
-            setMediaComments(data.comments)
-          }
-        })
-        .catch(err => console.error(err))
-        .finally(() => setLoadingMediaComments(false))
+      const targetPost = mainPost?.repostOf || mainPost;
+      
+      if (targetPost) {
+        const actualPostId = targetPost.isComment ? targetPost.postId : targetPost.id;
+        const parentId = targetPost.isComment ? targetPost.id : null;
+        
+        let url = `/api/community/posts/${actualPostId}/comments`;
+        if (parentId) {
+          url += `?parentId=${parentId}`;
+        }
+        
+        fetch(url)
+          .then(res => res.json())
+          .then(data => {
+            if (data.comments) {
+              setMediaComments(data.comments)
+            }
+          })
+          .catch(err => console.error(err))
+          .finally(() => setLoadingMediaComments(false))
+      } else {
+        setLoadingMediaComments(false)
+      }
     } else {
       setMediaComments([])
     }
   }, [activeMediaPostId])
 
-  const handlePublishMediaComment = async (postId: string) => {
-    if (mediaCommentText.trim() === "") return
+  const getMediaTargetPost = () => {
+    if (!activeMediaPostId) return null
+    const foundPost = posts.find(p => p.id === activeMediaPostId)
+    if (foundPost) {
+      return foundPost.repostOf || foundPost
+    }
+    return null
+  }
+
+  const handleMediaImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setMediaUploadingImage(true)
+    const formDataUpload = new FormData()
+    formDataUpload.append("image", file)
+    formDataUpload.append("entityId", "temp-media-comment-" + Date.now())
+    formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
+    formDataUpload.append("purpose", "COMMENT_IMAGE")
+
     try {
-      const res = await fetch(`/api/community/posts/${postId}/comments`, {
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formDataUpload,
+      })
+
+      if (!response.ok) {
+        throw new Error("Görsel yüklenemedi.")
+      }
+
+      const data = await response.json()
+      if (data.success && data.url) {
+        setMediaAttachedImage(data.url)
+        toast({
+          title: "Görsel Eklendi",
+          description: "Görsel yoruma başarıyla iliştirildi.",
+        })
+      }
+    } catch (err: any) {
+      toast({
+        title: "Hata",
+        description: err.message || "Görsel yüklenirken bir hata oluştu.",
+        variant: "destructive",
+      })
+    } finally {
+      setMediaUploadingImage(false)
+    }
+  }
+
+  const handleMediaAddPollOption = () => {
+    if (mediaPollOptions.length < 4) {
+      setMediaPollOptions([...mediaPollOptions, ""])
+    }
+  }
+
+  const handleMediaRemovePollOption = (index: number) => {
+    if (mediaPollOptions.length > 2) {
+      setMediaPollOptions(mediaPollOptions.filter((_, i) => i !== index))
+    }
+  }
+
+  const handleMediaPollOptionChange = (index: number, val: string) => {
+    const updated = [...mediaPollOptions]
+    updated[index] = val
+    setMediaPollOptions(updated)
+  }
+
+  const handlePublishMediaComment = async (postId: string) => {
+    const isTextEmpty = mediaCommentText.trim() === ""
+    const isPollActive = mediaShowPollBuilder && mediaPollQuestion.trim() !== ""
+    const hasImage = !!mediaAttachedImage
+
+    if (isTextEmpty && !isPollActive && !hasImage) return
+
+    const targetPost = getMediaTargetPost()
+    const actualPostId = targetPost?.isComment ? targetPost.postId : targetPost?.id
+    const parentId = targetPost?.isComment ? targetPost.id : null
+
+    if (!actualPostId) return
+
+    try {
+      const res = await fetch(`/api/community/posts/${actualPostId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: mediaCommentText }),
+        body: JSON.stringify({ 
+          content: mediaCommentText,
+          image: mediaAttachedImage,
+          attachedWorkId: mediaAttachedWork?.id || null,
+          attachedEntryId: mediaAttachedEntry?.id || null,
+          parentId,
+          poll: isPollActive ? {
+            question: mediaPollQuestion,
+            options: mediaPollOptions.filter(o => o.trim() !== "")
+          } : null,
+        }),
       })
       const data = await res.json()
       if (res.ok && data.success) {
-        setMediaComments(prev => [...prev, data.comment])
+        setMediaComments(prev => [data.comment, ...prev])
         setMediaCommentText("")
+        setMediaAttachedImage(null)
+        setMediaAttachedWork(null)
+        setMediaAttachedEntry(null)
+        setMediaShowPollBuilder(false)
+        setMediaPollQuestion("")
+        setMediaPollOptions(["", ""])
+        
         setPosts(prev => prev.map(p => {
-          if (p.id === postId) {
+          if (p.id === activeMediaPostId || p.id === postId) {
             return {
               ...p,
-              commentsCount: p.commentsCount + 1
+              commentsCount: p.commentsCount + 1,
+              repostOf: p.repostOf ? {
+                ...p.repostOf,
+                commentsCount: p.repostOf.commentsCount + 1
+              } : null
             }
           }
           if (p.repostOf && p.repostOf.id === postId) {
@@ -362,9 +547,140 @@ export default function Home() {
           return p
         }))
         toast({ title: "Yorum Gönderildi", description: "Yorumunuz başarıyla eklendi." })
+      } else {
+        toast({ title: "Hata", description: data.error || "Yorum eklenemedi.", variant: "destructive" })
       }
     } catch (err) {
       console.error(err)
+    }
+  }
+
+  const handleLikeComment = async (commentId: string) => {
+    try {
+      const res = await fetch(`/api/community/comments/${commentId}/like`, { method: "POST" })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setMediaComments(prev => prev.map(c => {
+          if (c.id === commentId) {
+            return {
+              ...c,
+              isLiked: data.liked,
+              likesCount: data.liked ? (c.likesCount || 0) + 1 : (c.likesCount || 1) - 1
+            }
+          }
+          return c
+        }))
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleRepostComment = async (commentId: string) => {
+    try {
+      const res = await fetch(`/api/community/comments/${commentId}/repost`, { method: "POST" })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        toast({ title: "Başarılı", description: data.message })
+        setMediaComments(prev => prev.map(c => {
+          if (c.id === commentId) {
+            return {
+              ...c,
+              isReposted: data.isReposted,
+              repostsCount: data.isReposted ? (c.repostsCount || 0) + 1 : (c.repostsCount || 1) - 1
+            }
+          }
+          return c
+        }))
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleBookmarkComment = async (commentId: string) => {
+    try {
+      const res = await fetch(`/api/community/comments/${commentId}/bookmark`, { method: "POST" })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        toast({ title: "Başarılı", description: data.message })
+        setMediaComments(prev => prev.map(c => {
+          if (c.id === commentId) {
+            return {
+              ...c,
+              isBookmarked: data.isBookmarked
+            }
+          }
+          return c
+        }))
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleShareComment = async (comment: any) => {
+    const shareUrl = `${window.location.origin}/topluluk/${comment.postId || comment.id}`
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${comment.author.name} Yanıtı`,
+          text: comment.content,
+          url: shareUrl,
+        })
+      } catch (err) {
+        console.error(err)
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(shareUrl)
+        toast({ title: "Başarılı", description: "Bağlantı panoya kopyalandı." })
+      } catch (err) {
+        toast({ title: "Hata", description: "Bağlantı kopyalanamadı.", variant: "destructive" })
+      }
+    }
+  }
+
+  const handleVoteCommentPoll = async (commentId: string, optionId: string) => {
+    if (!session) {
+      toast({
+        title: "Giriş Yapmalısınız",
+        description: "Oy kullanmak için lütfen giriş yapın.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      const res = await fetch(`/api/community/comments/${commentId}/vote`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ optionId }),
+      })
+
+      if (!res.ok) {
+        const errData = await res.json()
+        throw new Error(errData.error || "Oy kaydedilemedi.")
+      }
+
+      const data = await res.json()
+      if (data.success) {
+        setMediaComments((prevComments) =>
+          prevComments.map((c) =>
+            c.id === commentId ? { ...c, poll: data.poll } : c
+          )
+        )
+        toast({
+          title: "Oyunuz Kaydedildi",
+          description: "Anket oylaması başarıyla güncellendi.",
+        })
+      }
+    } catch (err: any) {
+      toast({
+        title: "Hata",
+        description: err.message || "Bir hata oluştu.",
+        variant: "destructive",
+      })
     }
   }
 
@@ -515,7 +831,8 @@ export default function Home() {
   }
 
   // Kütüphane Eserlerini Yükle (Modal açıldığında)
-  const openLibraryPicker = async () => {
+  const openLibraryPicker = async (source: "main" | "comment" | "media" = "main") => {
+    setLibraryPickerSource(source)
     setShowLibraryPicker(true)
     setLoadingLibrary(true)
     try {
@@ -645,9 +962,12 @@ export default function Home() {
   }
 
   // Gönderi beğenme
-  const handleLikePost = async (postId: string) => {
+  const handleLikePost = async (postId: string, isComment?: boolean) => {
     try {
-      const res = await fetch(`/api/community/posts/${postId}/like`, { method: "POST" })
+      const url = isComment 
+        ? `/api/community/comments/${postId}/like`
+        : `/api/community/posts/${postId}/like`;
+      const res = await fetch(url, { method: "POST" })
       const data = await res.json()
       if (res.ok && data.success) {
         setPosts(prev => prev.map(p => {
@@ -677,9 +997,12 @@ export default function Home() {
     }
   }
 
-  const handleRepostPost = async (postId: string) => {
+  const handleRepostPost = async (postId: string, isComment?: boolean) => {
     try {
-      const res = await fetch(`/api/community/posts/${postId}/repost`, { method: "POST" })
+      const url = isComment
+        ? `/api/community/comments/${postId}/repost`
+        : `/api/community/posts/${postId}/repost`;
+      const res = await fetch(url, { method: "POST" })
       const data = await res.json()
       if (res.ok && data.success) {
         toast({ title: "Başarılı", description: data.message })
@@ -693,9 +1016,12 @@ export default function Home() {
     }
   }
 
-  const handleBookmarkPost = async (postId: string) => {
+  const handleBookmarkPost = async (postId: string, isComment?: boolean) => {
     try {
-      const res = await fetch(`/api/community/posts/${postId}/bookmark`, { method: "POST" })
+      const url = isComment
+        ? `/api/community/comments/${postId}/bookmark`
+        : `/api/community/posts/${postId}/bookmark`;
+      const res = await fetch(url, { method: "POST" })
       const data = await res.json()
       if (res.ok && data.success) {
         toast({ title: "Başarılı", description: data.message })
@@ -793,6 +1119,7 @@ export default function Home() {
   }
 
   const openCommentLibraryPicker = async (postId: string) => {
+    setLibraryPickerSource("comment")
     setLibraryPickerActiveCommentPostId(postId)
     setShowLibraryPicker(true)
     setLoadingLibrary(true)
@@ -831,14 +1158,15 @@ export default function Home() {
     setCommentPollOptions(prev => ({ ...prev, [postId]: updated }))
   }
 
-  const handlePublishComment = async (postId: string) => {
-    const content = newCommentText[postId] || ""
-    const img = commentAttachedImage[postId] || null
-    const work = commentAttachedWork[postId] || null
-    const entry = commentAttachedEntry[postId] || null
-    const pollActive = commentShowPollBuilder[postId] || false
-    const pollQ = commentPollQuestion[postId] || ""
-    const pollOpts = commentPollOptions[postId] || ["", ""]
+  const handlePublishComment = async (targetPost: Post, parentFeedPostId: string) => {
+    const keyId = targetPost.id
+    const content = newCommentText[keyId] || ""
+    const img = commentAttachedImage[keyId] || null
+    const work = commentAttachedWork[keyId] || null
+    const entry = commentAttachedEntry[keyId] || null
+    const pollActive = commentShowPollBuilder[keyId] || false
+    const pollQ = commentPollQuestion[keyId] || ""
+    const pollOpts = commentPollOptions[keyId] || ["", ""]
 
     const isTextEmpty = content.trim() === ""
     const isPollActive = pollActive && pollQ.trim() !== ""
@@ -846,8 +1174,13 @@ export default function Home() {
 
     if (isTextEmpty && !isPollActive && !hasImage) return
 
+    const actualPostId = targetPost.isComment ? targetPost.postId : targetPost.id
+    const parentId = targetPost.isComment ? targetPost.id : null
+
+    if (!actualPostId) return
+
     try {
-      const res = await fetch(`/api/community/posts/${postId}/comments`, {
+      const res = await fetch(`/api/community/posts/${actualPostId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -855,6 +1188,7 @@ export default function Home() {
           image: img,
           attachedWorkId: work?.id || null,
           attachedEntryId: entry?.id || null,
+          parentId,
           poll: isPollActive ? {
             question: pollQ,
             options: pollOpts.filter(o => o.trim() !== "")
@@ -864,19 +1198,38 @@ export default function Home() {
       const data = await res.json()
       if (res.ok && data.success) {
         setPosts(prev => prev.map(p => {
-          if (p.id === postId) {
+          if (p.id === parentFeedPostId) {
+            return { 
+              ...p, 
+              commentsCount: p.commentsCount + 1,
+              repostOf: p.repostOf ? {
+                ...p.repostOf,
+                commentsCount: p.repostOf.commentsCount + 1
+              } : null
+            }
+          }
+          if (p.id === keyId) {
             return { ...p, commentsCount: p.commentsCount + 1 }
+          }
+          if (p.repostOf && p.repostOf.id === keyId) {
+            return {
+              ...p,
+              repostOf: {
+                ...p.repostOf,
+                commentsCount: p.repostOf.commentsCount + 1
+              }
+            }
           }
           return p
         }))
-        setNewCommentText(prev => ({ ...prev, [postId]: "" }))
-        setShowCommentInput(prev => ({ ...prev, [postId]: false }))
-        setCommentAttachedImage(prev => ({ ...prev, [postId]: null }))
-        setCommentAttachedWork(prev => ({ ...prev, [postId]: null }))
-        setCommentAttachedEntry(prev => ({ ...prev, [postId]: null }))
-        setCommentShowPollBuilder(prev => ({ ...prev, [postId]: false }))
-        setCommentPollQuestion(prev => ({ ...prev, [postId]: "" }))
-        setCommentPollOptions(prev => ({ ...prev, [postId]: ["", ""] }))
+        setNewCommentText(prev => ({ ...prev, [keyId]: "" }))
+        setShowCommentInput(prev => ({ ...prev, [keyId]: false }))
+        setCommentAttachedImage(prev => ({ ...prev, [keyId]: null }))
+        setCommentAttachedWork(prev => ({ ...prev, [keyId]: null }))
+        setCommentAttachedEntry(prev => ({ ...prev, [keyId]: null }))
+        setCommentShowPollBuilder(prev => ({ ...prev, [keyId]: false }))
+        setCommentPollQuestion(prev => ({ ...prev, [keyId]: "" }))
+        setCommentPollOptions(prev => ({ ...prev, [keyId]: ["", ""] }))
         toast({ title: "Başarılı", description: "Yorumunuz paylaşıldı." })
       } else {
         toast({ title: "Hata", description: data.error || "Yorum eklenemedi.", variant: "destructive" })
@@ -953,7 +1306,7 @@ export default function Home() {
         </p>
         <button 
           onClick={() => signIn("google")} 
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-2xl transition-all shadow-lg shadow-blue-500/25"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-2xl transition-all"
         >
           Giriş Yap
         </button>
@@ -1004,11 +1357,11 @@ export default function Home() {
 
               {/* Gönderi Paylaşma Kutusu */}
               <div className="w-full">
-                <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-5 backdrop-blur-lg shadow-lg shadow-black/5 relative">
+                <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-5 backdrop-blur-lg relative">
                   <div className="flex gap-4">
                     {/* Sol Sütun: Avatar */}
                     <div className="shrink-0">
-                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-blue-500/10 select-none">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm select-none">
                         {session?.user?.image ? (
                           <img src={session.user.image} alt={session.user.name || "Profil"} className="w-full h-full object-cover" />
                         ) : (
@@ -1091,7 +1444,7 @@ export default function Home() {
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: 10 }}
-                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border-2 dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2 shadow-2xl backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto"
+                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border-2 dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2  backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto"
                             >
                               <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-widest text-neutral-400">
                                 Etiket Önerileri
@@ -1128,7 +1481,7 @@ export default function Home() {
                           <button
                             type="button"
                             onClick={() => setAttachedImage(null)}
-                            className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 transition-all shadow-md"
+                            className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 transition-all "
                             title="Görseli kaldır"
                           >
                             <X size={14} />
@@ -1211,11 +1564,11 @@ export default function Home() {
                       )}
 
                       {/* Paylaşım Alt Bar Butonları */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-black/5 dark:border-white/5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={openLibraryPicker}
+                            onClick={() => openLibraryPicker("main")}
                             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 transition-all font-semibold text-xs text-neutral-700 dark:text-neutral-200"
                           >
                             <Library size={13} />
@@ -1292,13 +1645,13 @@ export default function Home() {
                       <span>Keşfet</span>
                     </button>
                   </li>
-                  <li className={`p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "DUYURU" ? "bg-rose-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
+                  <li className={`p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "DUYURU" ? "bg-blue-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
                     <button onClick={() => setActiveTab("DUYURU")} className="flex items-center gap-2 w-full text-base font-medium">
                       <Megaphone size={20} />
                       <span>Duyurular</span>
                     </button>
                   </li>
-                  <li className={`rounded-r-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "PROJE" ? "bg-indigo-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
+                  <li className={`rounded-r-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "PROJE" ? "bg-blue-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
                     <button onClick={() => setActiveTab("PROJE")} className="flex items-center gap-2 w-full text-base font-medium">
                       <FolderKanban size={20} />
                       <span>Projeler</span>
@@ -1315,7 +1668,7 @@ export default function Home() {
                     <p className="text-sm text-neutral-500">Gönderiler yükleniyor...</p>
                   </div>
                 ) : posts.length > 0 ? (
-                  <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg shadow-lg shadow-black/5 overflow-hidden flex flex-col">
+                  <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg    overflow-hidden flex flex-col">
                     {posts.map((post, index) => {
                       const displayPost = post.repostOf || post;
                       const targetPost = displayPost;
@@ -1325,10 +1678,10 @@ export default function Home() {
                           {index > 0 && <hr className="border-black/5 dark:border-white/5 mx-6" />}
                           <div 
                             onClick={() => router.push(`/topluluk/${targetPost.id}`)}
-                            className="cursor-pointer p-6 flex gap-4 items-start hover:bg-black/5 dark:hover:bg-white/5 transition-colors relative"
+                            className={`cursor-pointer flex gap-4 items-start hover:bg-black/5 dark:hover:bg-white/5 transition-colors relative ${post.repostOf ? "pt-6 pb-3 px-6" : "p-6"}`}
                           >
                             {/* Sol Kolon: Profil Resmi */}
-                            <div className="w-12 h-12 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5">
+                            <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5">
                               {targetPost.author.image ? (
                                 <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
                               ) : (
@@ -1339,60 +1692,81 @@ export default function Home() {
                             {/* Sağ Kolon: Geri Kalan Tüm İçerikler */}
                             <div className="flex-1 flex flex-col gap-4 min-w-0">
                               {post.repostOf && (
-                                <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 -mb-1">
-                                  <Repeat2 size={13} className="text-emerald-500 animate-pulse" />
-                                  <span>{post.author.name} Yeniden Paylaştı</span>
+                                <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 -mb-4">
+                                  <Repeat2 size={13} className="text-emerald-500" />
+                                  <span>{shortenName(post.author.name)} Yeniden Paylaştı</span>
                                 </div>
                               )}
                               {/* Üst Kısım: İsimler, Zaman ve Sil Butonu */}
-                              <div className="flex items-start justify-between gap-4 flex-wrap">
-                                <div className="flex flex-col">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-base font-semibold">{targetPost.author.name}</span>
-                                    <span className="text-xs text-neutral-500 dark:text-neutral-400">@{targetPost.author.username}</span>
+                              <div className="flex items-start justify-start flex-col">
+                                
+                                <div className="flex items-start justify-between gap-2 w-full min-w-0">
+                                  <div className="flex flex-col min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className="text-base font-semibold truncate shrink-0 max-w-[140px] sm:max-w-xs">{shortenName(targetPost.author.name)}</span>
+                                      <span className="text-xs text-neutral-500 dark:text-neutral-400 truncate min-w-0">@{targetPost.author.username}</span>
+                                    </div>
+                                    {(targetPost.category === "DUYURU" || targetPost.category === "PROJE") && (
+                                      <div className="mt-1 mb-2 flex">
+                                        {targetPost.category === "DUYURU" && (
+                                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-rose-600 dark:text-rose-400 bg-rose-200 dark:bg-rose-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
+                                            Duyuru
+                                          </span>
+                                        )}
+                                        {targetPost.category === "PROJE" && (
+                                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-200 dark:bg-blue-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
+                                            Proje
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                    {/* Kime yanıt olarak bilgisi */}
+                                    {targetPost.isComment && targetPost.replyToUsername && (
+                                      <div className="text-xs text-neutral-500 mt-1 select-none mb-2">
+                                        {targetPost.replyToUserId ? (
+                                          <>
+                                            <span 
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                router.push(`/kullanicilar/${targetPost.replyToUserId}`);
+                                              }}
+                                              className="text-blue-500 hover:underline cursor-pointer font-semibold"
+                                            >
+                                              @{targetPost.replyToUsername}
+                                            </span>
+                                            <span> kullanıcısına yanıt olarak</span>
+                                          </>
+                                        ) : (
+                                          <span>@{targetPost.replyToUsername} kullanıcısına yanıt olarak</span>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
-                                  {/* Kategori Rozeti */}
-                                  <div className="flex items-center gap-2 mt-1">
-                                    {targetPost.category === "DUYURU" && (
-                                      <span className="bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-lg text-[10px] font-bold">
-                                        Resmi Duyuru
-                                      </span>
-                                    )}
-                                    {targetPost.category === "PROJE" && (
-                                      <span className="bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-lg text-[10px] font-bold">
-                                        Proje {targetPost.club ? `· ${targetPost.club.name}` : ""}
-                                      </span>
-                                    )}
-                                    {targetPost.category === "KESFET" && (
-                                      <span className="bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-lg text-[10px] font-bold">
-                                        Keşfet
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
 
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
-                                    {formatRelativeTime(post.createdAt)}
-                                  </span>
-                                  {(post.author.id === session?.user?.id || isAdmin) && (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => { e.stopPropagation(); handleDeletePost(post.id); }}
-                                      className="text-neutral-400 hover:text-red-500 p-1.5 hover:bg-red-500/10 rounded-xl transition-all"
-                                    >
-                                      <Trash2 size={15} />
-                                    </button>
-                                  )}
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
+                                      {formatRelativeTime(post.createdAt)}
+                                    </span>
+                                    {(post.author.id === session?.user?.id || isAdmin) && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleDeletePost(post.id); }}
+                                        className="text-neutral-400 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all"
+                                      >
+                                        <Trash2 size={15} />
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
+                                {/* Metin İçeriği */}
+                                {targetPost.content && (
+                                  <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans">
+                                    {renderPostContent(targetPost.content)}
+                                  </div>
+                                )}
                               </div>
 
-                              {/* Metin İçeriği */}
-                              {targetPost.content && (
-                                <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans">
-                                  {renderPostContent(targetPost.content)}
-                                </div>
-                              )}
+                              
 
                               {/* Görsel */}
                               {targetPost.image && (
@@ -1512,7 +1886,7 @@ export default function Home() {
                                   {/* Like */}
                                   <button
                                     type="button"
-                                    onClick={(e) => { e.stopPropagation(); handleLikePost(targetPost.id); }}
+                                    onClick={(e) => { e.stopPropagation(); handleLikePost(targetPost.id, targetPost.isComment); }}
                                     className={`flex items-center gap-1.5 transition-colors ${targetPost.isLiked ? "text-red-500 hover:text-red-600" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"}`}
                                   >
                                     <motion.div
@@ -1542,7 +1916,7 @@ export default function Home() {
                                   {/* Repost */}
                                   <button
                                     type="button"
-                                    onClick={(e) => { e.stopPropagation(); handleRepostPost(targetPost.id); }}
+                                    onClick={(e) => { e.stopPropagation(); handleRepostPost(targetPost.id, targetPost.isComment); }}
                                     className={`flex items-center gap-1.5 transition-colors ${targetPost.isReposted ? "text-emerald-500 hover:text-emerald-600" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"}`}
                                   >
                                     <motion.div
@@ -1559,7 +1933,7 @@ export default function Home() {
                                   {/* Bookmark */}
                                   <button
                                     type="button"
-                                    onClick={(e) => { e.stopPropagation(); handleBookmarkPost(targetPost.id); }}
+                                    onClick={(e) => { e.stopPropagation(); handleBookmarkPost(targetPost.id, targetPost.isComment); }}
                                     className={`flex items-center gap-1.5 transition-colors ${targetPost.isBookmarked ? "text-amber-500 hover:text-amber-600" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"}`}
                                   >
                                     <motion.div
@@ -1603,7 +1977,7 @@ export default function Home() {
                                       <button
                                         type="button"
                                         onClick={() => setCommentAttachedImage(prev => ({ ...prev, [targetPost.id]: null }))}
-                                        className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-all shadow-md"
+                                        className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-all "
                                         title="Görseli kaldır"
                                       >
                                         <X size={12} />
@@ -1733,7 +2107,7 @@ export default function Home() {
 
                                     <button
                                       type="button"
-                                      onClick={() => handlePublishComment(targetPost.id)}
+                                      onClick={() => handlePublishComment(targetPost, post.id)}
                                       className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all hover:scale-105 active:scale-95 cursor-pointer"
                                     >
                                       <span>Yanıtla</span>
@@ -1799,7 +2173,7 @@ export default function Home() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6 shadow-2xl z-10 max-h-[80vh] flex flex-col"
+              className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6  z-10 max-h-[80vh] flex flex-col"
             >
               <div className="flex items-center justify-between border-b dark:border-white/5 border-black/5 pb-4 mb-4">
                 <h3 className="text-xl font-bold flex items-center gap-2">
@@ -1831,7 +2205,11 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={() => {
-                            if (libraryPickerActiveCommentPostId) {
+                            if (libraryPickerSource === "media") {
+                              setMediaAttachedWork(work)
+                              setMediaAttachedEntry(null)
+                              toast({ title: "Seçildi", description: `"${work.title}" eseri yoruma eklendi.` })
+                            } else if (libraryPickerActiveCommentPostId) {
                               setCommentAttachedWork(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: work }))
                               setCommentAttachedEntry(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: null }))
                               setLibraryPickerActiveCommentPostId(null)
@@ -1861,7 +2239,11 @@ export default function Home() {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    if (libraryPickerActiveCommentPostId) {
+                                    if (libraryPickerSource === "media") {
+                                      setMediaAttachedWork(work)
+                                      setMediaAttachedEntry(entry)
+                                      toast({ title: "Seçildi", description: `"${entry.title}" bölümü yoruma eklendi.` })
+                                    } else if (libraryPickerActiveCommentPostId) {
                                       setCommentAttachedWork(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: work }))
                                       setCommentAttachedEntry(prev => ({ ...prev, [libraryPickerActiveCommentPostId]: entry }))
                                       setLibraryPickerActiveCommentPostId(null)
@@ -1898,12 +2280,11 @@ export default function Home() {
       {/* TWITTER TARZI RESİM GÖSTERİCİ MODAL (Media View Theater) */}
       <AnimatePresence>
         {activeMediaPostId && (() => {
-          const mainPost = posts.find(p => p.id === activeMediaPostId);
-          if (!mainPost) return null;
-          const targetPost = mainPost.repostOf || mainPost;
+          const targetPost = getMediaTargetPost();
+          if (!targetPost) return null;
           
           return (
-            <div className="fixed inset-0 z-50 bg-black/95 flex flex-col md:flex-row overflow-hidden select-none">
+            <div className="fixed inset-0 z-50 bg-black/95 flex flex-col md:flex-row overflow-hidden select-none animate-fade-in">
               {/* Sol taraf: Görsel */}
               <div 
                 className="relative flex items-center justify-center p-4 bg-black select-none group"
@@ -1916,7 +2297,7 @@ export default function Home() {
               >
                 <button 
                   onClick={() => setActiveMediaPostId(null)}
-                  className="absolute top-4 left-4 z-50 text-white/80 hover:text-white bg-black/40 hover:bg-black/75 p-3 rounded-full transition-all border border-white/10"
+                  className="absolute top-4 left-4 z-50 text-white/80 hover:text-white bg-black/40 hover:bg-black/75 p-3 rounded-full transition-all border border-white/10 "
                 >
                   <X size={20} />
                 </button>
@@ -1925,51 +2306,87 @@ export default function Home() {
                   <img 
                     src={targetPost.image} 
                     alt="Gönderi görseli" 
-                    className="max-h-full max-w-full object-contain rounded-lg shadow-2xl transition-transform duration-300"
+                    className="max-h-full max-w-full object-contain rounded-lg  transition-transform duration-300"
                   />
                 )}
 
                 {/* Alt bar: Hızlı etkileşimler */}
-                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-md px-6 py-3 rounded-full flex items-center gap-8 border border-white/10 opacity-80 group-hover:opacity-100 transition-opacity">
+                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-md px-6 py-3 rounded-full flex items-center gap-8 border border-white/10 opacity-80 group-hover:opacity-100 transition-opacity ">
+                  {/* Beğeni */}
                   <button
-                    onClick={() => handleLikePost(targetPost.id)}
-                    className={`flex items-center gap-2 ${targetPost.isLiked ? "text-red-500" : "text-white/60 hover:text-white"}`}
+                    onClick={() => handleLikePost(targetPost.id, targetPost.isComment)}
+                    className={`flex items-center gap-2 transition-colors cursor-pointer ${targetPost.isLiked ? "text-red-500" : "text-white/60 hover:text-white"}`}
                   >
-                    <Heart className={`w-5 h-5 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
-                    <span className="text-sm font-bold">{targetPost.likesCount}</span>
+                    <motion.div
+                      whileTap={{ scale: 1.4 }}
+                      transition={{ type: "spring", stiffness: 450, damping: 12 }}
+                    >
+                      <Heart className={`w-5 h-5 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                    </motion.div>
+                    <AnimatedCounter 
+                      count={targetPost.likesCount || 0} 
+                      className={`text-sm font-bold font-sans ${targetPost.isLiked ? "text-red-500 font-bold" : "text-white/60 font-bold"}`}
+                      containerClass="h-5 w-8"
+                    />
                   </button>
 
+                  {/* Yorum */}
                   <button
                     onClick={() => {
                       const el = document.getElementById("media-comment-input");
                       if (el) el.focus();
                     }}
-                    className="flex items-center gap-2 text-white/60 hover:text-white"
+                    className="flex items-center gap-2 text-white/60 hover:text-white transition-colors cursor-pointer"
                   >
-                    <MessageCircle className="w-5 h-5" />
-                    <span className="text-sm font-bold">{targetPost.commentsCount}</span>
+                    <motion.div
+                      whileHover={{ scale: 1.15 }}
+                      whileTap={{ scale: 0.9 }}
+                    >
+                      <MessageCircle className="w-5 h-5" />
+                    </motion.div>
+                    <AnimatedCounter 
+                      count={targetPost.commentsCount || 0} 
+                      className="text-sm font-bold font-sans text-white/60 font-bold"
+                      containerClass="h-5 w-8"
+                    />
                   </button>
 
+                  {/* Repost */}
                   <button
-                    onClick={() => handleRepostPost(targetPost.id)}
-                    className={`flex items-center gap-2 ${targetPost.isReposted ? "text-emerald-500" : "text-white/60 hover:text-white"}`}
+                    onClick={() => handleRepostPost(targetPost.id, targetPost.isComment)}
+                    className={`flex items-center gap-2 transition-colors cursor-pointer ${targetPost.isReposted ? "text-emerald-500" : "text-white/60 hover:text-white"}`}
                   >
-                    <Repeat2 className="w-5 h-5" />
-                    <span className="text-sm font-bold">{targetPost.repostsCount || 0}</span>
+                    <motion.div
+                      whileTap={{ rotate: 180, scale: 1.2 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 15 }}
+                    >
+                      <Repeat2 className="w-5 h-5" />
+                    </motion.div>
+                    <AnimatedCounter 
+                      count={targetPost.repostsCount || 0} 
+                      className={`text-sm font-bold font-sans ${targetPost.isReposted ? "text-emerald-500 font-bold" : "text-white/60 font-bold"}`}
+                      containerClass="h-5 w-8"
+                    />
                   </button>
 
+                  {/* Yer İşareti */}
                   <button
-                    onClick={() => handleBookmarkPost(targetPost.id)}
-                    className={`flex items-center gap-2 ${targetPost.isBookmarked ? "text-amber-500" : "text-white/60 hover:text-white"}`}
+                    onClick={() => handleBookmarkPost(targetPost.id, targetPost.isComment)}
+                    className={`flex items-center gap-2 transition-colors cursor-pointer ${targetPost.isBookmarked ? "text-amber-500" : "text-white/60 hover:text-white"}`}
                   >
-                    <Bookmark className={`w-5 h-5 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+                    <motion.div
+                      whileTap={{ scale: 1.3 }}
+                      transition={{ type: "spring", stiffness: 450, damping: 12 }}
+                    >
+                      <Bookmark className={`w-5 h-5 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+                    </motion.div>
                   </button>
                 </div>
               </div>
 
               {/* Sağ taraf: Detaylar ve Yorumlar */}
               <div 
-                className="bg-white dark:bg-zinc-950 border-t md:border-t-0 md:border-l border-neutral-200 dark:border-neutral-800 flex flex-col select-text overflow-hidden"
+                className="bg-white/50 dark:bg-black/50 backdrop-blur-xl border-t md:border-t-0 md:border-l border-neutral-200/50 dark:border-white/5 flex flex-col select-text overflow-hidden "
                 style={{
                   width: isMobile ? '100%' : '450px',
                   minWidth: isMobile ? '100%' : '450px',
@@ -1979,28 +2396,29 @@ export default function Home() {
                 }}
               >
                 {/* Orijinal Gönderi Kartı (Header) */}
-                <div className="p-4 border-b border-neutral-200 dark:border-neutral-800 overflow-y-auto max-h-[40%] shrink-0">
+                <div className="p-5 border-b border-neutral-100/50 dark:border-white/5 shrink-0 max-h-[40%] overflow-y-auto">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
+                    <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20">
                       {targetPost.author.image ? (
                         <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
                       ) : (
-                        targetPost.author.name.substring(0, 2).toUpperCase()
+                        <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                          {targetPost.author.name.substring(0, 2).toUpperCase()}
+                        </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{targetPost.author.name}</h4>
-                      <p className="text-xs text-neutral-500 truncate">@{targetPost.author.username}</p>
+                      <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">@{targetPost.author.username}</p>
                     </div>
-                    <span className="text-[10px] text-neutral-400 font-semibold">{formatRelativeTime(mainPost.createdAt)}</span>
                   </div>
 
-                  <div className="mt-3 text-sm text-neutral-800 dark:text-neutral-200 whitespace-pre-wrap font-sans leading-relaxed">
+                  <div className="mt-3 text-[13px] text-neutral-800 dark:text-neutral-200 whitespace-pre-wrap font-sans leading-relaxed">
                     {renderPostContent(targetPost.content)}
                   </div>
 
                   {targetPost.poll && (
-                    <div className="mt-3 p-3 bg-neutral-100/50 dark:bg-neutral-900/50 rounded-xl border border-black/5 dark:border-white/5 flex flex-col gap-2">
+                    <div className="mt-3 p-3 bg-neutral-50 dark:bg-neutral-900/50 rounded-xl border border-neutral-200/60 dark:border-white/5 flex flex-col gap-2">
                       <p className="font-bold text-xs text-neutral-800 dark:text-white">{targetPost.poll.question}</p>
                       <div className="flex flex-col gap-1.5">
                         {targetPost.poll.options.map(opt => (
@@ -2012,59 +2430,450 @@ export default function Home() {
                       </div>
                     </div>
                   )}
+
+                  {/* Tarih ve Görüntülenme (Twitter/X Tarzı) */}
+                  <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1 mt-3 pt-3 border-t border-black/10 dark:border-white/10 font-sans">
+                    <span>{formatFullDateTime(targetPost.createdAt)}</span>
+                    <span className="mx-1 text-neutral-300 dark:text-neutral-700 font-bold">·</span>
+                    <span className="font-bold text-neutral-800 dark:text-neutral-200">
+                      {getViewsCount(targetPost.id, targetPost.likesCount || 0, targetPost.commentsCount || 0)}
+                    </span>
+                    <span className="text-neutral-500 dark:text-neutral-400">Views</span>
+                  </div>
+
+                  {/* Aksiyon Barı */}
+                  <div className="flex items-center justify-between w-full mt-3 pt-3 border-t border-neutral-200/50 dark:border-white/5 text-[11px] text-neutral-500 dark:text-neutral-400" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-4">
+                      {/* Beğenme Butonu */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleLikePost(targetPost.id, targetPost.isComment);
+                        }}
+                        className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isLiked ? "text-red-500" : "hover:text-red-500 text-neutral-400"}`}
+                      >
+                        <motion.div
+                          whileTap={{ scale: 1.4 }}
+                          transition={{ type: "spring", stiffness: 450, damping: 12 }}
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                        </motion.div>
+                        <AnimatedCounter 
+                          count={targetPost.likesCount || 0} 
+                          className={`font-bold font-sans text-[10px] ${targetPost.isLiked ? "text-red-500 font-bold" : "text-neutral-400 font-bold"}`}
+                          containerClass="h-4 w-5"
+                        />
+                      </button>
+
+                      {/* Yanıtla Butonu */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const el = document.getElementById("media-comment-input");
+                          if (el) el.focus();
+                        }}
+                        className="flex items-center gap-1 transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
+                      >
+                        <motion.div
+                          whileHover={{ scale: 1.15 }}
+                          whileTap={{ scale: 0.9 }}
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                        </motion.div>
+                        <AnimatedCounter 
+                          count={targetPost.commentsCount || 0} 
+                          className="font-bold font-sans text-[10px] text-neutral-400 font-bold"
+                          containerClass="h-4 w-5"
+                        />
+                      </button>
+
+                      {/* Repost Butonu */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRepostPost(targetPost.id, targetPost.isComment);
+                        }}
+                        className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isReposted ? "text-emerald-500" : "hover:text-emerald-500 text-neutral-400"}`}
+                      >
+                        <motion.div
+                          whileTap={{ rotate: 180, scale: 1.2 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 15 }}
+                        >
+                          <Repeat2 className="w-3.5 h-3.5" />
+                        </motion.div>
+                        <AnimatedCounter 
+                          count={targetPost.repostsCount || 0} 
+                          className={`font-bold font-sans text-[10px] ${targetPost.isReposted ? "text-emerald-500 font-bold" : "text-neutral-400 font-bold"}`}
+                          containerClass="h-4 w-5"
+                        />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      {/* Bookmark */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleBookmarkPost(targetPost.id, targetPost.isComment);
+                        }}
+                        className={`flex items-center transition-colors cursor-pointer ${targetPost.isBookmarked ? "text-amber-500" : "hover:text-amber-500 text-neutral-400"}`}
+                      >
+                        <motion.div
+                          whileTap={{ scale: 1.3 }}
+                          transition={{ type: "spring", stiffness: 450, damping: 12 }}
+                        >
+                          <Bookmark className={`w-3.5 h-3.5 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+                        </motion.div>
+                      </button>
+
+                      {/* Paylaş */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSharePost(targetPost);
+                        }}
+                        className="flex items-center transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
+                      >
+                        <motion.div
+                          whileTap={{ scale: 0.9 }}
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                        </motion.div>
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Yorumlar Listesi */}
-                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-                  <h5 className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-1">Yanıtlar</h5>
+                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-1">
+                  <div className="flex items-center justify-between mb-2">
+                    <h5 className="text-[11px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">Yanıtlar</h5>
+                    <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full">{mediaComments.length}</span>
+                  </div>
                   {loadingMediaComments ? (
-                    <div className="flex flex-col items-center justify-center py-10 gap-2">
+                    <div className="flex flex-col items-center justify-center py-12 gap-3">
                       <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
                       <span className="text-xs text-neutral-500">Yanıtlar yükleniyor...</span>
                     </div>
                   ) : mediaComments.length > 0 ? (
                     mediaComments.map((comment) => (
-                      <div key={comment.id} className="flex gap-3 items-start text-xs border-b border-black/5 dark:border-white/5 pb-3 animate-fade-in">
-                        <div className="w-8 h-8 rounded-full overflow-hidden bg-blue-500 shrink-0">
-                          {comment.author.image ? (
-                            <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
-                          ) : (
-                            comment.author.name.substring(0, 2).toUpperCase()
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-neutral-800 dark:text-white">{comment.author.name}</span>
-                            <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
+                      <div 
+                        key={comment.id} 
+                        className="group/comment p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer animate-fade-in"
+                        onClick={() => {
+                          setActiveMediaPostId(null);
+                          router.push(`/topluluk/${comment.id}`);
+                        }}
+                      >
+                        <div className="flex gap-3 items-start">
+                          <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-violet-500 shrink-0">
+                            {comment.author.image ? (
+                              <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                {comment.author.name.substring(0, 2).toUpperCase()}
+                              </div>
+                            )}
                           </div>
-                          <p className="text-neutral-600 dark:text-neutral-300 mt-1 leading-normal font-sans">{comment.content}</p>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-neutral-800 dark:text-white truncate">{shortenName(comment.author.name)}</span>
+                              <span className="text-[10px] text-neutral-400">·</span>
+                              <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
+                            </div>
+                            <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1 leading-relaxed font-sans">{comment.content}</p>
+
+                            {/* Yorum Görseli */}
+                            {comment.image && (
+                              <div 
+                                className="mt-2 rounded-lg overflow-hidden max-h-48 cursor-zoom-in border border-neutral-200/60 dark:border-neutral-700/40"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaPostId(null);
+                                  router.push(`/topluluk/${comment.id}`);
+                                }}
+                              >
+                                <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
+                              </div>
+                            )}
+
+                            {/* Aksiyon Barı */}
+                            <div className="flex items-center justify-between w-full mt-3 text-[11px] text-neutral-500 dark:text-neutral-400" onClick={(e) => e.stopPropagation()}>
+                              <div className="flex items-center gap-4">
+                                {/* Beğenme Butonu */}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleLikeComment(comment.id);
+                                  }}
+                                  className={`flex items-center gap-1 transition-colors cursor-pointer ${comment.isLiked ? "text-red-500" : "hover:text-red-500 text-neutral-400"}`}
+                                >
+                                  <motion.div
+                                    whileTap={{ scale: 1.4 }}
+                                    transition={{ type: "spring", stiffness: 450, damping: 12 }}
+                                  >
+                                    <Heart className={`w-3.5 h-3.5 ${comment.isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                                  </motion.div>
+                                  <AnimatedCounter 
+                                    count={comment.likesCount || 0} 
+                                    className={`font-bold font-sans text-[10px] ${comment.isLiked ? "text-red-500 font-bold" : "text-neutral-400 font-bold"}`}
+                                    containerClass="h-4 w-5"
+                                  />
+                                </button>
+
+                                {/* Yanıtla Butonu */}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const el = document.getElementById("media-comment-input");
+                                    if (el) {
+                                      el.focus();
+                                      setMediaCommentText(prev => prev.startsWith(`@${comment.author.username} `) ? prev : `@${comment.author.username} ` + prev);
+                                    }
+                                  }}
+                                  className="flex items-center gap-1 transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
+                                >
+                                  <motion.div
+                                    whileHover={{ scale: 1.15 }}
+                                    whileTap={{ scale: 0.9 }}
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" />
+                                  </motion.div>
+                                  <AnimatedCounter 
+                                    count={comment.repliesCount || 0} 
+                                    className="font-bold font-sans text-[10px] text-neutral-400 font-bold"
+                                    containerClass="h-4 w-5"
+                                  />
+                                </button>
+
+                                {/* Repost Butonu */}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleRepostComment(comment.id);
+                                  }}
+                                  className={`flex items-center gap-1 transition-colors cursor-pointer ${comment.isReposted ? "text-emerald-500" : "hover:text-emerald-500 text-neutral-400"}`}
+                                >
+                                  <motion.div
+                                    whileTap={{ rotate: 180, scale: 1.2 }}
+                                    transition={{ type: "spring", stiffness: 300, damping: 15 }}
+                                  >
+                                    <Repeat2 className="w-3.5 h-3.5" />
+                                  </motion.div>
+                                  <AnimatedCounter 
+                                    count={comment.repostsCount || 0} 
+                                    className={`font-bold font-sans text-[10px] ${comment.isReposted ? "text-emerald-500 font-bold" : "text-neutral-400 font-bold"}`}
+                                    containerClass="h-4 w-5"
+                                  />
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-3">
+                                {/* Bookmark */}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleBookmarkComment(comment.id);
+                                  }}
+                                  className={`flex items-center transition-colors cursor-pointer ${comment.isBookmarked ? "text-amber-500" : "hover:text-amber-500 text-neutral-400"}`}
+                                >
+                                  <motion.div
+                                    whileTap={{ scale: 1.3 }}
+                                    transition={{ type: "spring", stiffness: 450, damping: 12 }}
+                                  >
+                                    <Bookmark className={`w-3.5 h-3.5 ${comment.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+                                  </motion.div>
+                                </button>
+
+                                {/* Paylaş */}
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleShareComment(comment);
+                                  }}
+                                  className="flex items-center transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
+                                >
+                                  <motion.div
+                                    whileTap={{ scale: 0.9 }}
+                                  >
+                                    <Share2 className="w-3.5 h-3.5" />
+                                  </motion.div>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="text-center py-10 text-neutral-400 text-xs font-medium">
-                      Henüz yanıt yok. İlk yanıtı sen yaz!
+                    <div className="flex flex-col items-center justify-center py-12 gap-3 text-neutral-400">
+                      <MessageCircle className="w-8 h-8 opacity-30" />
+                      <span className="text-xs font-medium">Henüz yanıt yok. İlk yanıtı sen yaz!</span>
                     </div>
                   )}
                 </div>
 
                 {/* Yorum Yazma Alanı */}
-                <div className="p-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-zinc-900/50 flex gap-2 items-center shrink-0">
+                <div className="p-4 border-t border-neutral-100/50 dark:border-white/5 bg-neutral-50/50 dark:bg-zinc-900/40 flex flex-col shrink-0 backdrop-blur-md">
+                  {/* Hidden Image Input */}
                   <input
+                    type="file"
+                    ref={mediaImageInputRef}
+                    onChange={handleMediaImageUpload}
+                    accept="image/*"
+                    className="hidden"
+                  />
+
+                  {/* Attachment Previews */}
+                  {mediaAttachedImage && (
+                    <div className="relative rounded-xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[140px] bg-black/5 dark:bg-white/5 flex items-center justify-center group/img self-start max-w-full mb-2">
+                      <img src={mediaAttachedImage} alt="Yüklenen görsel" className="max-h-[140px] object-contain rounded-xl" />
+                      <button
+                        type="button"
+                        onClick={() => setMediaAttachedImage(null)}
+                        className="absolute top-1.5 right-1.5 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-all "
+                        title="Görseli kaldır"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  )}
+
+                  {(mediaAttachedWork || mediaAttachedEntry) && (
+                    <div className="flex items-center gap-1.5 self-start bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2">
+                      <BookOpen size={12} className="shrink-0" />
+                      <span className="truncate max-w-[180px]">
+                        Ekli: {mediaAttachedEntry ? `"${mediaAttachedEntry.title}"` : `"${mediaAttachedWork?.title}"`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => { setMediaAttachedWork(null); setMediaAttachedEntry(null); }}
+                        className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-0.5"
+                      >
+                        <X size={10} />
+                      </button>
+                    </div>
+                  )}
+
+                  {mediaShowPollBuilder && (
+                    <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-3 flex flex-col gap-2 mb-2 w-full text-xs">
+                      <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-1.5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                        <button
+                          type="button"
+                          onClick={() => { setMediaShowPollBuilder(false); setMediaPollQuestion(""); setMediaPollOptions(["", ""]) }}
+                          className="hover:bg-black/10 dark:hover:bg-white/10 rounded-full p-0.5 transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+
+                      <input
+                        type="text"
+                        placeholder="Bir soru sor..."
+                        value={mediaPollQuestion}
+                        onChange={(e) => setMediaPollQuestion(e.target.value)}
+                        className="bg-white dark:bg-neutral-800 text-xs font-semibold rounded-lg px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
+                      />
+
+                      <div className="flex flex-col gap-1.5">
+                        {mediaPollOptions.map((option, index) => (
+                          <div key={index} className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              placeholder={`Seçenek ${index + 1}`}
+                              value={option}
+                              onChange={(e) => handleMediaPollOptionChange(index, e.target.value)}
+                              className="flex-1 bg-white dark:bg-neutral-800 text-[11px] rounded-lg px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
+                            />
+                            {mediaPollOptions.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => handleMediaRemovePollOption(index)}
+                                className="text-red-500 hover:bg-red-500/10 rounded-lg p-1.5 transition-colors"
+                              >
+                                <X size={12} />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {mediaPollOptions.length < 4 && (
+                        <button
+                          type="button"
+                          onClick={handleMediaAddPollOption}
+                          className="self-start flex items-center gap-1 text-[10px] font-semibold text-blue-500 hover:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 px-2 py-1 rounded-lg transition-all"
+                        >
+                          <Plus size={10} /> Seçenek Ekle
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Main Input Textarea */}
+                  <textarea
                     id="media-comment-input"
-                    type="text"
                     placeholder="Yanıtını paylaş..."
                     value={mediaCommentText}
                     onChange={(e) => setMediaCommentText(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") handlePublishMediaComment(targetPost.id); }}
-                    className="flex-1 text-xs rounded-xl px-4 py-3 bg-neutral-100 dark:bg-neutral-800 outline-none border border-transparent focus:border-blue-500/20 text-neutral-800 dark:text-white"
+                    className="w-full text-sm rounded-2xl px-4 py-3 bg-black/5 dark:bg-white/5 focus:bg-black/10 dark:focus:bg-white/10 outline-none border border-black/5 dark:border-white/5 focus:border-indigo-500/30 text-neutral-800 dark:text-white transition-all placeholder:text-neutral-400 dark:placeholder:text-neutral-500 resize-none min-h-[60px] font-sans"
                   />
-                  <button
-                    onClick={() => handlePublishMediaComment(targetPost.id)}
-                    className="bg-blue-600 text-white rounded-xl p-3 hover:scale-105 active:scale-95 transition-all shrink-0"
-                  >
-                    <SendHorizontal size={14} />
-                  </button>
+
+                  {/* Actions Toolbar */}
+                  <div className="flex items-center justify-between w-full mt-2.5 pt-2.5 border-t border-black/5 dark:border-white/5">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openLibraryPicker("media")}
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-full dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 transition-all font-semibold text-[9px] dark:text-neutral-900 text-white hover:scale-105 active:scale-95"
+                      >
+                        <Library size={10} />
+                        <span>Eser</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => mediaImageInputRef.current?.click()}
+                        disabled={mediaUploadingImage}
+                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all font-semibold text-[9px] hover:scale-105 active:scale-95 ${mediaAttachedImage ? "bg-indigo-600 text-white" : "dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 dark:text-neutral-900 text-white"}`}
+                      >
+                        {mediaUploadingImage ? (
+                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                        ) : (
+                          <ImageIcon size={10} />
+                        )}
+                        <span>Görsel</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setMediaShowPollBuilder(!mediaShowPollBuilder)}
+                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all font-semibold text-[9px] hover:scale-105 active:scale-95 ${mediaShowPollBuilder ? "bg-indigo-600 text-white" : "dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 dark:text-neutral-900 text-white"}`}
+                      >
+                        <BarChart3 size={10} />
+                        <span>Anket</span>
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={() => handlePublishMediaComment(targetPost.id)}
+                      disabled={mediaCommentText.trim() === "" && !mediaAttachedImage && !(mediaShowPollBuilder && mediaPollQuestion.trim() !== "")}
+                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white rounded-full py-2 px-5 text-xs font-semibold hover:scale-105 active:scale-95 transition-all"
+                    >
+                      Yanıtla
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
