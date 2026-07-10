@@ -247,6 +247,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const [pollOptions, setPollOptions] = React.useState<string[]>(["", ""])
 
   // Image Upload States for Comment
+  const [commentOptionsOpen, setCommentOptionsOpen] = React.useState<boolean>(false)
   const [attachedImage, setAttachedImage] = React.useState<string | null>(null)
   const [uploadingImage, setUploadingImage] = React.useState<boolean>(false)
 
@@ -1118,7 +1119,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   return (
     <>
       <div className="pb-24">
-        <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
+        <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] px-0 sm:px-10">
           <div className="flex flex-col lg:flex-row relative gap-6 w-full">
             {/* Sol Taraf */}
             <div className="hidden lg:block lg:w-80 lg:shrink-0">
@@ -1128,7 +1129,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
             </div>
 
             {/* Mobil Sağ Sidebar Dropdown */}
-            <div className="lg:hidden w-full">
+            <div className="lg:hidden w-full px-5 sm:px-0">
               <button
                 type="button"
                 onClick={() => setMobileRightSidebarOpen(!mobileRightSidebarOpen)}
@@ -1147,33 +1148,34 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
               )}
             </div>
 
-            {/* Orta Kısım - Gönderi Detayı */}
-            <div className="w-full lg:flex-1 lg:min-w-0 flex flex-col gap-6 mt-20 lg:mt-0">
-              {activeComment ? (
-                <button
-                  onClick={() => {
-                    if (activeComment.parentId) {
-                      router.push(`/topluluk/${activeComment.parentId}`);
-                    } else if (post) {
-                      router.push(`/topluluk/${post.id}`);
-                    } else {
-                      router.push('/topluluk');
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 dark:text-white hover:scale-105 transition-all text-sm font-semibold self-start cursor-pointer"
-                >
-                  <ArrowLeft size={16} />
-                  <span>Geri</span>
-                </button>
-              ) : (
-                <Link
-                  href="/topluluk"
-                  className="inline-flex items-center gap-2 dark:text-white hover:scale-105 transition-all text-sm font-semibold self-start"
-                >
-                  <ArrowLeft size={16} />
-                  <span>Gönderi</span>
-                </Link>
-              )}
+            <div className="w-full lg:flex-1 lg:min-w-0 flex flex-col gap-6 mt-5 lg:mt-0">
+              <div className="px-5 sm:px-0">
+                {activeComment ? (
+                  <button
+                    onClick={() => {
+                      if (activeComment.parentId) {
+                        router.push(`/topluluk/${activeComment.parentId}`);
+                      } else if (post) {
+                        router.push(`/topluluk/${post.id}`);
+                      } else {
+                        router.push('/topluluk');
+                      }
+                    }}
+                    className="inline-flex items-center gap-2 dark:text-white hover:scale-105 transition-all text-sm font-semibold self-start cursor-pointer"
+                  >
+                    <ArrowLeft size={16} />
+                    <span>Geri</span>
+                  </button>
+                ) : (
+                  <Link
+                    href="/topluluk"
+                    className="inline-flex items-center gap-2 dark:text-white hover:scale-105 transition-all text-sm font-semibold self-start"
+                  >
+                    <ArrowLeft size={16} />
+                    <span>Gönderi</span>
+                  </Link>
+                )}
+              </div>
 
               {post ? (() => {
                 const targetPost = post.repostOf || post;
@@ -1201,7 +1203,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 return (
                   <div className="flex flex-col gap-6">
                     {/* Gönderi / Yanıt Kartı (Büyük Detay Modu) */}
-                    <article className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 flex flex-col gap-6 backdrop-blur-lg   ">
+                    <article className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 flex flex-col gap-6 backdrop-blur-lg">
                       {isCommentFocus && ancestorsToShow.length > 0 && (
                         <div className="flex flex-col gap-6">
                           {ancestorsToShow.map((ancestor, idx) => (
@@ -1247,7 +1249,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   </span>
                                 </div>
 
-                                <p className="text-sm text-neutral-700 dark:text-neutral-300 font-sans mt-2 whitespace-pre-wrap">
+                                <p className="text-sm text-neutral-700 dark:text-neutral-300 font-sans mt-2 whitespace-pre-wrap break-words w-full">
                                   {renderPostContent(ancestor.content)}
                                 </p>
 
@@ -1440,7 +1442,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         )}
                       </header>
 
-                      <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans">
+                      <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans break-words w-full">
                         {renderPostContent(focusedItem.content)}
                       </div>
 
@@ -1646,7 +1648,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     </article>
 
                     {/* Twitter Tarzı Yorum Yazma Formu (Kart Dışı, Şeffaf) */}
-                    <div className="flex gap-4 items-start pt-4 px-2">
+                    <div className="flex gap-4 items-start pt-4 px-2 max-sm:px-5">
                       <div className="w-10 h-10 rounded-full overflow-hidden bg-blue-600 flex items-center justify-center text-white text-sm font-bold shrink-0 select-none">
                         {session?.user?.image ? (
                           <img src={session.user.image} alt={session.user.name || "Profil"} className="w-full h-full object-cover" />
@@ -1762,39 +1764,79 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         )}
 
                         {/* Alt Araç Çubuğu */}
-                        <div className="flex items-center justify-between gap-3 pt-3 ">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between gap-3 ">
+                          <div className="relative">
                             <button
                               type="button"
-                              onClick={() => openLibraryPicker("main")}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 transition-all font-semibold text-[10px] sm:text-xs dark:text-neutral-900 text-white hover:scale-105 active:scale-95 active:rounded-3xl "
+                              onClick={() => setCommentOptionsOpen(!commentOptionsOpen)}
+                              className="flex items-center gap-1.5 px-4 py-2 rounded-xl dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 transition-all font-bold text-xs dark:text-neutral-900 text-white hover:scale-105 active:scale-95 cursor-pointer"
                             >
-                              <Library size={12} />
-                              <span>Eser Ekle</span>
+                              <Plus size={14} className={`transition-transform duration-200 ${commentOptionsOpen ? "rotate-45" : ""}`} />
+                              <span>Ekle</span>
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={() => imageInputRef.current?.click()}
-                              disabled={uploadingImage}
-                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all font-semibold text-[10px] sm:text-xs  hover:scale-105 active:scale-95 active:rounded-3xl ${attachedImage ? "bg-blue-600 text-white" : "dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 dark:text-neutral-900 text-white "}`}
-                            >
-                              {uploadingImage ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                <ImageIcon size={12} />
+                            <AnimatePresence>
+                              {commentOptionsOpen && (
+                                <>
+                                  <div className="fixed inset-0 z-20 cursor-default" onClick={() => setCommentOptionsOpen(false)} />
+                                  <motion.div
+                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    transition={{ duration: 0.15 }}
+                                    className="absolute bottom-full left-0 mb-2 z-30 min-w-[180px] w-max rounded-2xl border border-black/10 dark:border-white/10 dark:bg-neutral-900 bg-neutral-100 p-2 shadow-xl backdrop-blur-xl flex flex-col gap-1"
+                                  >
+                                    {/* Eser Ekle */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        openLibraryPicker("main");
+                                        setCommentOptionsOpen(false);
+                                      }}
+                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-blue-600 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 whitespace-nowrap"
+                                    >
+                                      <Library size={14} />
+                                      <span>Eser Ekle</span>
+                                    </button>
+
+                                    {/* Görsel Ekle */}
+                                    <button
+                                      type="button"
+                                      disabled={uploadingImage}
+                                      onClick={() => {
+                                        imageInputRef.current?.click();
+                                        setCommentOptionsOpen(false);
+                                      }}
+                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-blue-600 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 disabled:opacity-50 whitespace-nowrap"
+                                    >
+                                      {uploadingImage ? (
+                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                      ) : (
+                                        <ImageIcon size={14} />
+                                      )}
+                                      <span>{uploadingImage ? "Yükleniyor..." : "Görsel Ekle"}</span>
+                                    </button>
+
+                                    {/* Anket Ekle */}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setShowPollBuilder(!showPollBuilder);
+                                        setCommentOptionsOpen(false);
+                                      }}
+                                      className={`w-full flex items-center gap-2 text-left text-xs font-semibold p-2 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
+                                        showPollBuilder 
+                                          ? "bg-blue-600/10 text-blue-500 border border-blue-500/20" 
+                                          : "hover:bg-blue-600 hover:text-white text-neutral-800 dark:text-neutral-200"
+                                      }`}
+                                    >
+                                      <BarChart3 size={14} />
+                                      <span>{showPollBuilder ? "Anket Kaldır" : "Anket Ekle"}</span>
+                                    </button>
+                                  </motion.div>
+                                </>
                               )}
-                              <span>{uploadingImage ? "Yükleniyor..." : "Görsel"}</span>
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setShowPollBuilder(!showPollBuilder)}
-                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all font-semibold text-[10px] sm:text-xs  hover:scale-105 active:scale-95 active:rounded-3xl ${showPollBuilder ? "bg-blue-600 text-white" : "dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 dark:text-neutral-900 text-white "}`}
-                            >
-                              <BarChart3 size={12} />
-                              <span>Anket</span>
-                            </button>
+                            </AnimatePresence>
                           </div>
 
                           <button
@@ -1817,20 +1859,20 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     </div>
 
                     <div className="flex flex-col gap-4">
-                      <h3 className="text-lg font-bold text-neutral-800 dark:text-white px-2">Yanıtlar</h3>
+                      <h3 className="text-lg font-bold text-neutral-800 dark:text-white px-2 max-sm:px-5">Yanıtlar</h3>
 
                     {loadingComments ? (
                       <div className="flex justify-center py-8">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                       </div>
                     ) : comments.length > 0 ? (
-                      <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
+                      <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
                         {comments.map((comment, index) => (
                           <React.Fragment key={comment.id}>
                             {index > 0 && <hr className="border-black/5 dark:border-white/5 mx-6" />}
                             <div 
                               onClick={() => router.push(`/topluluk/${comment.id}`)}
-                              className="p-6 flex gap-4 items-start transition-colors relative hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                              className="p-6 max-sm:p-5 flex gap-4 items-start transition-colors relative hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
                             >
                               <div className="w-10 h-10 rounded-full overflow-hidden bg-blue-500 flex items-center justify-center text-white text-xs font-bold shrink-0 animate-fade-in" onClick={(e) => e.stopPropagation()}>
                                 {comment.author.image ? (
@@ -1849,7 +1891,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                     {formatRelativeTime(comment.createdAt)}
                                   </span>
                                 </div>
-                                <p className="text-sm text-neutral-700 dark:text-neutral-300 font-sans mt-0.5 whitespace-pre-wrap">{comment.content}</p>
+                                <p className="text-sm text-neutral-700 dark:text-neutral-300 font-sans mt-0.5 whitespace-pre-wrap break-words w-full">{comment.content}</p>
 
                                 {/* Ekli Görsel */}
                                 {comment.image && (

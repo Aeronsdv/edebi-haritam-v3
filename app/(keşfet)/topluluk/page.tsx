@@ -1317,7 +1317,7 @@ export default function Home() {
   return (
     <>
       <div className="pb-24">
-        <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
+        <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] px-0 sm:px-10">
           <div className="flex flex-col lg:flex-row relative gap-6 w-full">
             {/* Sol Taraf */}
             <div className="hidden lg:block lg:w-80 lg:shrink-0">
@@ -1327,7 +1327,7 @@ export default function Home() {
             </div>
 
             {/* Mobil Sağ Sidebar Dropdown */}
-            <div className="lg:hidden w-full">
+            <div className="lg:hidden w-full px-5 sm:px-0">
               <button
                 type="button"
                 onClick={() => setMobileRightSidebarOpen(!mobileRightSidebarOpen)}
@@ -1347,8 +1347,8 @@ export default function Home() {
             </div>
 
             {/* Orta Taraf */}
-            <div className="w-full lg:flex-1 lg:min-w-0 flex flex-col gap-6 mt-20 lg:mt-0">
-              <div className="w-full flex items-start justify-between">
+            <div className="w-full lg:flex-1 lg:min-w-0 flex flex-col gap-6 mt-5 lg:mt-0">
+              <div className="w-full flex items-start justify-between px-5 sm:px-0">
                 <div>
                   <h1 className="text-4xl font-bold">Topluluk Akışı</h1>
                   <p className="text-sm dark:text-neutral-400 text-neutral-500">Edebi Haritam topluluğunun güncel paylaşımlarını takip edebilirsin.</p>
@@ -1357,7 +1357,7 @@ export default function Home() {
 
               {/* Gönderi Paylaşma Kutusu */}
               <div className="w-full">
-                <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-5 backdrop-blur-lg relative">
+                <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-5 backdrop-blur-lg relative">
                   <div className="flex gap-4">
                     {/* Sol Sütun: Avatar */}
                     <div className="shrink-0">
@@ -1631,7 +1631,7 @@ export default function Home() {
               </div>
 
               {/* Navbar ve Filtreler */}
-              <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
+              <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between px-5 sm:px-0">
                 <ul className="flex flex-row items-center group overflow-x-auto max-w-full">
                   <li className={`rounded-l-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "all" ? "bg-blue-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
                     <button onClick={() => setActiveTab("all")} className="flex items-center gap-2 w-full text-base font-medium">
@@ -1668,7 +1668,7 @@ export default function Home() {
                     <p className="text-sm text-neutral-500">Gönderiler yükleniyor...</p>
                   </div>
                 ) : posts.length > 0 ? (
-                  <div className="rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg    overflow-hidden flex flex-col">
+                  <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
                     {posts.map((post, index) => {
                       const displayPost = post.repostOf || post;
                       const targetPost = displayPost;
@@ -1678,7 +1678,7 @@ export default function Home() {
                           {index > 0 && <hr className="border-black/5 dark:border-white/5 mx-6" />}
                           <div 
                             onClick={() => router.push(`/topluluk/${targetPost.id}`)}
-                            className={`cursor-pointer flex gap-4 items-start hover:bg-black/5 dark:hover:bg-white/5 transition-colors relative ${post.repostOf ? "pt-6 pb-3 px-6" : "p-6"}`}
+                            className={`cursor-pointer flex gap-4 items-start hover:bg-black/5 dark:hover:bg-white/5 transition-colors relative ${post.repostOf ? "pt-6 pb-3 px-6 max-sm:px-5" : "p-6 max-sm:p-5"}`}
                           >
                             {/* Sol Kolon: Profil Resmi */}
                             <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5">
@@ -1698,7 +1698,7 @@ export default function Home() {
                                 </div>
                               )}
                               {/* Üst Kısım: İsimler, Zaman ve Sil Butonu */}
-                              <div className="flex items-start justify-start flex-col">
+                              <div className="flex items-start justify-start flex-col w-full">
                                 
                                 <div className="flex items-start justify-between gap-2 w-full min-w-0">
                                   <div className="flex flex-col min-w-0 flex-1">
@@ -1760,7 +1760,7 @@ export default function Home() {
                                 </div>
                                 {/* Metin İçeriği */}
                                 {targetPost.content && (
-                                  <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans">
+                                  <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans break-words w-full">
                                     {renderPostContent(targetPost.content)}
                                   </div>
                                 )}

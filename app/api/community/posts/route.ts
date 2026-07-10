@@ -160,6 +160,11 @@ export async function GET(req: NextRequest) {
                 },
               },
             },
+            reposts: {
+              select: {
+                authorId: true,
+              },
+            },
           },
         },
       },
@@ -232,6 +237,8 @@ export async function GET(req: NextRequest) {
               likesCount: post.repostOf.likes ? post.repostOf.likes.length : 0,
               isLiked: post.repostOf.likes ? post.repostOf.likes.some((l: any) => l.userId === currentUserId) : false,
               commentsCount: post.repostOf.comments ? post.repostOf.comments.length : 0,
+              repostsCount: post.repostOf.reposts ? post.repostOf.reposts.length : 0,
+              isReposted: post.repostOf.reposts ? post.repostOf.reposts.some((r: any) => r.authorId === currentUserId) : false,
               poll: post.repostOf.poll
                 ? {
                     id: post.repostOf.poll.id,
