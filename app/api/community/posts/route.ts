@@ -23,14 +23,63 @@ export async function GET(req: NextRequest) {
     const currentUserId = session.user.id;
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category"); // "KESFET", "PROJE", "DUYURU"
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "10");
 
+    // Takip edilen kullanıcıların ID'lerini al
+    const following = await prisma.follow.findMany({
+      where: { followerId: currentUserId },
+      select: { followingId: true }
+    });
+    const followedUserIds = new Set(following.map((f: any) => f.followingId));
+
+    // Kullanıcının en çok etkileşime girdiği (beğendiği) ilk 3 etiketi bul (Faz 3)
+    const userLikes = await prisma.communityPostLike.findMany({
+      where: { userId: currentUserId },
+      include: {
+        post: {
+          include: {
+            tags: {
+              include: { tag: true }
+            }
+          }
+        }
+      },
+      take: 20
+    });
+
+    const tagCounts: { [key: string]: number } = {};
+    userLikes.forEach((like: any) => {
+      if (like.post?.tags) {
+        like.post.tags.forEach((t: any) => {
+          if (t.tag?.name) {
+            tagCounts[t.tag.name] = (tagCounts[t.tag.name] || 0) + 1;
+          }
+        });
+      }
+    });
+
+    const topTags = Object.entries(tagCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name]) => name);
+
+    // Kategoriye göre filtreleme
     const whereClause: any = {};
     if (category && category !== "all") {
       whereClause.category = category;
     }
 
-    const posts = await (prisma as any).communityPost.findMany({
-      where: whereClause,
+    // Tazelik filtresi (Son 7 gün)
+    const cutoffDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const timeFilteredWhereClause = {
+      ...whereClause,
+      createdAt: { gte: cutoffDate }
+    };
+
+    // Gönderileri çek
+    let posts = await (prisma as any).communityPost.findMany({
+      where: timeFilteredWhereClause,
       include: {
         author: {
           select: {
@@ -168,10 +217,155 @@ export async function GET(req: NextRequest) {
           },
         },
       },
-      orderBy: {
-        createdAt: "desc",
-      },
     });
+
+    // Fallback: Son 7 günde yeterli gönderi yoksa, son 100 gönderiyi çek
+    if (posts.length < 30) {
+      posts = await (prisma as any).communityPost.findMany({
+        where: whereClause,
+        include: {
+          author: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          attachedWork: {
+            select: {
+              id: true,
+              title: true,
+              category: true,
+              description: true,
+            },
+          },
+          attachedEntry: {
+            select: {
+              id: true,
+              title: true,
+              content: true,
+              season: true,
+              episode: true,
+              pageNumber: true,
+            },
+          },
+          club: {
+            select: {
+              id: true,
+              name: true,
+              logo: true,
+            },
+          },
+          likes: {
+            select: {
+              userId: true,
+            },
+          },
+          comments: {
+            select: {
+              id: true,
+            },
+          },
+          tags: {
+            include: {
+              tag: true,
+            },
+          },
+          poll: {
+            include: {
+              options: {
+                include: {
+                  votes: {
+                    select: {
+                      userId: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+          bookmarks: {
+            select: {
+              userId: true,
+            },
+          },
+          reposts: {
+            select: {
+              authorId: true,
+            },
+          },
+          repostOf: {
+            include: {
+              author: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  image: true,
+                },
+              },
+              attachedWork: {
+                select: {
+                  id: true,
+                  title: true,
+                  category: true,
+                  description: true,
+                },
+              },
+              attachedEntry: {
+                select: {
+                  id: true,
+                  title: true,
+                  season: true,
+                  episode: true,
+                  pageNumber: true,
+                },
+              },
+              club: {
+                select: {
+                  id: true,
+                  name: true,
+                  logo: true,
+                },
+              },
+              likes: {
+                select: {
+                  userId: true,
+                },
+              },
+              comments: {
+                select: {
+                  id: true,
+                },
+              },
+              poll: {
+                include: {
+                  options: {
+                    include: {
+                      votes: {
+                        select: {
+                          userId: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+              reposts: {
+                select: {
+                  authorId: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+        take: 100,
+      });
+    }
 
     const serializedPosts = posts.map((post: any) => {
       const totalVotes = post.poll
@@ -202,62 +396,64 @@ export async function GET(req: NextRequest) {
         tags: post.tags.map((t: any) => t.tag.name),
         poll: post.poll
           ? {
-              id: post.poll.id,
-              question: post.poll.question,
-              expiresAt: post.poll.expiresAt,
-              options: post.poll.options.map((opt: any) => ({
-                id: opt.id,
-                label: opt.text,
-                percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
-                voteCount: opt.votes.length,
-              })),
-              totalVotes,
-              userVoteOptionId,
-            }
+            id: post.poll.id,
+            question: post.poll.question,
+            expiresAt: post.poll.expiresAt,
+            options: post.poll.options.map((opt: any) => ({
+              id: opt.id,
+              label: opt.text,
+              percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
+              voteCount: opt.votes.length,
+            })),
+            totalVotes,
+            userVoteOptionId,
+          }
           : null,
         isBookmarked: post.bookmarks ? post.bookmarks.some((b: any) => b.userId === currentUserId) : false,
         isReposted: post.reposts ? post.reposts.some((r: any) => r.authorId === currentUserId) : false,
         repostsCount: post.reposts ? post.reposts.length : 0,
+        views: post.views,
         repostOf: post.repostOf
           ? {
-              id: post.repostOf.id,
-              content: post.repostOf.content,
-              category: post.repostOf.category,
-              createdAt: post.repostOf.createdAt,
-              image: post.repostOf.image,
-              author: {
-                id: post.repostOf.author.id,
-                name: post.repostOf.author.name || "Edebi Haritam Üyesi",
-                username: post.repostOf.author.email ? post.repostOf.author.email.split("@")[0] : "edebi_uye",
-                image: post.repostOf.author.image,
-              },
-              attachedWork: post.repostOf.attachedWork,
-              attachedEntry: post.repostOf.attachedEntry,
-              club: post.repostOf.club,
-              likesCount: post.repostOf.likes ? post.repostOf.likes.length : 0,
-              isLiked: post.repostOf.likes ? post.repostOf.likes.some((l: any) => l.userId === currentUserId) : false,
-              commentsCount: post.repostOf.comments ? post.repostOf.comments.length : 0,
-              repostsCount: post.repostOf.reposts ? post.repostOf.reposts.length : 0,
-              isReposted: post.repostOf.reposts ? post.repostOf.reposts.some((r: any) => r.authorId === currentUserId) : false,
-              poll: post.repostOf.poll
-                ? {
-                    id: post.repostOf.poll.id,
-                    question: post.repostOf.poll.question,
-                    expiresAt: post.repostOf.poll.expiresAt,
-                    options: post.repostOf.poll.options.map((opt: any) => {
-                      const rTotalVotes = post.repostOf.poll.options.reduce((sum: number, o: any) => sum + o.votes.length, 0);
-                      return {
-                        id: opt.id,
-                        label: opt.text,
-                        percentage: rTotalVotes > 0 ? Math.round((opt.votes.length / rTotalVotes) * 100) : 0,
-                        voteCount: opt.votes.length,
-                      };
-                    }),
-                    totalVotes: post.repostOf.poll.options.reduce((sum: number, o: any) => sum + o.votes.length, 0),
-                    userVoteOptionId: post.repostOf.poll.options.find((opt: any) => opt.votes.some((v: any) => v.userId === currentUserId))?.id || null,
-                  }
-                : null,
-            }
+            id: post.repostOf.id,
+            content: post.repostOf.content,
+            category: post.repostOf.category,
+            createdAt: post.repostOf.createdAt,
+            image: post.repostOf.image,
+            author: {
+              id: post.repostOf.author.id,
+              name: post.repostOf.author.name || "Edebi Haritam Üyesi",
+              username: post.repostOf.author.email ? post.repostOf.author.email.split("@")[0] : "edebi_uye",
+              image: post.repostOf.author.image,
+            },
+            attachedWork: post.repostOf.attachedWork,
+            attachedEntry: post.repostOf.attachedEntry,
+            club: post.repostOf.club,
+            likesCount: post.repostOf.likes ? post.repostOf.likes.length : 0,
+            isLiked: post.repostOf.likes ? post.repostOf.likes.some((l: any) => l.userId === currentUserId) : false,
+            commentsCount: post.repostOf.comments ? post.repostOf.comments.length : 0,
+            repostsCount: post.repostOf.reposts ? post.repostOf.reposts.length : 0,
+            isReposted: post.repostOf.reposts ? post.repostOf.reposts.some((r: any) => r.authorId === currentUserId) : false,
+            views: post.repostOf.views,
+            poll: post.repostOf.poll
+              ? {
+                id: post.repostOf.poll.id,
+                question: post.repostOf.poll.question,
+                expiresAt: post.repostOf.poll.expiresAt,
+                options: post.repostOf.poll.options.map((opt: any) => {
+                  const rTotalVotes = post.repostOf.poll.options.reduce((sum: number, o: any) => sum + o.votes.length, 0);
+                  return {
+                    id: opt.id,
+                    label: opt.text,
+                    percentage: rTotalVotes > 0 ? Math.round((opt.votes.length / rTotalVotes) * 100) : 0,
+                    voteCount: opt.votes.length,
+                  };
+                }),
+                totalVotes: post.repostOf.poll.options.reduce((sum: number, o: any) => sum + o.votes.length, 0),
+                userVoteOptionId: post.repostOf.poll.options.find((opt: any) => opt.votes.some((v: any) => v.userId === currentUserId))?.id || null,
+              }
+              : null,
+          }
           : null,
       };
     });
@@ -265,6 +461,9 @@ export async function GET(req: NextRequest) {
     let commentReposts: any[] = [];
     if (!category || category === "all" || category === "KESFET") {
       commentReposts = await (prisma as any).communityPostCommentRepost.findMany({
+        where: {
+          createdAt: { gte: cutoffDate }
+        },
         include: {
           user: {
             select: {
@@ -359,10 +558,110 @@ export async function GET(req: NextRequest) {
             },
           },
         },
-        orderBy: {
-          createdAt: "desc",
-        },
       });
+
+      if (commentReposts.length < 15) {
+        commentReposts = await (prisma as any).communityPostCommentRepost.findMany({
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                image: true,
+              },
+            },
+            comment: {
+              include: {
+                author: {
+                  select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    image: true,
+                  },
+                },
+                attachedWork: {
+                  select: {
+                    id: true,
+                    title: true,
+                    category: true,
+                    description: true,
+                  },
+                },
+                attachedEntry: {
+                  select: {
+                    id: true,
+                    title: true,
+                    season: true,
+                    episode: true,
+                    pageNumber: true,
+                  },
+                },
+                likes: {
+                  select: {
+                    userId: true,
+                  },
+                },
+                bookmarks: {
+                  select: {
+                    userId: true,
+                  },
+                },
+                reposts: {
+                  select: {
+                    userId: true,
+                  },
+                },
+                replies: {
+                  select: {
+                    id: true,
+                  },
+                },
+                poll: {
+                  include: {
+                    options: {
+                      include: {
+                        votes: {
+                          select: {
+                            userId: true,
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                parent: {
+                  include: {
+                    author: {
+                      select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                      },
+                    },
+                  },
+                },
+                post: {
+                  include: {
+                    author: {
+                      select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+          take: 50,
+        });
+      }
     }
 
     const serializedCommentReposts = commentReposts.map((repost: any) => {
@@ -375,11 +674,11 @@ export async function GET(req: NextRequest) {
         ? comment.poll.options.find((opt: any) => opt.votes.some((v: any) => v.userId === currentUserId))?.id
         : null;
 
-      const replyToAuthor = comment.parent 
-        ? comment.parent.author 
+      const replyToAuthor = comment.parent
+        ? comment.parent.author
         : comment.post?.author;
-      const replyToUsername = replyToAuthor?.email 
-        ? replyToAuthor.email.split("@")[0] 
+      const replyToUsername = replyToAuthor?.email
+        ? replyToAuthor.email.split("@")[0]
         : (replyToAuthor?.name || "uye");
 
       return {
@@ -428,28 +727,90 @@ export async function GET(req: NextRequest) {
           likesCount: comment.likes.length,
           isLiked: comment.likes.some((l: any) => l.userId === currentUserId),
           commentsCount: comment.replies.length,
+          repostsCount: comment.reposts.length,
+          isReposted: comment.reposts.some((r: any) => r.userId === currentUserId),
           poll: comment.poll
             ? {
-                id: comment.poll.id,
-                question: comment.poll.question,
-                options: comment.poll.options.map((opt: any) => ({
-                  id: opt.id,
-                  label: opt.text,
-                  percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
-                  voteCount: opt.votes.length,
-                })),
-                totalVotes,
-                userVoteOptionId,
-              }
+              id: comment.poll.id,
+              question: comment.poll.question,
+              options: comment.poll.options.map((opt: any) => ({
+                id: opt.id,
+                label: opt.text,
+                percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
+                voteCount: opt.votes.length,
+              })),
+              totalVotes,
+              userVoteOptionId,
+            }
             : null,
         },
       };
     }).filter(Boolean);
 
     const allPosts = [...serializedPosts, ...serializedCommentReposts];
-    allPosts.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-    return NextResponse.json({ posts: allPosts });
+    // Akış algoritmasına göre skorlama yap (Faz 2 & Faz 3)
+    allPosts.forEach((item: any) => {
+      const hoursPassed = (Date.now() - new Date(item.createdAt).getTime()) / (1000 * 60 * 60);
+      const likesCount = item.likesCount || 0;
+      const commentsCount = item.commentsCount || 0;
+      const repostsCount = item.repostsCount || 0;
+
+      const targetLikes = item.repostOf ? (item.repostOf.likesCount || 0) : likesCount;
+      const targetComments = item.repostOf ? (item.repostOf.commentsCount || 0) : commentsCount;
+      const targetReposts = item.repostOf ? (item.repostOf.repostsCount || 0) : repostsCount;
+
+      const rawScore = targetLikes * 2 + targetComments * 5 + targetReposts * 3;
+
+      // Takip etme durumuna göre bonus (Tümü sekmesinde takip edilenler öne çıkar)
+      const followBoost = (category === "all" && followedUserIds.has(item.author.id)) ? 1.8 : 1.0;
+
+      // Kullanıcının en çok etkileşime girdiği etiketlere göre bonus (Faz 3)
+      const hasMatchingTag = item.tags && topTags.length > 0 && item.tags.some((t: string) => topTags.includes(t));
+      const tagBoost = hasMatchingTag ? 1.3 : 1.0;
+
+      // Skor = (Etkileşimler * Boostlar) / (Geçen Saat + 2)
+      item.score = (rawScore * followBoost * tagBoost) / (hoursPassed + 2);
+    });
+
+    // Skorlara göre azalan sırada sırala
+    allPosts.sort((a: any, b: any) => b.score - a.score);
+
+    // Yorgunluk (Fatigue) Filtresini Uygula (Peş peşe en fazla 2 kez aynı yazar)
+    let filteredPosts: any[] = [];
+    if (allPosts.length > 2) {
+      const pool = [...allPosts];
+      while (pool.length > 0) {
+        const nextItem = pool[0];
+        const authorId = nextItem.author.id;
+
+        if (
+          filteredPosts.length >= 2 &&
+          filteredPosts[filteredPosts.length - 1].author.id === authorId &&
+          filteredPosts[filteredPosts.length - 2].author.id === authorId
+        ) {
+          const alternativeIndex = pool.findIndex(item => item.author.id !== authorId);
+          if (alternativeIndex !== -1) {
+            const [alternativeItem] = pool.splice(alternativeIndex, 1);
+            filteredPosts.push(alternativeItem);
+          } else {
+            const [item] = pool.splice(0, 1);
+            filteredPosts.push(item);
+          }
+        } else {
+          const [item] = pool.splice(0, 1);
+          filteredPosts.push(item);
+        }
+      }
+    } else {
+      filteredPosts = allPosts;
+    }
+
+    // Sayfalama (Pagination)
+    const paginatedPosts = filteredPosts.slice((page - 1) * limit, page * limit);
+    const hasMore = filteredPosts.length > page * limit;
+
+    return NextResponse.json({ posts: paginatedPosts, hasMore });
   } catch (error) {
     console.error("Posts GET error:", error);
     return NextResponse.json({ error: "Gönderiler yüklenirken bir hata oluştu." }, { status: 500 });

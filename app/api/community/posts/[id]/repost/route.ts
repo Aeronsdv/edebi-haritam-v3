@@ -32,19 +32,38 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     if (existingRepost) {
       // Delete the repost (Undo repost)
-      await prisma.communityPost.delete({
-        where: { id: existingRepost.id }
-      });
+      await prisma.$transaction([
+        prisma.communityPost.delete({
+          where: { id: existingRepost.id }
+        }),
+        (prisma as any).userCommunityInteraction.deleteMany({
+          where: {
+            postId: id,
+            userId,
+            type: 'REPOST'
+          }
+        })
+      ]);
       return NextResponse.json({ success: true, isReposted: false, message: "Yeniden paylaşım iptal edildi." });
     } else {
       // Create the repost
-      const newRepost = await prisma.communityPost.create({
-        data: {
-          content: "",
-          category: "KESFET",
-          authorId: userId,
-          repostOfId: id
-        }
+      const newRepost = await prisma.$transaction(async (tx) => {
+        const p = await tx.communityPost.create({
+          data: {
+            content: "",
+            category: originalPost.category,
+            authorId: userId,
+            repostOfId: id
+          }
+        });
+        await (tx as any).userCommunityInteraction.create({
+          data: {
+            postId: id,
+            userId,
+            type: 'REPOST'
+          }
+        });
+        return p;
       });
       return NextResponse.json({ success: true, isReposted: true, repost: newRepost, message: "Gönderi yeniden paylaşıldı." });
     }

@@ -133,11 +133,25 @@ export function CommunityDailyTasks() {
   );
 }
 
+const formatCount = (count: number): string => {
+  const val = count || 0;
+  if (val >= 1000000) {
+    return (val / 1000000).toFixed(1).replace(/\.0$/, "") + "M"
+  }
+  if (val >= 1000) {
+    return (val / 1000).toFixed(1).replace(/\.0$/, "") + "K"
+  }
+  return val.toString();
+};
+
 export function CommunityLeftSidebar({ showTasks = true }: { showTasks?: boolean }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
 
   const [communityScore, setCommunityScore] = React.useState<number>(0);
+  const [totalUsers, setTotalUsers] = React.useState<number>(0);
+  const [totalBooks, setTotalBooks] = React.useState<number>(0);
+  const [totalViews, setTotalViews] = React.useState<number>(0);
 
   React.useEffect(() => {
     if (status === "authenticated") {
@@ -146,9 +160,14 @@ export function CommunityLeftSidebar({ showTasks = true }: { showTasks?: boolean
         .then((payload) => {
           if (payload.success) {
             setCommunityScore(payload.communityScore || 0);
+            if (payload.stats) {
+              setTotalUsers(payload.stats.totalUsers || 0);
+              setTotalBooks(payload.stats.totalBooks || 0);
+              setTotalViews(payload.stats.totalViews || 0);
+            }
           }
         })
-        .catch((err) => console.error("Error fetching community score:", err));
+        .catch((err) => console.error("Error fetching community stats:", err));
     }
   }, [status]);
 
@@ -219,19 +238,19 @@ export function CommunityLeftSidebar({ showTasks = true }: { showTasks?: boolean
 
         {/* Topluluk İstatistikleri */}
         <div className="flex justify-between items-center px-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" title="Toplam Üye Sayısı">
             <Users size={16} className="text-neutral-500" />
-            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">4.6k</p>
+            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">{formatCount(totalUsers)}</p>
           </div>
           <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" title="Toplam Kitap Sayısı">
             <Book size={16} className="text-neutral-500" />
-            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">263</p>
+            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">{formatCount(totalBooks)}</p>
           </div>
           <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" title="Toplam Görüntülenme Sayısı">
             <Eye size={16} className="text-neutral-500" />
-            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">1.4k</p>
+            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">{formatCount(totalViews)}</p>
           </div>
         </div>
 

@@ -72,7 +72,41 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       },
     });
 
-    const serializedComments = comments.map((comment: any) => ({
+    // Takip edilen kullanıcıları çek
+    let followedUserIds = new Set<string>();
+    if (currentUserId) {
+      const followed = await prisma.follow.findMany({
+        where: { followerId: currentUserId },
+        select: { followingId: true }
+      });
+      followedUserIds = new Set(followed.map((f: any) => f.followingId));
+    }
+
+    // Yorumları skorla
+    const scoredComments = comments.map((comment: any) => {
+      const likesVal = comment.likes ? comment.likes.length : 0;
+      const repostsVal = comment.reposts ? comment.reposts.length : 0;
+      const repliesVal = comment._count ? comment._count.replies : 0;
+      const interactionScore = (likesVal * 2) + (repliesVal * 5) + (repostsVal * 3);
+
+      let followBoost = 1.0;
+      if (followedUserIds.has(comment.authorId)) {
+        followBoost = 1.8;
+      }
+
+      const hoursSinceCreation = Math.max(0, (Date.now() - new Date(comment.createdAt).getTime()) / (1000 * 60 * 60));
+      const score = (interactionScore * followBoost) / (hoursSinceCreation + 2);
+
+      return {
+        comment,
+        score
+      };
+    });
+
+    // Skora göre azalan sırada sırala
+    scoredComments.sort((a: any, b: any) => b.score - a.score);
+
+    const serializedComments = scoredComments.map(({ comment }: { comment: any }) => ({
       id: comment.id,
       content: comment.content,
       createdAt: comment.createdAt,
@@ -104,13 +138,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               : null,
           }
         : null,
-      likesCount: comment.likes.length,
-      isLiked: currentUserId ? comment.likes.some((l: any) => l.userId === currentUserId) : false,
-      bookmarksCount: comment.bookmarks.length,
-      isBookmarked: currentUserId ? comment.bookmarks.some((b: any) => b.userId === currentUserId) : false,
-      repostsCount: comment.reposts.length,
-      isReposted: currentUserId ? comment.reposts.some((r: any) => r.userId === currentUserId) : false,
-      repliesCount: comment._count.replies,
+      likesCount: comment.likes ? comment.likes.length : 0,
+      isLiked: currentUserId && comment.likes ? comment.likes.some((l: any) => l.userId === currentUserId) : false,
+      bookmarksCount: comment.bookmarks ? comment.bookmarks.length : 0,
+      isBookmarked: currentUserId && comment.bookmarks ? comment.bookmarks.some((b: any) => b.userId === currentUserId) : false,
+      repostsCount: comment.reposts ? comment.reposts.length : 0,
+      isReposted: currentUserId && comment.reposts ? comment.reposts.some((r: any) => r.userId === currentUserId) : false,
+      repliesCount: comment._count ? comment._count.replies : 0,
       parentId: comment.parentId,
     }));
 
@@ -158,6 +192,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           attachedEntryId: attachedEntryId || null,
           parentId: parentId || null,
         },
+      });
+
+      // Log interaction
+      await (tx as any).userCommunityInteraction.create({
+        data: {
+          postId,
+          userId,
+          type: 'COMMENT'
+        }
       });
 
       if (poll && poll.question && Array.isArray(poll.options) && poll.options.length > 0) {

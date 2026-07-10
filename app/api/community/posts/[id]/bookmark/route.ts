@@ -34,20 +34,38 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     if (existingBookmark) {
       // Remove bookmark
-      await prisma.communityPostBookmark.delete({
-        where: {
-          id: existingBookmark.id
-        }
-      });
+      await prisma.$transaction([
+        prisma.communityPostBookmark.delete({
+          where: {
+            id: existingBookmark.id
+          }
+        }),
+        (prisma as any).userCommunityInteraction.deleteMany({
+          where: {
+            postId: id,
+            userId,
+            type: 'BOOKMARK'
+          }
+        })
+      ]);
       return NextResponse.json({ success: true, isBookmarked: false, message: "Kaydedilenlerden çıkarıldı." });
     } else {
       // Add bookmark
-      await prisma.communityPostBookmark.create({
-        data: {
-          postId: id,
-          userId: userId
-        }
-      });
+      await prisma.$transaction([
+        prisma.communityPostBookmark.create({
+          data: {
+            postId: id,
+            userId: userId
+          }
+        }),
+        (prisma as any).userCommunityInteraction.create({
+          data: {
+            postId: id,
+            userId,
+            type: 'BOOKMARK'
+          }
+        })
+      ]);
       return NextResponse.json({ success: true, isBookmarked: true, message: "Gönderi kaydedildi." });
     }
   } catch (error) {

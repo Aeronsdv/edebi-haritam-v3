@@ -89,6 +89,131 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       isReposted = !!repostExists;
     }
 
+    // Recursively fetch parent comments (ancestors)
+    const ancestors = [];
+    let currentParentId = comment.parentId;
+    while (currentParentId) {
+      const parentComment = await (prisma as any).communityPostComment.findUnique({
+        where: { id: currentParentId },
+        include: {
+          author: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          attachedWork: {
+            select: {
+              id: true,
+              title: true,
+              category: true,
+              description: true,
+            },
+          },
+          attachedEntry: {
+            select: {
+              id: true,
+              title: true,
+              season: true,
+              episode: true,
+              pageNumber: true,
+            },
+          },
+          poll: {
+            include: {
+              options: {
+                include: {
+                  votes: true,
+                },
+              },
+            },
+          },
+          _count: {
+            select: {
+              replies: true,
+              likes: true,
+              reposts: true,
+              bookmarks: true,
+            },
+          },
+        },
+      });
+
+      if (!parentComment) break;
+
+      const parentAuthor = {
+        id: parentComment.author.id,
+        name: parentComment.author.name || "Edebi Haritam Üyesi",
+        username: parentComment.author.email ? parentComment.author.email.split("@")[0] : "edebi_uye",
+        image: parentComment.author.image,
+      };
+
+      let pIsLiked = false;
+      let pIsBookmarked = false;
+      let pIsReposted = false;
+
+      if (currentUserId) {
+        const [likeExists, bookmarkExists, repostExists] = await Promise.all([
+          (prisma as any).communityPostCommentLike.findFirst({
+            where: { commentId: parentComment.id, userId: currentUserId },
+          }),
+          (prisma as any).communityPostCommentBookmark.findFirst({
+            where: { commentId: parentComment.id, userId: currentUserId },
+          }),
+          (prisma as any).communityPostCommentRepost.findFirst({
+            where: { commentId: parentComment.id, userId: currentUserId },
+          }),
+        ]);
+        pIsLiked = !!likeExists;
+        pIsBookmarked = !!bookmarkExists;
+        pIsReposted = !!repostExists;
+      }
+
+      let pPollData = null;
+      if (parentComment.poll) {
+        const totalVotes = parentComment.poll.options.reduce(
+          (sum: number, opt: any) => sum + opt.votes.length,
+          0
+        );
+        pPollData = {
+          id: parentComment.poll.id,
+          question: parentComment.poll.question,
+          totalVotes,
+          options: parentComment.poll.options.map((opt: any) => ({
+            id: opt.id,
+            label: opt.text,
+            votes: opt.votes.length,
+            percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
+            isVoted: currentUserId ? opt.votes.some((v: any) => v.userId === currentUserId) : false,
+          })),
+        };
+      }
+
+      ancestors.unshift({
+        id: parentComment.id,
+        content: parentComment.content,
+        image: parentComment.image,
+        createdAt: parentComment.createdAt,
+        postId: parentComment.postId,
+        parentId: parentComment.parentId,
+        author: parentAuthor,
+        attachedWork: parentComment.attachedWork,
+        attachedEntry: parentComment.attachedEntry,
+        poll: pPollData,
+        repliesCount: parentComment._count.replies,
+        likesCount: parentComment._count.likes,
+        repostsCount: parentComment._count.reposts,
+        bookmarksCount: parentComment._count.bookmarks,
+        isLiked: pIsLiked,
+        isBookmarked: pIsBookmarked,
+        isReposted: pIsReposted,
+      });
+
+      currentParentId = parentComment.parentId;
+    }
+
     let pollData = null;
     if (comment.poll) {
       const totalVotes = comment.poll.options.reduce(
@@ -101,7 +226,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         totalVotes,
         options: comment.poll.options.map((opt: any) => ({
           id: opt.id,
-          label: opt.label,
+          label: opt.text,
           votes: opt.votes.length,
           percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
           isVoted: currentUserId ? opt.votes.some((v: any) => v.userId === currentUserId) : false,
@@ -130,6 +255,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         isBookmarked,
         isReposted,
       },
+      ancestors,
     });
   } catch (error) {
     console.error("Comment GET error:", error);

@@ -58,6 +58,7 @@ interface Post {
   repostOf?: Post | null
   replyToUsername?: string | null
   replyToUserId?: string | null
+  views?: number
 }
 
 interface Comment {
@@ -100,7 +101,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
                       <div className="flex items-center gap-2 mt-1">
                         <div className="flex items-center gap-1">
                           <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
-                          <span className="text-xs dark:text-neutral-400 text-neutral-500">{tag.useCount} paylaşım</span>
+                          <span className="text-xs dark:text-neutral-400 text-neutral-500">{formatCount(tag.useCount)} paylaşım</span>
                         </div>
                       </div>
                     </div>
@@ -136,6 +137,17 @@ const renderPostContent = (text: string) => {
   })
 }
 
+const formatCount = (count: number): string => {
+  const val = count || 0
+  if (val >= 1000000) {
+    return (val / 1000000).toFixed(1).replace(/\.0$/, "") + "M"
+  }
+  if (val >= 1000) {
+    return (val / 1000).toFixed(1).replace(/\.0$/, "") + "K"
+  }
+  return val.toString()
+}
+
 const AnimatedCounter = ({ 
   count, 
   label, 
@@ -159,7 +171,7 @@ const AnimatedCounter = ({
             transition={{ type: "spring", stiffness: 350, damping: 20 }}
             className={className}
           >
-            {count}
+            {formatCount(count)}
           </motion.span>
         </AnimatePresence>
       </span>
@@ -186,22 +198,7 @@ const formatFullDateTime = (dateInput: Date | string | number | null | undefined
   return `${hours}:${minutes} ${ampm} · ${monthName} ${day}, ${year}`
 }
 
-const getViewsCount = (postId: string, likes: number, comments: number): string => {
-  let hash = 0
-  for (let i = 0; i < postId.length; i++) {
-    hash = postId.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  const baseViews = Math.abs(hash % 900) + 120
-  const finalViews = baseViews + (likes * 25) + (comments * 12)
-  
-  if (finalViews >= 1000000) {
-    return (finalViews / 1000000).toFixed(1) + "M"
-  }
-  if (finalViews >= 1000) {
-    return (finalViews / 1000).toFixed(1) + "K"
-  }
-  return finalViews.toString()
-}
+
 
 const shortenName = (name: string | null | undefined): string => {
   if (!name) return ""
@@ -273,6 +270,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const [mediaComments, setMediaComments] = React.useState<Comment[]>([])
   const [loadingMediaComments, setLoadingMediaComments] = React.useState<boolean>(false)
   const [mediaCommentText, setMediaCommentText] = React.useState("")
+  const [mediaReplyToComment, setMediaReplyToComment] = React.useState<Comment | null>(null)
   
   // Dedicated states for media modal comment editor
   const [libraryPickerSource, setLibraryPickerSource] = React.useState<"main" | "media">("main")
@@ -367,7 +365,8 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
     if (isTextEmpty && !isPollActive && !hasImage) return
 
     try {
-      const isCommentFocus = activeMediaPostId && activeMediaPostId !== post?.id
+      const isCommentFocus = (activeMediaPostId && activeMediaPostId !== post?.id) || !!mediaReplyToComment
+      const targetParentId = mediaReplyToComment ? mediaReplyToComment.id : (activeMediaPostId && activeMediaPostId !== post?.id ? activeMediaPostId : null)
       const actualPostId = post?.id || postId
       const res = await fetch(`/api/community/posts/${actualPostId}/comments`, {
         method: "POST",
@@ -377,7 +376,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
           image: mediaAttachedImage,
           attachedWorkId: mediaAttachedWork?.id || null,
           attachedEntryId: mediaAttachedEntry?.id || null,
-          parentId: isCommentFocus ? activeMediaPostId : null,
+          parentId: targetParentId,
           poll: isPollActive ? {
             question: mediaPollQuestion,
             options: mediaPollOptions.filter(o => o.trim() !== "")
@@ -394,14 +393,15 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
         setMediaComments(prev => [data.comment, ...prev])
 
         if (isCommentFocus) {
+          const parentIdToUpdate = targetParentId
           setComments(prev => prev.map(c => {
-            if (c.id === activeMediaPostId) {
+            if (c.id === parentIdToUpdate) {
               return { ...c, repliesCount: (c.repliesCount || 0) + 1 }
             }
             return c
           }))
           setThreadStack(prev => prev.map(c => {
-            if (c.id === activeMediaPostId) {
+            if (c.id === parentIdToUpdate) {
               return { ...c, repliesCount: (c.repliesCount || 0) + 1 }
             }
             return c
@@ -409,6 +409,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
         }
 
         setMediaCommentText("")
+        setMediaReplyToComment(null)
         setMediaAttachedImage(null)
         setMediaAttachedWork(null)
         setMediaAttachedEntry(null)
@@ -433,6 +434,12 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
         const found = data.posts.find((p: Post) => p.id === id)
         if (found) {
           setPost(found)
+          // Increment views for the post
+          fetch("/api/increment-view", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "communityPost", id: found.id })
+          }).catch(err => console.error("Increment view failed:", err))
         } else {
           // ID might be a comment ID — try fetching it as a comment
           try {
@@ -440,12 +447,18 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
             const commentData = await commentRes.json()
             if (commentRes.ok && commentData.success && commentData.comment) {
               const parentPostId = commentData.comment.postId
-              // Find the parent post
               const parentPost = data.posts.find((p: Post) => p.id === parentPostId)
               if (parentPost) {
                 setPost(parentPost)
-                // Push the comment into threadStack so it shows as focused
-                setThreadStack([commentData.comment])
+                // Push the comment and its ancestors into threadStack so it shows the full chain
+                const chain = [...(commentData.ancestors || []), commentData.comment]
+                setThreadStack(chain)
+                // Increment views for the parent post
+                fetch("/api/increment-view", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ type: "communityPost", id: parentPost.id })
+                }).catch(err => console.error("Increment view failed:", err))
               } else {
                 // Parent post not in current list, fetch all and try again
                 toast({ title: "Hata", description: "Ana gönderi bulunamadı.", variant: "destructive" })
@@ -592,18 +605,31 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
     }
   }, [loadingPost, focusComment])
 
+  const lastScrolledIdRef = React.useRef<string | null>(null)
+
   // Scroll to focused comment on load or thread focus change
   React.useEffect(() => {
-    if (!loadingPost && activeComment) {
-      const timer = setTimeout(() => {
-        if (focusedCommentRef.current) {
-          const yOffset = -80; // offset for sticky header
-          const element = focusedCommentRef.current;
-          const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-          window.scrollTo({ top: y, behavior: 'smooth' });
-        }
-      }, 400)
-      return () => clearTimeout(timer)
+    if (!loadingPost) {
+      const activeCommentId = activeComment ? activeComment.id : "root-post";
+      if (lastScrolledIdRef.current === activeCommentId) {
+        return;
+      }
+      lastScrolledIdRef.current = activeCommentId;
+
+      if (activeComment) {
+        const timer = setTimeout(() => {
+          if (focusedCommentRef.current) {
+            const yOffset = -80; // offset for sticky header
+            const element = focusedCommentRef.current;
+            const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
+        }, 400)
+        return () => clearTimeout(timer)
+      } else {
+        // Ana gönderiye tıklandığında sayfanın en başına kaydır
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
     }
   }, [loadingPost, activeComment])
 
@@ -1182,7 +1208,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 const focusedItem = (activeComment || targetPost) as any;
                 const isCommentFocus = !!activeComment;
                 
-                // Get up to 2 ancestors to display above the reply
+                // Get all ancestors to display above the reply
                 const fullChain: any[] = [];
                 if (isCommentFocus && targetPost && threadStack.length > 0 && !threadStack[0].parentId) {
                   fullChain.push(targetPost);
@@ -1190,7 +1216,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 if (isCommentFocus) {
                   fullChain.push(...threadStack.slice(0, -1));
                 }
-                const ancestorsToShow = fullChain.slice(-2);
+                const ancestorsToShow = fullChain;
 
                 const likesCount = focusedItem.likesCount || 0;
                 const isLiked = focusedItem.isLiked || false;
@@ -1209,7 +1235,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                           {ancestorsToShow.map((ancestor, idx) => (
                             <div 
                               key={ancestor.id} 
-                              className="flex gap-4 relative hover:bg-black/5 dark:hover:bg-white/5 p-6 -mx-3 rounded-3xl transition-colors cursor-pointer"
+                              className="flex gap-4 relative hover:bg-black/5 dark:hover:bg-white/5 p-6 rounded-3xl transition-colors cursor-pointer"
                               onClick={() => router.push(`/topluluk/${ancestor.id}`)}
                             >
                               {/* Thread line */}
@@ -1218,13 +1244,17 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                 style={{ 
                                   left: '52px', 
                                   top: '68px', 
-                                  bottom: idx === ancestorsToShow.length - 1 ? '-48px' : '-24px' 
+                                  bottom: idx === ancestorsToShow.length - 1 ? '-48px' : '-48px' 
                                 }} 
                               />
 
                               {/* Avatar */}
                               <div 
-                                className="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shrink-0 z-10" 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  router.push(`/kullanicilar/${ancestor.author.id}`);
+                                }}
+                                className="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shrink-0 z-10 hover:opacity-85 cursor-pointer transition-opacity" 
                               >
                                 {ancestor.author.image ? (
                                   <img src={ancestor.author.image} alt={ancestor.author.name} className="w-full h-full object-cover" />
@@ -1236,7 +1266,13 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                               {/* Content */}
                               <div className="flex flex-col flex-1 min-w-0">
                                 <div className="flex items-center justify-between">
-                                  <div className="flex flex-col">
+                                  <div 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      router.push(`/kullanicilar/${ancestor.author.id}`);
+                                    }}
+                                    className="flex flex-col hover:opacity-80 cursor-pointer"
+                                  >
                                     <span className="text-sm font-semibold text-neutral-900 dark:text-white leading-tight">
                                       {shortenName(ancestor.author.name)}
                                     </span>
@@ -1387,19 +1423,39 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                       {!isCommentFocus && post.repostOf && (
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 -mb-3.5">
                           <Repeat2 size={13} className="text-emerald-500 animate-pulse" />
-                          <span>{shortenName(post.author.name)} Yeniden Paylaştı</span>
+                          <span 
+                            className="hover:underline cursor-pointer"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              router.push(`/kullanicilar/${post.author.id}`);
+                            }}
+                          >
+                            {shortenName(post.author.name)} Yeniden Paylaştı
+                          </span>
                         </div>
                       )}
                       <header className="flex items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
-                          <div className="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shrink-0">
+                          <div 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              router.push(`/kullanicilar/${focusedItem.author.id}`);
+                            }}
+                            className="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shrink-0 hover:opacity-85 cursor-pointer transition-opacity"
+                          >
                             {focusedItem.author.image ? (
                               <img src={focusedItem.author.image} alt={focusedItem.author.name} className="w-full h-full object-cover" />
                             ) : (
                               focusedItem.author.name.substring(0, 2).toUpperCase()
                             )}
                           </div>
-                          <div className="flex flex-col">
+                          <div 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              router.push(`/kullanicilar/${focusedItem.author.id}`);
+                            }}
+                            className="flex flex-col hover:opacity-80 cursor-pointer"
+                          >
                             <span className="text-base font-semibold text-neutral-900 dark:text-white leading-tight flex items-center gap-1.5">
                               {shortenName(focusedItem.author.name)}
                               {isCommentFocus && (
@@ -1533,7 +1589,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             })}
                           </div>
                           <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-                            {focusedItem.poll.totalVotes} oy kullanıldı
+                            {formatCount(focusedItem.poll.totalVotes)} oy kullanıldı
                           </span>
                         </div>
                       )}
@@ -1558,7 +1614,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         <span>{formatFullDateTime(focusedItem.createdAt)}</span>
                         <span className="text-neutral-300 dark:text-neutral-700 font-bold">·</span>
                         <span className="font-bold text-neutral-800 dark:text-neutral-200">
-                          {getViewsCount(focusedItem.id, likesCount, commentsCount)}
+                          {formatCount(focusedItem.views || 0)}
                         </span>
                         <span>Görüntülenme</span>
                       </div>
@@ -1874,16 +1930,28 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                               onClick={() => router.push(`/topluluk/${comment.id}`)}
                               className="p-6 max-sm:p-5 flex gap-4 items-start transition-colors relative hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
                             >
-                              <div className="w-10 h-10 rounded-full overflow-hidden bg-blue-500 flex items-center justify-center text-white text-xs font-bold shrink-0 animate-fade-in" onClick={(e) => e.stopPropagation()}>
+                              <div 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  router.push(`/kullanicilar/${comment.author.id}`);
+                                }}
+                                className="w-10 h-10 rounded-full overflow-hidden bg-blue-500 flex items-center justify-center text-white text-xs font-bold shrink-0 animate-fade-in hover:opacity-85 cursor-pointer transition-opacity"
+                              >
                                 {comment.author.image ? (
                                   <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
                                 ) : (
                                   comment.author.name.substring(0, 2).toUpperCase()
                                 )}
                               </div>
-                              <div className="flex flex-col gap-1.5 w-full">
+                              <div className="flex flex-col gap-1.5 w-full min-w-0">
                                 <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-2">
+                                  <div 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      router.push(`/kullanicilar/${comment.author.id}`);
+                                    }}
+                                    className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
+                                  >
                                     <span className="text-sm font-bold text-neutral-800 dark:text-white">{shortenName(comment.author.name)}</span>
                                     <span className="text-xs text-neutral-500">@{comment.author.username}</span>
                                   </div>
@@ -1991,7 +2059,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       })}
                                     </div>
                                     <span className="text-[10px] text-neutral-500 dark:text-neutral-400 font-medium">
-                                      {comment.poll.totalVotes} oy kullanıldı
+                                      {formatCount(comment.poll.totalVotes)} oy kullanıldı
                                     </span>
                                   </div>
                                 )}
@@ -2274,7 +2342,13 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 {/* Orijinal Gönderi Kartı (Header) */}
                 <div className="p-5 border-b border-neutral-100/50 dark:border-white/5 shrink-0">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20">
+                    <div 
+                      onClick={() => {
+                        setActiveMediaPostId(null);
+                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                      }}
+                      className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20 hover:opacity-85 cursor-pointer transition-opacity"
+                    >
                       {targetPost.author.image ? (
                         <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
                       ) : (
@@ -2283,7 +2357,13 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         </div>
                       )}
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div 
+                      onClick={() => {
+                        setActiveMediaPostId(null);
+                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                      }}
+                      className="flex-1 min-w-0 hover:opacity-80 cursor-pointer"
+                    >
                       <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
                       <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">@{targetPost.author.username}</p>
                     </div>
@@ -2312,7 +2392,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     <span>{formatFullDateTime(targetPost.createdAt)}</span>
                     <span className="mx-1 text-neutral-300 dark:text-neutral-700 font-bold">·</span>
                     <span className="font-bold text-neutral-800 dark:text-neutral-200">
-                      {getViewsCount(targetPost.id, targetPost.likesCount || 0, targetPost.commentsCount || 0)}
+                      {formatCount(targetPost.views || 0)}
                     </span>
                     <span className="text-neutral-500 dark:text-neutral-400">Views</span>
                   </div>
@@ -2463,7 +2543,14 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         }}
                       >
                         <div className="flex gap-3 items-start">
-                          <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-violet-500 shrink-0">
+                          <div 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMediaPostId(null);
+                              router.push(`/kullanicilar/${comment.author.id}`);
+                            }}
+                            className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-violet-500 shrink-0 hover:opacity-85 cursor-pointer transition-opacity"
+                          >
                             {comment.author.image ? (
                               <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
                             ) : (
@@ -2473,7 +2560,14 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
+                            <div 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMediaPostId(null);
+                                router.push(`/kullanicilar/${comment.author.id}`);
+                              }}
+                              className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
+                            >
                               <span className="text-xs font-bold text-neutral-800 dark:text-white truncate">{shortenName(comment.author.name)}</span>
                               <span className="text-[10px] text-neutral-400">·</span>
                               <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
@@ -2524,6 +2618,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    setMediaReplyToComment(comment);
                                     const el = document.getElementById("media-comment-input");
                                     if (el) el.focus();
                                   }}
@@ -2613,8 +2708,20 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 </div>
 
                 {/* Yorum Yazma Alanı */}
-                <div className="p-4 border-t border-neutral-100/50 dark:border-white/5 bg-neutral-50/50 dark:bg-zinc-900/40 flex flex-col shrink-0 backdrop-blur-md">
-                  {/* Hidden Image Input */}
+                                 <div className="p-4 border-t border-neutral-100/50 dark:border-white/5 bg-neutral-50/50 dark:bg-zinc-900/40 flex flex-col shrink-0 backdrop-blur-md">
+                                   {mediaReplyToComment && (
+                                     <div className="flex items-center justify-between bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2 self-start animate-fade-in">
+                                       <span>@{mediaReplyToComment.author.name || "Kullanıcı"} kullanıcısına yanıt veriyorsunuz</span>
+                                       <button
+                                         type="button"
+                                         onClick={() => setMediaReplyToComment(null)}
+                                         className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1.5"
+                                       >
+                                         <X size={10} />
+                                       </button>
+                                     </div>
+                                   )}
+                                   {/* Hidden Image Input */}
                   <input
                     type="file"
                     ref={mediaImageInputRef}

@@ -94,6 +94,7 @@ interface Post {
   repostOf?: Post | null
   isComment?: boolean
   isCommentRepost?: boolean
+  views?: number
   postId?: string | null
   replyToUsername?: string | null
   replyToUserId?: string | null
@@ -140,7 +141,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
                       <div className="flex items-center gap-2 mt-1">
                         <div className="flex items-center gap-1">
                           <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
-                          <span className="text-xs dark:text-neutral-400 text-neutral-500">{tag.useCount} paylaşım</span>
+                          <span className="text-xs dark:text-neutral-400 text-neutral-500">{formatCount(tag.useCount)} paylaşım</span>
                         </div>
                       </div>
                     </div>
@@ -212,6 +213,17 @@ const renderPostContent = (text: string) => {
   });
 };
 
+const formatCount = (count: number): string => {
+  const val = count || 0
+  if (val >= 1000000) {
+    return (val / 1000000).toFixed(1).replace(/\.0$/, "") + "M"
+  }
+  if (val >= 1000) {
+    return (val / 1000).toFixed(1).replace(/\.0$/, "") + "K"
+  }
+  return val.toString()
+}
+
 const AnimatedCounter = ({ count, className, containerClass }: { count: number, className?: string, containerClass?: string }) => {
   return (
     <span className={`inline-flex items-center overflow-hidden h-5 relative select-none ${containerClass || ""}`}>
@@ -224,7 +236,7 @@ const AnimatedCounter = ({ count, className, containerClass }: { count: number, 
           transition={{ type: "spring", stiffness: 350, damping: 20 }}
           className={className || "font-bold font-sans text-xs tracking-tight"}
         >
-          {count}
+          {formatCount(count)}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -249,22 +261,7 @@ const formatFullDateTime = (dateInput: Date | string | number | null | undefined
   return `${hours}:${minutes} ${ampm} · ${monthName} ${day}, ${year}`
 }
 
-const getViewsCount = (postId: string, likes: number, comments: number): string => {
-  let hash = 0
-  for (let i = 0; i < postId.length; i++) {
-    hash = postId.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  const baseViews = Math.abs(hash % 900) + 120
-  const finalViews = baseViews + (likes * 25) + (comments * 12)
-  
-  if (finalViews >= 1000000) {
-    return (finalViews / 1000000).toFixed(1) + "M"
-  }
-  if (finalViews >= 1000) {
-    return (finalViews / 1000).toFixed(1) + "K"
-  }
-  return finalViews.toString()
-}
+
 
 const shortenName = (name: string | null | undefined): string => {
   if (!name) return ""
@@ -307,6 +304,10 @@ export default function Home() {
   const [activeTab, setActiveTab] = React.useState<string>("all") // "all", "KESFET", "DUYURU", "PROJE"
   const [posts, setPosts] = React.useState<Post[]>([])
   const [loadingPosts, setLoadingPosts] = React.useState<boolean>(true)
+  const [page, setPage] = React.useState<number>(1)
+  const [hasMore, setHasMore] = React.useState<boolean>(false)
+  const [loadingMore, setLoadingMore] = React.useState<boolean>(false)
+  const loadMoreRef = React.useRef<HTMLDivElement>(null)
   
   // Post paylaşım alanı stateleri
   const [content, setContent] = React.useState<string>("")
@@ -364,6 +365,7 @@ export default function Home() {
   const [mediaComments, setMediaComments] = React.useState<Comment[]>([])
   const [loadingMediaComments, setLoadingMediaComments] = React.useState(false)
   const [mediaCommentText, setMediaCommentText] = React.useState("")
+  const [mediaReplyToComment, setMediaReplyToComment] = React.useState<Comment | null>(null)
   
   // Dedicated states for media modal comment editor
   const [libraryPickerSource, setLibraryPickerSource] = React.useState<"main" | "comment" | "media">("main")
@@ -493,7 +495,7 @@ export default function Home() {
 
     const targetPost = getMediaTargetPost()
     const actualPostId = targetPost?.isComment ? targetPost.postId : targetPost?.id
-    const parentId = targetPost?.isComment ? targetPost.id : null
+    const parentId = mediaReplyToComment ? mediaReplyToComment.id : (targetPost?.isComment ? targetPost.id : null)
 
     if (!actualPostId) return
 
@@ -517,6 +519,7 @@ export default function Home() {
       if (res.ok && data.success) {
         setMediaComments(prev => [data.comment, ...prev])
         setMediaCommentText("")
+        setMediaReplyToComment(null)
         setMediaAttachedImage(null)
         setMediaAttachedWork(null)
         setMediaAttachedEntry(null)
@@ -687,13 +690,26 @@ export default function Home() {
 
 
   // Verileri yükle
-  const fetchPosts = React.useCallback(async () => {
-    setLoadingPosts(true)
+  const fetchPosts = React.useCallback(async (pageNum: number = 1, isLoadMore: boolean = false) => {
+    if (isLoadMore) {
+      setLoadingMore(true)
+    } else {
+      setLoadingPosts(true)
+    }
     try {
-      const res = await fetch(`/api/community/posts?category=${activeTab}&_t=${Date.now()}`, { cache: "no-store" })
+      const res = await fetch(`/api/community/posts?category=${activeTab}&page=${pageNum}&limit=10&_t=${Date.now()}`, { cache: "no-store" })
       const data = await res.json()
       if (res.ok && data.posts) {
-        setPosts(data.posts)
+        if (isLoadMore) {
+          setPosts(prev => {
+            const existingIds = new Set(prev.map(p => p.id))
+            const newPosts = data.posts.filter((p: Post) => !existingIds.has(p.id))
+            return [...prev, ...newPosts]
+          })
+        } else {
+          setPosts(data.posts)
+        }
+        setHasMore(!!data.hasMore)
       } else {
         toast({ title: "Hata", description: data.error || "Gönderiler yüklenemedi.", variant: "destructive" })
       }
@@ -702,8 +718,17 @@ export default function Home() {
       toast({ title: "Hata", description: "Bir bağlantı hatası oluştu.", variant: "destructive" })
     } finally {
       setLoadingPosts(false)
+      setLoadingMore(false)
     }
   }, [activeTab, toast])
+
+  // Kategori değiştiğinde sayfa numarasını ve listeyi sıfırla
+  React.useEffect(() => {
+    if (status === "authenticated") {
+      setPage(1)
+      fetchPosts(1, false)
+    }
+  }, [activeTab, status])
 
   const fetchManagedClubs = React.useCallback(async () => {
     try {
@@ -734,27 +759,29 @@ export default function Home() {
 
   React.useEffect(() => {
     if (status === "authenticated") {
-      fetchPosts()
       fetchManagedClubs()
       fetchTrendingTags()
 
       // Poll posts and tags every 5 seconds for real-time updates
       const interval = setInterval(() => {
-        fetch(`/api/community/posts?category=${activeTab}&_t=${Date.now()}`, { cache: "no-store" })
+        fetch(`/api/community/posts?category=${activeTab}&page=1&limit=10&_t=${Date.now()}`, { cache: "no-store" })
           .then(res => res.json())
           .then(data => {
             if (data.posts) {
               setPosts(prev => {
-                return data.posts.map((newPost: Post) => {
-                  const existing = prev.find(p => p.id === newPost.id)
-                  if (existing) {
-                    return {
+                const updated = [...prev]
+                data.posts.forEach((newPost: Post) => {
+                  const existingIndex = updated.findIndex(p => p.id === newPost.id)
+                  if (existingIndex !== -1) {
+                    updated[existingIndex] = {
                       ...newPost,
-                      isLiked: existing.isLiked
+                      isLiked: updated[existingIndex].isLiked
                     }
+                  } else {
+                    updated.unshift(newPost)
                   }
-                  return newPost
                 })
+                return updated
               })
             }
           })
@@ -765,7 +792,34 @@ export default function Home() {
 
       return () => clearInterval(interval)
     }
-  }, [status, activeTab, fetchPosts, fetchManagedClubs, fetchTrendingTags])
+  }, [status, activeTab, fetchManagedClubs, fetchTrendingTags])
+
+  // Sonsuz Kaydırma (Infinite Scroll) için Ref Takibi
+  React.useEffect(() => {
+    if (!hasMore || loadingPosts || loadingMore) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          const nextPage = page + 1
+          setPage(nextPage)
+          fetchPosts(nextPage, true)
+        }
+      },
+      { threshold: 0.1 }
+    )
+
+    const currentRef = loadMoreRef.current
+    if (currentRef) {
+      observer.observe(currentRef)
+    }
+
+    return () => {
+      if (currentRef) {
+        observer.unobserve(currentRef)
+      }
+    }
+  }, [hasMore, page, loadingPosts, loadingMore, fetchPosts])
 
   // Etiket otomatik arama tetikleyicisi
   React.useEffect(() => {
@@ -1457,7 +1511,7 @@ export default function Home() {
                                   className="w-full flex items-center justify-between text-left text-xs font-semibold hover:bg-blue-600 hover:text-white p-2 rounded-xl transition-all"
                                 >
                                   <span>#{tag.name}</span>
-                                  <span className="text-[10px] opacity-75">{tag.useCount} kullanım</span>
+                                  <span className="text-[10px] opacity-75">{formatCount(tag.useCount)} kullanım</span>
                                 </button>
                               ))}
                             </motion.div>
@@ -1668,7 +1722,8 @@ export default function Home() {
                     <p className="text-sm text-neutral-500">Gönderiler yükleniyor...</p>
                   </div>
                 ) : posts.length > 0 ? (
-                  <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
+                  <>
+                    <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
                     {posts.map((post, index) => {
                       const displayPost = post.repostOf || post;
                       const targetPost = displayPost;
@@ -1681,7 +1736,13 @@ export default function Home() {
                             className={`cursor-pointer flex gap-4 items-start hover:bg-black/5 dark:hover:bg-white/5 transition-colors relative ${post.repostOf ? "pt-6 pb-3 px-6 max-sm:px-5" : "p-6 max-sm:p-5"}`}
                           >
                             {/* Sol Kolon: Profil Resmi */}
-                            <div className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5">
+                            <div 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                router.push(`/kullanicilar/${targetPost.author.id}`);
+                              }}
+                              className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5 hover:opacity-85 transition-opacity cursor-pointer z-10"
+                            >
                               {targetPost.author.image ? (
                                 <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
                               ) : (
@@ -1694,7 +1755,15 @@ export default function Home() {
                               {post.repostOf && (
                                 <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 -mb-4">
                                   <Repeat2 size={13} className="text-emerald-500" />
-                                  <span>{shortenName(post.author.name)} Yeniden Paylaştı</span>
+                                  <span 
+                                    className="hover:underline cursor-pointer"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      router.push(`/kullanicilar/${post.author.id}`);
+                                    }}
+                                  >
+                                    {shortenName(post.author.name)} Yeniden Paylaştı
+                                  </span>
                                 </div>
                               )}
                               {/* Üst Kısım: İsimler, Zaman ve Sil Butonu */}
@@ -1702,7 +1771,13 @@ export default function Home() {
                                 
                                 <div className="flex items-start justify-between gap-2 w-full min-w-0">
                                   <div className="flex flex-col min-w-0 flex-1">
-                                    <div className="flex items-center gap-1.5 min-w-0">
+                                    <div 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                                      }}
+                                      className="flex items-center gap-1.5 min-w-0 hover:opacity-80 cursor-pointer"
+                                    >
                                       <span className="text-base font-semibold truncate shrink-0 max-w-[140px] sm:max-w-xs">{shortenName(targetPost.author.name)}</span>
                                       <span className="text-xs text-neutral-500 dark:text-neutral-400 truncate min-w-0">@{targetPost.author.username}</span>
                                     </div>
@@ -2122,6 +2197,13 @@ export default function Home() {
                       );
                     })}
                   </div>
+                  {/* Sonsuz Kaydırma Tetikleyici */}
+                  {hasMore && (
+                    <div ref={loadMoreRef} className="flex justify-center py-6">
+                      {loadingMore && <Loader2 className="h-6 w-6 animate-spin text-blue-500" />}
+                    </div>
+                  )}
+                </>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-20 text-center dark:bg-white/5 bg-black/5 rounded-3xl p-6">
                     <AlertCircle className="w-12 h-12 text-neutral-400 mb-3" />
@@ -2398,7 +2480,13 @@ export default function Home() {
                 {/* Orijinal Gönderi Kartı (Header) */}
                 <div className="p-5 border-b border-neutral-100/50 dark:border-white/5 shrink-0 max-h-[40%] overflow-y-auto">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20">
+                    <div 
+                      onClick={() => {
+                        setActiveMediaPostId(null);
+                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                      }}
+                      className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20 hover:opacity-85 cursor-pointer transition-opacity"
+                    >
                       {targetPost.author.image ? (
                         <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
                       ) : (
@@ -2407,7 +2495,13 @@ export default function Home() {
                         </div>
                       )}
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div 
+                      onClick={() => {
+                        setActiveMediaPostId(null);
+                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                      }}
+                      className="flex-1 min-w-0 hover:opacity-80 cursor-pointer"
+                    >
                       <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
                       <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">@{targetPost.author.username}</p>
                     </div>
@@ -2436,7 +2530,7 @@ export default function Home() {
                     <span>{formatFullDateTime(targetPost.createdAt)}</span>
                     <span className="mx-1 text-neutral-300 dark:text-neutral-700 font-bold">·</span>
                     <span className="font-bold text-neutral-800 dark:text-neutral-200">
-                      {getViewsCount(targetPost.id, targetPost.likesCount || 0, targetPost.commentsCount || 0)}
+                      {formatCount(targetPost.views || 0)}
                     </span>
                     <span className="text-neutral-500 dark:text-neutral-400">Views</span>
                   </div>
@@ -2571,7 +2665,14 @@ export default function Home() {
                         }}
                       >
                         <div className="flex gap-3 items-start">
-                          <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-violet-500 shrink-0">
+                          <div 
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMediaPostId(null);
+                              router.push(`/kullanicilar/${comment.author.id}`);
+                            }}
+                            className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-violet-500 shrink-0 hover:opacity-85 cursor-pointer transition-opacity"
+                          >
                             {comment.author.image ? (
                               <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
                             ) : (
@@ -2581,7 +2682,14 @@ export default function Home() {
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
+                            <div 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMediaPostId(null);
+                                router.push(`/kullanicilar/${comment.author.id}`);
+                              }}
+                              className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
+                            >
                               <span className="text-xs font-bold text-neutral-800 dark:text-white truncate">{shortenName(comment.author.name)}</span>
                               <span className="text-[10px] text-neutral-400">·</span>
                               <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
@@ -2632,6 +2740,7 @@ export default function Home() {
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    setMediaReplyToComment(comment);
                                     const el = document.getElementById("media-comment-input");
                                     if (el) {
                                       el.focus();
@@ -2724,8 +2833,20 @@ export default function Home() {
                 </div>
 
                 {/* Yorum Yazma Alanı */}
-                <div className="p-4 border-t border-neutral-100/50 dark:border-white/5 bg-neutral-50/50 dark:bg-zinc-900/40 flex flex-col shrink-0 backdrop-blur-md">
-                  {/* Hidden Image Input */}
+                                 <div className="p-4 border-t border-neutral-100/50 dark:border-white/5 bg-neutral-50/50 dark:bg-zinc-900/40 flex flex-col shrink-0 backdrop-blur-md">
+                                   {mediaReplyToComment && (
+                                     <div className="flex items-center justify-between bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2 self-start animate-fade-in">
+                                       <span>@{mediaReplyToComment.author.name || "Kullanıcı"} kullanıcısına yanıt veriyorsunuz</span>
+                                       <button
+                                         type="button"
+                                         onClick={() => setMediaReplyToComment(null)}
+                                         className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1.5"
+                                       >
+                                         <X size={10} />
+                                       </button>
+                                     </div>
+                                   )}
+                                   {/* Hidden Image Input */}
                   <input
                     type="file"
                     ref={mediaImageInputRef}

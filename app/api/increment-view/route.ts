@@ -7,7 +7,7 @@ import { awardClubLibraryUserPointsTx, canSeeEntry, getClubAccess, LIBRARY_ENTRY
 import { canSeeEntry as canSeeCommunityEntry, LIBRARY_ENTRY_VIEW_POINTS as COMMUNITY_LIBRARY_ENTRY_VIEW_POINTS } from '@/lib/community-library';
 import { progressDailyTask } from "@/lib/daily-tasks";
 
-type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry';
+type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry' | 'communityPost';
 
 export async function POST(request: NextRequest) {
   try {
@@ -350,6 +350,43 @@ export async function POST(request: NextRequest) {
         });
 
         incrementViewPromise = prisma.collection.update({
+          where: { id },
+          data: {
+            views: {
+              increment: 1
+            }
+          }
+        });
+        break;
+
+      case 'communityPost':
+        existingView = await (prisma as any).userCommunityInteraction.findFirst({
+          where: {
+            postId: id,
+            userId: user.id,
+            type: 'VIEW',
+            createdAt: {
+              gte: twentyFourHoursAgo
+            }
+          }
+        });
+
+        if (existingView) {
+          return NextResponse.json(
+            { message: 'Bu gönderiyi son 24 saat içinde zaten görüntülediniz' },
+            { status: 200 }
+          );
+        }
+
+        createViewPromise = (prisma as any).userCommunityInteraction.create({
+          data: {
+            postId: id,
+            userId: user.id,
+            type: 'VIEW'
+          }
+        });
+
+        incrementViewPromise = prisma.communityPost.update({
           where: { id },
           data: {
             views: {

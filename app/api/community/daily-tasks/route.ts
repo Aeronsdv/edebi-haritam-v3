@@ -19,13 +19,21 @@ export async function GET(req: NextRequest) {
     // Fetch daily tasks
     const tasks = await getDailyTasks(userId);
 
-    // Fetch community score
-    const userStat = await prisma.userStat.findUnique({
-      where: { id: userId },
-      select: { communityScore: true },
-    });
+    // Fetch community score and general stats
+    const [userStat, totalUsers, totalBooks, bookViews, artistViews, postViews] = await Promise.all([
+      prisma.userStat.findUnique({
+        where: { id: userId },
+        select: { communityScore: true },
+      }),
+      prisma.user.count(),
+      prisma.book.count(),
+      prisma.book.aggregate({ _sum: { views: true } }),
+      prisma.artist.aggregate({ _sum: { views: true } }),
+      prisma.communityPost.aggregate({ _sum: { views: true } }),
+    ]);
 
     const communityScore = userStat?.communityScore ?? 0;
+    const totalViews = (bookViews._sum.views ?? 0) + (artistViews._sum.views ?? 0) + (postViews._sum.views ?? 0);
 
     // Map tasks to UI representation
     const formattedTasks = tasks.map((task: any) => {
@@ -53,6 +61,11 @@ export async function GET(req: NextRequest) {
       tasks: formattedTasks,
       communityScore,
       overallPercentage,
+      stats: {
+        totalUsers,
+        totalBooks,
+        totalViews,
+      }
     });
   } catch (error) {
     console.error("Daily tasks GET error:", error);

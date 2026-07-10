@@ -34,23 +34,41 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
     if (existingLike) {
       // Beğeniyi kaldır
-      await (prisma as any).communityPostLike.delete({
-        where: {
-          postId_userId: {
+      await prisma.$transaction([
+        (prisma as any).communityPostLike.delete({
+          where: {
+            postId_userId: {
+              postId,
+              userId,
+            },
+          },
+        }),
+        (prisma as any).userCommunityInteraction.deleteMany({
+          where: {
             postId,
             userId,
+            type: 'LIKE',
           },
-        },
-      });
+        }),
+      ]);
       return NextResponse.json({ success: true, liked: false });
     } else {
       // Beğeni ekle
-      await (prisma as any).communityPostLike.create({
-        data: {
-          postId,
-          userId,
-        },
-      });
+      await prisma.$transaction([
+        (prisma as any).communityPostLike.create({
+          data: {
+            postId,
+            userId,
+          },
+        }),
+        (prisma as any).userCommunityInteraction.create({
+          data: {
+            postId,
+            userId,
+            type: 'LIKE',
+          },
+        }),
+      ]);
       return NextResponse.json({ success: true, liked: true });
     }
   } catch (error) {

@@ -214,6 +214,7 @@ model User {
   communityCommentLikes     CommunityPostCommentLike[]
   communityCommentBookmarks CommunityPostCommentBookmark[]
   communityCommentReposts   CommunityPostCommentRepost[]
+  communityInteractions     UserCommunityInteraction[]
 }
 
 model UserStat {
@@ -1334,6 +1335,7 @@ model CommunityPost {
   clubId          String?                // Opsiyonel: Proje gönderileri için ilgili kulüp
   image           String?
   repostOfId      String?
+  views           Int                    @default(0)
   createdAt       DateTime               @default(now())
   updatedAt       DateTime               @updatedAt
 
@@ -1347,8 +1349,9 @@ model CommunityPost {
   likes           CommunityPostLike[]
   comments        CommunityPostComment[]
   tags            CommunityPostTagMap[]
-  poll            CommunityPostPoll?
-  bookmarks       CommunityPostBookmark[]
+  poll                  CommunityPostPoll?
+  bookmarks             CommunityPostBookmark[]
+  communityInteractions UserCommunityInteraction[]
 
   @@index([authorId])
   @@index([category])
@@ -1544,4 +1547,27 @@ model CommunityPostCommentRepost {
   @@unique([commentId, userId])
   @@index([commentId])
   @@index([userId])
+}
+
+enum CommunityInteractionType {
+  VIEW
+  LIKE
+  COMMENT
+  BOOKMARK
+  REPOST
+}
+
+model UserCommunityInteraction {
+  id        String                   @id @default(cuid())
+  userId    String
+  postId    String
+  type      CommunityInteractionType
+  createdAt DateTime                 @default(now())
+
+  user      User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      CommunityPost            @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([postId])
+  @@index([type])
 }
