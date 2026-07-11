@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/activity-logger";
 
 function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
   const now = Date.now();
@@ -134,6 +135,15 @@ export async function POST(req: NextRequest) {
         },
         _count: { select: { participants: true } },
       },
+    });
+
+    // Log the activity
+    await logActivity({
+      userId,
+      action: "ADMIN_EVENT_ADD",
+      entityType: "EVENT",
+      entityId: event.id,
+      entityName: event.title,
     });
 
     return NextResponse.json({ success: true, event: serializeEvent(event, userId) }, { status: 201 });

@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createNotification } from '@/lib/notifications';
 import { NotificationType } from '@prisma/client';
+import { logActivity } from '@/lib/activity-logger';
 
 // GET: Takip durumunu kontrol et
 export async function GET(
@@ -61,7 +62,7 @@ export async function POST(
         // Hedef kullanıcının var olduğunu kontrol et
         const targetUser = await prisma.user.findUnique({
             where: { id },
-            select: { id: true },
+            select: { id: true, name: true },
         });
 
         if (!targetUser) {
@@ -115,6 +116,15 @@ export async function POST(
             where: { followingId: id },
         });
 
+        // Log the activity
+        await logActivity({
+            userId: session.user.id,
+            action: 'USER_FOLLOW',
+            entityType: 'USER',
+            entityId: id,
+            entityName: targetUser?.name || undefined,
+        });
+
         return NextResponse.json({
             success: true,
             followerCount,
@@ -154,6 +164,21 @@ export async function DELETE(
         // Güncel takipçi sayısını döndür
         const followerCount = await prisma.follow.count({
             where: { followingId: id },
+        });
+
+        // Get target user details for log
+        const targetUser = await prisma.user.findUnique({
+            where: { id },
+            select: { name: true },
+        });
+
+        // Log the activity
+        await logActivity({
+            userId: session.user.id,
+            action: 'USER_UNFOLLOW',
+            entityType: 'USER',
+            entityId: id,
+            entityName: targetUser?.name || undefined,
         });
 
         return NextResponse.json({

@@ -8,6 +8,7 @@ import {
   LIBRARY_WORK_DELETE_USER_POINTS,
   saveCommunityLibraryFile,
 } from "@/lib/community-library";
+import { logActivity } from "@/lib/activity-logger";
 
 function toPositiveInt(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -118,6 +119,15 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ entr
       data: { updatedAt: new Date() },
     });
 
+    // Log the activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_LIBRARY_ENTRY_EDIT",
+      entityType: "LIBRARY_ENTRY",
+      entityId: entryId,
+      entityName: title,
+    });
+
     return NextResponse.json({ success: true, entry });
   } catch (error) {
     console.error("Community library entry PUT error:", error);
@@ -162,6 +172,15 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       });
 
       return { workDeleted: false, pointsDeducted: 0 };
+    });
+
+    // Log the activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_LIBRARY_ENTRY_DELETE",
+      entityType: "LIBRARY_ENTRY",
+      entityId: entryId,
+      entityName: editable.entry.title,
     });
 
     return NextResponse.json({ success: true, workDeleted: result.workDeleted, pointsDeducted: result.pointsDeducted });

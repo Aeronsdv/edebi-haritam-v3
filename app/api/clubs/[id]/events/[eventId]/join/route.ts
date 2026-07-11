@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/activity-logger";
 
 const EVENT_USER_POINTS = 5;
 const EVENT_CLUB_POINTS = 2.5;
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       where: { id: eventId },
       select: {
         id: true,
+        title: true,
         clubId: true,
         startsAt: true,
         endsAt: true,
@@ -132,6 +134,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             data: { points: { decrement: existing.clubPointsAwarded } },
           }),
         ]);
+
+        // Log the activity
+        await logActivity({
+          userId,
+          action: "USER_EVENT_LEAVE",
+          entityType: "EVENT",
+          entityId: eventId,
+          entityName: event.title,
+        });
       }
     } else {
       const existing = await (prisma as any).clubEventParticipant.findUnique({
@@ -171,6 +182,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             data: { points: { increment: EVENT_CLUB_POINTS } },
           }),
         ]);
+
+        // Log the activity
+        await logActivity({
+          userId,
+          action: "USER_EVENT_JOIN",
+          entityType: "EVENT",
+          entityId: eventId,
+          entityName: event.title,
+        });
       }
     }
 

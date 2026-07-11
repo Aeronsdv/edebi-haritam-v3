@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deductClubLibraryUserPointsTx, getClubAccess, LIBRARY_WORK_DELETE_USER_POINTS } from "@/lib/club-library";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; workId: string }> }) {
   try {
@@ -17,7 +18,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
     const work = await (prisma as any).clubLibraryWork.findUnique({
       where: { id: workId },
-      select: { id: true, clubId: true, authorId: true },
+      select: { id: true, clubId: true, authorId: true, title: true },
     });
 
     if (!work || work.clubId !== id) {
@@ -34,6 +35,15 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       });
 
       await deductClubLibraryUserPointsTx(tx, id, work.authorId, LIBRARY_WORK_DELETE_USER_POINTS);
+    });
+
+    // Log the activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_LIBRARY_WORK_DELETE",
+      entityType: "LIBRARY_WORK",
+      entityId: workId,
+      entityName: work.title,
     });
 
     return NextResponse.json({ success: true, pointsDeducted: LIBRARY_WORK_DELETE_USER_POINTS });

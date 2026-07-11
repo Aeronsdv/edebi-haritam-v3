@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getClubAccess, isLibraryCategory } from "@/lib/club-library";
+import { logActivity } from "@/lib/activity-logger";
 
 const categoryLabels: Record<string, string> = {
   POETRY: "Şiir Defteri",
@@ -61,6 +62,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         description: description || null,
         reviewedSubject: category === "REVIEW" ? reviewedSubject || null : null,
       },
+    });
+
+    // Log the activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_LIBRARY_WORK_CREATE",
+      entityType: "LIBRARY_WORK",
+      entityId: work.id,
+      entityName: work.title,
     });
 
     return NextResponse.json({ success: true, work }, { status: 201 });

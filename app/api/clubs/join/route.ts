@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers } from "@/lib/notifications";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -83,6 +84,15 @@ export async function POST(req: NextRequest) {
         url: `/topluluk/kuluplerim/yonet/${clubId}`
       });
 
+      // Log the activity
+      await logActivity({
+        userId,
+        action: "USER_CLUB_JOIN",
+        entityType: "CLUB",
+        entityId: clubId,
+        entityName: club.name,
+      });
+
       return NextResponse.json({
         success: true,
         joined: true,
@@ -121,6 +131,15 @@ export async function POST(req: NextRequest) {
       title: `${club.name} için yeni başvuru`,
       message: "Kulübüne yeni bir katılma başvurusu geldi.",
       url: `/topluluk/kuluplerim/yonet/${clubId}`
+    });
+
+    // Log the activity
+    await logActivity({
+      userId,
+      action: "USER_CLUB_JOIN_REQUEST",
+      entityType: "CLUB",
+      entityId: clubId,
+      entityName: club.name,
     });
 
     return NextResponse.json({

@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers, notifyClubMembers } from "@/lib/notifications";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
+import { logActivity } from "@/lib/activity-logger";
 
 // Kulüp detaylarını getir (yönetim için)
 export async function GET(req: NextRequest) {
@@ -304,6 +305,21 @@ export async function POST(req: NextRequest) {
             message: "Artık kulübün bir üyesisin.",
             url: `/topluluk/kuluplerim/${clubId}`
           });
+          // Fetch target user for log context
+          const targetUser = await prisma.user.findUnique({
+            where: { id: joinReq.userId },
+            select: { name: true },
+          });
+
+          // Log the activity
+          await logActivity({
+            userId,
+            action: "USER_CLUB_REQUEST_APPROVE",
+            entityType: "CLUB",
+            entityId: clubId,
+            entityName: `${club.name} (Üye: ${targetUser?.name || 'Bilinmeyen'})`,
+          });
+
           return NextResponse.json({ success: true, message: "Başvuru onaylandı ve üye eklendi." });
         } catch (e) {
           console.error("Approve request error:", e);
@@ -328,6 +344,21 @@ export async function POST(req: NextRequest) {
               url: "/topluluk/basvurularim"
             });
           }
+          // Fetch target user for log context
+          const targetUser = await prisma.user.findUnique({
+            where: { id: joinReq.userId },
+            select: { name: true },
+          });
+
+          // Log the activity
+          await logActivity({
+            userId,
+            action: "USER_CLUB_REQUEST_REJECT",
+            entityType: "CLUB",
+            entityId: clubId,
+            entityName: `${club.name} (Üye: ${targetUser?.name || 'Bilinmeyen'})`,
+          });
+
           return NextResponse.json({ success: true, message: "Başvuru reddedildi." });
         } catch (e) {
           console.error("Reject request error:", e);

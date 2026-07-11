@@ -11,6 +11,29 @@ export const activityActionLabels: Record<ActivityAction, string> = {
   USER_COLLECTION_DELETE: "Koleksiyon sildi",
   USER_ROUTE_ADD: "Rota ekledi",
   USER_CONTACT_SEND: "İletişim mesajı gönderdi",
+  USER_CLUB_REQUEST: "Kulüp kurma talebi gönderdi",
+  USER_CLUB_JOIN: "Bir kulübe katıldı",
+  USER_CLUB_LEAVE: "Kulüpten ayrıldı",
+  USER_EVENT_JOIN: "Etkinliğe katıldı",
+  USER_EVENT_LEAVE: "Etkinlik katılımını iptal etti",
+  USER_CLUB_EVENT_CREATE: "Kulüp etkinliği oluşturdu",
+  USER_CLUB_EVENT_EDIT: "Kulüp etkinliğini düzenledi",
+  USER_CLUB_EVENT_DELETE: "Kulüp etkinliğini iptal etti",
+  USER_COMMUNITY_EVENT_CREATE: "Topluluk etkinliği oluşturdu",
+  USER_COMMUNITY_EVENT_EDIT: "Topluluk etkinliğini düzenledi",
+  USER_COMMUNITY_EVENT_DELETE: "Topluluk etkinliğini iptal etti",
+  USER_LIBRARY_WORK_CREATE: "Kütüphaneye yeni eser ekledi",
+  USER_LIBRARY_WORK_EDIT: "Kütüphane eserini güncelledi",
+  USER_LIBRARY_WORK_DELETE: "Kütüphane eserini sildi",
+  USER_LIBRARY_ENTRY_CREATE: "Kütüphane eserine yeni bölüm ekledi",
+  USER_LIBRARY_ENTRY_EDIT: "Kütüphane bölümünü güncelledi",
+  USER_LIBRARY_ENTRY_DELETE: "Kütüphane bölümünü sildi",
+  USER_FOLLOW: "Kullanıcıyı takip etti",
+  USER_UNFOLLOW: "Kullanıcı takibini bıraktı",
+  USER_LIBRARY_FOLLOW: "Kütüphane eserini takip etti",
+  USER_CLUB_JOIN_REQUEST: "Kulübe katılma isteği gönderdi",
+  USER_CLUB_REQUEST_APPROVE: "Kulüp katılma isteğini onayladı",
+  USER_CLUB_REQUEST_REJECT: "Kulüp katılma isteğini reddetti",
 
   // Admin Aktiviteleri - Sanatçı
   ADMIN_ARTIST_ADD: "Sanatçı ekledi",
@@ -55,6 +78,25 @@ export const activityActionLabels: Record<ActivityAction, string> = {
   ADMIN_ARTIST_EDIT_REJECT: "Sanatçı düzenlemesini reddetti",
   ADMIN_BOOK_EDIT_APPROVE: "Eser düzenlemesini onayladı",
   ADMIN_BOOK_EDIT_REJECT: "Eser düzenlemesini reddetti",
+  ADMIN_CONTACT_REPLY: "Destek mesajını yanıtladı",
+
+  // Admin Aktiviteleri - Kulüp
+  ADMIN_CLUB_ADD: "Kulüp oluşturma talebini onayladı (Kulüp ekledi)",
+  ADMIN_CLUB_EDIT: "Kulüp bilgilerini düzenledi",
+  ADMIN_CLUB_DELETE: "Kulübü sildi",
+
+  // Admin Aktiviteleri - Etkinlik
+  ADMIN_EVENT_ADD: "Etkinlik ekledi",
+  ADMIN_EVENT_EDIT: "Etkinlik bilgilerini düzenledi",
+  ADMIN_EVENT_DELETE: "Etkinliği iptal etti",
+
+  // Admin Aktiviteleri - Kütüphane Eser
+  ADMIN_LIBRARY_WORK_EDIT: "Kütüphane eseri bilgilerini düzenledi",
+  ADMIN_LIBRARY_WORK_DELETE: "Kütüphane eserini sildi",
+
+  // Admin Aktiviteleri - Kütüphane Bölüm
+  ADMIN_LIBRARY_ENTRY_EDIT: "Kütüphane eserine ait bölümü düzenledi",
+  ADMIN_LIBRARY_ENTRY_DELETE: "Kütüphane eserine ait bölümü sildi",
 };
 
 // Aktivite entity tiplerinin Türkçe karşılıkları
@@ -69,6 +111,10 @@ export const entityTypeLabels: Record<ActivityEntityType, string> = {
   NEWS: "Haber",
   UPDATE: "Güncelleme",
   CONTACT: "İletişim",
+  CLUB: "Kulüp",
+  EVENT: "Etkinlik",
+  LIBRARY_WORK: "Kütüphane Eseri",
+  LIBRARY_ENTRY: "Kütüphane Bölümü",
 };
 
 // Aktivite ikonları (Lucide icon isimleri)
@@ -80,6 +126,29 @@ export const activityActionIcons: Record<ActivityAction, string> = {
   USER_COLLECTION_DELETE: "FolderX",
   USER_ROUTE_ADD: "MapPinPlus",
   USER_CONTACT_SEND: "Send",
+  USER_CLUB_REQUEST: "FilePlus",
+  USER_CLUB_JOIN: "UserCheck",
+  USER_CLUB_LEAVE: "UserMinus",
+  USER_EVENT_JOIN: "CalendarDays",
+  USER_EVENT_LEAVE: "CalendarX",
+  USER_CLUB_EVENT_CREATE: "CalendarPlus",
+  USER_CLUB_EVENT_EDIT: "Calendar",
+  USER_CLUB_EVENT_DELETE: "CalendarX",
+  USER_COMMUNITY_EVENT_CREATE: "CalendarPlus",
+  USER_COMMUNITY_EVENT_EDIT: "Calendar",
+  USER_COMMUNITY_EVENT_DELETE: "CalendarX",
+  USER_LIBRARY_WORK_CREATE: "BookOpen",
+  USER_LIBRARY_WORK_EDIT: "BookOpen",
+  USER_LIBRARY_WORK_DELETE: "BookX",
+  USER_LIBRARY_ENTRY_CREATE: "FileEdit",
+  USER_LIBRARY_ENTRY_EDIT: "FileEdit",
+  USER_LIBRARY_ENTRY_DELETE: "FileX",
+  USER_FOLLOW: "UserPlus",
+  USER_UNFOLLOW: "UserMinus",
+  USER_LIBRARY_FOLLOW: "Bookmark",
+  USER_CLUB_JOIN_REQUEST: "UserCheck",
+  USER_CLUB_REQUEST_APPROVE: "UserCheck",
+  USER_CLUB_REQUEST_REJECT: "UserX",
   ADMIN_ARTIST_ADD: "UserPlus",
   ADMIN_ARTIST_EDIT: "UserPen",
   ADMIN_ARTIST_DELETE: "UserMinus",
@@ -102,10 +171,21 @@ export const activityActionIcons: Record<ActivityAction, string> = {
   ADMIN_UPDATE_ADD: "Bell",
   ADMIN_UPDATE_EDIT: "BellRing",
   ADMIN_UPDATE_DELETE: "BellOff",
+  ADMIN_CONTACT_REPLY: "MessageSquareShare",
   ADMIN_ARTIST_EDIT_APPROVE: "UserCheck",
   ADMIN_ARTIST_EDIT_REJECT: "UserX",
   ADMIN_BOOK_EDIT_APPROVE: "BookCheck",
   ADMIN_BOOK_EDIT_REJECT: "BookX",
+  ADMIN_CLUB_ADD: "FolderPlus",
+  ADMIN_CLUB_EDIT: "FolderPen",
+  ADMIN_CLUB_DELETE: "FolderX",
+  ADMIN_EVENT_ADD: "CalendarPlus",
+  ADMIN_EVENT_EDIT: "Calendar",
+  ADMIN_EVENT_DELETE: "CalendarX",
+  ADMIN_LIBRARY_WORK_EDIT: "BookOpen",
+  ADMIN_LIBRARY_WORK_DELETE: "BookX",
+  ADMIN_LIBRARY_ENTRY_EDIT: "FileEdit",
+  ADMIN_LIBRARY_ENTRY_DELETE: "FileX",
 };
 
 // Aktivite renkleri
@@ -118,6 +198,29 @@ export const activityActionColors: Record<ActivityAction, { bg: string; text: st
   USER_COLLECTION_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
   USER_ROUTE_ADD: { bg: "dark:bg-green-500/20 bg-green-100", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
   USER_CONTACT_SEND: { bg: "dark:bg-indigo-500/20 bg-indigo-100", text: "dark:text-indigo-400 text-indigo-700", icon: "dark:text-indigo-400 text-indigo-700" },
+  USER_CLUB_REQUEST: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
+  USER_CLUB_JOIN: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  USER_CLUB_LEAVE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  USER_EVENT_JOIN: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  USER_EVENT_LEAVE: { bg: "dark:bg-orange-500/20 bg-orange-100", text: "dark:text-orange-400 text-orange-700", icon: "dark:text-orange-400 text-orange-700" },
+  USER_CLUB_EVENT_CREATE: { bg: "dark:bg-indigo-500/20 bg-indigo-100", text: "dark:text-indigo-400 text-indigo-700", icon: "dark:text-indigo-400 text-indigo-700" },
+  USER_CLUB_EVENT_EDIT: { bg: "dark:bg-sky-500/20 bg-sky-100", text: "dark:text-sky-400 text-sky-700", icon: "dark:text-sky-400 text-sky-700" },
+  USER_CLUB_EVENT_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  USER_COMMUNITY_EVENT_CREATE: { bg: "dark:bg-purple-500/20 bg-purple-100", text: "dark:text-purple-400 text-purple-700", icon: "dark:text-purple-400 text-purple-700" },
+  USER_COMMUNITY_EVENT_EDIT: { bg: "dark:bg-sky-500/20 bg-sky-100", text: "dark:text-sky-400 text-sky-700", icon: "dark:text-sky-400 text-sky-700" },
+  USER_COMMUNITY_EVENT_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  USER_LIBRARY_WORK_CREATE: { bg: "dark:bg-teal-500/20 bg-teal-100", text: "dark:text-teal-400 text-teal-700", icon: "dark:text-teal-400 text-teal-700" },
+  USER_LIBRARY_WORK_EDIT: { bg: "dark:bg-teal-500/20 bg-teal-100", text: "dark:text-teal-400 text-teal-700", icon: "dark:text-teal-400 text-teal-700" },
+  USER_LIBRARY_WORK_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  USER_LIBRARY_ENTRY_CREATE: { bg: "dark:bg-cyan-500/20 bg-cyan-100", text: "dark:text-cyan-400 text-cyan-700", icon: "dark:text-cyan-400 text-cyan-700" },
+  USER_LIBRARY_ENTRY_EDIT: { bg: "dark:bg-cyan-500/20 bg-cyan-100", text: "dark:text-cyan-400 text-cyan-700", icon: "dark:text-cyan-400 text-cyan-700" },
+  USER_LIBRARY_ENTRY_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  USER_FOLLOW: { bg: "dark:bg-indigo-500/20 bg-indigo-100", text: "dark:text-indigo-400 text-indigo-700", icon: "dark:text-indigo-400 text-indigo-700" },
+  USER_UNFOLLOW: { bg: "dark:bg-slate-500/20 bg-slate-100", text: "dark:text-slate-400 text-slate-700", icon: "dark:text-slate-400 text-slate-700" },
+  USER_LIBRARY_FOLLOW: { bg: "dark:bg-teal-500/20 bg-teal-100", text: "dark:text-teal-400 text-teal-700", icon: "dark:text-teal-400 text-teal-700" },
+  USER_CLUB_JOIN_REQUEST: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
+  USER_CLUB_REQUEST_APPROVE: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  USER_CLUB_REQUEST_REJECT: { bg: "dark:bg-rose-500/20 bg-rose-100", text: "dark:text-rose-400 text-rose-700", icon: "dark:text-rose-400 text-rose-700" },
 
   // Admin aktiviteleri - mor/pembe tonları (sanatçı)
   ADMIN_ARTIST_ADD: { bg: "dark:bg-violet-500/20 bg-violet-100", text: "dark:text-violet-400 text-violet-700", icon: "dark:text-violet-400 text-violet-700" },
@@ -156,12 +259,31 @@ export const activityActionColors: Record<ActivityAction, { bg: string; text: st
   ADMIN_UPDATE_ADD: { bg: "dark:bg-slate-500/20 bg-slate-100", text: "dark:text-slate-400 text-slate-700", icon: "dark:text-slate-400 text-slate-700" },
   ADMIN_UPDATE_EDIT: { bg: "dark:bg-zinc-500/20 bg-zinc-100", text: "dark:text-zinc-400 text-zinc-700", icon: "dark:text-zinc-400 text-zinc-700" },
   ADMIN_UPDATE_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_CONTACT_REPLY: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
 
   // Admin aktiviteleri - içerik onay (yeşil: onay, kırmızı: red)
   ADMIN_ARTIST_EDIT_APPROVE: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
   ADMIN_ARTIST_EDIT_REJECT: { bg: "dark:bg-rose-500/20 bg-rose-100", text: "dark:text-rose-400 text-rose-700", icon: "dark:text-rose-400 text-rose-700" },
   ADMIN_BOOK_EDIT_APPROVE: { bg: "dark:bg-green-500/20 bg-green-100", text: "dark:text-green-400 text-green-700", icon: "dark:text-green-400 text-green-700" },
   ADMIN_BOOK_EDIT_REJECT: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+
+  // Admin Aktiviteleri - Kulüp (yeşil ve lacivert tonları)
+  ADMIN_CLUB_ADD: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  ADMIN_CLUB_EDIT: { bg: "dark:bg-indigo-500/20 bg-indigo-100", text: "dark:text-indigo-400 text-indigo-700", icon: "dark:text-indigo-400 text-indigo-700" },
+  ADMIN_CLUB_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+
+  // Admin Aktiviteleri - Etkinlik (mavi tonları)
+  ADMIN_EVENT_ADD: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_EVENT_EDIT: { bg: "dark:bg-sky-500/20 bg-sky-100", text: "dark:text-sky-400 text-sky-700", icon: "dark:text-sky-400 text-sky-700" },
+  ADMIN_EVENT_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+
+  // Admin Aktiviteleri - Kütüphane Eser (turkuaz tonları)
+  ADMIN_LIBRARY_WORK_EDIT: { bg: "dark:bg-teal-500/20 bg-teal-100", text: "dark:text-teal-400 text-teal-700", icon: "dark:text-teal-400 text-teal-700" },
+  ADMIN_LIBRARY_WORK_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+
+  // Admin Aktiviteleri - Kütüphane Bölüm (mavi tonları)
+  ADMIN_LIBRARY_ENTRY_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_LIBRARY_ENTRY_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
 };
 
 export interface LogActivityParams {

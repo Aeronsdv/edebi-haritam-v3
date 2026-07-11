@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notifyClubMembers } from "@/lib/notifications";
+import { logActivity } from "@/lib/activity-logger";
 
 type ClubAccess =
   | { ok: true; role: "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER" }
@@ -178,6 +179,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       title: `Yeni kulüp etkinliği: ${title}`,
       message: "Kulübünde yeni bir etkinlik oluşturuldu.",
       url: `/topluluk/kuluplerim/${id}`
+    });
+
+    // Log the activity
+    await logActivity({
+      userId,
+      action: "USER_CLUB_EVENT_CREATE",
+      entityType: "EVENT",
+      entityId: event.id,
+      entityName: event.title,
     });
 
     return NextResponse.json({ success: true, event: serializeEvent(event, userId) }, { status: 201 });

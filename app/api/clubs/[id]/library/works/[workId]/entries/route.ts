@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { awardClubLibraryUserPointsTx, calculateLibraryEntryCreatePoints, getClubAccess, getPublishData, getRecentLibraryEntryCount, roundLibraryPoints, saveLibraryFile } from "@/lib/club-library";
 import { createNotificationsForUsers } from "@/lib/notifications";
+import { logActivity } from "@/lib/activity-logger";
 
 function toPositiveInt(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -143,6 +144,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         url: `/topluluk/kuluplerim/${id}`
       });
     }
+
+    // Log the activity
+    await logActivity({
+      userId,
+      action: "USER_LIBRARY_ENTRY_CREATE",
+      entityType: "LIBRARY_ENTRY",
+      entityId: entry.id,
+      entityName: entry.title,
+    });
 
     return NextResponse.json({ success: true, entry, pointsAwarded: awardedUserPoints, clubPointsAwarded: awardedClubPoints }, { status: 201 });
   } catch (error) {

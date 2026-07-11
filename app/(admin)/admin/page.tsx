@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
 import { TrendingUp, TrendingDown, Users, BookOpen, MapPin, Calendar, Eye, MessageSquare, Award, Activity, Clock, CheckCircle2, AlertCircle, BarChart3, User, Book, Contact } from "lucide-react";
 import AnalyticsDashboard from "@/components/admin/analytics/AnalyticsDashboard";
 import ActivityList from "@/components/admin/ActivityList";
@@ -268,6 +269,26 @@ export default async function AdminDashboard() {
                 <div className="dark:text-neutral-400 text-neutral-500 text-sm">Changelog yönetimi</div>
               </div>
             </a>
+
+            <Link href="/admin/manage/events" className="flex items-center gap-4 p-4 dark:bg-white/5 bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl transition-all group">
+              <div className="w-10 h-10 dark:bg-violet-500/20 bg-violet-200 rounded-lg flex items-center justify-center">
+                <Calendar className="w-5 h-5 dark:text-violet-400 text-violet-700" />
+              </div>
+              <div className="flex-1">
+                <div className="dark:text-white font-medium">Kulüp Etkinlikleri</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Kulüp etkinliklerini incele, düzenle ve iptal et</div>
+              </div>
+            </Link>
+
+            <Link href="/admin/manage/library" className="flex items-center gap-4 p-4 dark:bg-white/5 bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl transition-all group">
+              <div className="w-10 h-10 dark:bg-blue-500/20 bg-blue-200 rounded-lg flex items-center justify-center">
+                <BookOpen className="w-5 h-5 dark:text-blue-400 text-blue-700" />
+              </div>
+              <div className="flex-1">
+                <div className="dark:text-white font-medium">Kulüp Kütüphanesi</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Kulüp kütüphane eserlerini ve girdilerini yönet</div>
+              </div>
+            </Link>
           </div>
         </div>
 

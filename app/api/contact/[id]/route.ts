@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sendContactReplyNotification } from "@/lib/notifications";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(
   req: NextRequest,
@@ -89,6 +90,17 @@ export async function POST(
         userId: contact.userId,
         contactId,
         contactTitle: contact.title
+      });
+    }
+
+    // Log the activity if sent by an admin
+    if (isAdmin) {
+      await logActivity({
+        userId: session.user.id,
+        action: "ADMIN_CONTACT_REPLY",
+        entityType: "CONTACT",
+        entityId: contactId,
+        entityName: contact.title,
       });
     }
 

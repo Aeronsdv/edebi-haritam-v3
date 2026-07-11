@@ -3,11 +3,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getClubAccess } from "@/lib/club-library";
+import { logActivity } from "@/lib/activity-logger";
 
 async function getWorkForClub(workId: string, clubId: string) {
   return (prisma as any).clubLibraryWork.findUnique({
     where: { id: workId },
-    select: { id: true, clubId: true, authorId: true },
+    select: { id: true, clubId: true, authorId: true, title: true },
   });
 }
 
@@ -32,6 +33,15 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       where: { workId_userId: { workId, userId: session.user.id } },
       update: {},
       create: { workId, userId: session.user.id },
+    });
+
+    // Log the activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_LIBRARY_FOLLOW",
+      entityType: "LIBRARY_WORK",
+      entityId: workId,
+      entityName: work.title,
     });
 
     return NextResponse.json({ success: true, isFollowing: true });

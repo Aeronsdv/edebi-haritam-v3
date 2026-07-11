@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
+import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -54,6 +55,15 @@ export async function POST(req: NextRequest) {
         logo: logo,
         userId: session.user.id,
       },
+    });
+
+    // Log the activity
+    await logActivity({
+      userId: session.user.id,
+      action: "USER_CLUB_REQUEST",
+      entityType: "CLUB",
+      entityId: clubRequest.id,
+      entityName: clubRequest.name,
     });
 
     return NextResponse.json({

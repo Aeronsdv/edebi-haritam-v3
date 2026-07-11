@@ -10,6 +10,7 @@ import {
   saveCommunityLibraryFile,
 } from "@/lib/community-library";
 import { createNotificationsForUsers } from "@/lib/notifications";
+import { logActivity } from "@/lib/activity-logger";
 
 function toPositiveInt(value: FormDataEntryValue | null) {
   if (typeof value !== "string" || !value.trim()) return null;
@@ -144,6 +145,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ wor
         url: `/topluluk/kutuphane`
       });
     }
+
+    // Log the activity
+    await logActivity({
+      userId,
+      action: "USER_LIBRARY_ENTRY_CREATE",
+      entityType: "LIBRARY_ENTRY",
+      entityId: entry.id,
+      entityName: entry.title,
+    });
 
     return NextResponse.json({ success: true, entry, pointsAwarded: awardedUserPoints }, { status: 201 });
   } catch (error) {

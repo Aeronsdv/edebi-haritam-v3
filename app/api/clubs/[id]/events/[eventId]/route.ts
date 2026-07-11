@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers } from "@/lib/notifications";
+import { logActivity } from "@/lib/activity-logger";
 
 function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
   const now = Date.now();
@@ -155,6 +156,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: "Etkinlik bulunamadı." }, { status: 404 });
     }
 
+    // Log the activity
+    await logActivity({
+      userId,
+      action: "USER_CLUB_EVENT_EDIT",
+      entityType: "EVENT",
+      entityId: eventId,
+      entityName: title,
+    });
+
     return NextResponse.json({ success: true, event: serializeEvent(updated, userId) });
   } catch (error) {
     console.error("Club event PUT error:", error);
@@ -244,6 +254,15 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
       title: `Etkinlik iptal edildi: ${access.event.title}`,
       message: "Katıldığın kulüp etkinliği iptal edildi.",
       url: `/topluluk/kuluplerim/${id}`
+    });
+
+    // Log the activity
+    await logActivity({
+      userId,
+      action: "USER_CLUB_EVENT_DELETE",
+      entityType: "EVENT",
+      entityId: eventId,
+      entityName: access.event.title,
     });
 
     return NextResponse.json({ success: true });

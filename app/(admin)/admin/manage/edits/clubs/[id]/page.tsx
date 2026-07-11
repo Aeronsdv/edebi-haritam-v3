@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import BackButton from "@/components/BackButton";
 import ClubRequestReviewForm from "./ClubRequestReviewForm";
+import { logActivity } from "@/lib/activity-logger";
 
 function generateSlug(name: string): string {
   return name
@@ -75,6 +76,16 @@ async function reviewClubRequest(formData: FormData) {
         userId: request.userId,
         role: 'PRESIDENT',
       }
+    });
+
+    // Log the activity
+    await logActivity({
+      userId: adminUser.id,
+      action: "ADMIN_CLUB_ADD",
+      entityType: "CLUB",
+      entityId: club.id,
+      entityName: club.name,
+      metadata: { slug },
     });
 
     // Update the request with club link

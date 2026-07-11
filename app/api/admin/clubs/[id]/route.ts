@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { logActivity } from "@/lib/activity-logger";
 
 // GET /api/admin/clubs/[id] - Get club details
 export async function GET(
@@ -155,6 +156,15 @@ export async function PUT(
       }
     }
 
+    // Log the activity
+    await logActivity({
+      userId: user.id,
+      action: "ADMIN_CLUB_EDIT",
+      entityType: "CLUB",
+      entityId: id,
+      entityName: updatedClub.name,
+    });
+
     return NextResponse.json(updatedClub);
   } catch (error: unknown) {
     console.error("Club update error:", error);
@@ -183,7 +193,22 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    await prisma.club.delete({ where: { id } });
+    const club = await prisma.club.findUnique({
+      where: { id },
+      select: { name: true }
+    });
+    if (club) {
+      await prisma.club.delete({ where: { id } });
+      
+      // Log the activity
+      await logActivity({
+        userId: user.id,
+        action: "ADMIN_CLUB_DELETE",
+        entityType: "CLUB",
+        entityId: id,
+        entityName: club.name,
+      });
+    }
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     console.error("Club delete error:", error);

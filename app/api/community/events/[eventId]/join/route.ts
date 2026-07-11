@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { progressDailyTask } from "@/lib/daily-tasks";
+import { logActivity } from "@/lib/activity-logger";
 
 const EVENT_USER_POINTS = 15;
 
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ eve
       where: { id: eventId },
       select: {
         id: true,
+        title: true,
         startsAt: true,
         endsAt: true,
         capacity: true,
@@ -111,6 +113,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ eve
             },
           }),
         ]);
+
+        // Log the activity
+        await logActivity({
+          userId,
+          action: "USER_EVENT_LEAVE",
+          entityType: "EVENT",
+          entityId: eventId,
+          entityName: event.title,
+        });
       }
     } else {
       const existing = await (prisma as any).communityEventParticipant.findUnique({
@@ -158,6 +169,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ eve
         } catch (err) {
           console.error("Error progressing daily task EVENT:", err);
         }
+
+        // Log the activity
+        await logActivity({
+          userId,
+          action: "USER_EVENT_JOIN",
+          entityType: "EVENT",
+          entityId: eventId,
+          entityName: event.title,
+        });
       }
     }
 

@@ -3,11 +3,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Popover,
@@ -34,7 +32,6 @@ import {
   AlertCircle,
   ArrowUpDown,
   CheckSquare,
-  ExternalLink,
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
@@ -296,6 +293,7 @@ export default function ArtistList() {
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Toplam (Blue) */}
         <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
           <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
           <div className="relative flex items-center gap-3">
@@ -309,6 +307,7 @@ export default function ArtistList() {
           </div>
         </div>
 
+        {/* Card 2: Toplam Eser (Green) */}
         <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
           <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
           <div className="relative flex items-center gap-3">
@@ -324,11 +323,12 @@ export default function ArtistList() {
           </div>
         </div>
 
+        {/* Card 3: Yayında Değil (Violet) */}
         <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <EyeOff className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <EyeOff className="w-6 h-6 dark:text-violet-200 text-violet-700" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Yayında Değil</div>
@@ -337,11 +337,12 @@ export default function ArtistList() {
           </div>
         </div>
 
+        {/* Card 4: Seçili (Amber) */}
         <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <CheckSquare className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+              <CheckSquare className="w-6 h-6 dark:text-amber-200 text-amber-700" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Seçili</div>
@@ -405,7 +406,7 @@ export default function ArtistList() {
                   <ChevronDown className="w-4 h-4" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl" align="end">
+              <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100" align="end">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
@@ -439,7 +440,7 @@ export default function ArtistList() {
                       {showPublishDropdown && (
                         <>
                           <div className="fixed inset-0 z-[9998]" onClick={() => setShowPublishDropdown(false)} />
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto">
+                          <div className="absolute left-0 right-0 top-full mt-1.5 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-60 p-1 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-100">
                             {[
                               { value: '', label: 'Hepsi', icon: <EyeOff className="w-3.5 h-3.5 dark:text-neutral-400 text-neutral-500" /> },
                               { value: 'true', label: 'Sadece Yayında', icon: <BookOpen className="w-3.5 h-3.5 dark:text-green-400 text-green-600" /> },
@@ -451,8 +452,8 @@ export default function ArtistList() {
                                   setTempFilters(prev => ({ ...prev, isPublished: option.value }));
                                   setShowPublishDropdown(false);
                                 }}
-                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
-                                  tempFilters.isPublished === option.value ? 'dark:bg-white/10 bg-black/10' : ''
+                                className={`w-full px-4 py-2.5 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
+                                  tempFilters.isPublished === option.value ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''
                                 }`}
                               >
                                 <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
@@ -492,7 +493,7 @@ export default function ArtistList() {
                       {showSortDropdown && (
                         <>
                           <div className="fixed inset-0 z-[9998]" onClick={() => setShowSortDropdown(false)} />
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto">
+                          <div className="absolute left-0 right-0 top-full mt-1.5 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-60 p-1 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-100">
                             {[
                               { value: 'name-asc', label: "A'dan Z'ye", icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" /> },
                               { value: 'name-desc', label: "Z'den A'ya", icon: <ArrowUpDown className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" /> },
@@ -506,8 +507,8 @@ export default function ArtistList() {
                                   setTempFilters(prev => ({ ...prev, sort: option.value }));
                                   setShowSortDropdown(false);
                                 }}
-                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
-                                  tempFilters.sort === option.value ? 'dark:bg-white/10 bg-black/10' : ''
+                                className={`w-full px-4 py-2.5 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
+                                  tempFilters.sort === option.value ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''
                                 }`}
                               >
                                 <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
