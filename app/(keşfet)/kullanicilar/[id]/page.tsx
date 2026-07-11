@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserProfileTabs } from '@/components/UserProfileTabs';
+import { ProfilePostsList } from '@/components/ProfilePostsList';
 import Link from 'next/link';
 import Image from 'next/image';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
@@ -523,165 +524,7 @@ function CollectionsTab({ collections, themeColor, buttonColor }: { collections:
   );
 }
 
-function PostsTab({ posts, themeColor }: { posts: any[], themeColor?: string | null }) {
-  if (posts.length === 0) {
-    return (
-      <div className="text-center py-16">
-        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
-          <MessageSquare className="w-12 h-12 text-neutral-400" />
-        </div>
-        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz gönderi yok</h3>
-        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç gönderi paylaşmamış.</p>
-      </div>
-    );
-  }
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('tr-TR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-
-  const renderPostContent = (text: string) => {
-    if (!text) return null;
-    const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith("#")) {
-        return (
-          <span key={i} className="text-blue-500 font-bold hover:underline">
-            {part}
-          </span>
-        );
-      }
-      return part;
-    });
-  };
-
-  return (
-    <div className="space-y-6 max-w-2xl mx-auto">
-      {posts.map((post) => {
-        const displayPost = post.repostOf || post;
-        
-        return (
-          <Link key={post.id} href={`/topluluk/${displayPost.id}`}>
-            <div 
-              className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 transition-all hover:scale-[1.02] cursor-pointer flex flex-col gap-4 mb-4"
-              style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-sm shrink-0">
-                    {displayPost.author.image ? (
-                      <img src={displayPost.author.image} alt={displayPost.author.name} className="w-full h-full object-cover" />
-                    ) : (
-                      displayPost.author.name.substring(0, 2).toUpperCase()
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="font-semibold text-sm dark:text-white text-neutral-900 truncate">
-                      {displayPost.author.name}
-                    </h4>
-                    <p className="text-xs dark:text-neutral-400 text-neutral-500 truncate">
-                      @{displayPost.author.email ? displayPost.author.email.split('@')[0] : 'edebi_uye'}
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-200 dark:bg-blue-500/20 px-2.5 py-0.5 rounded-md">
-                    {displayPost.category === 'KESFET' ? 'Keşfet' : displayPost.category === 'PROJE' ? 'Proje' : 'Duyuru'}
-                  </span>
-                  <span className="text-xs text-neutral-500">
-                    {formatDate(post.createdAt)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Repost Header info */}
-              {post.repostOf && (
-                <div className="flex items-center gap-1 text-xs text-emerald-500 font-medium -mt-2">
-                  <Repeat2 size={12} />
-                  <span>Yeniden Paylaşıldı</span>
-                </div>
-              )}
-
-              {/* Content */}
-              {displayPost.content && (
-                <p className="text-base leading-relaxed dark:text-neutral-200 text-neutral-800 break-words whitespace-pre-wrap">
-                  {renderPostContent(displayPost.content)}
-                </p>
-              )}
-
-              {/* Image attachment */}
-              {displayPost.image && (
-                <div className="rounded-2xl overflow-hidden max-h-[300px] w-full bg-black/5 dark:bg-white/5 flex items-center justify-center self-start">
-                  <img src={displayPost.image} alt="Gönderi Görseli" className="max-h-[300px] object-cover w-full" />
-                </div>
-              )}
-
-              {/* Attached Library Work */}
-              {(displayPost.attachedWork || displayPost.attachedEntry) && (
-                <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-4 flex flex-col gap-1">
-                  <div className="flex items-center gap-1.5 text-xs text-blue-500 font-bold uppercase tracking-wider">
-                    <BookOpen size={12} />
-                    <span>Önerilen Eser</span>
-                  </div>
-                  <h5 className="font-bold text-sm text-neutral-800 dark:text-white">
-                    {displayPost.attachedEntry ? displayPost.attachedEntry.title : displayPost.attachedWork?.title}
-                  </h5>
-                  {displayPost.attachedWork?.description && (
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-1">
-                      {displayPost.attachedWork.description}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Poll preview */}
-              {displayPost.poll && (
-                <div className="rounded-2xl border border-black/10 dark:border-white/10 p-4 bg-black/5 dark:bg-white/5 space-y-2">
-                  <p className="text-sm font-semibold dark:text-white text-neutral-800">{displayPost.poll.question}</p>
-                  <div className="space-y-1 text-xs text-neutral-500 dark:text-neutral-400">
-                    {displayPost.poll.options.map((opt: any) => {
-                      const totalVotes = displayPost.poll.options.reduce((sum: number, o: any) => sum + (o.votes?.length || 0), 0);
-                      const optVotes = opt.votes?.length || 0;
-                      const percentage = totalVotes > 0 ? Math.round((optVotes / totalVotes) * 100) : 0;
-                      return (
-                        <div key={opt.id} className="flex justify-between py-1 border-b border-black/5 dark:border-white/5 last:border-0">
-                          <span>{opt.label}</span>
-                          <span className="font-bold">%{percentage}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Stats Footer */}
-              <div className="flex items-center gap-6 pt-4 border-t dark:border-white/10 border-black/10 text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-                <div className="flex items-center gap-1">
-                  <Heart className="w-4 h-4" />
-                  <span>{displayPost.likes?.length || 0} beğeni</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <MessageCircle className="w-4 h-4" />
-                  <span>{displayPost.comments?.length || 0} yorum</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Repeat2 className="w-4 h-4" />
-                  <span>{displayPost.reposts?.length || 0} repost</span>
-                </div>
-              </div>
-            </div>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
 
 export default async function UserProfilePage({
   params,
@@ -723,6 +566,8 @@ export default async function UserProfilePage({
             <UserAchievementsSection
               achievements={allAchievements}
               userAchievements={user.userAchievements}
+              themeColor={user.themeColor}
+              buttonColor={user.buttonColor}
               userStats={user.userStats[0] || {
                 id: user.id,
                 score: 0,
@@ -740,7 +585,7 @@ export default async function UserProfilePage({
               }}
             />
           }
-          postsTab={<PostsTab posts={user.communityPosts} themeColor={user.themeColor} />}
+          postsTab={<ProfilePostsList initialPosts={user.communityPosts} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
           routesTab={<RoutesTab routes={user.routes} themeColor={user.themeColor} />}
           collectionsTab={<CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
         />

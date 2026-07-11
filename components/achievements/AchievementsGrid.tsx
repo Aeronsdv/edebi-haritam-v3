@@ -117,7 +117,7 @@ export function AchievementsGrid({ achievements, userAchievements }: Achievement
                       >
                         {isUnlocked && <span className={cn("absolute inset-0 opacity-20", rarityStyle.tint)} />}
 
-                        <CardContent className="relative flex h-full flex-col gap-3 p-3">
+                        <CardContent className="relative flex h-full flex-col gap-3 p-3 justify-between">
                           <div className="flex items-start gap-2">
                             <span className={cn(
                               "flex h-10 w-10 items-center justify-center rounded-xl dark:bg-white/5 bg-black/5",

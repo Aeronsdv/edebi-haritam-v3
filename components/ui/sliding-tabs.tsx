@@ -21,6 +21,7 @@ interface SlidingTabsTriggerProps {
   children: React.ReactNode;
   className?: string;
   onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+  style?: React.CSSProperties;
 }
 
 export function SlidingTabs({ defaultValue, children, className, onValueChange }: SlidingTabsProps) {
@@ -67,15 +68,18 @@ export function SlidingTabsList({ children, className, style }: SlidingTabsListP
     <TabsList className={`relative ${className || ''}`} style={style}>
       {/* Sliding background indicator */}
       <div 
-        className="absolute inset-y-2 bg-blue-500 rounded-xl shadow-lg transition-all duration-500 ease-out z-0"
-        style={indicatorStyle}
+        className="absolute inset-y-2 rounded-xl shadow-lg transition-all duration-500 ease-out z-0"
+        style={{
+          ...indicatorStyle,
+          backgroundColor: 'var(--sliding-tabs-indicator-color, #3b82f6)',
+        }}
       />
       {children}
     </TabsList>
   );
 }
 
-export function SlidingTabsTrigger({ value, children, className, onClick }: SlidingTabsTriggerProps) {
+export function SlidingTabsTrigger({ value, children, className, onClick, style }: SlidingTabsTriggerProps) {
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (onClick) {
       onClick(e);
@@ -100,8 +104,9 @@ export function SlidingTabsTrigger({ value, children, className, onClick }: Slid
   return (
     <TabsTrigger 
       value={value} 
-      className={`relative z-10 data-[state=active]:bg-transparent ${className || ''}`}
+      className={`relative z-10 data-[state=active]:!bg-transparent ${className || ''}`}
       onClick={handleClick}
+      style={style}
     >
       {children}
     </TabsTrigger>

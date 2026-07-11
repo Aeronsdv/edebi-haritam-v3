@@ -8,6 +8,14 @@ import { Progress } from "@/components/ui/progress";
 import { getLevelInfo } from "@/lib/level";
 import { PenTool, Star, Target, Zap } from "lucide-react";
 
+function hexToRgba(hex: string, alpha: number) {
+  if (!hex) return '';
+  const r = parseInt(hex.slice(1, 3), 16) || 0;
+  const g = parseInt(hex.slice(3, 5), 16) || 0;
+  const b = parseInt(hex.slice(5, 7), 16) || 0;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 interface UserStatsCardProps {
   stats: {
     score: number;
@@ -20,9 +28,10 @@ interface UserStatsCardProps {
     createdCollections?: number;
     loginStreak: number;
   };
+  themeColor?: string | null;
 }
 
-export function UserStatsCard({ stats }: UserStatsCardProps) {
+export function UserStatsCard({ stats, themeColor }: UserStatsCardProps) {
   const totalXp = (stats.score || 0) + (stats.achievementScore || 0);
   const { level, nextLevelTotalXp, progressPercent } = getLevelInfo(totalXp);
 
@@ -61,7 +70,13 @@ export function UserStatsCard({ stats }: UserStatsCardProps) {
 
   return (
     <>
-      <Card className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 overflow-visible">
+      <Card 
+        className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 overflow-visible"
+        style={themeColor ? {
+          backgroundColor: hexToRgba(themeColor, 0.1),
+          borderColor: hexToRgba(themeColor, 0.2),
+        } : undefined}
+      >
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center justify-between text-base font-semibold">
             <span>İstatistikler</span>

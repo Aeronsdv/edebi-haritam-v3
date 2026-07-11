@@ -8,9 +8,11 @@ interface UserAchievementsSectionProps {
   achievements: Achievement[];
   userAchievements: UserAchievement[];
   userStats: UserStat;
+  themeColor?: string | null;
+  buttonColor?: string | null;
 }
 
-export function UserAchievementsSection({ achievements, userAchievements, userStats }: UserAchievementsSectionProps) {
+export function UserAchievementsSection({ achievements, userAchievements, userStats, themeColor, buttonColor }: UserAchievementsSectionProps) {
   const totalCount = achievements.length;
   const completedCount = userAchievements.length;
   const completion = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
@@ -33,9 +35,9 @@ export function UserAchievementsSection({ achievements, userAchievements, userSt
       {/* Left Column: Stats */}
       <div className="lg:col-span-1">
         <div className="sticky top-10">
-          <UserStatsCard stats={userStats} />
+          <UserStatsCard stats={userStats} themeColor={themeColor} />
           <div className="mt-3">
-            <LeaderboardDialogButton />
+            <LeaderboardDialogButton buttonColor={buttonColor} />
           </div>
         </div>
       </div>

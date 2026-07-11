@@ -101,6 +101,9 @@ export function UserProfileTabs({
       '--user-theme-bg': hexToRgba(themeColor, 0.1),
       '--user-theme-border': hexToRgba(themeColor, 0.2),
     }),
+    ...(buttonColor && {
+      '--sliding-tabs-indicator-color': buttonColor,
+    }),
   } as React.CSSProperties;
 
   return (
@@ -200,8 +203,11 @@ export function UserProfileTabs({
                 <SlidingTabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
+                  className="dark:text-neutral-300 text-neutral-600 transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
                   onClick={() => setActiveTab(tab.id)}
+                  style={activeTab === tab.id ? {
+                    color: getContrastTextColor(buttonColor || '#3b82f6')
+                  } : undefined}
                 >
                   <Icon className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
                   <span className="transition-all duration-300">
