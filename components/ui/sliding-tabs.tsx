@@ -7,6 +7,7 @@ interface SlidingTabsProps {
   defaultValue: string;
   children: React.ReactNode;
   className?: string;
+  onValueChange?: (value: string) => void;
 }
 
 interface SlidingTabsListProps {
@@ -19,13 +20,21 @@ interface SlidingTabsTriggerProps {
   value: string;
   children: React.ReactNode;
   className?: string;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
-export function SlidingTabs({ defaultValue, children, className }: SlidingTabsProps) {
+export function SlidingTabs({ defaultValue, children, className, onValueChange }: SlidingTabsProps) {
   const [activeTab, setActiveTab] = useState(defaultValue);
 
+  const handleValueChange = (val: string) => {
+    setActiveTab(val);
+    if (onValueChange) {
+      onValueChange(val);
+    }
+  };
+
   return (
-    <Tabs defaultValue={defaultValue} className={className} onValueChange={setActiveTab}>
+    <Tabs defaultValue={defaultValue} className={className} onValueChange={handleValueChange}>
       {children}
     </Tabs>
   );
@@ -66,8 +75,11 @@ export function SlidingTabsList({ children, className, style }: SlidingTabsListP
   );
 }
 
-export function SlidingTabsTrigger({ value, children, className }: SlidingTabsTriggerProps) {
-  const handleClick = () => {
+export function SlidingTabsTrigger({ value, children, className, onClick }: SlidingTabsTriggerProps) {
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (onClick) {
+      onClick(e);
+    }
     setTimeout(() => {
       const activeButton = document.querySelector('[data-state="active"]') as HTMLElement;
       if (activeButton) {

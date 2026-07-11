@@ -120,7 +120,88 @@ interface Comment {
 }
 
 // Sağ Sidebar bileşeni (Dinamik etiketlerle)
+interface RecommendedUser {
+  id: string
+  name: string
+  username: string
+  image: string | null
+  verified: boolean
+  followerCount: number
+}
+
+// Sağ Sidebar bileşeni (Dinamik etiketlerle)
 const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
+  const { data: session } = useSession()
+  const { toast } = useToast()
+  const [recommendedUsers, setRecommendedUsers] = React.useState<RecommendedUser[]>([])
+  const [loading, setLoading] = React.useState(true)
+  const [followingStates, setFollowingStates] = React.useState<Record<string, boolean>>({})
+  const [togglingStates, setTogglingStates] = React.useState<Record<string, boolean>>({})
+
+  React.useEffect(() => {
+    const fetchRecommendations = async () => {
+      try {
+        const res = await fetch("/api/users/recommend")
+        const data = await res.json()
+        if (res.ok && data.users) {
+          setRecommendedUsers(data.users)
+        }
+      } catch (err) {
+        console.error("Error fetching recommendations:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchRecommendations()
+  }, [])
+
+  const handleFollowToggle = async (userId: string, e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!session) {
+      toast({
+        title: "Giriş Yapmalısınız",
+        description: "Kullanıcıları takip etmek için lütfen giriş yapın.",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (togglingStates[userId]) return
+
+    setTogglingStates(prev => ({ ...prev, [userId]: true }))
+    const isFollowing = followingStates[userId] || false
+
+    try {
+      const res = await fetch(`/api/users/${userId}/follow`, {
+        method: isFollowing ? "DELETE" : "POST",
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setFollowingStates(prev => ({ ...prev, [userId]: !isFollowing }))
+        toast({
+          title: !isFollowing ? "Takip Edildi" : "Takip Bırakıldı",
+          description: !isFollowing ? "Kullanıcı başarıyla takip edildi." : "Kullanıcı takipten çıkarıldı.",
+        })
+      } else {
+        toast({
+          title: "Hata",
+          description: data.error || "İşlem gerçekleştirilemedi.",
+          variant: "destructive"
+        })
+      }
+    } catch (err) {
+      console.error(err)
+      toast({
+        title: "Hata",
+        description: "Bir bağlantı hatası oluştu.",
+        variant: "destructive"
+      })
+    } finally {
+      setTogglingStates(prev => ({ ...prev, [userId]: false }))
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       {/* Popüler Başlıklar */}
@@ -134,10 +215,10 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
           <ul className="flex flex-col gap-2">
             {trendingTags.length > 0 ? (
               trendingTags.map((tag) => (
-                <li key={tag.id} className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
-                  <div className="flex items-center justify-between gap-4 w-full">
-                    <div className="flex flex-col">
-                      <h3 className="text-base font-medium">#{tag.name}</h3>
+                <li key={tag.id} className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl min-w-0">
+                  <div className="flex items-center justify-between gap-4 w-full min-w-0">
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <h3 className="text-base font-medium truncate w-full">#{tag.name}</h3>
                       <div className="flex items-center gap-2 mt-1">
                         <div className="flex items-center gap-1">
                           <Eye size={12} className="dark:text-neutral-400 text-neutral-500" />
@@ -145,7 +226,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-1">
+                    <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       <ChevronUp size={20} className="dark:text-green-400 text-green-700" />
                       <span className="text-xs dark:text-neutral-400 text-neutral-500">popüler</span>
                     </div>
@@ -168,28 +249,74 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
           </div>
           <div className="flex flex-col">
             <ul className="flex flex-col gap-2">
-              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                <div className="flex items-center gap-4 w-full">
-                  <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
-                    <span className="dark:text-black text-white font-bold text-lg">A</span>
-                  </div>
-                  <div className="flex flex-col flex-1">
-                    <h3 className="text-base font-medium">Ahmet Yazar</h3>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">@ahmetyazar</p>
-                  </div>
+              {loading ? (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="w-6 h-6 animate-spin text-neutral-500" />
                 </div>
-              </li>
-              <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
-                <div className="flex items-center gap-4 w-full">
-                  <div className="w-12 h-12 rounded-full dark:bg-white bg-black flex items-center justify-center">
-                    <span className="dark:text-black text-white font-bold text-lg">E</span>
-                  </div>
-                  <div className="flex flex-col flex-1">
-                    <h3 className="text-base font-medium">Elif Kritik</h3>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">@elifkritik</p>
-                  </div>
-                </div>
-              </li>
+              ) : recommendedUsers.length > 0 ? (
+                recommendedUsers.map((user) => (
+                  <Link key={user.id} href={`/kullanicilar/${user.id}`}>
+                    <li className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 flex items-center justify-between hover:scale-[1.02] active:scale-98 transition-all cursor-pointer min-w-0">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        {user.image ? (
+                          <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                            <Image
+                              src={user.image}
+                              alt={user.name}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-10 h-10 rounded-full dark:bg-white bg-black flex items-center justify-center flex-shrink-0">
+                            <span className="dark:text-black text-white font-bold text-base">
+                              {user.name.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <h3 className="text-sm font-medium truncate dark:text-white text-neutral-900">
+                              {user.name}
+                            </h3>
+                            {user.verified && (
+                              <Check size={14} className="text-blue-500 flex-shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-xs dark:text-neutral-400 text-neutral-500 truncate">
+                            @{user.username}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {/* Follow Button */}
+                      {session?.user?.id !== user.id && (
+                        <button
+                          onClick={(e) => handleFollowToggle(user.id, e)}
+                          disabled={togglingStates[user.id]}
+                          className={`ml-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex-shrink-0 ${
+                            followingStates[user.id]
+                              ? "bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-red-100 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400"
+                              : "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                          }`}
+                        >
+                          {togglingStates[user.id] ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : followingStates[user.id] ? (
+                            "Takipte"
+                          ) : (
+                            "Takip Et"
+                          )}
+                        </button>
+                      )}
+                    </li>
+                  </Link>
+                ))
+              ) : (
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 text-center py-2">
+                  Önerilecek kullanıcı bulunamadı.
+                </p>
+              )}
             </ul>
           </div>
         </div>
@@ -1739,7 +1866,7 @@ export default function Home() {
                             <div 
                               onClick={(e) => {
                                 e.stopPropagation();
-                                router.push(`/kullanicilar/${targetPost.author.id}`);
+                                router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
                               }}
                               className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5 hover:opacity-85 transition-opacity cursor-pointer z-10"
                             >
@@ -1759,7 +1886,7 @@ export default function Home() {
                                     className="hover:underline cursor-pointer"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      router.push(`/kullanicilar/${post.author.id}`);
+                                      router.push(`/kullanicilar/${post.author.id}?tab=posts`);
                                     }}
                                   >
                                     {shortenName(post.author.name)} Yeniden Paylaştı
@@ -1774,7 +1901,7 @@ export default function Home() {
                                     <div 
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                                        router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
                                       }}
                                       className="flex items-center gap-1.5 min-w-0 hover:opacity-80 cursor-pointer"
                                     >
@@ -1803,7 +1930,7 @@ export default function Home() {
                                             <span 
                                               onClick={(e) => {
                                                 e.stopPropagation();
-                                                router.push(`/kullanicilar/${targetPost.replyToUserId}`);
+                                                router.push(`/kullanicilar/${targetPost.replyToUserId}?tab=posts`);
                                               }}
                                               className="text-blue-500 hover:underline cursor-pointer font-semibold"
                                             >
@@ -2483,7 +2610,7 @@ export default function Home() {
                     <div 
                       onClick={() => {
                         setActiveMediaPostId(null);
-                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                        router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
                       }}
                       className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20 hover:opacity-85 cursor-pointer transition-opacity"
                     >
@@ -2498,7 +2625,7 @@ export default function Home() {
                     <div 
                       onClick={() => {
                         setActiveMediaPostId(null);
-                        router.push(`/kullanicilar/${targetPost.author.id}`);
+                        router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
                       }}
                       className="flex-1 min-w-0 hover:opacity-80 cursor-pointer"
                     >
@@ -2669,7 +2796,7 @@ export default function Home() {
                             onClick={(e) => {
                               e.stopPropagation();
                               setActiveMediaPostId(null);
-                              router.push(`/kullanicilar/${comment.author.id}`);
+                              router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
                             }}
                             className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-violet-500 shrink-0 hover:opacity-85 cursor-pointer transition-opacity"
                           >
@@ -2686,7 +2813,7 @@ export default function Home() {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setActiveMediaPostId(null);
-                                router.push(`/kullanicilar/${comment.author.id}`);
+                                router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
                               }}
                               className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
                             >

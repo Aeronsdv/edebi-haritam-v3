@@ -6,14 +6,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { SlidingTabs, SlidingTabsList, SlidingTabsTrigger, SlidingTabsContent } from '@/components/ui/sliding-tabs';
+import { UserProfileTabs } from '@/components/UserProfileTabs';
 import Link from 'next/link';
 import Image from 'next/image';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
 import { UserReviewsSection } from '@/components/UserReviewsSection';
 import { FollowButton } from '@/components/FollowButton';
 import { getLevelInfo } from '@/lib/level';
-import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown } from 'lucide-react';
+import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown, Heart, MessageCircle, Repeat2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
 // Helper function to convert hex color to rgba for glassmorphism
@@ -109,15 +109,45 @@ async function getUser(userId: string) {
         },
         orderBy: { createdAt: 'desc' }
       },
-      artistEdits: {
+      communityPosts: {
         include: {
-          artist: true
-        },
-        orderBy: { createdAt: 'desc' }
-      },
-      bookEdits: {
-        include: {
-          book: true
+          author: true,
+          attachedWork: true,
+          attachedEntry: true,
+          club: true,
+          likes: true,
+          comments: true,
+          poll: {
+            include: {
+              options: {
+                include: {
+                  votes: true
+                }
+              }
+            }
+          },
+          bookmarks: true,
+          reposts: true,
+          repostOf: {
+            include: {
+              author: true,
+              attachedWork: true,
+              attachedEntry: true,
+              club: true,
+              likes: true,
+              comments: true,
+              poll: {
+                include: {
+                  options: {
+                    include: {
+                      votes: true
+                    }
+                  }
+                }
+              },
+              reposts: true
+            }
+          }
         },
         orderBy: { createdAt: 'desc' }
       },
@@ -125,8 +155,7 @@ async function getUser(userId: string) {
         select: {
           routes: true,
           collections: true,
-          artistEdits: true,
-          bookEdits: true,
+          communityPosts: true,
           followers: true,
           following: true
         }
@@ -145,7 +174,7 @@ function UserHeader({ user, isOwnProfile }: { user: any; isOwnProfile: boolean }
   const followerCount = user._count?.followers || 0;
   const followingCount = user._count?.following || 0;
   const userStats = user.userStats?.[0];
-  const totalContributions = user._count.routes + user._count.collections + user._count.artistEdits + user._count.bookEdits;
+  const totalContributions = user._count.routes + user._count.collections + (user._count.communityPosts || 0);
   const totalPoints = (userStats?.score || 0) + (userStats?.achievementScore || 0);
   const userLevel = getLevelInfo(totalPoints).level;
 
@@ -494,64 +523,162 @@ function CollectionsTab({ collections, themeColor, buttonColor }: { collections:
   );
 }
 
-function EditsTab({ artistEdits, bookEdits, themeColor }: { artistEdits: any[]; bookEdits: any[], themeColor?: string | null }) {
-  const allEdits = [
-    ...artistEdits.map(edit => ({ ...edit, type: 'artist' })),
-    ...bookEdits.map(edit => ({ ...edit, type: 'book' }))
-  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  if (allEdits.length === 0) {
+function PostsTab({ posts, themeColor }: { posts: any[], themeColor?: string | null }) {
+  if (posts.length === 0) {
     return (
       <div className="text-center py-16">
         <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
-          <Edit className="w-12 h-12 text-neutral-400" />
+          <MessageSquare className="w-12 h-12 text-neutral-400" />
         </div>
-        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz düzenleme yok</h3>
-        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç içerik düzenlemesi yapmamış.</p>
+        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz gönderi yok</h3>
+        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç gönderi paylaşmamış.</p>
       </div>
     );
   }
 
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('tr-TR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  const renderPostContent = (text: string) => {
+    if (!text) return null;
+    const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith("#")) {
+        return (
+          <span key={i} className="text-blue-500 font-bold hover:underline">
+            {part}
+          </span>
+        );
+      }
+      return part;
+    });
+  };
+
   return (
-    <div className="space-y-4">
-      {allEdits.map((edit) => (
-        <Card 
-          key={`${edit.type}-${edit.id}`} 
-          className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5"
-          style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-        >
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg dark:text-white text-neutral-900">
-                {edit.type === 'artist' ? edit.artist.name : edit.book.name}
-              </CardTitle>
-              <Badge className={
-                edit.status === 'APPROVED' ? 'dark:bg-green-500/20 bg-green-100 dark:text-green-400 text-green-700' :
-                  edit.status === 'REJECTED' ? 'dark:bg-red-500/20 bg-red-100 dark:text-red-400 text-red-700' :
-                    'dark:bg-yellow-500/20 bg-yellow-100 dark:text-yellow-400 text-yellow-700'
-              }>
-                {edit.status === 'APPROVED' ? 'Onaylandı' :
-                  edit.status === 'REJECTED' ? 'Reddedildi' : 'Beklemede'}
-              </Badge>
+    <div className="space-y-6 max-w-2xl mx-auto">
+      {posts.map((post) => {
+        const displayPost = post.repostOf || post;
+        
+        return (
+          <Link key={post.id} href={`/topluluk/${displayPost.id}`}>
+            <div 
+              className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 transition-all hover:scale-[1.02] cursor-pointer flex flex-col gap-4 mb-4"
+              style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-sm shrink-0">
+                    {displayPost.author.image ? (
+                      <img src={displayPost.author.image} alt={displayPost.author.name} className="w-full h-full object-cover" />
+                    ) : (
+                      displayPost.author.name.substring(0, 2).toUpperCase()
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-semibold text-sm dark:text-white text-neutral-900 truncate">
+                      {displayPost.author.name}
+                    </h4>
+                    <p className="text-xs dark:text-neutral-400 text-neutral-500 truncate">
+                      @{displayPost.author.email ? displayPost.author.email.split('@')[0] : 'edebi_uye'}
+                    </p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-200 dark:bg-blue-500/20 px-2.5 py-0.5 rounded-md">
+                    {displayPost.category === 'KESFET' ? 'Keşfet' : displayPost.category === 'PROJE' ? 'Proje' : 'Duyuru'}
+                  </span>
+                  <span className="text-xs text-neutral-500">
+                    {formatDate(post.createdAt)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Repost Header info */}
+              {post.repostOf && (
+                <div className="flex items-center gap-1 text-xs text-emerald-500 font-medium -mt-2">
+                  <Repeat2 size={12} />
+                  <span>Yeniden Paylaşıldı</span>
+                </div>
+              )}
+
+              {/* Content */}
+              {displayPost.content && (
+                <p className="text-base leading-relaxed dark:text-neutral-200 text-neutral-800 break-words whitespace-pre-wrap">
+                  {renderPostContent(displayPost.content)}
+                </p>
+              )}
+
+              {/* Image attachment */}
+              {displayPost.image && (
+                <div className="rounded-2xl overflow-hidden max-h-[300px] w-full bg-black/5 dark:bg-white/5 flex items-center justify-center self-start">
+                  <img src={displayPost.image} alt="Gönderi Görseli" className="max-h-[300px] object-cover w-full" />
+                </div>
+              )}
+
+              {/* Attached Library Work */}
+              {(displayPost.attachedWork || displayPost.attachedEntry) && (
+                <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-4 flex flex-col gap-1">
+                  <div className="flex items-center gap-1.5 text-xs text-blue-500 font-bold uppercase tracking-wider">
+                    <BookOpen size={12} />
+                    <span>Önerilen Eser</span>
+                  </div>
+                  <h5 className="font-bold text-sm text-neutral-800 dark:text-white">
+                    {displayPost.attachedEntry ? displayPost.attachedEntry.title : displayPost.attachedWork?.title}
+                  </h5>
+                  {displayPost.attachedWork?.description && (
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-1">
+                      {displayPost.attachedWork.description}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Poll preview */}
+              {displayPost.poll && (
+                <div className="rounded-2xl border border-black/10 dark:border-white/10 p-4 bg-black/5 dark:bg-white/5 space-y-2">
+                  <p className="text-sm font-semibold dark:text-white text-neutral-800">{displayPost.poll.question}</p>
+                  <div className="space-y-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    {displayPost.poll.options.map((opt: any) => {
+                      const totalVotes = displayPost.poll.options.reduce((sum: number, o: any) => sum + (o.votes?.length || 0), 0);
+                      const optVotes = opt.votes?.length || 0;
+                      const percentage = totalVotes > 0 ? Math.round((optVotes / totalVotes) * 100) : 0;
+                      return (
+                        <div key={opt.id} className="flex justify-between py-1 border-b border-black/5 dark:border-white/5 last:border-0">
+                          <span>{opt.label}</span>
+                          <span className="font-bold">%{percentage}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Stats Footer */}
+              <div className="flex items-center gap-6 pt-4 border-t dark:border-white/10 border-black/10 text-xs text-neutral-500 dark:text-neutral-400 font-medium">
+                <div className="flex items-center gap-1">
+                  <Heart className="w-4 h-4" />
+                  <span>{displayPost.likes?.length || 0} beğeni</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <MessageCircle className="w-4 h-4" />
+                  <span>{displayPost.comments?.length || 0} yorum</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Repeat2 className="w-4 h-4" />
+                  <span>{displayPost.reposts?.length || 0} repost</span>
+                </div>
+              </div>
             </div>
-            <CardDescription className="dark:text-neutral-300 text-neutral-600">
-              {edit.type === 'artist' ? 'Sanatçı' : 'Eser'} düzenlemesi • {' '}
-              {new Date(edit.createdAt).toLocaleDateString('tr-TR', {
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </CardDescription>
-          </CardHeader>
-          {edit.userNotes && (
-            <CardContent>
-              <p className="text-sm dark:text-neutral-300 text-neutral-600">{edit.userNotes}</p>
-            </CardContent>
-          )}
-        </Card>
-      ))}
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -586,42 +713,13 @@ export default async function UserProfilePage({
     <TooltipProvider delayDuration={100}>
       <div className="container mx-auto px-5 py-8" style={customStyles}>
         <UserHeader user={user} isOwnProfile={isOwnProfile} />
-        <SlidingTabs defaultValue="achievements" className="space-y-8">
-          <SlidingTabsList 
-            className="grid w-full grid-cols-4 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden"
-            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-          >
-            <SlidingTabsTrigger
-              value="achievements"
-              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
-            >
-              <Trophy className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
-              <span className="transition-all duration-300">Başarımlar</span>
-            </SlidingTabsTrigger>
-            <SlidingTabsTrigger
-              value="routes"
-              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
-            >
-              <MapPin className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
-              <span className="transition-all duration-300">Rotalar ({user._count.routes})</span>
-            </SlidingTabsTrigger>
-            <SlidingTabsTrigger
-              value="collections"
-              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
-            >
-              <BookOpen className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
-              <span className="transition-all duration-300">Koleksiyonlar ({user._count.collections})</span>
-            </SlidingTabsTrigger>
-            <SlidingTabsTrigger
-              value="edits"
-              className="dark:text-neutral-300 text-neutral-600 dark:data-[state=active]:text-white data-[state=active]:text-white transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
-            >
-              <Edit className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
-              <span className="transition-all duration-300">Düzenlemeler ({user._count.artistEdits + user._count.bookEdits})</span>
-            </SlidingTabsTrigger>
-          </SlidingTabsList>
-
-          <SlidingTabsContent value="achievements">
+        <UserProfileTabs
+          themeColor={user.themeColor}
+          buttonColor={user.buttonColor}
+          postsCount={user._count.communityPosts || 0}
+          routesCount={user._count.routes}
+          collectionsCount={user._count.collections}
+          achievementsTab={
             <UserAchievementsSection
               achievements={allAchievements}
               userAchievements={user.userAchievements}
@@ -641,20 +739,11 @@ export default async function UserProfilePage({
                 updatedAt: new Date()
               }}
             />
-          </SlidingTabsContent>
-
-          <SlidingTabsContent value="routes">
-            <RoutesTab routes={user.routes} themeColor={user.themeColor} />
-          </SlidingTabsContent>
-
-          <SlidingTabsContent value="collections">
-            <CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />
-          </SlidingTabsContent>
-
-          <SlidingTabsContent value="edits">
-            <EditsTab artistEdits={user.artistEdits} bookEdits={user.bookEdits} themeColor={user.themeColor} />
-          </SlidingTabsContent>
-        </SlidingTabs>
+          }
+          postsTab={<PostsTab posts={user.communityPosts} themeColor={user.themeColor} />}
+          routesTab={<RoutesTab routes={user.routes} themeColor={user.themeColor} />}
+          collectionsTab={<CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
+        />
       </div>
     </TooltipProvider>
   );
