@@ -13,11 +13,14 @@ import { useToast } from "@/components/ui/use-toast";
 import { CircleAlert, Search, Plus, Trash2, Check, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { BannerUploadSection } from "@/components/BannerUploadSection";
 
 interface Collection {
   id: string;
   title: string;
   description: string;
+  banner?: string | null;
+  bannerPosition?: string | null;
   routes: Array<{
     id: string;
     title: string;
@@ -150,13 +153,22 @@ export default function CollectionEditPage() {
 
     setActionLoading(true);
 
+    const htmlForm = e.currentTarget as HTMLFormElement;
+    const data = new FormData(htmlForm);
+    const banner = data.get("banner") as string || "";
+    const bannerPosition = data.get("bannerPosition") as string || "50";
+
     try {
       const response = await fetch(`/api/collections/${collectionId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          banner,
+          bannerPosition
+        }),
       });
 
       if (!response.ok) {
@@ -588,6 +600,18 @@ export default function CollectionEditPage() {
                         maxLength={300}
                         className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 rounded-xl"
                         disabled={actionLoading}
+                      />
+                    </div>
+
+                    <div className="space-y-2 flex flex-col">
+                      <label className="text-sm font-medium dark:text-white">
+                        Kapak Fotoğrafı
+                      </label>
+                      <BannerUploadSection
+                        userId={collection.id}
+                        entityType="collection"
+                        currentBanner={collection.banner}
+                        currentBannerPosition={collection.bannerPosition ? Number(collection.bannerPosition) : 50}
                       />
                     </div>
 

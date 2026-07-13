@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import BackButton from "@/components/BackButton";
 import { useToast } from "@/components/ui/use-toast";
+import { BannerUploadSection } from "@/components/BannerUploadSection";
 
 export default function NewCollectionPage() {
   const { data: session, status } = useSession();
@@ -50,13 +51,22 @@ export default function NewCollectionPage() {
 
     setIsLoading(true);
 
+    const htmlForm = e.currentTarget as HTMLFormElement;
+    const data = new FormData(htmlForm);
+    const banner = data.get("banner") as string || "";
+    const bannerPosition = data.get("bannerPosition") as string || "50";
+
     try {
       const response = await fetch("/api/collections", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          banner,
+          bannerPosition,
+        }),
       });
 
       if (!response.ok) {
@@ -134,6 +144,16 @@ export default function NewCollectionPage() {
               required
               className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-400 text-neutral-500 rounded-xl"
               disabled={isLoading}
+            />
+          </div>
+
+          <div className="space-y-2 flex flex-col">
+            <label className="text-sm font-medium">
+              Kapak Fotoğrafı
+            </label>
+            <BannerUploadSection
+              userId={session?.user?.id || "temp-col"}
+              entityType="collection"
             />
           </div>
 

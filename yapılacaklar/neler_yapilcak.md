@@ -1,4 +1,3 @@
-- şu upload klasöründeki gereksiz resimleri silmek lazım. ama şöyle bir sorun var. silinenler database'den de siliniyor. klasörde duruyor bunu çözelim klasörden de silinsin.
 - resend ile email entegrasyonları vs.
 
 - Admin manage klasorundeki listeleme sayfalarına sayfa sayfa gösterme mantığını getirelim.

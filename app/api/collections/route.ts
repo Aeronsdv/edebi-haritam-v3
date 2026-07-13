@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {  try {
     }
 
     const body = await request.json();
-    const { title, description } = body;
+    const { title, description, banner, bannerPosition } = body;
 
     if (!title) {
       return NextResponse.json({ error: "Title is required" }, { status: 400 });
@@ -93,6 +93,8 @@ export async function POST(request: NextRequest) {  try {
       data: {
         title,
         description,
+        banner: banner || null,
+        bannerPosition: bannerPosition || null,
         userId: session.user.id
       }
     });

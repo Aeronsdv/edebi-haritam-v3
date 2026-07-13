@@ -15,6 +15,8 @@ interface Collection {
   id: string;
   title: string;
   description: string | null;
+  banner: string | null;
+  bannerPosition: string | null;
   userId: string;
   createdAt: string;
   views: number;

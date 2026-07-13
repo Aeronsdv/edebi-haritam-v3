@@ -94,7 +94,7 @@ export async function PUT(
 
     const { id } = await context.params;
     const body = await request.json();
-    const { title, description } = body;
+    const { title, description, banner, bannerPosition } = body;
 
     if (!title) {
       return NextResponse.json({ error: "Başlık gereklidir" }, { status: 400 });
@@ -114,7 +114,12 @@ export async function PUT(
 
     const collection = await prisma.collection.update({
       where: { id },
-      data: { title, description },
+      data: { 
+        title, 
+        description,
+        banner: banner !== undefined ? (banner === '' ? null : banner) : undefined,
+        bannerPosition: bannerPosition !== undefined ? (bannerPosition === '' ? null : String(bannerPosition)) : undefined
+      },
     });
 
     // Log activity

@@ -7,11 +7,12 @@ import { BannerEditorModal } from './BannerEditorModal';
 
 interface BannerUploadSectionProps {
   userId: string;
+  entityType?: 'user' | 'collection';
   currentBanner?: string | null;
   currentBannerPosition?: number;
 }
 
-export function BannerUploadSection({ userId, currentBanner, currentBannerPosition = 50 }: BannerUploadSectionProps) {
+export function BannerUploadSection({ userId, entityType = 'user', currentBanner, currentBannerPosition = 50 }: BannerUploadSectionProps) {
   const [preview, setPreview] = useState<string | null>(currentBanner || null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function BannerUploadSection({ userId, currentBanner, currentBannerPositi
       const formData = new FormData();
       formData.append('image', file);
       formData.append('entityId', userId);
-      formData.append('entityType', 'user');
+      formData.append('entityType', entityType);
       formData.append('purpose', 'banner');
 
       const res = await fetch('/api/upload', { method: 'POST', body: formData });

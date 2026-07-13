@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Eye, PencilLine, Search, ArrowUpDown, ChevronDown } from 'lucide-react';
+import { Eye, PencilLine, Search, ArrowUpDown, ChevronDown, Heart, Share2 } from 'lucide-react';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
+import { useToast } from "@/components/ui/use-toast";
 import {
   Popover,
   PopoverContent,
@@ -18,6 +19,8 @@ interface Collection {
     title: string;
     description: string | null;
     views: number;
+    banner?: string | null;
+    bannerPosition?: string | null;
     user: {
         name: string | null;
         image: string | null;
@@ -39,6 +42,47 @@ interface PaginationData {
 type SortOption = 'popular' | 'a-z' | 'z-a';
 
 export default function PopularCollections() {
+    const { toast } = useToast();
+    const [favorites, setFavorites] = useState<Set<string>>(new Set());
+
+    const handleShare = (e: React.MouseEvent, collectionId: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const url = `${window.location.origin}/koleksiyonlar/${collectionId}`;
+        navigator.clipboard.writeText(url);
+        toast({
+            title: "Başarılı",
+            description: "Koleksiyon bağlantısı panoya kopyalandı!",
+        });
+    };
+
+    const handleFavorite = (e: React.MouseEvent, collectionId: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isFavorite = favorites.has(collectionId);
+        if (isFavorite) {
+            setFavorites(prev => {
+                const next = new Set(prev);
+                next.delete(collectionId);
+                return next;
+            });
+            toast({
+                title: "Bilgi",
+                description: "Koleksiyon favorilerimden çıkarıldı.",
+            });
+        } else {
+            setFavorites(prev => {
+                const next = new Set(prev);
+                next.add(collectionId);
+                return next;
+            });
+            toast({
+                title: "Başarılı",
+                description: "Koleksiyon favorilerime eklendi!",
+            });
+        }
+    };
+
     const [collections, setCollections] = useState<Collection[]>([]);
     const [pagination, setPagination] = useState<PaginationData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -291,62 +335,112 @@ export default function PopularCollections() {
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                 {sortedCollections.map((collection) => (
                                     <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
-                                        <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105">
-                                            {/* Header */}
-                                            <div className="mb-4">
-                                                <h2 className="text-xl font-semibold dark:text-white mb-2 transition-colors">
-                                                    {collection.title}
-                                                </h2>
-                                                {collection.description && (
-                                                    <p className="dark:text-neutral-400 text-neutral-500 text-sm line-clamp-3 leading-relaxed">
-                                                        {collection.description}
-                                                    </p>
+                                        <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden h-full transition-all duration-300 hover:scale-105 flex flex-col justify-between">
+                                            {/* Banner Image */}
+                                            <div className="relative w-full bg-gradient-to-br from-blue-600 to-cyan-500" style={{ height: "144px" }}>
+                                                {collection.banner ? (
+                                                    <img
+                                                        src={collection.banner}
+                                                        alt={collection.title}
+                                                        className="absolute inset-0 w-full h-full object-cover"
+                                                        style={{ objectPosition: `center ${collection.bannerPosition ?? 50}%` }}
+                                                    />
+                                                ) : (
+                                                    <div className="absolute inset-0 opacity-20">
+                                                        <div className="w-full h-full" style={{
+                                                            backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M0 0h20v20H0V0zm20 20h20v20H20V20z' fill-opacity='0.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
+                                                        }}></div>
+                                                    </div>
                                                 )}
+
+                                                {/* Dark overlay at top */}
+                                                <div className="absolute inset-x-0 top-0 h-12 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
+
+                                                {/* Action buttons on banner */}
+                                                <div className="absolute inset-x-0 top-0 p-3 flex justify-between items-center z-10">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => handleFavorite(e, collection.id)}
+                                                        className={`p-2 rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-110 active:scale-90 shadow-md ${
+                                                            favorites.has(collection.id) 
+                                                                ? 'bg-red-500/20 border-red-500/30 text-red-500 hover:bg-red-500/30 dark:bg-red-500/30 dark:border-red-500/40' 
+                                                                : 'bg-black/30 border-white/10 text-white hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 dark:bg-white/5 dark:border-white/15'
+                                                        }`}
+                                                    >
+                                                        {favorites.has(collection.id) ? (
+                                                            <Heart className="w-4 h-4 fill-red-500" />
+                                                        ) : (
+                                                            <Heart className="w-4 h-4" />
+                                                        )}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => handleShare(e, collection.id)}
+                                                        className="p-2 rounded-full border border-white/10 bg-black/30 text-white hover:bg-blue-500/20 hover:text-blue-400 hover:border-blue-500/30 dark:bg-white/5 dark:border-white/15 backdrop-blur-md transition-all duration-300 hover:scale-110 active:scale-90 shadow-md"
+                                                    >
+                                                        <Share2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
                                             </div>
 
-                                            {/* Stats */}
-                                            <div className="grid grid-cols-3 gap-3 mb-5">
-                                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
-                                                    <div className="dark:text-white font-semibold text-lg">{collection._count.routes}</div>
-                                                    <div className="dark:text-neutral-400 text-neutral-500 text-xs">Rota</div>
-                                                </div>
-                                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
-                                                    <div className="dark:text-white font-semibold text-lg">{collection._count.artists}</div>
-                                                    <div className="dark:text-neutral-400 text-neutral-500 text-xs">Sanatçı</div>
-                                                </div>
-                                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
-                                                    <div className="dark:text-white font-semibold text-lg">{collection._count.books}</div>
-                                                    <div className="dark:text-neutral-400 text-neutral-500 text-xs">Eser</div>
-                                                </div>
-                                            </div>
-
-                                            {/* Creator Info */}
-                                            <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                                                <div className="flex items-center gap-3">
-                                                    {collection.user.image ? (
-                                                        <Image 
-                                                            src={collection.user.image} 
-                                                            alt={collection.user.name || ""} 
-                                                            width={32} 
-                                                            height={32} 
-                                                            className="rounded-full ring-2 ring-white/5"
-                                                        />
-                                                    ) : (
-                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                                                            <span className="dark:text-white text-sm font-medium">
-                                                                {(collection.user.name || "A")[0].toUpperCase()}
-                                                            </span>
-                                                        </div>
+                                            {/* Content Area */}
+                                            <div className="p-6 pt-4 flex-1 flex flex-col justify-between">
+                                                {/* Header */}
+                                                <div className="mb-4">
+                                                    <h2 className="text-xl font-semibold dark:text-white mb-2 transition-colors">
+                                                        {collection.title}
+                                                    </h2>
+                                                    {collection.description && (
+                                                        <p className="dark:text-neutral-400 text-neutral-500 text-sm line-clamp-3 leading-relaxed">
+                                                            {collection.description}
+                                                        </p>
                                                     )}
-                                                    <div>
-                                                        <div className="dark:text-white text-sm font-medium">
-                                                            {collection.user.name || "Anonim Kullanıcı"}
-                                                        </div>
+                                                </div>
+
+                                                {/* Stats */}
+                                                <div className="grid grid-cols-3 gap-3 mb-5">
+                                                    <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                                                        <div className="dark:text-white font-semibold text-lg">{collection._count.routes}</div>
+                                                        <div className="dark:text-neutral-400 text-neutral-500 text-xs">Rota</div>
+                                                    </div>
+                                                    <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                                                        <div className="dark:text-white font-semibold text-lg">{collection._count.artists}</div>
+                                                        <div className="dark:text-neutral-400 text-neutral-500 text-xs">Sanatçı</div>
+                                                    </div>
+                                                    <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+                                                        <div className="dark:text-white font-semibold text-lg">{collection._count.books}</div>
+                                                        <div className="dark:text-neutral-400 text-neutral-500 text-xs">Eser</div>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-1 dark:text-neutral-400 text-neutral-500 text-sm">
-                                                    <Eye className="w-4 h-4" />
-                                                    <span>{collection.views}</span>
+
+                                                {/* Creator Info */}
+                                                <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                                                    <div className="flex items-center gap-3">
+                                                        {collection.user.image ? (
+                                                            <Image 
+                                                                src={collection.user.image} 
+                                                                alt={collection.user.name || ""} 
+                                                                width={32} 
+                                                                height={32} 
+                                                                className="rounded-full ring-2 ring-white/5"
+                                                            />
+                                                        ) : (
+                                                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                                                                <span className="dark:text-white text-sm font-medium">
+                                                                    {(collection.user.name || "A")[0].toUpperCase()}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        <div>
+                                                            <div className="dark:text-white text-sm font-medium">
+                                                                {collection.user.name || "Anonim Kullanıcı"}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 dark:text-neutral-400 text-neutral-500 text-sm">
+                                                        <Eye className="w-4 h-4" />
+                                                        <span>{collection.views}</span>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
