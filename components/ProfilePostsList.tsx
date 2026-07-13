@@ -173,10 +173,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
   
   const commentImageInputRef = React.useRef<HTMLInputElement>(null);
 
-  // Sync initialPosts on prop change
-  React.useEffect(() => {
-    setPosts(initialPosts);
-  }, [initialPosts]);
+
 
   const renderPostContent = (text: string) => {
     if (!text) return null;

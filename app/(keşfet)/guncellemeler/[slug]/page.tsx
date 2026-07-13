@@ -188,9 +188,9 @@ export default function GuncellemeDetayPage() {
         </Link>
       </Button>
 
-      <div className="grid lg:grid-cols-12 gap-6 ">
+      <div className="grid lg:grid-cols-12 gap-6">
         {/* Ana İçerik */}
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-8 order-2 lg:order-1">
           <Card className="p-6 md:p-8 border-2 dark:border-white/5 border-black/5 rounded-3xl dark:bg-white/5 bg-black/5">
             {/* Başlık Bölümü */}
             <div className="mb-6">
@@ -465,7 +465,7 @@ export default function GuncellemeDetayPage() {
         </div>
 
         {/* Yan Panel */}
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 order-1 lg:order-2">
           <div className="sticky top-4 space-y-6">
             {/* AI Özet */}
             <Card className="p-6 border-2 dark:border-white/5 border-black/5 rounded-3xl dark:bg-white/5 bg-black/5">
