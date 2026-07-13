@@ -170,3 +170,51 @@ export async function sendContactReplyNotification({
     url: `/iletisim/mesajlarim/${contactId}`
   })
 }
+
+// Takip edilen kullanıcı bir içerik paylaştığında takipçilerine bildirim gönder
+export async function notifyFollowersAboutPublish({
+  creatorId,
+  creatorName,
+  entityType,
+  entityTitle,
+  url
+}: {
+  creatorId: string
+  creatorName: string
+  entityType: 'collection' | 'route' | 'post' | 'event' | 'library_entry'
+  entityTitle: string
+  url: string
+}) {
+  try {
+    // 1. Takipçilerin listesini al
+    const follows = await prisma.follow.findMany({
+      where: { followingId: creatorId },
+      select: { followerId: true }
+    })
+    
+    const followerIds = follows.map(f => f.followerId)
+    if (followerIds.length === 0) return
+
+    // 2. Paylaşım tipine göre mesaj hazırla
+    let entityTypeName = 'bir içerik'
+    if (entityType === 'collection') entityTypeName = 'yeni bir koleksiyon'
+    else if (entityType === 'route') entityTypeName = 'yeni bir rota'
+    else if (entityType === 'post') entityTypeName = 'yeni bir gönderi'
+    else if (entityType === 'event') entityTypeName = 'yeni bir etkinlik'
+    else if (entityType === 'library_entry') entityTypeName = 'kütüphaneye yeni bir içerik'
+
+    const title = `${creatorName} yeni bir paylaşım yaptı!`
+    const message = `Takip ettiğiniz ${creatorName}, "${entityTitle}" adında ${entityTypeName} yayınladı.`
+
+    // 3. Bildirimleri oluştur
+    await createNotificationsForUsers({
+      userIds: followerIds,
+      title,
+      message,
+      url,
+      type: NotificationType.USER_PUBLISHED
+    })
+  } catch (error) {
+    console.error('Error sending publications notifications to followers:', error)
+  }
+}

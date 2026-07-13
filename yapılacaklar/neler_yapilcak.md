@@ -2,15 +2,13 @@
 
 - ai özelliklerini yap sanatçı ve esereki
 
-- user banlama sistemini tamamla
-
-- yavaş yavaş topluluk sayfasıonı yapmaya başlayalım. önce topluluk merkezindeki ana başlıkları yapalım. kütüphane, kulüpier, etkinlikler
-
 - takip ettiğim kişiler koleksiyon vs bir şey yayınlayınca bildirim gelsin bana
 
 - TOPLULUK SAYFASINA CHAT BALONU EKLİCEZ CHAT OLCAK DM GİBİ ÇALIŞACAK
 
+- ADDMİN KULLANICIALR SAYFASIN YENİDEN TASARLA
 
+- ADDMİN KÜTÜPHANELER SAYFASIN YENİDEN TASARLA
 
 # KÜTÜPHANE İÇİN YAPILACAKLAR
 

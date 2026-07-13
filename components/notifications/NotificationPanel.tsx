@@ -21,7 +21,8 @@ import {
   CheckCircle,
   XCircle,
   User,
-  HeadphonesIcon
+  HeadphonesIcon,
+  Rss
 } from 'lucide-react'
 
 interface Notification {
@@ -60,6 +61,10 @@ const getNotificationIcon = (type: string) => {
       return HeadphonesIcon
     case 'ADMIN':
       return Settings
+    case 'USER_FOLLOWED':
+      return UserPlus
+    case 'USER_PUBLISHED':
+      return Rss
 
     // Eski uyumluluk için Türkçe ve İngilizce değerler
     case 'LIKE':
@@ -148,6 +153,20 @@ const getNotificationColors = (type: string, isRead: boolean) => {
         cardBg: isRead
           ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
           : 'bg-gradient-to-r from-purple-500/20 to-violet-500/20 hover:from-purple-500/30 hover:to-violet-500/30'
+      }
+    case 'USER_FOLLOWED':
+      return {
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-emerald-500/40 to-emerald-500/40',
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
+          : 'bg-gradient-to-r from-teal-500/20 to-emerald-500/20 hover:from-teal-500/30 hover:to-emerald-500/30'
+      }
+    case 'USER_PUBLISHED':
+      return {
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-indigo-500/40 to-purple-500/40',
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
+          : 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 hover:from-indigo-500/30 hover:to-purple-500/30'
       }
     default:
       return baseColors
@@ -318,7 +337,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                         <div className="flex-1 min-w-0">
                           {/* Başlık ve Tarih */}
                           <div className="mb-2">
-                            <h4 className={`font-medium text-sm leading-tight ${notification.isRead ? 'dark:text-white/80 text-black/80' : 'dark::text-white'
+                            <h4 className={`font-medium text-sm leading-tight ${notification.isRead ? 'dark:text-white/80 text-black/80' : 'dark:text-white'
                               }`}>
                               {notification.title}
                             </h4>

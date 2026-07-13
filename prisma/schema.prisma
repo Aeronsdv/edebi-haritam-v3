@@ -49,6 +49,7 @@ enum NotificationType {
   ADMIN                @map("ADMIN")
   USER_FOLLOWED        @map("USER_FOLLOWED")
   USER_REVIEWED        @map("USER_REVIEWED")
+  USER_PUBLISHED       @map("USER_PUBLISHED")
 
   @@map("notification_type")
 }

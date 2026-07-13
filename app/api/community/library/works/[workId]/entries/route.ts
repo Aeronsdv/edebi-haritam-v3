@@ -9,7 +9,7 @@ import {
   getRecentCommunityLibraryEntryCount,
   saveCommunityLibraryFile,
 } from "@/lib/community-library";
-import { createNotificationsForUsers } from "@/lib/notifications";
+import { createNotificationsForUsers, notifyFollowersAboutPublish } from "@/lib/notifications";
 import { logActivity } from "@/lib/activity-logger";
 
 function toPositiveInt(value: FormDataEntryValue | null) {
@@ -144,6 +144,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ wor
         message: `${entry.title} yayınlandı.`,
         url: `/topluluk/kutuphane`
       });
+
+      // Notify followed user's followers
+      try {
+        const creatorName = entry.author?.name || session.user.name || "Bir kullanıcı";
+        await notifyFollowersAboutPublish({
+          creatorId: userId,
+          creatorName,
+          entityType: "library_entry",
+          entityTitle: entry.title,
+          url: `/topluluk/kutuphane`
+        });
+      } catch (notifErr) {
+        console.error("Failed to notify followers about library entry:", notifErr);
+      }
     }
 
     // Log the activity

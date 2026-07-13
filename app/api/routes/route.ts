@@ -5,6 +5,7 @@ import { authOptions, verifyUserSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { AchievementManager } from '@/lib/achievements/manager';
 import { logActivity } from '@/lib/activity-logger';
+import { notifyFollowersAboutPublish } from '@/lib/notifications';
 
 // Tüm rotaları getir
 export async function GET() {
@@ -93,6 +94,23 @@ export async function POST(request: NextRequest) {
       entityId: route.id,
       entityName: data.title,
     });
+
+    // Notify followers
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true }
+      });
+      await notifyFollowersAboutPublish({
+        creatorId: userId,
+        creatorName: user?.name || session.user.name || "Bir kullanıcı",
+        entityType: "route",
+        entityTitle: data.title,
+        url: `/harita/rotalar/${route.id}`
+      });
+    } catch (notifErr) {
+      console.error("Failed to notify followers about route:", notifErr);
+    }
     
     return NextResponse.json(route, { status: 201 });
   } catch (error) {

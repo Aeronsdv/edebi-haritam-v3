@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity-logger";
+import { notifyFollowersAboutPublish } from "@/lib/notifications";
 
 function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
   const now = Date.now();
@@ -145,6 +146,20 @@ export async function POST(req: NextRequest) {
       entityId: event.id,
       entityName: event.title,
     });
+
+    // Notify followers
+    try {
+      const creatorName = event.creator?.name || "Bir kullanıcı";
+      await notifyFollowersAboutPublish({
+        creatorId: userId,
+        creatorName,
+        entityType: "event",
+        entityTitle: title,
+        url: `/topluluk/etkinlikler`
+      });
+    } catch (notifErr) {
+      console.error("Failed to notify followers about event:", notifErr);
+    }
 
     return NextResponse.json({ success: true, event: serializeEvent(event, userId) }, { status: 201 });
   } catch (error) {

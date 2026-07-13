@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { AchievementManager } from "@/lib/achievements/manager";
 import { logActivity } from "@/lib/activity-logger";
+import { notifyFollowersAboutPublish } from "@/lib/notifications";
 
 // Koleksiyonları getir
 export async function GET(request: NextRequest) {  try {
@@ -117,6 +118,23 @@ export async function POST(request: NextRequest) {  try {
       entityId: collection.id,
       entityName: title,
     });
+
+    // Notify followers
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { name: true }
+      });
+      await notifyFollowersAboutPublish({
+        creatorId: session.user.id,
+        creatorName: user?.name || session.user.name || "Bir kullanıcı",
+        entityType: "collection",
+        entityTitle: title,
+        url: `/koleksiyonlar/${collection.id}`
+      });
+    } catch (notifErr) {
+      console.error("Failed to notify followers about collection:", notifErr);
+    }
 
     return NextResponse.json(collection);
   } catch {

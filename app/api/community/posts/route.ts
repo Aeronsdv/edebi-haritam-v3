@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyFollowersAboutPublish } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -929,6 +930,24 @@ export async function POST(req: NextRequest) {
 
       return post;
     });
+
+    // Notify followers
+    try {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true }
+      });
+      const shortTitle = content && content.length > 30 ? content.substring(0, 30) + "..." : content || "Yeni gönderi";
+      await notifyFollowersAboutPublish({
+        creatorId: userId,
+        creatorName: user?.name || session.user.name || "Bir kullanıcı",
+        entityType: "post",
+        entityTitle: shortTitle,
+        url: `/topluluk/${newPost.id}`
+      });
+    } catch (notifErr) {
+      console.error("Failed to notify followers about post:", notifErr);
+    }
 
     return NextResponse.json({ post: newPost, success: true });
   } catch (error) {
