@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers, notifyClubMembers } from "@/lib/notifications";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
@@ -78,9 +78,9 @@ export async function GET(req: NextRequest) {
 // Kulüp bilgilerini güncelle
 export async function PUT(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Giriş yapmalısınız." }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Giriş yapmalısınız." }, { status: status || 401 });
     }
 
     const body = await req.json();
@@ -142,9 +142,9 @@ export async function PUT(req: NextRequest) {
 // Üye yönetimi (rol değiştir, çıkar, vb.)
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Giriş yapmalısınız." }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Giriş yapmalısınız." }, { status: status || 401 });
     }
 
     const body = await req.json();

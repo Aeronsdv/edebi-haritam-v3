@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { prisma } from "@/lib/prisma";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const { session, error, status } = await verifyUserSession();
   const { id } = await context.params;
-
-  if (!session?.user?.id) {
-    return new NextResponse("Unauthorized", { status: 401 });
+ 
+  if (error || !session?.user?.id) {
+    return new NextResponse(error || "Unauthorized", { status: status || 401 });
   }
 
   const formData = await request.formData();

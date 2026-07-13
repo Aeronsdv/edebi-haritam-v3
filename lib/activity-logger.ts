@@ -1,4 +1,3 @@
-import { prisma } from "@/lib/prisma";
 import { ActivityAction, ActivityEntityType } from "@prisma/client";
 
 // Aktivite aksiyonlarının Türkçe karşılıkları
@@ -303,6 +302,7 @@ export interface LogActivityParams {
  */
 export async function logActivity(params: LogActivityParams) {
   try {
+    const { prisma } = await import("@/lib/prisma");
     const activity = await prisma.activityLog.create({
       data: {
         userId: params.userId,
@@ -330,6 +330,7 @@ export async function logActivity(params: LogActivityParams) {
  */
 export async function getRecentActivities(limit: number = 20, includeAdminOnly: boolean = false) {
   try {
+    const { prisma } = await import("@/lib/prisma");
     const activities = await prisma.activityLog.findMany({
       where: includeAdminOnly ? { isAdmin: true } : undefined,
       take: limit,
@@ -359,6 +360,7 @@ export async function getRecentActivities(limit: number = 20, includeAdminOnly: 
  */
 export async function getUserActivities(userId: string, limit: number = 50) {
   try {
+    const { prisma } = await import("@/lib/prisma");
     const activities = await prisma.activityLog.findMany({
       where: { userId },
       take: limit,

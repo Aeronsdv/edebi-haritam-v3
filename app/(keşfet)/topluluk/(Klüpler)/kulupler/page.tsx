@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import StickyBox from "react-sticky-box";
 import { useSession, signIn } from "next-auth/react";
+import { useToast } from "@/components/ui/use-toast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,21 +107,20 @@ const clubNavigationItems = [
 
 export default function KuluplerPage() {
   const { data: session, status } = useSession();
+  const { toast } = useToast();
   const [clubs, setClubs] = React.useState<ClubData[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [searchQuery, setSearchQuery] = React.useState("");
   const [joiningClubId, setJoiningClubId] = React.useState<string | null>(null);
   const [joinedClubs, setJoinedClubs] = React.useState<Map<string, boolean>>(new Map()); // clubId -> joined (true) or applied (false)
-  const [joinError, setJoinError] = React.useState<string | null>(null);
   const [scoreModalOpen, setScoreModalOpen] = React.useState(false);
-
+ 
   const handleJoinRequest = async (clubId: string) => {
     if (!session?.user) {
       signIn("google");
       return;
     }
     setJoiningClubId(clubId);
-    setJoinError(null);
     try {
       const res = await fetch("/api/clubs/join", {
         method: "POST",
@@ -130,13 +130,23 @@ export default function KuluplerPage() {
       const data = await res.json();
       if (data.success) {
         setJoinedClubs((prev) => new Map(prev).set(clubId, !!data.joined));
+        toast({
+          title: data.joined ? "Başarılı" : "Başvuru Yapıldı",
+          description: data.message || (data.joined ? "Kulübe başarıyla katıldınız." : "Katılma başvurunuz başarıyla iletildi."),
+        });
       } else {
-        setJoinError(data.error || "Bir hata oluştu.");
-        setTimeout(() => setJoinError(null), 3000);
+        toast({
+          title: "İşlem Başarısız",
+          description: data.error || "Bir hata oluştu.",
+          variant: "destructive",
+        });
       }
     } catch {
-      setJoinError("Bağlantı hatası.");
-      setTimeout(() => setJoinError(null), 3000);
+      toast({
+        title: "Bağlantı Hatası",
+        description: "Sunucuyla bağlantı kurulamadı.",
+        variant: "destructive",
+      });
     } finally {
       setJoiningClubId(null);
     }
@@ -336,14 +346,6 @@ export default function KuluplerPage() {
                 />
               </div>
             </div>
-
-            {/* Hata mesajı */}
-            {joinError && (
-              <div className="bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400 rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-2 animate-pulse">
-                <ShieldAlert size={16} />
-                {joinError}
-              </div>
-            )}
 
             {/* Loading */}
             {loading && (

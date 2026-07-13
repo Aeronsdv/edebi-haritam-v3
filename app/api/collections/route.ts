@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { AchievementManager } from "@/lib/achievements/manager";
 import { logActivity } from "@/lib/activity-logger";
 
@@ -84,9 +84,9 @@ export async function GET(request: NextRequest) {  try {
 
 // Yeni koleksiyon oluştur
 export async function POST(request: NextRequest) {  try {
-    const session = await getServerSession(authOptions);
-    if (!session || !session.user || !session.user.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Unauthorized" }, { status: status || 401 });
     }
 
     const body = await request.json();

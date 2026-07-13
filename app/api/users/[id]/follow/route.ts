@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { authOptions, verifyUserSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { createNotification } from '@/lib/notifications';
 import { NotificationType } from '@prisma/client';
@@ -41,13 +41,13 @@ export async function POST(
     context: { params: Promise<{ id: string }> }
 ) {
     try {
-        const session = await getServerSession(authOptions);
+        const { session, error, status } = await verifyUserSession();
         const { id } = await context.params;
-
-        if (!session?.user?.id) {
+ 
+        if (error || !session?.user?.id) {
             return NextResponse.json(
-                { error: 'Oturum açmanız gerekiyor' },
-                { status: 401 }
+                { error: error || 'Oturum açmanız gerekiyor' },
+                { status: status || 401 }
             );
         }
 
@@ -144,13 +144,13 @@ export async function DELETE(
     context: { params: Promise<{ id: string }> }
 ) {
     try {
-        const session = await getServerSession(authOptions);
+        const { session, error, status } = await verifyUserSession();
         const { id } = await context.params;
-
-        if (!session?.user?.id) {
+ 
+        if (error || !session?.user?.id) {
             return NextResponse.json(
-                { error: 'Oturum açmanız gerekiyor' },
-                { status: 401 }
+                { error: error || 'Oturum açmanız gerekiyor' },
+                { status: status || 401 }
             );
         }
 

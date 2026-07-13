@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
 import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.id) {
+    const { session, error, status } = await verifyUserSession();
+ 
+    if (error || !session?.user?.id) {
       return NextResponse.json(
-        { error: "Talebinizi iletebilmek için giriş yapmalısınız." },
-        { status: 401 }
+        { error: error || "Talebinizi iletebilmek için giriş yapmalısınız." },
+        { status: status || 401 }
       );
     }
 

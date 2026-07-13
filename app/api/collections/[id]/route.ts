@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
 
 export async function GET(
@@ -95,9 +95,9 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Unauthorized" }, { status: status || 401 });
     }
 
     const { id } = await context.params;
@@ -155,9 +155,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Yetkisiz erişim" }, { status: status || 401 });
     }
 
     const { id } = await context.params;

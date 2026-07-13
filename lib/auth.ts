@@ -1,4 +1,4 @@
-import { NextAuthOptions, DefaultSession } from "next-auth";
+import { NextAuthOptions, DefaultSession, getServerSession } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +9,7 @@ declare module "next-auth" {
     user?: {
       id?: string;
       isAdmin?: boolean;
+      isBanned?: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -26,6 +27,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.id = user.id;
         session.user.isAdmin = (user as any).isAdmin;
+        session.user.isBanned = (user as any).isBanned;
 
         // Track login streak and beta tester status
         // We fire and forget this to not block the session response
@@ -44,3 +46,15 @@ export const authOptions: NextAuthOptions = {
     maxAge: 2 * 24 * 60 * 60, // 2 gün (saniye cinsinden)
   },
 };
+
+export async function verifyUserSession() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return { error: "Oturum açmanız gerekiyor.", status: 401, session: null };
+  }
+  if (session.user.isBanned) {
+    return { error: "Hesabınız kısıtlanmıştır. Bu işlemi gerçekleştiremezsiniz.", status: 403, session: null };
+  }
+  return { session, error: null, status: 200 };
+}
+

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers } from "@/lib/notifications";
 import { logActivity } from "@/lib/activity-logger";
@@ -87,9 +87,9 @@ async function getManagerAccess(clubId: string, eventId: string, userId: string)
 
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string; eventId: string }> }) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Oturum açmanız gerekiyor." }, { status: status || 401 });
     }
 
     const { id, eventId } = await params;
@@ -174,9 +174,9 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
 export async function PATCH(_req: Request, { params }: { params: Promise<{ id: string; eventId: string }> }) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Oturum açmanız gerekiyor." }, { status: status || 401 });
     }
 
     const { id, eventId } = await params;
@@ -207,9 +207,9 @@ export async function PATCH(_req: Request, { params }: { params: Promise<{ id: s
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string; eventId: string }> }) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Oturum açmanız gerekiyor." }, { status: status || 401 });
     }
 
     const { id, eventId } = await params;

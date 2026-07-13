@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers } from "@/lib/notifications";
 import { logActivity } from "@/lib/activity-logger";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-
-    if (!session?.user?.id) {
+    const { session, error, status } = await verifyUserSession();
+ 
+    if (error || !session?.user?.id) {
       return NextResponse.json(
-        { error: "Başvuru yapabilmek için giriş yapmalısınız." },
-        { status: 401 }
+        { error: error || "Başvuru yapabilmek için giriş yapmalısınız." },
+        { status: status || 401 }
       );
     }
 

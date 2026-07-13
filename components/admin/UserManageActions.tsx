@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/components/ui/use-toast";
 import { 
   Settings, 
   Award, 
@@ -47,16 +48,17 @@ interface UserManageActionsProps {
 }
 
 export default function UserManageActions({ user, allBadges, userBadges }: UserManageActionsProps) {
+  const { toast } = useToast();
   const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [loading, setLoading] = useState(false);
-
+ 
   const userBadgeIds = userBadges.map(ub => ub.badgeId);
-
+ 
   const handleToggleBan = async () => {
     if (!confirm(`Bu kullanıcıyı ${user.isBanned ? 'yasağını kaldır' : 'yasakla'}?`)) {
       return;
     }
-
+ 
     setLoading(true);
     try {
       const response = await fetch('/api/admin/users/toggle-ban', {
@@ -66,25 +68,39 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
         },
         body: JSON.stringify({ userId: user.id }),
       });
-
+ 
+      const data = await response.json();
+ 
       if (response.ok) {
+        toast({
+          title: "Başarılı",
+          description: `Kullanıcı ${user.isBanned ? 'yasağı kaldırıldı' : 'yasaklandı'}.`,
+        });
         window.location.reload();
       } else {
-        alert('Bir hata oluştu');
+        toast({
+          title: "İşlem Başarısız",
+          description: data.error || "Bir hata oluştu.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Bir hata oluştu');
+      toast({
+        title: "Hata",
+        description: "Sunucuyla bağlantı kurulamadı.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
   };
-
+ 
   const handleToggleAdmin = async () => {
     if (!confirm(`Bu kullanıcının admin yetkisini ${user.isAdmin ? 'kaldır' : 'ver'}?`)) {
       return;
     }
-
+ 
     setLoading(true);
     try {
       const response = await fetch('/api/admin/users/toggle-admin', {
@@ -94,25 +110,39 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
         },
         body: JSON.stringify({ userId: user.id }),
       });
-
+ 
+      const data = await response.json();
+ 
       if (response.ok) {
+        toast({
+          title: "Başarılı",
+          description: `Admin yetkisi ${user.isAdmin ? 'kaldırıldı' : 'verildi'}.`,
+        });
         window.location.reload();
       } else {
-        alert('Bir hata oluştu');
+        toast({
+          title: "İşlem Başarısız",
+          description: data.error || "Bir hata oluştu.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Bir hata oluştu');
+      toast({
+        title: "Hata",
+        description: "Sunucuyla bağlantı kurulamadı.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
   };
-
+ 
   const handleToggleVerified = async () => {
     if (!confirm(`Bu kullanıcının doğrulanmış durumunu ${user.verified ? 'kaldır' : 'ver'}?`)) {
       return;
     }
-
+ 
     setLoading(true);
     try {
       const response = await fetch('/api/admin/users/toggle-verified', {
@@ -122,20 +152,34 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
         },
         body: JSON.stringify({ userId: user.id }),
       });
-
+ 
+      const data = await response.json();
+ 
       if (response.ok) {
+        toast({
+          title: "Başarılı",
+          description: `Kullanıcı onay durumu ${user.verified ? 'kaldırıldı' : 'onaylandı'}.`,
+        });
         window.location.reload();
       } else {
-        alert('Bir hata oluştu');
+        toast({
+          title: "İşlem Başarısız",
+          description: data.error || "Bir hata oluştu.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Bir hata oluştu');
+      toast({
+        title: "Hata",
+        description: "Sunucuyla bağlantı kurulamadı.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
   };
-
+ 
   const handleAddBadge = async (badgeId: string) => {
     setLoading(true);
     try {
@@ -146,26 +190,39 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
         },
         body: JSON.stringify({ userId: user.id, badgeId }),
       });
-
+ 
+      const data = await response.json();
+ 
       if (response.ok) {
+        toast({
+          title: "Başarılı",
+          description: "Rozet başarıyla eklendi.",
+        });
         window.location.reload();
       } else {
-        const data = await response.json();
-        alert(data.error || 'Bir hata oluştu');
+        toast({
+          title: "İşlem Başarısız",
+          description: data.error || "Rozet eklenemedi.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Bir hata oluştu');
+      toast({
+        title: "Hata",
+        description: "Sunucuyla bağlantı kurulamadı.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
   };
-
+ 
   const handleRemoveBadge = async (badgeId: string) => {
     if (!confirm('Bu badge\'i kaldırmak istediğinizden emin misiniz?')) {
       return;
     }
-
+ 
     setLoading(true);
     try {
       const response = await fetch('/api/admin/user-badges', {
@@ -175,15 +232,29 @@ export default function UserManageActions({ user, allBadges, userBadges }: UserM
         },
         body: JSON.stringify({ userId: user.id, badgeId }),
       });
-
+ 
+      const data = await response.json();
+ 
       if (response.ok) {
+        toast({
+          title: "Başarılı",
+          description: "Rozet başarıyla kaldırıldı.",
+        });
         window.location.reload();
       } else {
-        alert('Bir hata oluştu');
+        toast({
+          title: "İşlem Başarısız",
+          description: data.error || "Rozet kaldırılamadı.",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Bir hata oluştu');
+      toast({
+        title: "Hata",
+        description: "Sunucuyla bağlantı kurulamadı.",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }

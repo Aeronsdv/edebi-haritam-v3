@@ -1,10 +1,6 @@
 - resend ile email entegrasyonları vs.
 
-- Admin manage klasorundeki listeleme sayfalarına sayfa sayfa gösterme mantığını getirelim.
-
 - ai özelliklerini yap sanatçı ve esereki
-
-- koleksiyona collab özelliği ekle başka kullanıcı eklenip düzenlemesine izin ver
 
 - user banlama sistemini tamamla
 

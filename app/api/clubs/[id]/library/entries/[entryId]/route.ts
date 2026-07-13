@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deductClubLibraryUserPointsTx, getClubAccess, getPublishData, LIBRARY_WORK_DELETE_USER_POINTS, saveLibraryFile } from "@/lib/club-library";
 import { logActivity } from "@/lib/activity-logger";
@@ -33,9 +33,9 @@ async function getEditableEntry(entryId: string, clubId: string, userId: string,
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string; entryId: string }> }) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Oturum açmanız gerekiyor." }, { status: status || 401 });
     }
 
     const { id, entryId } = await params;
@@ -134,9 +134,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; entryId: string }> }) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401 });
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Oturum açmanız gerekiyor." }, { status: status || 401 });
     }
 
     const { id, entryId } = await params;

@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { authOptions, verifyUserSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { AchievementManager } from '@/lib/achievements/manager';
 import { logActivity } from '@/lib/activity-logger';
@@ -38,12 +38,12 @@ export async function GET() {
 // Yeni rota oluştur
 export async function POST(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const { session, error, status } = await verifyUserSession();
     
-    if (!session || !session.user) {
+    if (error || !session?.user?.id) {
       return NextResponse.json(
-        { message: 'Yetkilendirme hatası' },
-        { status: 401 }
+        { message: error || 'Yetkilendirme hatası' },
+        { status: status || 401 }
       );
     }
     

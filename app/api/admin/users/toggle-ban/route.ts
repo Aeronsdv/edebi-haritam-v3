@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
     // Admin kullanıcıları yasaklanamaz
     if (targetUser.isAdmin) {
-      return NextResponse.json({ error: 'Cannot ban admin users' }, { status: 400 });
+      return NextResponse.json({ error: 'Admin yetkisi olan kullanıcılar yasaklanamaz.' }, { status: 400 });
     }
 
     // Ban durumunu değiştir
