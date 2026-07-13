@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import AdminPagination from '@/components/admin/AdminPagination';
 import {
   Popover,
   PopoverContent,
@@ -62,6 +63,7 @@ export default function BadgesManagePage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectAll, setSelectAll] = useState(false);
+  const [page, setPage] = useState(1);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
@@ -93,6 +95,10 @@ export default function BadgesManagePage() {
     isActive: '',
     sort: 'name-asc',
   });
+
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
 
   const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -184,6 +190,9 @@ export default function BadgesManagePage() {
           return a.name.localeCompare(b.name);
       }
     });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedBadges = filteredBadges.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const handleSelectBadge = (id: string) => {
     setBadges(prev => {
@@ -669,9 +678,10 @@ export default function BadgesManagePage() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="h-[600px]">
-            <div className="p-2 space-y-1">
-              {filteredBadges.map((badge) => (
+          <>
+            <ScrollArea className="h-[600px]">
+              <div className="p-2 space-y-1">
+              {paginatedBadges.map((badge) => (
                 <div
                   key={badge.id}
                   className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${badge.selected
@@ -746,7 +756,15 @@ export default function BadgesManagePage() {
               ))}
             </div>
           </ScrollArea>
-        )}
+          <AdminPagination
+            page={page}
+            setPage={setPage}
+            totalCount={filteredBadges.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            unitName="rozet"
+          />
+        </>
+      )}
       </div>
 
       {/* Add/Edit Badge Modal */}

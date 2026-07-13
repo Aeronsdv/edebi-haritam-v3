@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import BackButton from "@/components/BackButton";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   Search,
   X,
@@ -18,6 +19,7 @@ import {
   Calendar,
   User,
   Users,
+  BookOpen,
   ListFilter,
   Shield,
   Lock,
@@ -52,6 +54,11 @@ const CATEGORY_LABELS: Record<string, string> = {
 export default function ClubRequestsClient({ initialRequests }: { initialRequests: ClubRequestItem[] }) {
   const [filter, setFilter] = useState<'all' | 'PENDING' | 'APPROVED' | 'REJECTED'>('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search]);
 
   const filteredRequests = initialRequests.filter(request => {
     const matchesFilter = filter === 'all' || request.status === filter;
@@ -61,6 +68,9 @@ export default function ClubRequestsClient({ initialRequests }: { initialRequest
       (request.category?.toLowerCase().includes(search.toLowerCase()));
     return matchesFilter && matchesSearch;
   });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedRequests = filteredRequests.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const pendingCount = initialRequests.filter(r => r.status === 'PENDING').length;
   const approvedCount = initialRequests.filter(r => r.status === 'APPROVED').length;
@@ -97,7 +107,7 @@ export default function ClubRequestsClient({ initialRequests }: { initialRequest
               size="sm"
               className="bg-indigo-600 hover:bg-indigo-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
             >
-              <Users className="w-4 h-4 mr-2" />
+              <BookOpen className="w-4 h-4 mr-2" />
               Eser Düzenlemeleri
             </Button>
           </Link>
@@ -233,9 +243,10 @@ export default function ClubRequestsClient({ initialRequests }: { initialRequest
             </div>
           </div>
         ) : (
-          <ScrollArea className="max-h-[600px]">
-            <div className="p-2 space-y-1">
-              {filteredRequests.map((request) => {
+          <>
+            <ScrollArea className="h-[600px]">
+              <div className="p-2 space-y-1">
+              {paginatedRequests.map((request) => {
                 const statusConfig = STATUS_CONFIG[request.status];
                 const StatusIcon = statusConfig.icon;
                 const privacyConfig = PRIVACY_CONFIG[request.privacy] || PRIVACY_CONFIG.acik;
@@ -244,20 +255,20 @@ export default function ClubRequestsClient({ initialRequests }: { initialRequest
                 return (
                   <div
                     key={request.id}
-                    className="flex items-center gap-4 p-4 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5"
+                    className="flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5"
                   >
                     {/* Club Logo */}
-                    <div className="flex-shrink-0 w-12 h-12 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center overflow-hidden">
+                    <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center overflow-hidden">
                       {request.logo ? (
                         <Image
                           src={request.logo}
                           alt={request.name}
-                          width={48}
-                          height={48}
+                          width={40}
+                          height={40}
                           className="w-full h-full object-cover rounded-xl"
                         />
                       ) : (
-                        <Shield className="w-6 h-6 dark:text-neutral-400 text-neutral-500" />
+                        <Shield className="w-5 h-5 dark:text-neutral-400 text-neutral-500" />
                       )}
                     </div>
 
@@ -318,7 +329,15 @@ export default function ClubRequestsClient({ initialRequests }: { initialRequest
               })}
             </div>
           </ScrollArea>
-        )}
+          <AdminPagination
+            page={page}
+            setPage={setPage}
+            totalCount={filteredRequests.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            unitName="talep"
+          />
+        </>
+      )}
       </div>
     </div>
   );

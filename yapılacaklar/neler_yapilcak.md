@@ -1,9 +1,7 @@
 - resend ile email entegrasyonları vs.
 
 - Admin manage klasorundeki listeleme sayfalarına sayfa sayfa gösterme mantığını getirelim.
-- Adminde kullşanıcı arama dropdownlara id ile arama getirelim.
 
-- topluluk yap
 - ai özelliklerini yap sanatçı ve esereki
 
 - koleksiyona collab özelliği ekle başka kullanıcı eklenip düzenlemesine izin ver

@@ -31,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import AdminPagination from '@/components/admin/AdminPagination';
 import {
   Popover,
   PopoverContent,
@@ -114,6 +115,7 @@ export default function MarkersManagePage() {
   // Batch Selection
   const [selectedMarkers, setSelectedMarkers] = useState<Set<string>>(new Set());
   const [selectAll, setSelectAll] = useState(false);
+  const [page, setPage] = useState(1);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
 
   const [filters, setFilters] = useState<FilterState>({
@@ -122,6 +124,10 @@ export default function MarkersManagePage() {
     artist: '',
     sort: 'date-desc',
   });
+
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
 
   const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -322,6 +328,9 @@ export default function MarkersManagePage() {
         default: return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
     });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedMarkers = filteredMarkers.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('tr-TR', {
@@ -758,9 +767,10 @@ export default function MarkersManagePage() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="h-[600px]">
-            <div className="p-2 space-y-1">
-              {filteredMarkers.map((marker) => (
+          <>
+            <ScrollArea className="h-[600px]">
+              <div className="p-2 space-y-1">
+              {paginatedMarkers.map((marker) => (
                 <div key={marker.id}>
                   {editingMarker === marker.id ? (
                     /* Edit Form */
@@ -948,7 +958,15 @@ export default function MarkersManagePage() {
               ))}
             </div>
           </ScrollArea>
-        )}
+          <AdminPagination
+            page={page}
+            setPage={setPage}
+            totalCount={filteredMarkers.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            unitName="işaretçi"
+          />
+        </>
+      )}
       </div>
     </div>
   );

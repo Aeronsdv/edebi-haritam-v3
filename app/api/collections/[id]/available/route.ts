@@ -18,16 +18,19 @@ export async function GET(
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type');
 
-    // Koleksiyonun sahibi olup olmadığını kontrol et
-    const collection = await prisma.collection.findUnique({
+    // Koleksiyonun sahibi veya işbirlikçisi olup olmadığını kontrol et
+    const collection = await prisma.collection.findFirst({
       where: { 
         id: id,
-        userId: session.user.id 
+        OR: [
+          { userId: session.user.id },
+          { collaborators: { some: { id: session.user.id } } }
+        ]
       }
     });
 
     if (!collection) {
-      return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
+      return NextResponse.json({ error: "Koleksiyon bulunamadı veya yetkiniz yok" }, { status: 404 });
     }
 
     let availableItems: any[] = [];

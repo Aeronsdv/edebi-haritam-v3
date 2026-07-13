@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import BackButton from "@/components/BackButton";
 import toast from "react-hot-toast";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   Clock,
   CheckCircle,
@@ -101,8 +102,13 @@ export default function AdminContactsPage() {
   const [allUsers, setAllUsers] = useState<UserResult[]>([]);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
   const hasFetchedUsers = useRef(false);
+  const [page, setPage] = useState(1);
   const [filters, setFilters] = useState({ status: "", category: "", search: "", selectedUserId: "", selectedUserName: "", dateFrom: "", dateTo: "" });
   const [tempFilters, setTempFilters] = useState({ status: "", category: "", selectedUserId: "", selectedUserName: "", dateFrom: "", dateTo: "" });
+
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
 
   const activeFilterCount = [filters.status, filters.category, filters.selectedUserId, filters.dateFrom || filters.dateTo].filter(Boolean).length;
 
@@ -226,6 +232,9 @@ export default function AdminContactsPage() {
     }
     return true;
   });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedContacts = filteredContacts.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   return (
     <div className="space-y-6">
@@ -708,7 +717,7 @@ export default function AdminContactsPage() {
         ) : (
           <ScrollArea className="h-[600px]">
             <div className="p-2 space-y-1">
-              {filteredContacts.map((contact) => {
+              {paginatedContacts.map((contact) => {
                 const statusInfo = STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS];
                 const StatusIcon = statusInfo?.icon ?? AlertCircle;
                 return (
@@ -836,6 +845,15 @@ export default function AdminContactsPage() {
               })}
             </div>
           </ScrollArea>
+        )}
+        {!loading && filteredContacts.length > 0 && (
+          <AdminPagination
+            page={page}
+            setPage={setPage}
+            totalCount={filteredContacts.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            unitName="mesaj"
+          />
         )}
       </div>
     </div>

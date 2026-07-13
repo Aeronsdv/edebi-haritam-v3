@@ -22,6 +22,14 @@ export async function GET(
             name: true,
           }
         },
+        collaborators: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+          }
+        },
         routes: {
           include: {
             user: {
@@ -100,16 +108,19 @@ export async function PUT(
       return NextResponse.json({ error: "Başlık gereklidir" }, { status: 400 });
     }
 
-    // Koleksiyonun sahibi olup olmadığını kontrol et
-    const existingCollection = await prisma.collection.findUnique({
+    // Koleksiyonun sahibi veya işbirlikçisi olup olmadığını kontrol et
+    const existingCollection = await prisma.collection.findFirst({
       where: { 
         id: id,
-        userId: session.user.id 
+        OR: [
+          { userId: session.user.id },
+          { collaborators: { some: { id: session.user.id } } }
+        ]
       }
     });
 
     if (!existingCollection) {
-      return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
+      return NextResponse.json({ error: "Koleksiyon bulunamadı veya düzenleme yetkiniz yok" }, { status: 404 });
     }
 
     const collection = await prisma.collection.update({

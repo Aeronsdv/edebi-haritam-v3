@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import BackButton from "@/components/BackButton";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   Search,
   X,
@@ -47,6 +48,11 @@ const CATEGORY_LABELS: Record<string, string> = {
 export default function ClubsListClient({ initialClubs }: { initialClubs: ClubItem[] }) {
   const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search]);
 
   const filteredClubs = initialClubs.filter(club => {
     const matchesFilter =
@@ -59,6 +65,9 @@ export default function ClubsListClient({ initialClubs }: { initialClubs: ClubIt
       (club.category?.toLowerCase().includes(search.toLowerCase()));
     return matchesFilter && matchesSearch;
   });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedClubs = filteredClubs.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const activeCount = initialClubs.filter(c => c.isActive).length;
   const inactiveCount = initialClubs.filter(c => !c.isActive).length;
@@ -204,9 +213,10 @@ export default function ClubsListClient({ initialClubs }: { initialClubs: ClubIt
             </div>
           </div>
         ) : (
-          <ScrollArea className="max-h-[700px]">
-            <div className="p-2 space-y-1">
-              {filteredClubs.map((club) => {
+          <>
+            <ScrollArea className="h-[600px]">
+              <div className="p-2 space-y-1">
+              {paginatedClubs.map((club) => {
                 const privacyConfig = PRIVACY_CONFIG[club.privacy] || PRIVACY_CONFIG.acik;
                 const PrivacyIcon = privacyConfig.icon;
 
@@ -216,17 +226,17 @@ export default function ClubsListClient({ initialClubs }: { initialClubs: ClubIt
                     className="flex items-center gap-4 p-4 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5"
                   >
                     {/* Club Logo */}
-                    <div className="flex-shrink-0 w-14 h-14 rounded-2xl dark:bg-white/5 bg-black/5 flex items-center justify-center overflow-hidden border-2 dark:border-white/10 border-black/10">
+                    <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center overflow-hidden">
                       {club.logo ? (
                         <Image
                           src={club.logo}
                           alt={club.name}
-                          width={56}
-                          height={56}
-                          className="w-full h-full object-cover"
+                          width={40}
+                          height={40}
+                          className="w-full h-full object-cover rounded-xl"
                         />
                       ) : (
-                        <Shield className="w-7 h-7 dark:text-neutral-400 text-neutral-500" />
+                        <Shield className="w-5 h-5 dark:text-neutral-400 text-neutral-500" />
                       )}
                     </div>
 
@@ -321,7 +331,15 @@ export default function ClubsListClient({ initialClubs }: { initialClubs: ClubIt
               })}
             </div>
           </ScrollArea>
-        )}
+          <AdminPagination
+            page={page}
+            setPage={setPage}
+            totalCount={filteredClubs.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            unitName="kulüp"
+          />
+        </>
+      )}
       </div>
     </div>
   );

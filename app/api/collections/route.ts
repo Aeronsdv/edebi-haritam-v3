@@ -20,13 +20,20 @@ export async function GET(request: NextRequest) {  try {
     const skip = (page - 1) * limit;
 
     const whereClause = {
-      userId: session.user.id,
-      ...(search && {
-        OR: [
-          { title: { contains: search } },
-          { description: { contains: search } }
-        ]
-      })
+      AND: [
+        {
+          OR: [
+            { userId: session.user.id },
+            { collaborators: { some: { id: session.user.id } } }
+          ]
+        },
+        ...(search ? [{
+          OR: [
+            { title: { contains: search } },
+            { description: { contains: search } }
+          ]
+        }] : [])
+      ]
     };
 
     // Toplam sayıyı al

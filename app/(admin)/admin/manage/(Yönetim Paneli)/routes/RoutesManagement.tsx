@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   Popover,
   PopoverContent,
@@ -66,6 +67,7 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
   const [refreshing, setRefreshing] = useState(false);
   const [routes, setRoutes] = useState<Route[]>(initialRoutes.map(r => ({ ...r, selected: false })));
   const [selectAll, setSelectAll] = useState(false);
+  const [page, setPage] = useState(1);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
@@ -87,6 +89,10 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
     userId: "",
     sort: "date-desc",
   });
+
+  useEffect(() => {
+    setPage(1);
+  }, [filters]);
 
   const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -149,6 +155,9 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
           return 0;
       }
     });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedRoutes = filteredRoutes.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   // Debounce search
   useEffect(() => {
@@ -853,9 +862,10 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
             </div>
           </div>
         ) : (
-          <ScrollArea className="h-[600px]">
-            <div className="p-2 space-y-1">
-              {filteredRoutes.map((route) => (
+          <>
+            <ScrollArea className="h-[600px]">
+              <div className="p-2 space-y-1">
+              {paginatedRoutes.map((route) => (
                 <div
                   key={route.id}
                   className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${route.selected
@@ -993,7 +1003,15 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
               ))}
             </div>
           </ScrollArea>
-        )}
+          <AdminPagination
+            page={page}
+            setPage={setPage}
+            totalCount={filteredRoutes.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            unitName="rota"
+          />
+        </>
+      )}
       </div>
     </div>
   );

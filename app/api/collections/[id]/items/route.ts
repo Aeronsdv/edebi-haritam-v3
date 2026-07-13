@@ -18,16 +18,19 @@ export async function POST(
     const body = await request.json();
     const { type, itemId } = body;
 
-    // Koleksiyonun sahibi olup olmadığını kontrol et
-    const collection = await prisma.collection.findUnique({
+    // Koleksiyonun sahibi veya işbirlikçisi olup olmadığını kontrol et
+    const collection = await prisma.collection.findFirst({
       where: { 
         id: id,
-        userId: session.user.id 
+        OR: [
+          { userId: session.user.id },
+          { collaborators: { some: { id: session.user.id } } }
+        ]
       }
     });
 
     if (!collection) {
-      return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
+      return NextResponse.json({ error: "Koleksiyon bulunamadı veya yetkiniz yok" }, { status: 404 });
     }
 
     let updateData: any = {};
@@ -90,16 +93,19 @@ export async function DELETE(
       return NextResponse.json({ error: "Type ve itemId gereklidir" }, { status: 400 });
     }
 
-    // Koleksiyonun sahibi olup olmadığını kontrol et
-    const collection = await prisma.collection.findUnique({
+    // Koleksiyonun sahibi veya işbirlikçisi olup olmadığını kontrol et
+    const collection = await prisma.collection.findFirst({
       where: { 
         id: id,
-        userId: session.user.id 
+        OR: [
+          { userId: session.user.id },
+          { collaborators: { some: { id: session.user.id } } }
+        ]
       }
     });
 
     if (!collection) {
-      return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
+      return NextResponse.json({ error: "Koleksiyon bulunamadı veya yetkiniz yok" }, { status: 404 });
     }
 
     let updateData: any = {};

@@ -1,11 +1,12 @@
 'use client';
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import BackButton from "@/components/BackButton";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   Search,
   X,
@@ -19,6 +20,7 @@ import {
   Users,
   BookOpen,
   ListFilter,
+  Shield,
 } from "lucide-react";
 import { BookEdit } from "./page";
 
@@ -31,6 +33,11 @@ const STATUS_CONFIG = {
 export default function BookEditsClient({ initialEdits }: { initialEdits: BookEdit[] }) {
   const [filter, setFilter] = useState<'all' | 'PENDING' | 'APPROVED' | 'REJECTED'>('all');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search]);
 
   const filteredEdits = initialEdits.filter(edit => {
     const matchesFilter = filter === 'all' || edit.status === filter;
@@ -39,6 +46,9 @@ export default function BookEditsClient({ initialEdits }: { initialEdits: BookEd
       (edit.user.name?.toLowerCase().includes(search.toLowerCase()));
     return matchesFilter && matchesSearch;
   });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedEdits = filteredEdits.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const pendingCount = initialEdits.filter(e => e.status === 'PENDING').length;
   const approvedCount = initialEdits.filter(e => e.status === 'APPROVED').length;
@@ -60,15 +70,26 @@ export default function BookEditsClient({ initialEdits }: { initialEdits: BookEd
           </div>
         </div>
 
-        <Link href="/admin/manage/edits/artist">
-          <Button
-            size="sm"
-            className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-          >
-            <Users className="w-4 h-4 mr-2" />
-            Sanatçı Düzenlemeleri
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/admin/manage/edits/artist">
+            <Button
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+            >
+              <User className="w-4 h-4 mr-2" />
+              Sanatçı Düzenlemeleri
+            </Button>
+          </Link>
+          <Link href="/admin/manage/edits/clubs">
+            <Button
+              size="sm"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+            >
+              <Shield className="w-4 h-4 mr-2" />
+              Kulüp Talepleri
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Stats */}
@@ -200,9 +221,10 @@ export default function BookEditsClient({ initialEdits }: { initialEdits: BookEd
             </div>
           </div>
         ) : (
-          <ScrollArea className="max-h-[600px]">
-            <div className="p-2 space-y-1">
-              {filteredEdits.map((edit) => {
+          <>
+            <ScrollArea className="h-[600px]">
+              <div className="p-2 space-y-1">
+              {paginatedEdits.map((edit) => {
                 const statusConfig = STATUS_CONFIG[edit.status];
                 const StatusIcon = statusConfig.icon;
                 return (
@@ -257,7 +279,15 @@ export default function BookEditsClient({ initialEdits }: { initialEdits: BookEd
               })}
             </div>
           </ScrollArea>
-        )}
+          <AdminPagination
+            page={page}
+            setPage={setPage}
+            totalCount={filteredEdits.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            unitName="talep"
+          />
+        </>
+      )}
       </div>
     </div>
   );

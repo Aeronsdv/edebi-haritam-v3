@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/use-toast";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import BackButton from "@/components/BackButton";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   Dialog,
   DialogContent,
@@ -80,6 +81,11 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
   const [sourceFilter, setSourceFilter] = useState<"all" | "club" | "community">("all");
   const [locationFilter, setLocationFilter] = useState<"all" | "online" | "physical">("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "upcoming" | "ongoing" | "completed">("all");
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, sourceFilter, locationFilter, statusFilter]);
 
   // Dropdown open states
   const [showSourceDropdown, setShowSourceDropdown] = useState(false);
@@ -167,6 +173,9 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
 
     return matchesSearch && matchesSource && matchesLocation && matchesStatus;
   });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedEvents = filteredEvents.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   const handleDeleteClick = (event: ClientEventItem) => {
     setSelectedEvent(event);
@@ -558,9 +567,9 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
             </div>
           </div>
         ) : (
-          <ScrollArea className="max-h-[700px]">
+          <ScrollArea className="h-[600px]">
             <div className="p-2 space-y-1">
-              {filteredEvents.map((event) => {
+              {paginatedEvents.map((event) => {
                 return (
                   <div
                     key={event.id}
@@ -620,43 +629,68 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                             <Shield className="w-3.5 h-3.5" />
                             {event.type}
                           </span>
+                          {(() => {
+                            const status = getStatus(event.startsAt, event.endsAt);
+                            if (status === "upcoming") {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-yellow-500/10 text-yellow-500">
+                                  Gelecek
+                                </span>
+                              );
+                            } else if (status === "ongoing") {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-500">
+                                  Yayında
+                                </span>
+                              );
+                            } else {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-neutral-500/10 text-neutral-500">
+                                  Tamamlandı
+                                </span>
+                              );
+                            }
+                          })()}
+                        </div>
 
-                          {/* Participants */}
+                        {/* Event Meta info */}
+                        <div className="flex items-center gap-3 mt-1.5 flex-wrap text-xs text-neutral-500 dark:text-neutral-400">
                           <span className="flex items-center gap-1">
-                            <Users className="w-3.5 h-3.5" />
-                            {event._count.participants}{event.capacity ? `/${event.capacity}` : " (Sınırsız)"}
-                          </span>
-
-                          {/* Starts At */}
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" />
+                            <Clock className="w-3 h-3" />
                             {formatDate(event.startsAt)}
                           </span>
 
-                          {/* Location */}
-                          {event.location && (
-                            <span className="flex items-center gap-1 truncate max-w-[200px]">
-                              <MapPin className="w-3.5 h-3.5" />
-                              {event.location}
+                          <span className="flex items-center gap-1 truncate max-w-[200px]">
+                            <MapPin className="w-3 h-3" />
+                            {event.location || "Konum Belirtilmemiş"}
+                          </span>
+
+                          {event.source === "club" && (
+                            <span className="flex items-center gap-1 truncate max-w-[150px]">
+                              <Shield className="w-3 h-3 text-green-500" />
+                              {event.club.name}
                             </span>
                           )}
-                        </div>
 
-                        {/* Description Preview */}
-                        {event.description && (
-                          <p className="text-xs dark:text-neutral-500 text-neutral-400 mt-1 truncate max-w-2xl">
-                            {event.description}
-                          </p>
-                        )}
+                          <span className="flex items-center gap-1">
+                            <User className="w-3 h-3 text-neutral-400" />
+                            {event.creator.name || "Bilinmeyen"}
+                          </span>
+
+                          <span className="flex items-center gap-1">
+                            <Users className="w-3 h-3 text-neutral-400" />
+                            {event._count.participants} / {event.capacity || "∞"} Katılımcı
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Actions Panel */}
-                    <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-center">
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                       <Button
                         variant="default"
                         size="sm"
-                        className="rounded-xl h-9 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border dark:text-white text-neutral-800 hover:scale-105 active:scale-95 transition-all text-xs gap-1.5"
+                        className="rounded-xl h-9 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border dark:text-white hover:scale-105 active:scale-95 transition-all text-xs gap-1.5"
                         onClick={() => handleViewClick(event)}
                       >
                         <Eye className="w-3.5 h-3.5" /> Detaylar
@@ -684,6 +718,13 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
             </div>
           </ScrollArea>
         )}
+        <AdminPagination
+          page={page}
+          setPage={setPage}
+          totalCount={filteredEvents.length}
+          itemsPerPage={ITEMS_PER_PAGE}
+          unitName="etkinlik"
+        />
       </div>
 
       {/* VIEW EVENT MODAL */}

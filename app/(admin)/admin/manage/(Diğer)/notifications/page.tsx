@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import AdminPagination from '@/components/admin/AdminPagination';
 import {
   Popover,
   PopoverContent,
@@ -453,65 +454,13 @@ export default function AdminNotificationsPage() {
           </ScrollArea>
         )}
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="border-t dark:border-white/5 border-black/5 p-4">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="dark:text-neutral-400 text-neutral-500 text-sm">
-                <span className="dark:text-white font-medium">{((page - 1) * ITEMS_PER_PAGE) + 1}</span>
-                {' - '}
-                <span className="dark:text-white font-medium">{Math.min(page * ITEMS_PER_PAGE, totalCount)}</span>
-                {' / '}
-                <span className="dark:text-white">{totalCount}</span>
-                {' grup'}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage(1)}
-                  disabled={page === 1}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronsLeft className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </Button>
-                <div className="flex items-center gap-1">
-                  <span className="px-3 py-1 bg-blue-600 text-white rounded-xl text-sm font-medium">
-                    {page} / {totalPages}
-                  </span>
-                </div>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage(totalPages)}
-                  disabled={page === totalPages}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronsRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+        <AdminPagination
+          page={page}
+          setPage={setPage}
+          totalCount={totalCount}
+          itemsPerPage={ITEMS_PER_PAGE}
+          unitName="grup"
+        />
       </div>
 
       {/* Delete Confirmation Modal */}

@@ -141,6 +141,7 @@ model User {
   // Content Relations
   routes      Route[]
   collections Collection[]
+  collabCollections Collection[]   @relation("CollectionCollaborators")
   news        News[]
 
   // Edit Relations
@@ -448,6 +449,7 @@ model Collection {
   // Relations
   userId          String
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collaborators   User[]           @relation("CollectionCollaborators")
   routes          Route[]
   artists         Artist[]
   books           Book[]

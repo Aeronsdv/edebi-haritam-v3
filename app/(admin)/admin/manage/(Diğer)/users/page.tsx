@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import AdminPagination from '@/components/admin/AdminPagination';
 import {
   Popover,
   PopoverContent,
@@ -577,92 +578,13 @@ export default function UsersManagePage() {
         )}
 
         {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="border-t dark:border-white/5 border-black/5 p-4">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="dark:text-neutral-400 text-neutral-500 text-sm">
-                <span className="dark:text-white font-medium">{(page - 1) * ITEMS_PER_PAGE + 1}</span>
-                {' – '}
-                <span className="dark:text-white font-medium">{Math.min(page * ITEMS_PER_PAGE, totalCount)}</span>
-                {' / '}
-                <span className="dark:text-white">{totalCount}</span>
-                {' kullanıcı'}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage(1)}
-                  disabled={page === 1}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronsLeft className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </Button>
-
-                <div className="flex items-center gap-1">
-                  {(() => {
-                    const pages: (number | string)[] = [];
-                    if (totalPages <= 7) {
-                      for (let i = 1; i <= totalPages; i++) pages.push(i);
-                    } else {
-                      pages.push(1);
-                      if (page > 3) pages.push('...');
-                      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i);
-                      if (page < totalPages - 2) pages.push('...');
-                      pages.push(totalPages);
-                    }
-                    return pages.map((p, idx) =>
-                      p === '...' ? (
-                        <span key={`dots-${idx}`} className="w-9 h-9 flex items-center justify-center dark:text-neutral-500 text-neutral-400 text-sm">…</span>
-                      ) : (
-                        <button
-                          key={p}
-                          onClick={() => setPage(p as number)}
-                          className={`w-9 h-9 rounded-xl text-sm font-medium transition-all hover:scale-105 active:scale-95 border-2 ${
-                            page === p
-                              ? 'dark:bg-white/15 bg-black/15 dark:border-white/20 border-black/20 dark:text-white text-neutral-900'
-                              : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-600 dark:hover:bg-white/10 hover:bg-black/10'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      )
-                    );
-                  })()}
-                </div>
-
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setPage(totalPages)}
-                  disabled={page === totalPages}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0 rounded-xl"
-                >
-                  <ChevronsRight className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+        <AdminPagination
+          page={page}
+          setPage={setPage}
+          totalCount={totalCount}
+          itemsPerPage={ITEMS_PER_PAGE}
+          unitName="kullanıcı"
+        />
       </div>
     </div>
   );

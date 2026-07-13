@@ -24,6 +24,12 @@ interface Collection {
     id: string;
     name: string | null;
   };
+  collaborators?: Array<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    image: string | null;
+  }>;
   routes: Array<{
     id: string;
     title: string;
@@ -224,6 +230,8 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
   }
 
   const isOwner = session?.user?.id === collection.userId;
+  const isCollaborator = collection.collaborators?.some(c => c.id === session?.user?.id);
+  const canEdit = isOwner || isCollaborator;
 
   return (
     <div className="pb-24">
@@ -233,22 +241,33 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
           <div className="flex-1">
             <h1 className="text-4xl font-semibold dark:text-white mb-2">{collection.title}</h1>
             <p className="dark:text-neutral-400 text-neutral-500 mb-4">{collection.description}</p>
-            <div className="flex items-center gap-6 text-sm dark:text-neutral-400 text-neutral-500">
-              <div className="flex items-center gap-2">
-                <User size={16} />
-                <span>{collection.user.name}</span>
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-6 text-sm dark:text-neutral-400 text-neutral-500">
+                <div className="flex items-center gap-2">
+                  <User size={16} />
+                  <span>{collection.user.name}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Calendar size={16} />
+                  <span>{new Date(collection.createdAt).toLocaleDateString('tr-TR')}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Eye size={16} />
+                  <span>{collection.views} görüntüleme</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Calendar size={16} />
-                <span>{new Date(collection.createdAt).toLocaleDateString('tr-TR')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Eye size={16} />
-                <span>{collection.views} görüntüleme</span>
-              </div>
+              {collection.collaborators && collection.collaborators.length > 0 && (
+                <div className="flex items-center gap-2 text-xs dark:text-neutral-400 text-neutral-500 bg-black/5 dark:bg-white/5 w-fit px-3 py-1.5 rounded-full">
+                  <Users size={14} className="text-blue-500" />
+                  <span className="font-medium text-neutral-700 dark:text-neutral-300">İşbirlikçiler:</span>
+                  <span className="truncate max-w-[300px]">
+                    {collection.collaborators.map(c => c.name || c.email).join(', ')}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
-          {isOwner && (
+          {canEdit && (
             <Button asChild className="font-medium dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
               <Link href={`/koleksiyonlar/${collection.id}/duzenle`}>Düzenle</Link>
             </Button>

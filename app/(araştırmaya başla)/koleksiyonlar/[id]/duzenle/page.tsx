@@ -10,7 +10,7 @@ import BackButton from "@/components/BackButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
-import { CircleAlert, Search, Plus, Trash2, Check, X } from "lucide-react";
+import { CircleAlert, Search, Plus, Trash2, Check, X, Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BannerUploadSection } from "@/components/BannerUploadSection";
@@ -19,8 +19,19 @@ interface Collection {
   id: string;
   title: string;
   description: string;
+  userId: string;
   banner?: string | null;
   bannerPosition?: string | null;
+  collaborators?: Array<{
+    id: string;
+    name: string | null;
+    email: string | null;
+    image: string | null;
+  }>;
+  user?: {
+    id: string;
+    name: string | null;
+  };
   routes: Array<{
     id: string;
     title: string;
@@ -73,6 +84,12 @@ export default function CollectionEditPage() {
     description: "",
   });
 
+  // Collaborator management states
+  const [collabSearch, setCollabSearch] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+  const [addingCollab, setAddingCollab] = useState(false);
+
   const collectionId = params.id as string;
 
   useEffect(() => {
@@ -97,6 +114,21 @@ export default function CollectionEditPage() {
       }
       
       const data = await response.json();
+      
+      // Yetki kontrolü: Sadece sahibi veya işbirlikçiler düzenleme yapabilir
+      const isOwner = session?.user?.id === data.userId;
+      const isCollaborator = data.collaborators?.some((c: any) => c.id === session?.user?.id);
+      
+      if (!isOwner && !isCollaborator) {
+        toast({
+          title: "Yetkisiz Erişim",
+          description: "Bu koleksiyonu düzenleme yetkiniz yok.",
+          variant: "destructive",
+        });
+        router.push("/koleksiyonlar");
+        return;
+      }
+
       setCollection(data);
       setFormData({
         title: data.title,
@@ -136,6 +168,111 @@ export default function CollectionEditPage() {
       }
     } catch (error) {
       console.error("Mevcut öğeler yüklenirken hata:", error);
+    }
+  };
+
+  // İşbirlikçi arama debounced effect
+  useEffect(() => {
+    const searchUsers = async () => {
+      if (!collabSearch.trim()) {
+        setSearchResults([]);
+        return;
+      }
+      setSearchingUsers(true);
+      try {
+        const response = await fetch(`/api/users?q=${encodeURIComponent(collabSearch)}`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.data?.users && collection) {
+            const currentCollabIds = new Set(collection.collaborators?.map(c => c.id) || []);
+            const filtered = data.data.users.filter((u: any) => 
+              u.id !== collection.userId && !currentCollabIds.has(u.id)
+            );
+            setSearchResults(filtered);
+          }
+        }
+      } catch (error) {
+        console.error("Kullanıcı arama hatası:", error);
+      } finally {
+        setSearchingUsers(false);
+      }
+    };
+
+    const delayDebounce = setTimeout(() => {
+      searchUsers();
+    }, 400);
+
+    return () => clearTimeout(delayDebounce);
+  }, [collabSearch, collection]);
+
+  const handleAddCollaborator = async (targetUser: any) => {
+    setAddingCollab(true);
+    try {
+      const response = await fetch(`/api/collections/${collectionId}/collaborators`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: targetUser.id })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "İşbirlikçi eklenemedi");
+      }
+
+      toast({
+        title: "Başarılı",
+        description: `${targetUser.name || targetUser.email} işbirlikçi olarak eklendi.`,
+      });
+
+      setCollabSearch("");
+      setSearchResults([]);
+      await fetchCollection();
+    } catch (error) {
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setAddingCollab(false);
+    }
+  };
+
+  const handleRemoveCollaborator = async (targetUserId: string, name: string) => {
+    const isSelf = targetUserId === session?.user?.id;
+    if (!confirm(isSelf ? "Bu koleksiyondaki iş birliğinizden ayrılmak istediğinize emin misiniz?" : `"${name}" kullanıcısını işbirlikçilerden çıkarmak istediğinize emin misiniz?`)) {
+      return;
+    }
+
+    setActionLoading(true);
+    try {
+      const response = await fetch(`/api/collections/${collectionId}/collaborators?userId=${targetUserId}`, {
+        method: "DELETE"
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "İşbirlikçi çıkarılamadı");
+      }
+
+      toast({
+        title: "Başarılı",
+        description: isSelf ? "Koleksiyondan ayrıldınız." : "İşbirlikçi çıkarıldı.",
+      });
+
+      if (isSelf) {
+        router.push("/koleksiyonlar");
+      } else {
+        await fetchCollection();
+      }
+    } catch (error) {
+      toast({
+        title: "Hata",
+        description: error instanceof Error ? error.message : "Bir hata oluştu",
+        variant: "destructive",
+      });
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -528,6 +665,8 @@ export default function CollectionEditPage() {
     );
   }
 
+  const isOwner = session?.user?.id === collection.userId;
+
   return (
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
@@ -537,13 +676,15 @@ export default function CollectionEditPage() {
               <BackButton />
               <h4 className="text-4xl font-semibold dark:text-white">{collection.title}</h4>
             </div>
-            <Button 
+            {isOwner && (
+              <Button 
                 onClick={handleDeleteCollection}
                 className="!bg-red-500 text-white font-medium rounded-3xl lg:hidden hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                 disabled={actionLoading}
               >
                 {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
               </Button>
+            )}
           </div>
 
           <Tabs defaultValue="details" className="w-full">
@@ -553,14 +694,17 @@ export default function CollectionEditPage() {
                 <TabsTrigger value="routes" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">Rotalar</TabsTrigger>
                 <TabsTrigger value="artists" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">Sanatçılar</TabsTrigger>
                 <TabsTrigger value="books" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">Eserler</TabsTrigger>
+                <TabsTrigger value="collaborators" className="data-[state=active]:bg-blue-600 dark:text-white data-[state=active]:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all">İşbirlikçiler</TabsTrigger>
               </TabsList>
-              <Button 
-                onClick={handleDeleteCollection}
-                className="!bg-red-500 text-white font-medium rounded-3xl max-md:hidden hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
-                disabled={actionLoading}
-              >
-                {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
-              </Button>
+              {isOwner && (
+                <Button 
+                  onClick={handleDeleteCollection}
+                  className="!bg-red-500 text-white font-medium rounded-3xl max-md:hidden hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+                  disabled={actionLoading}
+                >
+                  {actionLoading ? "Siliniyor..." : "Koleksiyonu Sil"}
+                </Button>
+              )}
             </div>
 
             <TabsContent value="details" className="mt-4">
@@ -1005,6 +1149,149 @@ export default function CollectionEditPage() {
                           </div>
                         )}
                       </div>                      </ScrollArea>                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="collaborators" className="mt-4">
+              <div className="grid lg:grid-cols-2 gap-6">
+                {/* Mevcut İşbirlikçiler */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="w-5 h-5 text-blue-500" />
+                      Mevcut İşbirlikçiler
+                    </CardTitle>
+                    <CardDescription>Bu koleksiyonu düzenleme yetkisine sahip kullanıcılar</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {/* Sahibi Göster */}
+                      <div className="flex items-center justify-between p-4 dark:bg-white/5 bg-black/5 rounded-xl border border-dashed border-blue-500/30">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-sm">
+                            {collection.user?.name?.[0]?.toUpperCase() || 'S'}
+                          </div>
+                          <div>
+                            <h3 className="dark:text-white font-medium text-sm">
+                              {collection.user?.name || "Bilinmeyen Kullanıcı"}
+                            </h3>
+                            <p className="text-xs text-blue-500 font-semibold">Koleksiyon Sahibi</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* İşbirlikçileri Listele */}
+                      {collection.collaborators && collection.collaborators.length > 0 ? (
+                        collection.collaborators.map((collab) => {
+                          const isMe = collab.id === session?.user?.id;
+                          return (
+                            <div key={collab.id} className="flex items-center justify-between p-4 dark:bg-white/5 bg-black/5 rounded-xl">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-full bg-neutral-500/10 text-neutral-500 flex items-center justify-center font-bold text-sm">
+                                  {collab.name?.[0]?.toUpperCase() || collab.email?.[0]?.toUpperCase() || 'İ'}
+                                </div>
+                                <div>
+                                  <h3 className="dark:text-white font-medium text-sm">
+                                    {collab.name || collab.email}
+                                  </h3>
+                                  {collab.name && (
+                                    <p className="text-xs dark:text-neutral-400 text-neutral-500">{collab.email}</p>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              {/* Sadece sahibi başkasını silebilir, ya da işbirlikçinin kendisi ayrılabilir */}
+                              {(isOwner || isMe) && (
+                                <Button 
+                                  onClick={() => handleRemoveCollaborator(collab.id, collab.name || collab.email || '')}
+                                  className="dark:!bg-red-500/15 !bg-red-200 dark:!text-red-400 !text-red-700 rounded-xl border-0 h-8 px-3 hover:scale-105 active:scale-95 active:rounded-3xl transition-all text-xs"
+                                  disabled={actionLoading}
+                                >
+                                  {isMe ? "Ayrıl" : "Kaldır"}
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="dark:text-neutral-400 text-neutral-500 text-sm">Henüz işbirlikçi eklenmemiş</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* İşbirlikçi Ekle (Sadece Sahip Görebilir) */}
+                <Card className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      İşbirlikçi Davet Et
+                    </CardTitle>
+                    <CardDescription>
+                      {isOwner 
+                        ? "Koleksiyona yeni işbirlikçiler eklemek için arayın" 
+                        : "Yeni işbirlikçi ekleme yetkisi yalnızca koleksiyon sahibindedir"}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {isOwner ? (
+                      <div className="space-y-4">
+                        {/* Search */}
+                        <div className="relative">
+                          <Search className="absolute left-3 top-3 w-4 h-4 dark:text-white" />
+                          <Input
+                            placeholder="Kullanıcı adı veya e-posta ile ara..."
+                            value={collabSearch}
+                            onChange={(e) => setCollabSearch(e.target.value)}
+                            className="pl-10 dark:bg-white/5 bg-black/5 rounded-xl"
+                            disabled={addingCollab}
+                          />
+                        </div>
+
+                        {/* Search Results */}
+                        <ScrollArea className="h-[220px]">
+                          <div className="space-y-2 px-1">
+                            {searchingUsers ? (
+                              <div className="text-center py-8">
+                                <p className="dark:text-neutral-400 text-neutral-500 text-sm animate-pulse">Aranıyor...</p>
+                              </div>
+                            ) : searchResults.length > 0 ? (
+                              searchResults.map((user) => (
+                                <div key={user.id} className="flex items-center justify-between p-3 dark:bg-white/5 bg-black/5 rounded-xl">
+                                  <div>
+                                    <h3 className="dark:text-white font-medium text-sm">{user.name}</h3>
+                                    <p className="text-xs dark:text-neutral-400 text-neutral-500">{user.email}</p>
+                                  </div>
+                                  <Button
+                                    onClick={() => handleAddCollaborator(user)}
+                                    disabled={addingCollab}
+                                    className="!bg-blue-600 hover:!bg-blue-700 text-white border-0 h-8 px-3 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all text-xs"
+                                  >
+                                    Ekle
+                                  </Button>
+                                </div>
+                              ))
+                            ) : (
+                              <div className="text-center py-8">
+                                <p className="dark:text-neutral-400 text-neutral-500 text-xs">
+                                  {collabSearch ? "Kullanıcı bulunamadı" : "Aramak için yazın..."}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <Users className="w-12 h-12 text-neutral-400 mb-2 opacity-50" />
+                        <p className="dark:text-neutral-400 text-neutral-500 text-sm">
+                          Yalnızca koleksiyon sahibi yeni işbirlikçiler ekleyebilir.
+                        </p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </div>

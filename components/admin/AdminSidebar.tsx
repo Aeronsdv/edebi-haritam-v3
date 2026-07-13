@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { 
   Book, User, Users, MessageSquare, Award, Bell, MapPin, 
   Newspaper, Map, Bookmark, Settings, BarChart3, Calendar, 
@@ -32,9 +33,26 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({ counts }: AdminSidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
 
   const toggleSidebar = () => setIsOpen(!isOpen);
   const closeSidebar = () => setIsOpen(false);
+
+  const getLinkClassName = (href: string, isRowLayout: boolean) => {
+    const isActive = href === "/admin" 
+      ? pathname === "/admin" 
+      : pathname.startsWith(href);
+
+    const base = isRowLayout
+      ? "flex items-center gap-3 p-3 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all group"
+      : "flex flex-col items-center gap-2 p-3 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all";
+
+    const bgClass = isActive
+      ? "dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 scale-105"
+      : "dark:bg-transparent bg-transparent dark:hover:bg-white/5 hover:bg-black/5 dark:text-neutral-300 text-neutral-600";
+
+    return `${base} ${bgClass}`;
+  };
 
   const sidebarContent = (
     <>
@@ -67,7 +85,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Analitik</h2>
           </div>
           <div className="space-y-2">
-            <Link href="/admin" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin" onClick={closeSidebar} className={getLinkClassName("/admin", true)}>
               <div className="w-10 h-10 dark:bg-violet-500/20 bg-violet-200 rounded-xl flex items-center justify-center">
                 <LayoutDashboard className="w-5 h-5 dark:text-violet-400 text-violet-700" />
               </div>
@@ -77,7 +95,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/analytics" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/analytics" onClick={closeSidebar} className={getLinkClassName("/admin/analytics", true)}>
               <div className="w-10 h-10 dark:bg-violet-500/20 bg-violet-200 rounded-xl flex items-center justify-center">
                 <BarChart3 className="w-5 h-5 dark:text-violet-400 text-violet-700" />
               </div>
@@ -96,7 +114,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Ana Yönetim</h2>
           </div>
           <div className="space-y-2">
-            <Link href="/admin/manage/artists" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/artists" onClick={closeSidebar} className={getLinkClassName("/admin/manage/artists", true)}>
               <div className="w-10 h-10 dark:bg-blue-500/20 bg-blue-200 rounded-xl flex items-center justify-center">
                 <User className="w-5 h-5 dark:text-blue-400 text-blue-700" />
               </div>
@@ -106,7 +124,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/books" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/books" onClick={closeSidebar} className={getLinkClassName("/admin/manage/books", true)}>
               <div className="w-10 h-10 dark:bg-blue-500/20 bg-blue-200 rounded-xl flex items-center justify-center">
                 <Book className="w-5 h-5 dark:text-blue-400 text-blue-700" />
               </div>
@@ -116,7 +134,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/collections" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/collections" onClick={closeSidebar} className={getLinkClassName("/admin/manage/collections", true)}>
               <div className="w-10 h-10 dark:bg-blue-500/20 bg-blue-200 rounded-xl flex items-center justify-center">
                 <Bookmark className="w-5 h-5 dark:text-blue-400 text-blue-700" />
               </div>
@@ -138,7 +156,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             )}
           </div>
           <div className="space-y-2">
-            <Link href="/admin/manage/edits/artist" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/edits/artist" onClick={closeSidebar} className={getLinkClassName("/admin/manage/edits/artist", true)}>
               <div className="w-10 h-10 dark:bg-orange-500/20 bg-orange-200 rounded-xl flex items-center justify-center">
                 <User className="w-5 h-5 dark:text-orange-400 text-orange-700" />
               </div>
@@ -153,7 +171,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               )}
             </Link>
 
-            <Link href="/admin/manage/edits/book" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/edits/book" onClick={closeSidebar} className={getLinkClassName("/admin/manage/edits/book", true)}>
               <div className="w-10 h-10 dark:bg-orange-500/20 bg-orange-200 rounded-xl flex items-center justify-center">
                 <Book className="w-5 h-5 dark:text-orange-400 text-orange-700" />
               </div>
@@ -168,7 +186,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               )}
             </Link>
 
-            <Link href="/admin/manage/edits/clubs" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/edits/clubs" onClick={closeSidebar} className={getLinkClassName("/admin/manage/edits/clubs", true)}>
               <div className="w-10 h-10 dark:bg-orange-500/20 bg-orange-200 rounded-xl flex items-center justify-center">
                 <Users className="w-5 h-5 dark:text-orange-400 text-orange-700" />
               </div>
@@ -195,7 +213,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             )}
           </div>
           <div className="space-y-2">
-            <Link href="/admin/manage/users" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/users" onClick={closeSidebar} className={getLinkClassName("/admin/manage/users", true)}>
               <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
                 <Users className="w-5 h-5 dark:text-pink-400 text-pink-700" />
               </div>
@@ -205,7 +223,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/contacts" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/contacts" onClick={closeSidebar} className={getLinkClassName("/admin/manage/contacts", true)}>
               <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
                 <MessageSquare className="w-5 h-5 dark:text-pink-400 text-pink-700" />
               </div>
@@ -220,7 +238,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               )}
             </Link>
 
-            <Link href="/admin/manage/notifications" onClick={closeSidebar} className="flex items-center gap-3 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all group">
+            <Link href="/admin/manage/notifications" onClick={closeSidebar} className={getLinkClassName("/admin/manage/notifications", true)}>
               <div className="w-10 h-10 dark:bg-pink-500/20 bg-pink-200 rounded-xl flex items-center justify-center">
                 <Bell className="w-5 h-5 dark:text-pink-400 text-pink-700" />
               </div>
@@ -239,7 +257,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Topluluk Yönetimi</h2>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            <Link href="/admin/manage/clubs" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/clubs" onClick={closeSidebar} className={getLinkClassName("/admin/manage/clubs", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Users className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -249,7 +267,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/events" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/events" onClick={closeSidebar} className={getLinkClassName("/admin/manage/events", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Calendar className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -259,7 +277,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/library" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/library" onClick={closeSidebar} className={getLinkClassName("/admin/manage/library", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <BookOpen className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -278,7 +296,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Sistem Yönetimi</h2>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Link href="/admin/manage/markers" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/markers" onClick={closeSidebar} className={getLinkClassName("/admin/manage/markers", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <MapPin className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -288,7 +306,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/routes" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/routes" onClick={closeSidebar} className={getLinkClassName("/admin/manage/routes", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Map className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -298,7 +316,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/badges" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/badges" onClick={closeSidebar} className={getLinkClassName("/admin/manage/badges", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Award className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -308,7 +326,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/news" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/news" onClick={closeSidebar} className={getLinkClassName("/admin/manage/news", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Newspaper className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -318,7 +336,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/updates" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/updates" onClick={closeSidebar} className={getLinkClassName("/admin/manage/updates", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Calendar className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -328,7 +346,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/activity" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/activity" onClick={closeSidebar} className={getLinkClassName("/admin/manage/activity", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <List className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -338,7 +356,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
             
-            <Link href="/admin/manage/achievements" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/achievements" onClick={closeSidebar} className={getLinkClassName("/admin/manage/achievements", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Star className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -348,7 +366,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               </div>
             </Link>
 
-            <Link href="/admin/manage/uploads" onClick={closeSidebar} className="flex flex-col items-center gap-2 p-3 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl transition-all">
+            <Link href="/admin/manage/uploads" onClick={closeSidebar} className={getLinkClassName("/admin/manage/uploads", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Upload className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
               </div>
@@ -399,7 +417,7 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
 
       {/* Sidebar - Desktop: always visible, Mobile: slide in/out */}
       <div className={`
-        lg:w-[420px] lg:relative lg:translate-x-0 lg:opacity-100
+        lg:w-[420px] lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:flex lg:flex-col lg:translate-x-0 lg:opacity-100
         fixed top-0 left-0 h-full w-[85%] max-w-[420px] z-50
         transition-all duration-300 ease-out
         ${isOpen ? 'translate-x-0 opacity-100' : '-translate-x-full opacity-0 lg:opacity-100'}

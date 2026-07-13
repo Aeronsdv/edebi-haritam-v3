@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import AdminPagination from '@/components/admin/AdminPagination';
 import {
     Popover,
     PopoverContent,
@@ -156,6 +157,7 @@ export default function AchievementsManagePage() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [selectAll, setSelectAll] = useState(false);
+    const [page, setPage] = useState(1);
     const [isDeleteLoading, setIsDeleteLoading] = useState(false);
     const [showFilters, setShowFilters] = useState(false);
     const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
@@ -188,6 +190,10 @@ export default function AchievementsManagePage() {
         rarity: '',
         sort: 'name-asc',
     });
+
+    useEffect(() => {
+        setPage(1);
+    }, [filters]);
 
     const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -251,6 +257,9 @@ export default function AchievementsManagePage() {
                 default: return a.name.localeCompare(b.name);
             }
         });
+
+    const ITEMS_PER_PAGE = 20;
+    const paginatedAchievements = filteredAchievements.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
     const applyFilters = () => {
         setFilters(prev => ({
@@ -746,9 +755,10 @@ export default function AchievementsManagePage() {
                         </div>
                     </div>
                 ) : (
-                    <ScrollArea className="h-[600px]">
-                        <div className="p-2 space-y-1">
-                            {filteredAchievements.map((achievement) => (
+                    <>
+                        <ScrollArea className="h-[600px]">
+                            <div className="p-2 space-y-1">
+                            {paginatedAchievements.map((achievement) => (
                                 <div
                                     key={achievement.id}
                                     className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${achievement.selected ? 'dark:bg-blue-500/10 bg-blue-50' : ''
@@ -819,7 +829,15 @@ export default function AchievementsManagePage() {
                             ))}
                         </div>
                     </ScrollArea>
-                )}
+                    <AdminPagination
+                        page={page}
+                        setPage={setPage}
+                        totalCount={filteredAchievements.length}
+                        itemsPerPage={ITEMS_PER_PAGE}
+                        unitName="başarım"
+                    />
+                </>
+            )}
             </div>
 
             {/* Add/Edit Modal */}

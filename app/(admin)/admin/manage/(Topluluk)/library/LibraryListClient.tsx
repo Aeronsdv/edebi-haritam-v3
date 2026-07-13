@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/use-toast";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import BackButton from "@/components/BackButton";
+import AdminPagination from "@/components/admin/AdminPagination";
 import {
   Dialog,
   DialogContent,
@@ -80,6 +81,11 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
   const [search, setSearch] = useState("");
   const [sourceFilter, setSourceFilter] = useState<"all" | "club" | "community">("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, sourceFilter, categoryFilter]);
 
   // Dropdown open states
   const [showSourceDropdown, setShowSourceDropdown] = useState(false);
@@ -142,6 +148,9 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
 
     return matchesCategory && matchesSource && matchesSearch;
   });
+
+  const ITEMS_PER_PAGE = 20;
+  const paginatedWorks = filteredWorks.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   // Open modals
   const handleEditWorkClick = (work: AdminLibraryWorkItem, e: React.MouseEvent) => {
@@ -588,9 +597,10 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
       </div>
 
       {/* Improved Eserler Card & Usability Layout */}
-      <div className="space-y-4">
-        {filteredWorks.length > 0 ? (
-          filteredWorks.map((work) => {
+      <ScrollArea className="h-[600px]">
+        <div className="p-2 space-y-4">
+          {paginatedWorks.length > 0 ? (
+          paginatedWorks.map((work) => {
             const isExpanded = !!expandedWorks[work.id];
             return (
               <div
@@ -799,7 +809,16 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
             </p>
           </div>
         )}
-      </div>
+        </div>
+      </ScrollArea>
+
+      <AdminPagination
+        page={page}
+        setPage={setPage}
+        totalCount={filteredWorks.length}
+        itemsPerPage={ITEMS_PER_PAGE}
+        unitName="eser"
+      />
 
       {/* EDIT WORK MODAL */}
       <Dialog open={editWorkOpen} onOpenChange={setEditWorkOpen}>

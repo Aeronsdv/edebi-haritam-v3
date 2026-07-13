@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import AdminPagination from '@/components/admin/AdminPagination';
 import {
     Popover,
     PopoverContent,
@@ -101,6 +102,7 @@ export default function UploadsManagePage() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [selectAll, setSelectAll] = useState(false);
+    const [page, setPage] = useState(1);
     const [isDeleteLoading, setIsDeleteLoading] = useState(false);
     const [showFilters, setShowFilters] = useState(false);
     const [showEntityDropdown, setShowEntityDropdown] = useState(false);
@@ -117,6 +119,10 @@ export default function UploadsManagePage() {
         staleOnly: false,
         sort: 'date-desc',
     });
+
+    useEffect(() => {
+        setPage(1);
+    }, [filters]);
 
     const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -206,6 +212,9 @@ export default function UploadsManagePage() {
                 default: return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
             }
         });
+
+    const ITEMS_PER_PAGE = 20;
+    const paginatedImages = filteredImages.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
     const handleSelectImage = (id: string) => {
         setImages(prev => {
@@ -679,9 +688,9 @@ export default function UploadsManagePage() {
                     </div>
                 ) : (
                     <>
-                        <ScrollArea className={`h-[650px] ${viewMode !== 'grid' ? 'hidden' : ''}`}>
+                        <ScrollArea className={`h-[600px] ${viewMode !== 'grid' ? 'hidden' : ''}`}>
                             <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                                {filteredImages.map((img) => {
+                                {paginatedImages.map((img) => {
                                     const colors = entityTypeColors[img.entityType.toLowerCase()] || { bg: 'bg-gray-500/15', text: 'text-gray-500' };
                                     return (
                                         <div
@@ -766,9 +775,9 @@ export default function UploadsManagePage() {
                                 })}
                             </div>
                         </ScrollArea>
-                        <ScrollArea className={`h-[650px] ${viewMode !== 'list' ? 'hidden' : ''}`}>
+                        <ScrollArea className={`h-[600px] ${viewMode !== 'list' ? 'hidden' : ''}`}>
                             <div className="p-2 space-y-1">
-                                {filteredImages.map((img) => {
+                                {paginatedImages.map((img) => {
                                     const colors = entityTypeColors[img.entityType.toLowerCase()] || { bg: 'bg-gray-500/15', text: 'text-gray-500' };
                                     return (
                                         <div
@@ -850,6 +859,13 @@ export default function UploadsManagePage() {
                                 })}
                             </div>
                         </ScrollArea>
+                        <AdminPagination
+                            page={page}
+                            setPage={setPage}
+                            totalCount={filteredImages.length}
+                            itemsPerPage={ITEMS_PER_PAGE}
+                            unitName="görsel"
+                        />
                     </>
                 )}
             </div>
