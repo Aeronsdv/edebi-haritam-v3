@@ -17,6 +17,27 @@ interface UserProfileTabsProps {
   buttonColor?: string | null;
 }
 
+// Helper to check if a color is white or near white (YIQ threshold >= 240)
+function isWhiteOrNearWhite(hex: string | null | undefined) {
+  if (!hex) return false;
+  const cleanHex = hex.trim().toLowerCase();
+  if (cleanHex === '#ffffff' || cleanHex === '#fff' || cleanHex === '#f8fafc' || cleanHex === '#f1f5f9' || cleanHex === '#f3f4f6') {
+    return true;
+  }
+  let r = 0, g = 0, b = 0;
+  if (cleanHex.length === 4) {
+    r = parseInt(cleanHex[1] + cleanHex[1], 16);
+    g = parseInt(cleanHex[2] + cleanHex[2], 16);
+    b = parseInt(cleanHex[3] + cleanHex[3], 16);
+  } else if (cleanHex.length === 7) {
+    r = parseInt(cleanHex.slice(1, 3), 16);
+    g = parseInt(cleanHex.slice(3, 5), 16);
+    b = parseInt(cleanHex.slice(5, 7), 16);
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 240;
+}
+
 // Helper to determine text contrast (black/white) based on background hex color
 function getContrastTextColor(hex: string) {
   if (!hex || hex === 'transparent') return '#ffffff';
@@ -82,27 +103,32 @@ export function UserProfileTabs({
 
   // Check URL search parameters to auto-scroll and switch to specific tab (e.g. ?tab=posts)
   React.useEffect(() => {
+    let timer: NodeJS.Timeout;
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab');
       if (tabParam) {
         setActiveTab(tabParam);
-        setTimeout(() => {
+        timer = setTimeout(() => {
           if (containerRef.current) {
             containerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
         }, 300);
       }
     }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, []);
+  const activeIndicatorColor = buttonColor && !isWhiteOrNearWhite(buttonColor) ? buttonColor : '#2563eb';
 
   const customStyles = {
     ...(themeColor && {
-      '--user-theme-bg': hexToRgba(themeColor, 0.1),
-      '--user-theme-border': hexToRgba(themeColor, 0.2),
+      '--user-theme-bg': isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : hexToRgba(themeColor, 0.1),
+      '--user-theme-border': isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : hexToRgba(themeColor, 0.2),
     }),
     ...(buttonColor && {
-      '--sliding-tabs-indicator-color': buttonColor,
+      '--sliding-tabs-indicator-color': activeIndicatorColor,
     }),
   } as React.CSSProperties;
 
@@ -113,13 +139,13 @@ export function UserProfileTabs({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between px-5 py-4 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-md transition-all active:scale-[0.98] text-neutral-800 dark:text-white font-semibold text-base"
+          className="w-full flex items-center justify-between px-5 py-4 rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm backdrop-blur-md transition-all active:scale-[0.98] text-neutral-800 dark:text-white font-semibold text-base hover:bg-neutral-50 dark:hover:bg-white/10"
           style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
         >
           <div className="flex items-center gap-3">
             <ActiveIcon 
               className="w-5 h-5" 
-              style={buttonColor ? { color: buttonColor } : { color: '#3b82f6' }}
+              style={{ color: activeIndicatorColor }}
             />
             <span>
               {activeTabInfo.label}
@@ -156,17 +182,17 @@ export function UserProfileTabs({
                             : 'dark:text-neutral-300 text-neutral-600 hover:bg-black/5 dark:hover:bg-white/5'
                         }`}
                         style={isSelected ? {
-                          backgroundColor: buttonColor || '#2563eb',
-                          color: getContrastTextColor(buttonColor || '#2563eb')
+                          backgroundColor: activeIndicatorColor,
+                          color: getContrastTextColor(activeIndicatorColor)
                         } : undefined}
                       >
                         <div className="flex items-center gap-3">
                           <Icon 
                             className="w-4 h-4" 
                             style={isSelected ? {
-                              color: getContrastTextColor(buttonColor || '#2563eb')
+                              color: getContrastTextColor(activeIndicatorColor)
                             } : {
-                              color: buttonColor || '#9ca3af'
+                              color: activeIndicatorColor
                             }}
                           />
                           <span>
@@ -177,7 +203,7 @@ export function UserProfileTabs({
                         {isSelected && (
                           <Check 
                             className="w-4 h-4" 
-                            style={{ color: getContrastTextColor(buttonColor || '#2563eb') }}
+                            style={{ color: getContrastTextColor(activeIndicatorColor) }}
                           />
                         )}
                       </button>
@@ -194,7 +220,7 @@ export function UserProfileTabs({
       <div className="hidden md:block">
         <SlidingTabs defaultValue={activeTab} className="space-y-8" onValueChange={setActiveTab}>
           <SlidingTabsList
-            className="grid w-full grid-cols-4 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2 gap-2 overflow-hidden"
+            className="grid w-full grid-cols-4 dark:bg-white/5 bg-white backdrop-blur-sm border-2 dark:border-white/5 border-neutral-200/80 rounded-3xl p-2 gap-2 overflow-hidden shadow-sm"
             style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
           >
             {tabs.map((tab) => {
@@ -206,7 +232,7 @@ export function UserProfileTabs({
                   className="dark:text-neutral-300 text-neutral-600 transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
                   onClick={() => setActiveTab(tab.id)}
                   style={activeTab === tab.id ? {
-                    color: getContrastTextColor(buttonColor || '#3b82f6')
+                    color: getContrastTextColor(activeIndicatorColor)
                   } : undefined}
                 >
                   <Icon className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />

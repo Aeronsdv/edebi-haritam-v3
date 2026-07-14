@@ -268,6 +268,74 @@ function StatCard({ icon: Icon, label, value, tone }: { icon: React.ElementType;
   );
 }
 
+function SlidingText({ text, className = "" }: { text: string; className?: string }) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const textRef = React.useRef<HTMLSpanElement>(null);
+  const [distance, setDistance] = React.useState(0);
+
+  React.useEffect(() => {
+    const container = containerRef.current;
+    const textEl = textRef.current;
+    if (!container || !textEl) return;
+
+    const checkOverflow = () => {
+      const scrollWidth = textEl.scrollWidth;
+      const clientWidth = container.clientWidth;
+      if (scrollWidth > clientWidth) {
+        setDistance(clientWidth - scrollWidth);
+      } else {
+        setDistance(0);
+      }
+    };
+
+    const timer = setTimeout(checkOverflow, 50);
+    window.addEventListener("resize", checkOverflow);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", checkOverflow);
+    };
+  }, [text]);
+
+  const shouldAnimate = distance < 0;
+
+  return (
+    <div
+      ref={containerRef}
+      className="overflow-hidden w-full flex items-center"
+      style={{
+        maskImage: shouldAnimate ? 'linear-gradient(to right, transparent, white 8px, white calc(100% - 8px), transparent)' : undefined,
+        WebkitMaskImage: shouldAnimate ? 'linear-gradient(to right, transparent, white 8px, white calc(100% - 8px), transparent)' : undefined,
+      }}
+    >
+      <span
+        ref={textRef}
+        className={`inline-block whitespace-nowrap ${className}`}
+        style={
+          shouldAnimate
+            ? ({
+                transform: 'translateX(0)',
+                animation: `slide-back-forth ${Math.max(6, -distance * 0.04)}s linear infinite alternate`,
+                "--slide-distance": `${distance}px`,
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
+        {text}
+      </span>
+      <style>{`
+        @keyframes slide-back-forth {
+          0%, 15% {
+            transform: translateX(0);
+          }
+          85%, 100% {
+            transform: translateX(var(--slide-distance, 0px));
+          }
+        }
+      `}</style>
+    </div>
+  );
+}
+
 function UserStatusPanel({ data, compact = false }: { data: ClubResponse; compact?: boolean }) {
   const rank = getRank(data.userPoints || 0);
   const progress = rank.nextAt ? Math.min(100, Math.round(((data.userPoints || 0) / rank.nextAt) * 100)) : 100;
@@ -1227,32 +1295,32 @@ export default function ClubDetailPage() {
                   </section>
 
                   <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+                    <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6 overflow-hidden">
                       <h3 className="mb-4 flex items-center gap-2 text-xl font-bold">
                         <Clock size={20} className="text-blue-500" />
                         Son Aktiviteler
                       </h3>
                       <div className="max-h-[26rem] overflow-y-auto pr-2">
                         <div className="flex flex-col gap-3">
-                        <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5">
-                          <p className="font-semibold">{club.name} kulübü kuruldu.</p>
-                          <p className="text-xs text-neutral-500">{formatDate(club.createdAt, true)}</p>
+                        <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5 break-words overflow-hidden">
+                          <SlidingText text={`${club.name} kulübü kuruldu.`} className="font-semibold" />
+                          <p className="text-xs text-neutral-500 mt-1">{formatDate(club.createdAt, true)}</p>
                         </div>
-                        <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5">
-                          <p className="font-semibold">{club.owner.name || "Kulüp başkanı"} kulübü yönetiyor.</p>
-                          <p className="text-xs text-neutral-500">Başkan</p>
+                        <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5 break-words overflow-hidden">
+                          <SlidingText text={`${club.owner.name || "Kulüp başkanı"} kulübü yönetiyor.`} className="font-semibold" />
+                          <p className="text-xs text-neutral-500 mt-1">Başkan</p>
                         </div>
                         {club.vicePresident && (
-                          <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5">
-                            <p className="font-semibold">{club.vicePresident.name || "Başkan yardımcısı"} yönetim kadrosunda.</p>
-                            <p className="text-xs text-neutral-500">Başkan Yardımcısı</p>
+                          <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5 break-words overflow-hidden">
+                            <SlidingText text={`${club.vicePresident.name || "Başkan yardımcısı"} yönetim kadrosunda.`} className="font-semibold" />
+                            <p className="text-xs text-neutral-500 mt-1">Başkan Yardımcısı</p>
                           </div>
                         )}
                         {eventActivityFeed.slice(0, 4).map((item) => {
                           const Icon = item.icon;
 
                           return (
-                            <div key={item.id} className="flex items-center gap-3 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
+                            <div key={item.id} className="flex min-w-0 items-center gap-3 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
                               {item.user ? (
                                 <Avatar user={item.user} className="h-9 w-9 rounded-xl" />
                               ) : (
@@ -1260,19 +1328,19 @@ export default function ClubDetailPage() {
                                   <Icon size={17} />
                                 </div>
                               )}
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold">{item.label}</p>
-                                {item.time && <p className="text-xs text-neutral-500">{formatDate(item.time, true)}</p>}
+                              <div className="min-w-0 flex-1">
+                                <SlidingText text={item.label} className="text-sm font-semibold" />
+                                {item.time && <p className="text-xs text-neutral-500 mt-1">{formatDate(item.time, true)}</p>}
                               </div>
                             </div>
                           );
                         })}
                         {recentMembers.map((member) => (
-                          <div key={member.id} className="flex items-center gap-3 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
+                          <div key={member.id} className="flex min-w-0 items-center gap-3 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
                             <Avatar user={member.user} className="h-9 w-9 rounded-xl" />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold">{member.user.name || "İsimsiz kullanıcı"} kulübe katıldı.</p>
-                              <p className="text-xs text-neutral-500">{formatDate(member.joinedAt)}</p>
+                            <div className="min-w-0 flex-1">
+                              <SlidingText text={`${member.user.name || "İsimsiz kullanıcı"} kulübe katıldı.`} className="text-sm font-semibold" />
+                              <p className="text-xs text-neutral-500 mt-1">{formatDate(member.joinedAt)}</p>
                             </div>
                           </div>
                         ))}

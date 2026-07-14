@@ -252,7 +252,7 @@ export default function KuluplerPage() {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-black/5 bg-black/5 p-4 text-left transition-colors hover:bg-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10"
+                    className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-neutral-200 bg-white p-4 text-left transition-all hover:bg-neutral-50 shadow-sm dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.98] text-neutral-800 dark:text-white"
                   >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
@@ -269,7 +269,7 @@ export default function KuluplerPage() {
                 <DropdownMenuContent
                   align="start"
                   style={{ width: "var(--radix-dropdown-menu-trigger-width)" }}
-                  className="rounded-3xl border-2 border-black/50 bg-white/50 p-3 shadow-xl dark:border-white/10 dark:bg-black/50 backdrop-blur-3xl mt-2"
+                  className="rounded-3xl border-2 border-neutral-200 bg-white/95 p-3 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950/95 backdrop-blur-xl mt-2"
                 >
                   {clubNavigationItems.map((item) => {
                     const Icon = item.icon;
@@ -278,16 +278,16 @@ export default function KuluplerPage() {
                       <DropdownMenuItem
                         key={item.href}
                         asChild
-                        className={`cursor-pointer rounded-xl px-3 py-3 ${
+                        className={`cursor-pointer rounded-xl px-3 py-3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white focus:outline-none transition-colors ${
                           item.active
                             ? "bg-blue-50 text-blue-900 focus:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-100 dark:focus:bg-blue-500/20"
-                            : "focus:bg-black/5 dark:focus:bg-white/10"
+                            : "focus:bg-neutral-100 focus:text-neutral-950 dark:focus:bg-white/5 dark:focus:text-white"
                         }`}
                       >
                         <Link href={item.href} className="flex w-full items-center gap-3">
-                          <Icon size={18} className={item.active ? "text-blue-600 dark:text-blue-300" : undefined} />
+                          <Icon size={18} className={item.active ? "text-blue-600 dark:text-blue-300" : "text-neutral-500 dark:text-neutral-400"} />
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold">{item.label}</span>
+                            <span className={`block truncate text-sm font-semibold ${item.active ? "text-blue-900 dark:text-blue-100" : "text-neutral-800 dark:text-neutral-200"}`}>{item.label}</span>
                             <span className={`block truncate text-xs ${item.active ? "text-blue-600 dark:text-blue-300" : "text-neutral-500 dark:text-neutral-400"}`}>
                               {item.description}
                             </span>
@@ -297,25 +297,25 @@ export default function KuluplerPage() {
                     );
                   })}
 
-                  <DropdownMenuSeparator className="mx-1 my-2 bg-black/10 dark:bg-white/10" />
+                  <DropdownMenuSeparator className="mx-1 my-2 bg-neutral-200 dark:bg-neutral-800" />
 
                   <DropdownMenuItem
                     onSelect={() => setScoreModalOpen(true)}
-                    className="cursor-pointer rounded-xl px-3 py-3 text-blue-800 focus:bg-blue-50 dark:text-blue-200 dark:focus:bg-blue-500/15"
+                    className="cursor-pointer rounded-xl px-3 py-3 text-blue-800 hover:text-blue-900 focus:bg-blue-50 focus:text-blue-900 dark:text-blue-200 dark:hover:text-blue-100 dark:focus:bg-blue-500/15 dark:focus:text-blue-100 focus:outline-none"
                   >
-                    <BookOpen size={18} className="text-blue-600 dark:text-blue-300" />
+                    <BookOpen size={18} className="text-blue-600 dark:text-blue-400" />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">Puan Sistemi</span>
-                      <span className="block truncate text-xs text-blue-600 dark:text-blue-300">Kulüp puanları nasıl hesaplanır?</span>
+                      <span className="block truncate text-sm font-semibold text-blue-900 dark:text-blue-100">Puan Sistemi</span>
+                      <span className="block truncate text-xs text-blue-600 dark:text-blue-400">Kulüp puanları nasıl hesaplanır?</span>
                     </span>
                   </DropdownMenuItem>
 
-                  <div className="mx-1 mt-2 rounded-xl bg-blue-50 p-3 text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
-                    <div className="flex items-center gap-2 text-sm font-bold">
-                      <Award size={16} />
+                  <div className="mx-1 mt-2 rounded-xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                    <div className="flex items-center gap-2 text-sm font-bold text-blue-900 dark:text-blue-100">
+                      <Award size={16} className="text-blue-600 dark:text-blue-400" />
                       {clubs.length} Aktif Kulüp
                     </div>
-                    <p className="mt-1 text-xs opacity-80">Kulüplere katılarak puan kazan ve rozetleri aç.</p>
+                    <p className="mt-1.5 text-xs leading-relaxed opacity-95">Kulüplere katılarak puan kazan ve rozetleri aç.</p>
                   </div>
                 </DropdownMenuContent>
               </DropdownMenu>

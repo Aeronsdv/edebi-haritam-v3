@@ -18,6 +18,27 @@ import { UserHeaderClient } from '@/components/UserHeaderClient';
 import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown, Heart, MessageCircle, Repeat2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 
+// Helper to check if a color is white or near white (YIQ threshold >= 240)
+function isWhiteOrNearWhite(hex: string | null | undefined) {
+  if (!hex) return false;
+  const cleanHex = hex.trim().toLowerCase();
+  if (cleanHex === '#ffffff' || cleanHex === '#fff' || cleanHex === '#f8fafc' || cleanHex === '#f1f5f9' || cleanHex === '#f3f4f6') {
+    return true;
+  }
+  let r = 0, g = 0, b = 0;
+  if (cleanHex.length === 4) {
+    r = parseInt(cleanHex[1] + cleanHex[1], 16);
+    g = parseInt(cleanHex[2] + cleanHex[2], 16);
+    b = parseInt(cleanHex[3] + cleanHex[3], 16);
+  } else if (cleanHex.length === 7) {
+    r = parseInt(cleanHex.slice(1, 3), 16);
+    g = parseInt(cleanHex.slice(3, 5), 16);
+    b = parseInt(cleanHex.slice(5, 7), 16);
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 240;
+}
+
 // Helper function to convert hex color to rgba for glassmorphism
 function hexToRgba(hex: string, alpha: number) {
   const r = parseInt(hex.slice(1, 3), 16) || 0;
@@ -80,97 +101,118 @@ function UserBadge({ userBadge }: { userBadge: any }) {
 }
 
 async function getUser(userId: string) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: {
-      userStats: true,
-      userAchievements: true,
-      userBadges: {
-        include: {
-          badge: true
+  const [user, allAchievements] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        userStats: true,
+        userAchievements: true,
+        userBadges: {
+          include: {
+            badge: true
+          },
+          orderBy: { grantedAt: 'desc' }
         },
-        orderBy: { grantedAt: 'desc' }
-      },
-      routes: {
-        include: {
-          markers: true,
-          _count: {
-            select: { routeViews: true }
-          }
+        routes: {
+          include: {
+            markers: true,
+            _count: {
+              select: { routeViews: true }
+            }
+          },
+          orderBy: { createdAt: 'desc' }
         },
-        orderBy: { createdAt: 'desc' }
-      },
-      collections: {
-        include: {
-          routes: true,
-          artists: true,
-          books: true,
-          _count: {
-            select: { collectionViews: true }
-          }
+        collections: {
+          include: {
+            routes: true,
+            artists: true,
+            books: true,
+            _count: {
+              select: { collectionViews: true }
+            }
+          },
+          orderBy: { createdAt: 'desc' }
         },
-        orderBy: { createdAt: 'desc' }
-      },
-      communityPosts: {
-        include: {
-          author: true,
-          attachedWork: true,
-          attachedEntry: true,
-          club: true,
-          likes: true,
-          comments: true,
-          poll: {
-            include: {
-              options: {
-                include: {
-                  votes: true
+        communityPosts: {
+          include: {
+            author: true,
+            attachedWork: true,
+            attachedEntry: true,
+            club: true,
+            likes: true,
+            comments: true,
+            poll: {
+              include: {
+                options: {
+                  include: {
+                    votes: true
+                  }
                 }
+              }
+            },
+            bookmarks: true,
+            reposts: true,
+            repostOf: {
+              include: {
+                author: true,
+                attachedWork: true,
+                attachedEntry: true,
+                club: true,
+                likes: true,
+                comments: true,
+                poll: {
+                  include: {
+                    options: {
+                      include: {
+                        votes: true
+                      }
+                    }
+                  }
+                },
+                reposts: true
               }
             }
           },
-          bookmarks: true,
-          reposts: true,
-          repostOf: {
-            include: {
-              author: true,
-              attachedWork: true,
-              attachedEntry: true,
-              club: true,
-              likes: true,
-              comments: true,
-              poll: {
-                include: {
-                  options: {
-                    include: {
-                      votes: true
-                    }
-                  }
-                }
-              },
-              reposts: true
-            }
-          }
+          orderBy: { createdAt: 'desc' }
         },
-        orderBy: { createdAt: 'desc' }
-      },
-      _count: {
-        select: {
-          routes: true,
-          collections: true,
-          communityPosts: true,
-          followers: true,
-          following: true
+        _count: {
+          select: {
+            routes: true,
+            collections: true,
+            communityPosts: true,
+            followers: true,
+            following: true
+          }
         }
       }
-    }
-  });
-
-  const allAchievements = await prisma.achievement.findMany({
-    where: { isHidden: false }
-  });
+    }),
+    prisma.achievement.findMany({
+      where: { isHidden: false }
+    })
+  ]);
 
   return { user, allAchievements };
 }
+
+
+const formatDate = (dateString: string) => {
+  return new Date(dateString).toLocaleDateString('tr-TR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+};
+
+const getCategoryName = (category: string) => {
+  const categories: { [key: string]: string } = {
+    LIVING_PLACE: 'Yaşadığı Yer',
+    BURIAL_PLACE: 'Defnedildiği Yer',
+    WORKING_PLACE: 'Çalıştığı Yer',
+    EDUCATION_RECEIVED: 'Eğitim Aldığı Yer',
+    EDUCATION_GIVEN: 'Eğitim Verdiği Yer'
+  };
+  return categories[category] || category;
+};
 
 
 function RoutesTab({ routes, themeColor }: { routes: any[], themeColor?: string | null }) {
@@ -186,32 +228,16 @@ function RoutesTab({ routes, themeColor }: { routes: any[], themeColor?: string 
     );
   }
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('tr-TR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-
-  const getCategoryName = (category: string) => {
-    const categories: { [key: string]: string } = {
-      LIVING_PLACE: 'Yaşadığı Yer',
-      BURIAL_PLACE: 'Defnedildiği Yer',
-      WORKING_PLACE: 'Çalıştığı Yer',
-      EDUCATION_RECEIVED: 'Eğitim Aldığı Yer',
-      EDUCATION_GIVEN: 'Eğitim Verdiği Yer'
-    };
-    return categories[category] || category;
-  };
-
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {routes.map((route) => (
         <Link key={route.id} href={`/harita/rotalar/${route.id}`}>
           <div 
-            className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all cursor-pointer h-full"
-            style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+            className="rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm overflow-hidden hover:scale-105 hover:shadow-md transition-all cursor-pointer h-full"
+            style={themeColor ? { 
+              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)', 
+              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)' 
+            } : undefined}
           >
             <div className="p-6">
               <h2 className="text-xl font-semibold mb-2 line-clamp-2 dark:text-white text-neutral-900">
@@ -248,7 +274,7 @@ function RoutesTab({ routes, themeColor }: { routes: any[], themeColor?: string 
                         <span className="dark:text-neutral-300 text-neutral-600 truncate">
                           {marker.title}
                         </span>
-                        <span className="text-xs dark:text-neutral-500 text-neutral-600 px-2 py-1 dark:bg-white/10 bg-black/10 rounded-md">
+                        <span className="text-xs dark:text-neutral-500 text-neutral-700 px-2 py-1 dark:bg-white/10 bg-neutral-100 rounded-md">
                           {getCategoryName(marker.category)}
                         </span>
                       </div>
@@ -295,8 +321,11 @@ function CollectionsTab({ collections, themeColor, buttonColor }: { collections:
       {collections.map((collection) => (
         <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
           <div 
-            className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 h-full transition-all duration-300 hover:scale-105 flex flex-col"
-            style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+            className="rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm p-6 h-full transition-all duration-300 hover:scale-105 hover:shadow-md flex flex-col"
+            style={themeColor ? { 
+              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)', 
+              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)' 
+            } : undefined}
           >
             {/* Header */}
             <div className="mb-4 flex-1">
@@ -312,15 +341,15 @@ function CollectionsTab({ collections, themeColor, buttonColor }: { collections:
 
             {/* Stats */}
             <div className="grid grid-cols-3 gap-3 mb-4">
-              <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+              <div className="dark:bg-white/5 bg-neutral-50 border border-neutral-100/50 dark:border-transparent rounded-xl p-3 text-center">
                 <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.routes?.length || 0}</p>
                 <p className="text-xs dark:text-neutral-400 text-neutral-500">Rota</p>
               </div>
-              <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+              <div className="dark:bg-white/5 bg-neutral-50 border border-neutral-100/50 dark:border-transparent rounded-xl p-3 text-center">
                 <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.artists?.length || 0}</p>
                 <p className="text-xs dark:text-neutral-400 text-neutral-500">Sanatçı</p>
               </div>
-              <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
+              <div className="dark:bg-white/5 bg-neutral-50 border border-neutral-100/50 dark:border-transparent rounded-xl p-3 text-center">
                 <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.books?.length || 0}</p>
                 <p className="text-xs dark:text-neutral-400 text-neutral-500">Eser</p>
               </div>
@@ -348,8 +377,10 @@ export default async function UserProfilePage({
   params: Promise<{ id: string }>;
 }) {
   const resolvedParams = await params;
-  const session = await getServerSession(authOptions);
-  const { user, allAchievements } = await getUser(resolvedParams.id);
+  const [session, { user, allAchievements }] = await Promise.all([
+    getServerSession(authOptions),
+    getUser(resolvedParams.id)
+  ]);
 
   if (!user) {
     notFound();
@@ -359,12 +390,12 @@ export default async function UserProfilePage({
   
   const customStyles = {
     ...(user.themeColor && { 
-       '--user-theme-bg': hexToRgba(user.themeColor, 0.1), 
-       '--user-theme-border': hexToRgba(user.themeColor, 0.2), 
+       '--user-theme-bg': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.02)' : hexToRgba(user.themeColor, 0.1), 
+       '--user-theme-border': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.08)' : hexToRgba(user.themeColor, 0.2), 
     }),
     ...(user.buttonColor && { 
-       '--user-button-bg': user.buttonColor,
-       '--user-button-text': getContrastTextColor(user.buttonColor)
+       '--user-button-bg': isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor,
+       '--user-button-text': getContrastTextColor(isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor)
     }),
   } as React.CSSProperties;
   
@@ -395,9 +426,9 @@ export default async function UserProfilePage({
                 createdRoutes: 0,
                 createdCollections: 0,
                 loginStreak: 0,
-                lastLoginDate: new Date(),
-                createdAt: new Date(),
-                updatedAt: new Date()
+                lastLoginDate: new Date(0),
+                createdAt: new Date(0),
+                updatedAt: new Date(0)
               }}
             />
           }

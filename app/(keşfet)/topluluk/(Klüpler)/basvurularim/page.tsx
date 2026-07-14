@@ -16,6 +16,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
 interface CreationRequest {
@@ -331,7 +332,7 @@ export default function BasvurularimPage() {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-black/5 bg-black/5 p-4 text-left transition-colors hover:bg-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10"
+                    className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-neutral-200 bg-white p-4 text-left transition-all hover:bg-neutral-50 shadow-sm dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.98] text-neutral-800 dark:text-white"
                   >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
@@ -348,54 +349,68 @@ export default function BasvurularimPage() {
                 <DropdownMenuContent
                   align="start"
                   style={{ width: "var(--radix-dropdown-menu-trigger-width)" }}
-                  className="rounded-3xl border-2 border-black/50 bg-white/50 p-3 shadow-xl dark:border-white/10 dark:bg-black/50 backdrop-blur-3xl mt-2"
+                  className="rounded-3xl border-2 border-neutral-200 bg-white/95 p-3 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950/95 backdrop-blur-xl mt-2"
                 >
-                  <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+                  <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer rounded-xl px-3 py-3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white focus:outline-none transition-colors focus:bg-neutral-100 focus:text-neutral-950 dark:focus:bg-white/5 dark:focus:text-white"
+                  >
                     <Link href="/topluluk/kulupler" className="flex w-full items-center gap-3">
-                      <Compass size={18} />
+                      <Compass size={18} className="text-neutral-500 dark:text-neutral-400" />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">Kulüp Keşfet</span>
+                        <span className="block truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">Kulüp Keşfet</span>
                         <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">Yeni kulüpler bul</span>
                       </span>
                     </Link>
                   </DropdownMenuItem>
 
-                  <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+                  <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer rounded-xl px-3 py-3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white focus:outline-none transition-colors focus:bg-neutral-100 focus:text-neutral-950 dark:focus:bg-white/5 dark:focus:text-white"
+                  >
                     <Link href="/topluluk/kuluplerim" className="flex w-full items-center gap-3">
-                      <Users size={18} />
+                      <Users size={18} className="text-neutral-500 dark:text-neutral-400" />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">Kulüplerim</span>
+                        <span className="block truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">Kulüplerim</span>
                         <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">Üye olduğun kulüpler</span>
                       </span>
                     </Link>
                   </DropdownMenuItem>
 
-                  <DropdownMenuItem asChild className="cursor-pointer rounded-xl bg-blue-50 px-3 py-3 text-blue-900 focus:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-100 dark:focus:bg-blue-500/20">
+                  <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer rounded-xl bg-blue-50 px-3 py-3 text-blue-900 focus:bg-blue-100 focus:text-blue-900 dark:bg-blue-500/15 dark:text-blue-100 dark:focus:bg-blue-500/20 dark:focus:text-blue-100 focus:outline-none transition-colors"
+                  >
                     <Link href="/topluluk/basvurularim" className="flex w-full items-center gap-3">
                       <FileSignature size={18} className="text-blue-600 dark:text-blue-300" />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">Başvurularım</span>
-                        <span className="block truncate text-xs text-blue-600 dark:text-blue-300">Bekleyen başvurular</span>
+                        <span className="block truncate text-sm font-semibold text-blue-900 dark:text-blue-100">Başvurularım</span>
+                        <span className="block truncate text-xs text-blue-600 dark:text-blue-400">Bekleyen başvurular</span>
                       </span>
                     </Link>
                   </DropdownMenuItem>
 
-                  <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+                  <DropdownMenuItem
+                    asChild
+                    className="cursor-pointer rounded-xl px-3 py-3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white focus:outline-none transition-colors focus:bg-neutral-100 focus:text-neutral-950 dark:focus:bg-white/5 dark:focus:text-white"
+                  >
                     <Link href="/topluluk" className="flex w-full items-center gap-3">
-                      <ArrowRight size={18} />
+                      <ArrowRight size={18} className="text-neutral-500 dark:text-neutral-400" />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold">Topluluğa Dön</span>
+                        <span className="block truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">Topluluğa Dön</span>
                         <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">Ana akışa dön</span>
                       </span>
                     </Link>
                   </DropdownMenuItem>
 
-                  <div className="mx-1 mt-2 rounded-xl bg-blue-50 p-3 text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
-                    <div className="flex items-center gap-2 text-sm font-bold">
-                      <Award size={16} />
+                  <DropdownMenuSeparator className="mx-1 my-2 bg-neutral-200 dark:bg-neutral-800" />
+
+                  <div className="mx-1 mt-2 rounded-xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                    <div className="flex items-center gap-2 text-sm font-bold text-blue-900 dark:text-blue-100">
+                      <Award size={16} className="text-blue-600 dark:text-blue-400" />
                       {totalCount} Başvuru
                     </div>
-                    <p className="mt-1 text-xs opacity-80">
+                    <p className="mt-1.5 text-xs leading-relaxed opacity-95">
                       {pendingCount > 0
                         ? `${pendingCount} başvurun değerlendirme bekliyor.`
                         : "Şu an bekleyen başvurun bulunmuyor."}

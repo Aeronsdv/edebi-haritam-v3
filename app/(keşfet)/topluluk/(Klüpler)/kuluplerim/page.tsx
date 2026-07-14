@@ -23,6 +23,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
 interface ClubData {
@@ -197,17 +198,17 @@ function MobileClubMenu({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-black/5 bg-black/5 p-4 text-left transition-colors hover:bg-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10"
+            className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-neutral-200 bg-white p-4 text-left transition-all hover:bg-neutral-50 shadow-sm dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.98] text-neutral-800 dark:text-white"
           >
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-            <Users size={18} />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold text-neutral-900 dark:text-white">Kulüplerim</p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">{totalCount} kulüp</p>
-          </div>
-        </div>
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                <Users size={18} />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-base font-bold text-neutral-900 dark:text-white">Kulüplerim</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">{totalCount} kulüp</p>
+              </div>
+            </div>
             <ChevronDown size={18} className="shrink-0 text-neutral-500 transition-transform duration-200 group-data-[state=open]:rotate-180" />
           </button>
         </DropdownMenuTrigger>
@@ -215,56 +216,73 @@ function MobileClubMenu({
         <DropdownMenuContent
           align="start"
           style={{ width: "var(--radix-dropdown-menu-trigger-width)" }}
-          className="rounded-3xl border-2 border-black/50 bg-white/50 p-3 shadow-xl dark:border-white/10 dark:bg-black/50 backdrop-blur-3xl mt-2"
+          className="rounded-3xl border-2 border-neutral-200 bg-white/95 p-3 shadow-2xl dark:border-neutral-800 dark:bg-neutral-950/95 backdrop-blur-xl mt-2"
         >
-          <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+          <DropdownMenuItem
+            asChild
+            className="cursor-pointer rounded-xl px-3 py-3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white focus:outline-none transition-colors focus:bg-neutral-100 focus:text-neutral-950 dark:focus:bg-white/5 dark:focus:text-white"
+          >
             <Link className="flex w-full items-center gap-3" href="/topluluk/kulupler">
-              <Compass size={18} />
+              <Compass size={18} className="text-neutral-500 dark:text-neutral-400" />
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-medium">Kulüp Keşfet</h3>
+                <h3 className="truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">Kulüp Keşfet</h3>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">Yeni kulüpler bul</p>
               </div>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild className="cursor-pointer rounded-xl bg-blue-50 px-3 py-3 text-blue-900 focus:bg-blue-100 dark:bg-blue-500/15 dark:text-blue-100 dark:focus:bg-blue-500/20">
+
+          <DropdownMenuItem
+            asChild
+            className="cursor-pointer rounded-xl bg-blue-50 px-3 py-3 text-blue-900 focus:bg-blue-100 focus:text-blue-900 dark:bg-blue-500/15 dark:text-blue-100 dark:focus:bg-blue-500/20 dark:focus:text-blue-100 focus:outline-none transition-colors"
+          >
             <Link className="flex w-full items-center gap-3" href="/topluluk/kuluplerim">
               <Users size={18} className="text-blue-600 dark:text-blue-400" />
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-medium">Kulüplerim</h3>
+                <h3 className="truncate text-sm font-semibold text-blue-900 dark:text-blue-100">Kulüplerim</h3>
                 <p className="text-xs text-blue-600 dark:text-blue-400">Üye olduğun kulüpler</p>
               </div>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+
+          <DropdownMenuItem
+            asChild
+            className="cursor-pointer rounded-xl px-3 py-3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white focus:outline-none transition-colors focus:bg-neutral-100 focus:text-neutral-950 dark:focus:bg-white/5 dark:focus:text-white"
+          >
             <Link className="flex w-full items-center gap-3" href="/topluluk/basvurularim">
-              <FileSignature size={18} />
+              <FileSignature size={18} className="text-neutral-500 dark:text-neutral-400" />
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-medium">Başvurularım</h3>
+                <h3 className="truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">Başvurularım</h3>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">Bekleyen başvurular</p>
               </div>
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem asChild className="cursor-pointer rounded-xl px-3 py-3 focus:bg-black/5 dark:focus:bg-white/10">
+
+          <DropdownMenuItem
+            asChild
+            className="cursor-pointer rounded-xl px-3 py-3 text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white focus:outline-none transition-colors focus:bg-neutral-100 focus:text-neutral-950 dark:focus:bg-white/5 dark:focus:text-white"
+          >
             <Link className="flex w-full items-center gap-3" href="/topluluk">
-              <ArrowRight size={18} />
+              <ArrowRight size={18} className="text-neutral-500 dark:text-neutral-400" />
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-medium">Topluluğa Dön</h3>
+                <h3 className="truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">Topluluğa Dön</h3>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">Ana akışa dön</p>
               </div>
             </Link>
           </DropdownMenuItem>
 
-        <div className="mx-1 mt-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
-          <div className="mb-1 flex items-center gap-2 font-semibold text-blue-900 dark:text-blue-100">
-            <Award size={16} />
-            {totalCount} Kulüp
+          <DropdownMenuSeparator className="mx-1 my-2 bg-neutral-200 dark:bg-neutral-800" />
+
+          <div className="mx-1 mt-2 rounded-xl bg-blue-100 p-3 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+            <div className="mb-1 flex items-center gap-2 text-sm font-bold text-blue-900 dark:text-blue-100">
+              <Award size={16} className="text-blue-600 dark:text-blue-400" />
+              {totalCount} Kulüp
+            </div>
+            <p className="text-xs leading-relaxed opacity-95">
+              {managedCount > 0
+                ? `${managedCount} kulübü yönetiyorsun, ${joinedCount} kulübe üyesin.`
+                : "Kulüplere katılarak puan kazanmaya başla!"}
+            </p>
           </div>
-          <p>
-            {managedCount > 0
-              ? `${managedCount} kulübü yönetiyorsun, ${joinedCount} kulübe üyesin.`
-              : "Kulüplere katılarak puan kazanmaya başla!"}
-          </p>
-        </div>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
