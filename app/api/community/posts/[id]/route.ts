@@ -3,6 +3,257 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    const currentUserId = session?.user?.id;
+    const { id } = await params;
+
+    const post = await (prisma as any).communityPost.findUnique({
+      where: { id },
+      include: {
+        author: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+          },
+        },
+        attachedWork: {
+          select: {
+            id: true,
+            title: true,
+            category: true,
+            description: true,
+          },
+        },
+        attachedEntry: {
+          select: {
+            id: true,
+            title: true,
+            content: true,
+            season: true,
+            episode: true,
+            pageNumber: true,
+          },
+        },
+        club: {
+          select: {
+            id: true,
+            name: true,
+            logo: true,
+          },
+        },
+        likes: {
+          select: {
+            userId: true,
+          },
+        },
+        comments: {
+          select: {
+            id: true,
+          },
+        },
+        tags: {
+          include: {
+            tag: true,
+          },
+        },
+        poll: {
+          include: {
+            options: {
+              include: {
+                votes: {
+                  select: {
+                    userId: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+        bookmarks: {
+          select: {
+            userId: true,
+          },
+        },
+        reposts: {
+          select: {
+            authorId: true,
+          },
+        },
+        repostOf: {
+          include: {
+            author: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                image: true,
+              },
+            },
+            attachedWork: {
+              select: {
+                id: true,
+                title: true,
+                category: true,
+                description: true,
+              },
+            },
+            attachedEntry: {
+              select: {
+                id: true,
+                title: true,
+                season: true,
+                episode: true,
+                pageNumber: true,
+              },
+            },
+            club: {
+              select: {
+                id: true,
+                name: true,
+                logo: true,
+              },
+            },
+            likes: {
+              select: {
+                userId: true,
+              },
+            },
+            comments: {
+              select: {
+                id: true,
+              },
+            },
+            poll: {
+              include: {
+                options: {
+                  include: {
+                    votes: {
+                      select: {
+                        userId: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+            reposts: {
+              select: {
+                authorId: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!post) {
+      return NextResponse.json({ error: "Gönderi bulunamadı." }, { status: 404 });
+    }
+
+    const totalVotes = post.poll
+      ? post.poll.options.reduce((sum: number, opt: any) => sum + opt.votes.length, 0)
+      : 0;
+    const userVoteOptionId = post.poll
+      ? post.poll.options.find((opt: any) => opt.votes.some((v: any) => v.userId === currentUserId))?.id
+      : null;
+
+    const serializedPost = {
+      id: post.id,
+      content: post.content,
+      category: post.category,
+      createdAt: post.createdAt,
+      author: {
+        id: post.author.id,
+        name: post.author.name || "Edebi Haritam Üyesi",
+        username: post.author.email ? post.author.email.split("@")[0] : "edebi_uye",
+        image: post.author.image,
+      },
+      attachedWork: post.attachedWork,
+      attachedEntry: post.attachedEntry,
+      club: post.club,
+      image: post.image,
+      likesCount: post.likes.length,
+      isLiked: currentUserId ? post.likes.some((l: any) => l.userId === currentUserId) : false,
+      commentsCount: post.comments.length,
+      tags: post.tags.map((t: any) => t.tag.name),
+      poll: post.poll
+        ? {
+            id: post.poll.id,
+            question: post.poll.question,
+            expiresAt: post.poll.expiresAt,
+            options: post.poll.options.map((opt: any) => ({
+              id: opt.id,
+              label: opt.text,
+              percentage: totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0,
+              voteCount: opt.votes.length,
+            })),
+            totalVotes,
+            userVoteOptionId,
+          }
+        : null,
+      isBookmarked: (currentUserId && post.bookmarks) ? post.bookmarks.some((b: any) => b.userId === currentUserId) : false,
+      isReposted: (currentUserId && post.reposts) ? post.reposts.some((r: any) => r.authorId === currentUserId) : false,
+      repostsCount: post.reposts ? post.reposts.length : 0,
+      views: post.views || 0,
+      repostOf: post.repostOf
+        ? {
+            id: post.repostOf.id,
+            content: post.repostOf.content,
+            category: post.repostOf.category,
+            createdAt: post.repostOf.createdAt,
+            image: post.repostOf.image,
+            author: {
+              id: post.repostOf.author.id,
+              name: post.repostOf.author.name || "Edebi Haritam Üyesi",
+              username: post.repostOf.author.email ? post.repostOf.author.email.split("@")[0] : "edebi_uye",
+              image: post.repostOf.author.image,
+            },
+            attachedWork: post.repostOf.attachedWork,
+            attachedEntry: post.repostOf.attachedEntry,
+            club: post.repostOf.club,
+            likesCount: post.repostOf.likes ? post.repostOf.likes.length : 0,
+            isLiked: (currentUserId && post.repostOf.likes) ? post.repostOf.likes.some((l: any) => l.userId === currentUserId) : false,
+            commentsCount: post.repostOf.comments ? post.repostOf.comments.length : 0,
+            repostsCount: post.repostOf.reposts ? post.repostOf.reposts.length : 0,
+            isReposted: (currentUserId && post.repostOf.reposts) ? post.repostOf.reposts.some((r: any) => r.authorId === currentUserId) : false,
+            views: post.repostOf.views || 0,
+            poll: post.repostOf.poll
+              ? {
+                  id: post.repostOf.poll.id,
+                  question: post.repostOf.poll.question,
+                  expiresAt: post.repostOf.poll.expiresAt,
+                  options: post.repostOf.poll.options.map((opt: any) => {
+                    const rTotalVotes = post.repostOf.poll.options.reduce((sum: number, o: any) => sum + o.votes.length, 0);
+                    return {
+                      id: opt.id,
+                      label: opt.text,
+                      percentage: rTotalVotes > 0 ? Math.round((opt.votes.length / rTotalVotes) * 100) : 0,
+                      voteCount: opt.votes.length,
+                    };
+                  }),
+                  totalVotes: post.repostOf.poll.options.reduce((sum: number, o: any) => sum + o.votes.length, 0),
+                  userVoteOptionId: (currentUserId && post.repostOf.poll.options)
+                    ? post.repostOf.poll.options.find((opt: any) => opt.votes.some((v: any) => v.userId === currentUserId))?.id || null
+                    : null,
+                }
+              : null,
+          }
+        : null,
+    };
+
+    return NextResponse.json({ success: true, post: serializedPost });
+  } catch (error) {
+    console.error("Post GET error:", error);
+    return NextResponse.json({ error: "Gönderi yüklenirken bir hata oluştu." }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await getServerSession(authOptions);

@@ -9,6 +9,7 @@ import { Brain, CircleAlert, ChevronRight, Clock, Eye, Pencil, Sparkles, UserPen
 import aiGif from '@/public/ai.gif';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import { useToast } from '@/components/ui/use-toast';
+import { RecommendedSimilarContent } from '@/components/RecommendedSimilarContent';
 import dynamic from 'next/dynamic';
 
 const MarkdownPreview = dynamic(
@@ -909,6 +910,8 @@ export default function BookDetailPage() {
                   <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {book.views}</p>
                 </div>
               )}
+
+              <RecommendedSimilarContent itemId={book.id} itemType="book" />
             </>
           )}
         </div>

@@ -8,6 +8,7 @@ import hero from "@/public/hero.svg";
 import { motion } from 'framer-motion';
 import ai from "@/public/ai.gif"
 import dynamic from 'next/dynamic';
+import { SizinIcinSection } from '@/components/SizinIcinSection';
 
 // Harita bileşenini dinamik olarak yükle (SSR hatalarını önlemek için)
 const ClientMap = dynamic(
@@ -268,6 +269,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <SizinIcinSection />
 
         <section id="books" className="flex gap-6 flex-col mx-auto items-end justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
           <div className="flex items-center gap-2">

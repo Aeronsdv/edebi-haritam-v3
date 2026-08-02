@@ -16,6 +16,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import dynamic from "next/dynamic"
 import StickyBox from "react-sticky-box"
 import { CommunityLeftSidebar } from "@/components/community/CommunityLeftSidebar"
+import { PostComposeAIAssistant } from "@/components/community/PostComposeAIAssistant"
 import { useToast } from "@/components/ui/use-toast"
 import ai from "@/public/ai.gif"
 import { formatRelativeTime } from "@/lib/utils"
@@ -1102,6 +1103,61 @@ export default function Home() {
       const data = await res.json()
       if (res.ok && data.success) {
         toast({ title: "Başarılı", description: "Gönderiniz paylaşıldı." })
+
+        // Yeni gönderiyi anında akışın en üstüne ekle (sayfa yenilenene kadar üstte kalsın)
+        if (data.post) {
+          const postTags = content.match(/#([a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+)/g)?.map((t) => t.substring(1)) || []
+          const createdPost: Post = {
+            id: data.post.id,
+            content: data.post.content || content,
+            category: data.post.category || category,
+            createdAt: data.post.createdAt || new Date().toISOString(),
+            author: {
+              id: session?.user?.id || "",
+              name: session?.user?.name || "Ben",
+              username: session?.user?.email ? session.user.email.split("@")[0] : "edebi_uye",
+              image: session?.user?.image || null,
+            },
+            attachedWork: attachedWork ? {
+              id: attachedWork.id,
+              title: attachedWork.title,
+              category: attachedWork.category,
+              description: attachedWork.description
+            } : null,
+            attachedEntry: attachedEntry ? {
+              id: attachedEntry.id,
+              title: attachedEntry.title,
+              season: attachedEntry.season,
+              episode: attachedEntry.episode,
+              pageNumber: attachedEntry.pageNumber
+            } : null,
+            club: category === "PROJE" && clubId ? managedClubs.find(c => c.id === clubId) || null : null,
+            likesCount: 0,
+            isLiked: false,
+            commentsCount: 0,
+            tags: postTags,
+            poll: showPollBuilder && pollQuestion.trim() !== "" ? {
+              id: "poll-" + data.post.id,
+              question: pollQuestion,
+              options: pollOptions.filter(o => o.trim() !== "").map((label, idx) => ({
+                id: `opt-${data.post.id}-${idx}`,
+                label,
+                percentage: 0,
+                voteCount: 0,
+              })),
+              totalVotes: 0,
+              userVoteOptionId: null,
+            } : null,
+            image: attachedImage || null,
+            isBookmarked: false,
+            isReposted: false,
+            repostsCount: 0,
+            views: 0,
+          }
+
+          setPosts((prev) => [createdPost, ...prev])
+        }
+
         // Formu temizle
         setContent("")
         setAttachedWork(null)
@@ -1110,7 +1166,6 @@ export default function Home() {
         setPollQuestion("")
         setPollOptions(["", ""])
         setAttachedImage(null)
-        fetchPosts()
         fetchTrendingTags()
       } else {
         toast({ title: "Hata", description: data.error || "Gönderi paylaşılamadı.", variant: "destructive" })
@@ -1783,6 +1838,12 @@ export default function Home() {
                             <BarChart3 size={13} />
                             Anket
                           </button>
+
+                          <PostComposeAIAssistant
+                            content={content}
+                            setContent={setContent}
+                            disabled={isSubmitting}
+                          />
                         </div>
 
                         <div className="flex items-center gap-3">
@@ -1851,13 +1912,21 @@ export default function Home() {
                 ) : posts.length > 0 ? (
                   <>
                     <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
-                    {posts.map((post, index) => {
-                      const displayPost = post.repostOf || post;
-                      const targetPost = displayPost;
-                      
-                      return (
-                        <React.Fragment key={post.id}>
-                          {index > 0 && <hr className="border-black/5 dark:border-white/5 mx-6" />}
+                      <AnimatePresence initial={false}>
+                        {posts.map((post, index) => {
+                          const displayPost = post.repostOf || post;
+                          const targetPost = displayPost;
+                          
+                          return (
+                            <motion.div
+                              key={post.id}
+                              initial={{ opacity: 0, y: -30, height: 0 }}
+                              animate={{ opacity: 1, y: 0, height: "auto" }}
+                              exit={{ opacity: 0, y: -20, height: 0 }}
+                              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                              className="overflow-hidden"
+                            >
+                              {index > 0 && <hr className="border-black/5 dark:border-white/5 mx-6" />}
                           <div 
                             onClick={() => router.push(`/topluluk/${targetPost.id}`)}
                             className={`cursor-pointer flex gap-4 items-start hover:bg-black/5 dark:hover:bg-white/5 transition-colors relative ${post.repostOf ? "pt-6 pb-3 px-6 max-sm:px-5" : "p-6 max-sm:p-5"}`}
@@ -2320,10 +2389,11 @@ export default function Home() {
                               )}
                             </div>
                           </div>
-                        </React.Fragment>
+                        </motion.div>
                       );
                     })}
-                  </div>
+                  </AnimatePresence>
+                </div>
                   {/* Sonsuz Kaydırma Tetikleyici */}
                   {hasMore && (
                     <div ref={loadMoreRef} className="flex justify-center py-6">

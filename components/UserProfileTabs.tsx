@@ -10,6 +10,7 @@ interface UserProfileTabsProps {
   postsTab: React.ReactNode;
   routesTab: React.ReactNode;
   collectionsTab: React.ReactNode;
+  recommendationsTab?: React.ReactNode;
   postsCount: number;
   routesCount: number;
   collectionsCount: number;
@@ -69,6 +70,7 @@ export function UserProfileTabs({
   postsTab,
   routesTab,
   collectionsTab,
+  recommendationsTab,
   postsCount,
   routesCount,
   collectionsCount,
@@ -86,6 +88,11 @@ export function UserProfileTabs({
     { id: 'routes', label: 'Rotalar', icon: MapPin, count: routesCount },
     { id: 'collections', label: 'Koleksiyonlar', icon: BookOpen, count: collectionsCount },
   ];
+
+  if (recommendationsTab) {
+    const { Brain } = require('lucide-react');
+    tabs.push({ id: 'recommendations', label: 'AI Önerileri', icon: Brain, count: null });
+  }
 
   const activeTabInfo = tabs.find(t => t.id === activeTab) || tabs[0];
   const ActiveIcon = activeTabInfo.icon;
@@ -220,7 +227,7 @@ export function UserProfileTabs({
       <div className="hidden md:block">
         <SlidingTabs defaultValue={activeTab} className="space-y-8" onValueChange={setActiveTab}>
           <SlidingTabsList
-            className="grid w-full grid-cols-4 dark:bg-white/5 bg-white backdrop-blur-sm border-2 dark:border-white/5 border-neutral-200/80 rounded-3xl p-2 gap-2 overflow-hidden shadow-sm"
+            className={`grid w-full ${recommendationsTab ? 'grid-cols-5' : 'grid-cols-4'} dark:bg-white/5 bg-white backdrop-blur-sm border-2 dark:border-white/5 border-neutral-200/80 rounded-3xl p-2 gap-2 overflow-hidden shadow-sm`}
             style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
           >
             {tabs.map((tab) => {
@@ -253,6 +260,7 @@ export function UserProfileTabs({
         {activeTab === 'posts' && postsTab}
         {activeTab === 'routes' && routesTab}
         {activeTab === 'collections' && collectionsTab}
+        {activeTab === 'recommendations' && recommendationsTab}
       </div>
     </div>
   );

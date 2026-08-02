@@ -2,21 +2,14 @@ import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserProfileTabs } from '@/components/UserProfileTabs';
 import { ProfilePostsList } from '@/components/ProfilePostsList';
+import { PersonalizedRecommendationsTab } from '@/components/PersonalizedRecommendationsTab';
 import Link from 'next/link';
-import Image from 'next/image';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
-import { UserReviewsSection } from '@/components/UserReviewsSection';
-import { FollowButton } from '@/components/FollowButton';
-import { getLevelInfo } from '@/lib/level';
 import { UserHeaderClient } from '@/components/UserHeaderClient';
 import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown, Heart, MessageCircle, Repeat2 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
 
 // Helper to check if a color is white or near white (YIQ threshold >= 240)
 function isWhiteOrNearWhite(hex: string | null | undefined) {
@@ -232,11 +225,11 @@ function RoutesTab({ routes, themeColor }: { routes: any[], themeColor?: string 
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {routes.map((route) => (
         <Link key={route.id} href={`/harita/rotalar/${route.id}`}>
-          <div 
+          <div
             className="rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm overflow-hidden hover:scale-105 hover:shadow-md transition-all cursor-pointer h-full"
-            style={themeColor ? { 
-              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)', 
-              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)' 
+            style={themeColor ? {
+              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)',
+              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)'
             } : undefined}
           >
             <div className="p-6">
@@ -320,11 +313,11 @@ function CollectionsTab({ collections, themeColor, buttonColor }: { collections:
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {collections.map((collection) => (
         <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
-          <div 
+          <div
             className="rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm p-6 h-full transition-all duration-300 hover:scale-105 hover:shadow-md flex flex-col"
-            style={themeColor ? { 
-              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)', 
-              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)' 
+            style={themeColor ? {
+              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)',
+              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)'
             } : undefined}
           >
             {/* Header */}
@@ -356,7 +349,7 @@ function CollectionsTab({ collections, themeColor, buttonColor }: { collections:
             </div>
 
             {/* View Button */}
-            <div 
+            <div
               className="w-full text-center px-4 py-2 bg-blue-600 text-white rounded-xl font-medium group-hover:opacity-90 transition-opacity"
               style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
             >
@@ -386,19 +379,19 @@ export default async function UserProfilePage({
     notFound();
   }
 
-  const isOwnProfile = session?.user?.id === user.id; 
-  
+  const isOwnProfile = session?.user?.id === user.id;
+
   const customStyles = {
-    ...(user.themeColor && { 
-       '--user-theme-bg': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.02)' : hexToRgba(user.themeColor, 0.1), 
-       '--user-theme-border': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.08)' : hexToRgba(user.themeColor, 0.2), 
+    ...(user.themeColor && {
+      '--user-theme-bg': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.02)' : hexToRgba(user.themeColor, 0.1),
+      '--user-theme-border': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.08)' : hexToRgba(user.themeColor, 0.2),
     }),
-    ...(user.buttonColor && { 
-       '--user-button-bg': isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor,
-       '--user-button-text': getContrastTextColor(isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor)
+    ...(user.buttonColor && {
+      '--user-button-bg': isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor,
+      '--user-button-text': getContrastTextColor(isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor)
     }),
   } as React.CSSProperties;
-  
+
   return (
     <TooltipProvider delayDuration={100}>
       <div className="container mx-auto px-5 py-8" style={customStyles}>
@@ -435,6 +428,7 @@ export default async function UserProfilePage({
           postsTab={<ProfilePostsList initialPosts={user.communityPosts} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
           routesTab={<RoutesTab routes={user.routes} themeColor={user.themeColor} />}
           collectionsTab={<CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
+          recommendationsTab={isOwnProfile ? <PersonalizedRecommendationsTab /> : null}
         />
       </div>
     </TooltipProvider>

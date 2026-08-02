@@ -9,6 +9,7 @@ import { Brain, Clock, Eye, Pencil, UserPen, VolumeX, Volume2, Languages, Circle
 import aiGif from '@/public/ai.gif';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import { useToast } from '@/components/ui/use-toast';
+import { RecommendedSimilarContent } from '@/components/RecommendedSimilarContent';
 import dynamic from 'next/dynamic';
 import { MarkerCategory } from '@prisma/client';
 import L from 'leaflet';
@@ -1179,6 +1180,7 @@ export default function ArtistDetailPage() {
             </div>
           )}
 
+          <RecommendedSimilarContent itemId={artist.id} itemType="artist" />
         </div>
       </div>
     </div>

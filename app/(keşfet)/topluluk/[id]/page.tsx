@@ -592,48 +592,44 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const fetchPostDetail = React.useCallback(async () => {
     setLoadingPost(true)
     try {
-      const res = await fetch(`/api/community/posts?_t=${Date.now()}`, { cache: "no-store" })
-      const data = await res.json()
-      if (res.ok && data.posts) {
-        const found = data.posts.find((p: Post) => p.id === id)
-        if (found) {
-          setPost(found)
-          // Increment views for the post
+      // 1. Direct GET for single post
+      const postRes = await fetch(`/api/community/posts/${id}?_t=${Date.now()}`, { cache: "no-store" })
+      const postData = await postRes.json()
+      if (postRes.ok && postData.post) {
+        setPost(postData.post)
+        // Increment views for the post
+        fetch("/api/increment-view", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "communityPost", id: postData.post.id })
+        }).catch(err => console.error("Increment view failed:", err))
+        return
+      }
+
+      // 2. Fallback: ID might be a comment ID — try fetching it as a comment
+      const commentRes = await fetch(`/api/community/comments/${id}?_t=${Date.now()}`, { cache: "no-store" })
+      const commentData = await commentRes.json()
+      if (commentRes.ok && commentData.success && commentData.comment) {
+        const parentPostId = commentData.comment.postId
+        const parentPostRes = await fetch(`/api/community/posts/${parentPostId}?_t=${Date.now()}`, { cache: "no-store" })
+        const parentPostData = await parentPostRes.json()
+        if (parentPostRes.ok && parentPostData.post) {
+          setPost(parentPostData.post)
+          // Push the comment and its ancestors into threadStack so it shows the full chain
+          const chain = [...(commentData.ancestors || []), commentData.comment]
+          setThreadStack(chain)
+          // Increment views for the parent post
           fetch("/api/increment-view", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ type: "communityPost", id: found.id })
+            body: JSON.stringify({ type: "communityPost", id: parentPostData.post.id })
           }).catch(err => console.error("Increment view failed:", err))
+          return
         } else {
-          // ID might be a comment ID — try fetching it as a comment
-          try {
-            const commentRes = await fetch(`/api/community/comments/${id}?_t=${Date.now()}`, { cache: "no-store" })
-            const commentData = await commentRes.json()
-            if (commentRes.ok && commentData.success && commentData.comment) {
-              const parentPostId = commentData.comment.postId
-              const parentPost = data.posts.find((p: Post) => p.id === parentPostId)
-              if (parentPost) {
-                setPost(parentPost)
-                // Push the comment and its ancestors into threadStack so it shows the full chain
-                const chain = [...(commentData.ancestors || []), commentData.comment]
-                setThreadStack(chain)
-                // Increment views for the parent post
-                fetch("/api/increment-view", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ type: "communityPost", id: parentPost.id })
-                }).catch(err => console.error("Increment view failed:", err))
-              } else {
-                // Parent post not in current list, fetch all and try again
-                toast({ title: "Hata", description: "Ana gönderi bulunamadı.", variant: "destructive" })
-              }
-            } else {
-              toast({ title: "Hata", description: "Gönderi bulunamadı.", variant: "destructive" })
-            }
-          } catch {
-            toast({ title: "Hata", description: "Gönderi bulunamadı.", variant: "destructive" })
-          }
+          toast({ title: "Hata", description: "Ana gönderi bulunamadı.", variant: "destructive" })
         }
+      } else {
+        toast({ title: "Hata", description: "Gönderi bulunamadı.", variant: "destructive" })
       }
     } catch (err) {
       console.error(err)
@@ -695,20 +691,22 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
         const postId = postIdRef.current
         if (!postId) return
 
-        // 1. Poll post details
-        fetch(`/api/community/posts?_t=${Date.now()}`, { cache: "no-store" })
+        // 1. Poll post details directly
+        fetch(`/api/community/posts/${postId}?_t=${Date.now()}`, { cache: "no-store" })
           .then(res => res.json())
           .then(data => {
-            if (data.posts) {
-              const found = data.posts.find((p: Post) => p.id === postId)
-              if (found) {
-                setPost(prev => prev ? {
-                  ...prev,
-                  likesCount: found.likesCount,
-                  commentsCount: found.commentsCount,
-                  poll: found.poll
-                } : found)
-              }
+            if (data.post) {
+              setPost(prev => prev ? {
+                ...prev,
+                likesCount: data.post.likesCount,
+                commentsCount: data.post.commentsCount,
+                poll: data.post.poll,
+                isLiked: data.post.isLiked,
+                isBookmarked: data.post.isBookmarked,
+                isReposted: data.post.isReposted,
+                repostsCount: data.post.repostsCount,
+                views: data.post.views
+              } : data.post)
             }
           })
           .catch(err => console.error("Polling detail failed:", err))
