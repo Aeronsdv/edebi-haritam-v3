@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Brain, CircleAlert, ChevronRight, Clock, Eye, Pencil, Sparkles, UserPen, Volume2, VolumeX, X } from 'lucide-react';
+import { Brain, CircleAlert, ChevronRight, Clock, Eye, Pencil, Scale, Sparkles, UserPen, Volume2, VolumeX, X } from 'lucide-react';
 import aiGif from '@/public/ai.gif';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 import { useToast } from '@/components/ui/use-toast';
@@ -533,6 +533,13 @@ export default function BookDetailPage() {
             ) : (
               <button onClick={() => setShowTurkish(true)} className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center max-sm:hidden transition-all duration-200 active:scale-95 active:rounded-3xl "><Eye size={18} /> Türkçe</button>
             )}
+            <Link
+              href={`/karsilastir?ids=${book.id}`}
+              className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl dark:text-purple-300 text-purple-600"
+              title={showTurkish ? 'Bu eseri başka bir eserle AI ile karşılaştır' : 'Compare this work with AI'}
+            >
+              <Scale size={18} /> {showTurkish ? 'Karşılaştır' : 'Compare'}
+            </Link>
             {showTurkish ? (
               <button
                 onClick={handleAiExplore}

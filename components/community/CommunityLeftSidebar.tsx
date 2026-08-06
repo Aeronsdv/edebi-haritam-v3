@@ -16,6 +16,7 @@ import {
   Sparkles,
   Loader2,
   CheckCircle2,
+  GraduationCap,
 } from "lucide-react";
 
 interface DailyTask {
@@ -187,6 +188,7 @@ export function CommunityLeftSidebar({ showTasks = true }: { showTasks?: boolean
     { label: "Kütüphane", href: "/topluluk/kutuphane", icon: LibraryBig },
     { label: "Kulüpler", href: "/topluluk/kulupler", icon: Handshake },
     { label: "Etkinlikler", href: "/topluluk/etkinlikler", icon: Calendar },
+    { label: "Edebi Quiz", href: "/quiz", icon: GraduationCap },
     { label: "Edebi Harita", href: "/harita", icon: Map },
   ];
 

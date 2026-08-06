@@ -7,6 +7,12 @@ export const DAILY_TASKS_DEFINITIONS = {
     points: 25,
     description: "Topluluk merkezini ziyaret et.",
   },
+  QUIZ: {
+    title: "Günlük Edebi Quiz'i Tamamla",
+    target: 1,
+    points: 50,
+    description: "AI üretimli günlük 5 soruluk edebi quizi çöz.",
+  },
   EXPLORE: {
     title: "Eser veya Yazar Keşfet",
     target: 2,
@@ -64,7 +70,7 @@ export async function getDailyTasks(userId: string) {
     where: { userId, date: today },
   });
 
-  const order = ["LOGIN", "EXPLORE", "EVENT"];
+  const order = ["LOGIN", "QUIZ", "EXPLORE", "EVENT"];
   return updatedTasks.sort((a: any, b: any) => order.indexOf(a.taskType) - order.indexOf(b.taskType));
 }
 

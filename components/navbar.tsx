@@ -52,6 +52,18 @@ const discover: { title: string; href: string; description: string }[] = [
         "Favori eserlerinizi takip edin ve yeni eserler keşfedin.",
     },
     {
+        title: "Eser Karşılaştırma",
+        href: "/karsilastir",
+        description:
+        "İki veya daha fazla eseri tematik, dönemsel ve edebi akım açısından AI ile karşılaştırın.",
+    },
+    {
+        title: "Edebi Quiz",
+        href: "/quiz",
+        description:
+        "AI üretimli edebi sorularla bilginizi sınayın ve puan kazanın.",
+    },
+    {
         title: "Koleksiyonlar",
         href: "/koleksiyonlar",
         description:

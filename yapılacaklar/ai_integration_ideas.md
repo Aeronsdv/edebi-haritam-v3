@@ -136,21 +136,6 @@ konu alan ilk tiyatro eserlerinden biridir."
 
 ---
 
-### 6. 🔍 Doğal Dil ile Gelişmiş Arama
-**Nerede:** Navbar arama çubuğu
-**Nasıl:** Mevcut arama fonksiyonunu AI ile geliştirerek doğal dil sorguları desteklenir.
-
-```
-Mevcut: "Yahya Kemal" → Sadece isim eşleşmesi
-AI ile: "Cumhuriyet dönemi İstanbul şairleri" → Anlamsal arama
-AI ile: "En çok okunan romanlar" → Trend analizi
-AI ile: "Realizm akımı eserleri" → Kategori bazlı akıllı filtreleme
-```
-
-**Zorluk:** ⭐⭐⭐ Orta-Yüksek
-**Etki:** ⭐⭐⭐⭐⭐ Çok Yüksek
-
----
 
 ### 7. 📊 Kullanıcı Okuma Profili & İstatistik Analizi
 **Nerede:** Kullanıcı profil sayfası (UserProfileTabs)
