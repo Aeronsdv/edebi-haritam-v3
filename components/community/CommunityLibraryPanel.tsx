@@ -27,9 +27,11 @@ import {
   Upload,
   User,
   X,
+  Bot,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
+import { LibraryFeedbackModal } from "@/components/library/LibraryFeedbackModal";
 import { useSearchParams } from "next/navigation";
 
 const MDEditor = dynamic(
@@ -456,6 +458,7 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
   const [deletingWorkId, setDeletingWorkId] = React.useState<string | null>(null);
   const [followingWorkId, setFollowingWorkId] = React.useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = React.useState<DeleteConfirmation | null>(null);
+  const [feedbackTarget, setFeedbackTarget] = React.useState<{ title: string; content: string; categoryLabel: string } | null>(null);
   const viewedEntryIdsRef = React.useRef<Set<string>>(new Set());
 
   const searchParams = useSearchParams();
@@ -1206,7 +1209,17 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
                       <ChevronLeft size={16} />
                       Önceki
                     </button>
-                    <span className="text-sm font-bold">{entries.length ? `${currentIndex + 1}/${entries.length}` : "0/0"}</span>
+                    {currentEntry && (
+                      <button
+                        type="button"
+                        onClick={() => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] })}
+                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-sm font-bold text-white shadow-md shadow-blue-500/20 transition-all hover:scale-105 active:scale-95"
+                      >
+                        <Bot size={17} />
+                        AI Geri Bildirimi
+                        <Sparkles size={14} className="text-yellow-300" />
+                      </button>
+                    )}
                     <button type="button" disabled={currentIndex >= entries.length - 1} onClick={() => setSelectedEntry(entries[currentIndex + 1])} className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/70 px-4 text-sm font-bold disabled:opacity-40 dark:bg-black/20">
                       Sonraki
                       <ChevronRight size={16} />
@@ -1335,11 +1348,18 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
                     onEdit={currentEntry?.canEdit ? () => currentEntry && openEditModal(selectedWork, currentEntry) : undefined}
                     onDelete={currentEntry?.canEdit ? () => currentEntry && deleteEntry(currentEntry.id) : undefined}
                     deleting={deletingEntryId === currentEntry?.id}
+                    onGetFeedback={currentEntry ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
                   />
                 </div>
               </div>
             ) : (
-              <EntryReader entry={currentEntry} onEdit={currentEntry?.canEdit ? () => currentEntry && openEditModal(selectedWork, currentEntry) : undefined} onDelete={currentEntry?.canEdit ? () => currentEntry && deleteEntry(currentEntry.id) : undefined} deleting={deletingEntryId === currentEntry?.id} />
+              <EntryReader
+                entry={currentEntry}
+                onEdit={currentEntry?.canEdit ? () => currentEntry && openEditModal(selectedWork, currentEntry) : undefined}
+                onDelete={currentEntry?.canEdit ? () => currentEntry && deleteEntry(currentEntry.id) : undefined}
+                deleting={deletingEntryId === currentEntry?.id}
+                onGetFeedback={currentEntry ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
+              />
             )}
 
             {selectedWork.category === "POETRY" && currentEntry?.canEdit && (
@@ -1740,6 +1760,16 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
         )}
       </AnimatePresence>
 
+      {feedbackTarget && (
+        <LibraryFeedbackModal
+          isOpen={!!feedbackTarget}
+          onClose={() => setFeedbackTarget(null)}
+          title={feedbackTarget.title}
+          content={feedbackTarget.content}
+          categoryLabel={feedbackTarget.categoryLabel}
+        />
+      )}
+
       <style jsx global>{`
         .library-markdown .wmde-markdown,
         .library-poetry-markdown .wmde-markdown {
@@ -1846,12 +1876,14 @@ function EntryReader({
   onEdit,
   onDelete,
   deleting,
+  onGetFeedback,
 }: {
   entry: CommunityLibraryEntry | null;
   episodeLabel?: string;
   onEdit?: () => void;
   onDelete?: () => void;
   deleting?: boolean;
+  onGetFeedback?: () => void;
 }) {
   if (!entry) {
     return (
@@ -1892,22 +1924,35 @@ function EntryReader({
           {entry.fileSize ? <span className="text-xs opacity-70">({formatFileSize(entry.fileSize)})</span> : null}
         </Link>
       )}
-      {(onEdit || onDelete) && (
-        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
-          {onEdit && (
-            <button type="button" onClick={onEdit} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-              <Pencil size={16} />
-              Düzenle
-            </button>
-          )}
-          {onDelete && (
-            <button type="button" onClick={onDelete} disabled={deleting} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300">
-              {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-              Sil
-            </button>
-          )}
-        </div>
-      )}
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-black/5 pt-4 dark:border-white/5">
+        {onGetFeedback ? (
+          <button
+            type="button"
+            onClick={onGetFeedback}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-sm font-bold text-white shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] hover:from-blue-700 hover:to-indigo-700"
+          >
+            <Bot size={17} />
+            <span>AI Geri Bildirimi Al</span>
+            <Sparkles size={14} className="text-yellow-300" />
+          </button>
+        ) : <div />}
+        {(onEdit || onDelete) && (
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            {onEdit && (
+              <button type="button" onClick={onEdit} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                <Pencil size={16} />
+                Düzenle
+              </button>
+            )}
+            {onDelete && (
+              <button type="button" onClick={onDelete} disabled={deleting} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300">
+                {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                Sil
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
