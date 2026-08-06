@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import MapComponent from '@/components/maps/map';
 import SidePanel from '@/components/maps/SidePanel';
+import SmartRouteModal from '@/components/maps/SmartRouteModal';
 import { MarkerCategory } from '@prisma/client';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
@@ -41,6 +42,7 @@ export default function ClientMap() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
+  const [isSmartRouteModalOpen, setIsSmartRouteModalOpen] = useState(false);
   const { incrementRouteView } = useViewIncrement();
 
   // Fetch initial data
@@ -128,6 +130,11 @@ export default function ClientMap() {
   };
 
   const handleRouteSelect = async (routeId: string) => {
+    if (!routeId) {
+      setSelectedRoute(null);
+      return;
+    }
+
     const route = routes.find(r => r.id === routeId) || null;
     setSelectedRoute(route);
     
@@ -150,6 +157,20 @@ export default function ClientMap() {
         console.error('Görüntülenme sayısı güncellenirken hata oluştu:', error);
       }
     }
+  };
+
+  const handlePreviewSmartRoute = (aiRouteData: { title: string; description: string; markerIds: string[] }) => {
+    const routeMarkers = aiRouteData.markerIds
+      .map(id => markers.find(m => m.id === id))
+      .filter(Boolean) as Marker[];
+
+    setSelectedRoute({
+      id: 'ai-smart-route-preview',
+      title: aiRouteData.title,
+      description: aiRouteData.description,
+      views: 0,
+      markers: routeMarkers,
+    });
   };
 
   return (
@@ -176,9 +197,17 @@ export default function ClientMap() {
             onRouteSelect={handleRouteSelect}
             selectedRoute={selectedRoute}
             isLoading={isLoading}
+            onOpenSmartRouteModal={() => setIsSmartRouteModalOpen(true)}
           />
         </div>
       </div>
+
+      {/* AI Smart Route Modal */}
+      <SmartRouteModal 
+        isOpen={isSmartRouteModalOpen}
+        onClose={() => setIsSmartRouteModalOpen(false)}
+        onPreviewOnMap={handlePreviewSmartRoute}
+      />
     </div>
   );
 }

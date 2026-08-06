@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { Search, MapPin, X, Filter, Route, Plus, Eye } from 'lucide-react';
+import { Search, MapPin, X, Filter, Route, Plus, Eye, Sparkles } from 'lucide-react';
 import { MarkerCategory } from '@prisma/client';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,6 +36,7 @@ interface SidePanelProps {
   onRouteSelect: (routeId: string) => void;
   selectedRoute: Route | null;
   isLoading?: boolean;
+  onOpenSmartRouteModal?: () => void;
 }
 
 export default function SidePanel({
@@ -47,7 +48,8 @@ export default function SidePanel({
   popularRoutes,
   onRouteSelect,
   selectedRoute,
-  isLoading = false
+  isLoading = false,
+  onOpenSmartRouteModal
 }: SidePanelProps) {
   const [searchInputValue, setSearchInputValue] = useState(searchTerm);
 
@@ -221,16 +223,29 @@ export default function SidePanel({
             </Card>
           )}
           
-          {/* Rota Oluştur Butonu */}
-          <Button
-            onClick={navigateToCreateRoute}
-            className="w-full rounded-xl !bg-blue-600 hover:!bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
-            variant="default"
-            disabled={isLoading}
-          >
-            <Plus size={16} className="mr-2" />
-            Rota Oluştur
-          </Button>
+          {/* AI Akıllı Rota Planlayıcı & Rota Oluştur Butonları */}
+          <div className="space-y-2">
+            {onOpenSmartRouteModal && (
+              <Button
+                onClick={onOpenSmartRouteModal}
+                className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+                disabled={isLoading}
+              >
+                <Sparkles size={16} className="mr-2 animate-pulse" />
+                AI Akıllı Rota Planlayıcı
+              </Button>
+            )}
+
+            <Button
+              onClick={navigateToCreateRoute}
+              className="w-full rounded-xl dark:bg-white/10 bg-black/5 hover:dark:bg-white/20 hover:bg-black/10 dark:text-white text-neutral-900 border dark:border-white/10 border-black/10 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              variant="outline"
+              disabled={isLoading}
+            >
+              <Plus size={16} className="mr-2" />
+              Manuel Rota Oluştur
+            </Button>
+          </div>
           
           {/* Popüler Rotalar */}
           <div className="space-y-3">

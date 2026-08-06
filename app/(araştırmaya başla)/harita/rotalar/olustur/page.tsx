@@ -13,7 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Filter, MapPin, Users, GraduationCap, Briefcase, Home, Cross, GripVertical, LayoutList, Map as MapIcon } from 'lucide-react';
+import { Search, Filter, MapPin, Users, GraduationCap, Briefcase, Home, Cross, GripVertical, LayoutList, Map as MapIcon, Sparkles } from 'lucide-react';
+import SmartRouteModal from '@/components/maps/SmartRouteModal';
 import {
   DndContext,
   closestCenter,
@@ -205,6 +206,8 @@ export default function CreateRoutePage() {
     });
   }, [markers, searchQuery, selectedCategories]);
 
+  const [isSmartRouteModalOpen, setIsSmartRouteModalOpen] = useState(false);
+
   useEffect(() => {
     // API'den işaretçileri çek
     const fetchMarkers = async () => {
@@ -213,6 +216,33 @@ export default function CreateRoutePage() {
         const response = await fetch('/api/markers');
         const data = await response.json();
         setMarkers(data);
+
+        // Check if there is an AI suggested route in sessionStorage
+        const savedAiRoute = sessionStorage.getItem('ai_suggested_route');
+        if (savedAiRoute) {
+          try {
+            const parsed = JSON.parse(savedAiRoute);
+            if (parsed.title) {
+              setFormData({
+                title: parsed.title.slice(0, 30),
+                description: parsed.description || '',
+                markerIds: parsed.markerIds || [],
+              });
+              const matched = (parsed.markerIds || [])
+                .map((id: string) => data.find((m: Marker) => m.id === id))
+                .filter(Boolean) as Marker[];
+              setSelectedMarkers(matched);
+              toast({
+                title: '✨ AI Rota Önerisi Yüklendi',
+                description: `"${parsed.title}" rotası ${matched.length} durakla forma başarıyla aktarıldı.`,
+              });
+            }
+          } catch (err) {
+            console.error('Failed to parse AI route from sessionStorage:', err);
+          } finally {
+            sessionStorage.removeItem('ai_suggested_route');
+          }
+        }
       } catch (error) {
         console.error('İşaretçiler çekilirken hata oluştu:', error);
         toast({
@@ -389,24 +419,36 @@ function MapBounds({ markers }: { markers: Marker[] }) {
     <div className="pb-24">
       <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8 w-full">
-          <button
-            onClick={() => router.back()}
-            className="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500 hover:bg-blue-600 transition-colors"
-          >
-            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <div>
-            <h4 className="text-4xl font-semibold dark:text-white mb-2">Rota Oluştur</h4>
-            <div className="flex items-center gap-4 dark:text-neutral-400 text-neutral-500">
-              <div className="flex items-center gap-1">
-                <MapPin className="w-4 h-4" />
-                <span>Edebi figürler için özel rotalar oluşturun</span>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 w-full">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.back()}
+              type="button"
+              className="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500 hover:bg-blue-600 transition-colors"
+            >
+              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <div>
+              <h4 className="text-4xl font-semibold dark:text-white mb-2">Rota Oluştur</h4>
+              <div className="flex items-center gap-4 dark:text-neutral-400 text-neutral-500">
+                <div className="flex items-center gap-1">
+                  <MapPin className="w-4 h-4" />
+                  <span>Edebi figürler için özel rotalar oluşturun</span>
+                </div>
               </div>
             </div>
           </div>
+
+          <Button
+            type="button"
+            onClick={() => setIsSmartRouteModalOpen(true)}
+            className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium shadow-lg shadow-blue-500/20 px-5 py-6 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+          >
+            <Sparkles className="w-5 h-5 mr-2 animate-pulse" />
+            AI Akıllı Rota Önerisi Al
+          </Button>
         </div>
       
         <form onSubmit={handleSubmit} className="w-full space-y-8">
@@ -926,6 +968,27 @@ function MapBounds({ markers }: { markers: Marker[] }) {
           </div>
         </form>
       </section>
+
+      {/* AI Smart Route Modal */}
+      <SmartRouteModal
+        isOpen={isSmartRouteModalOpen}
+        onClose={() => setIsSmartRouteModalOpen(false)}
+        onPreviewOnMap={(routeData) => {
+          setFormData({
+            title: routeData.title.slice(0, 30),
+            description: routeData.description || '',
+            markerIds: routeData.markerIds || [],
+          });
+          const matched = (routeData.markerIds || [])
+            .map((id: string) => markers.find((m: Marker) => m.id === id))
+            .filter(Boolean) as Marker[];
+          setSelectedMarkers(matched);
+          toast({
+            title: '✨ AI Rota Önerisi Yüklendi',
+            description: `"${routeData.title}" rotası ${matched.length} durakla düzenleyiciye aktarıldı.`,
+          });
+        }}
+      />
     </div>
   );
 }
