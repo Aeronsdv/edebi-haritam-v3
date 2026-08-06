@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {  try {
     }
 
     const body = await request.json();
-    const { title, description, banner, bannerPosition } = body;
+    const { title, description, banner, bannerPosition, bookIds, artistIds } = body;
 
     if (!title) {
       return NextResponse.json({ error: "Title is required" }, { status: 400 });
@@ -103,7 +103,13 @@ export async function POST(request: NextRequest) {  try {
         description,
         banner: banner || null,
         bannerPosition: bannerPosition || null,
-        userId: session.user.id
+        userId: session.user.id,
+        ...(Array.isArray(bookIds) && bookIds.length > 0
+          ? { books: { connect: bookIds.map((id: string) => ({ id })) } }
+          : {}),
+        ...(Array.isArray(artistIds) && artistIds.length > 0
+          ? { artists: { connect: artistIds.map((id: string) => ({ id })) } }
+          : {}),
       }
     });
 
