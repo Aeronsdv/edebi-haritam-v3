@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { UserProfileTabs } from '@/components/UserProfileTabs';
 import { ProfilePostsList } from '@/components/ProfilePostsList';
 import { PersonalizedRecommendationsTab } from '@/components/PersonalizedRecommendationsTab';
+import { LiteraryIdentityCard } from '@/components/LiteraryIdentityCard';
 import Link from 'next/link';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
 import { UserHeaderClient } from '@/components/UserHeaderClient';
@@ -426,6 +427,15 @@ export default async function UserProfilePage({
             />
           }
           postsTab={<ProfilePostsList initialPosts={user.communityPosts} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
+          literaryIdentityTab={
+            <LiteraryIdentityCard
+              userId={user.id}
+              isOwnProfile={isOwnProfile}
+              userName={user.name}
+              themeColor={user.themeColor}
+              buttonColor={user.buttonColor}
+            />
+          }
           routesTab={<RoutesTab routes={user.routes} themeColor={user.themeColor} />}
           collectionsTab={<CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
           recommendationsTab={isOwnProfile ? <PersonalizedRecommendationsTab /> : null}

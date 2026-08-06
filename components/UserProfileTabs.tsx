@@ -11,6 +11,7 @@ interface UserProfileTabsProps {
   routesTab: React.ReactNode;
   collectionsTab: React.ReactNode;
   recommendationsTab?: React.ReactNode;
+  literaryIdentityTab?: React.ReactNode;
   postsCount: number;
   routesCount: number;
   collectionsCount: number;
@@ -71,6 +72,7 @@ export function UserProfileTabs({
   routesTab,
   collectionsTab,
   recommendationsTab,
+  literaryIdentityTab,
   postsCount,
   routesCount,
   collectionsCount,
@@ -82,12 +84,20 @@ export function UserProfileTabs({
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const tabs = [
+  const tabs: { id: string; label: string; icon: any; count: number | null }[] = [
     { id: 'achievements', label: 'Başarımlar', icon: Trophy, count: null },
+  ];
+
+  if (literaryIdentityTab) {
+    const { Sparkles } = require('lucide-react');
+    tabs.push({ id: 'literaryIdentity', label: 'Edebi Kimlik', icon: Sparkles, count: null });
+  }
+
+  tabs.push(
     { id: 'posts', label: 'Gönderiler', icon: MessageSquare, count: postsCount },
     { id: 'routes', label: 'Rotalar', icon: MapPin, count: routesCount },
-    { id: 'collections', label: 'Koleksiyonlar', icon: BookOpen, count: collectionsCount },
-  ];
+    { id: 'collections', label: 'Koleksiyonlar', icon: BookOpen, count: collectionsCount }
+  );
 
   if (recommendationsTab) {
     const { Brain } = require('lucide-react');
@@ -138,6 +148,11 @@ export function UserProfileTabs({
       '--sliding-tabs-indicator-color': activeIndicatorColor,
     }),
   } as React.CSSProperties;
+
+  const gridColsClass =
+    tabs.length === 6 ? 'grid-cols-6' :
+    tabs.length === 5 ? 'grid-cols-5' :
+    'grid-cols-4';
 
   return (
     <div ref={containerRef} className="space-y-8" style={customStyles}>
@@ -227,7 +242,7 @@ export function UserProfileTabs({
       <div className="hidden md:block">
         <SlidingTabs defaultValue={activeTab} className="space-y-8" onValueChange={setActiveTab}>
           <SlidingTabsList
-            className={`grid w-full ${recommendationsTab ? 'grid-cols-5' : 'grid-cols-4'} dark:bg-white/5 bg-white backdrop-blur-sm border-2 dark:border-white/5 border-neutral-200/80 rounded-3xl p-2 gap-2 overflow-hidden shadow-sm`}
+            className={`grid w-full ${gridColsClass} dark:bg-white/5 bg-white backdrop-blur-sm border-2 dark:border-white/5 border-neutral-200/80 rounded-3xl p-2 gap-2 overflow-hidden shadow-sm`}
             style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
           >
             {tabs.map((tab) => {
@@ -257,6 +272,7 @@ export function UserProfileTabs({
       {/* Active Tab Content */}
       <div className="mt-6">
         {activeTab === 'achievements' && achievementsTab}
+        {activeTab === 'literaryIdentity' && literaryIdentityTab}
         {activeTab === 'posts' && postsTab}
         {activeTab === 'routes' && routesTab}
         {activeTab === 'collections' && collectionsTab}
