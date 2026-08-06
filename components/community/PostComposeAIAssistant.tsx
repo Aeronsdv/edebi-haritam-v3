@@ -170,11 +170,11 @@ export function PostComposeAIAssistant({
         disabled={disabled}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold text-xs transition-all border ${
           dropdownOpen
-            ? "bg-purple-600 text-white border-purple-500 shadow-md shadow-purple-500/20"
-            : "bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-blue-500/10 hover:from-purple-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-purple-600 dark:text-purple-300 border-purple-500/20 hover:border-purple-500/40"
+            ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20"
+            : "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 hover:from-blue-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-blue-600 dark:text-blue-300 border-blue-500/20 hover:border-blue-500/40"
         }`}
       >
-        <Sparkles size={13} className="text-purple-500 animate-pulse" />
+        <Sparkles size={13} className="text-blue-500 animate-pulse" />
         <span>🤖 AI ile Geliştir</span>
         <ChevronDown
           size={12}
@@ -194,13 +194,13 @@ export function PostComposeAIAssistant({
           >
             <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-black/5 dark:border-white/5 mb-1 flex items-center justify-between">
               <span>AI Yazı Asistanı</span>
-              <Bot size={12} className="text-purple-500" />
+              <Bot size={12} className="text-blue-500" />
             </div>
 
             <button
               type="button"
               onClick={() => handleSelectOption("refine", "✨ Metni İyileştir")}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left text-neutral-700 dark:text-neutral-200"
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left text-neutral-700 dark:text-neutral-200"
             >
               <Wand2 size={14} className="text-purple-500" />
               <span>Metni İyileştir</span>
@@ -258,7 +258,7 @@ export function PostComposeAIAssistant({
               {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-3">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                  <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                     <Sparkles size={18} />
                   </div>
                   <h3 className="text-base font-bold text-neutral-900 dark:text-white">
@@ -277,7 +277,7 @@ export function PostComposeAIAssistant({
               {/* Loading State */}
               {modalState.loading ? (
                 <div className="py-12 flex flex-col items-center justify-center gap-3">
-                  <Loader2 size={32} className="animate-spin text-purple-600 dark:text-purple-400" />
+                  <Loader2 size={32} className="animate-spin text-blue-600 dark:text-blue-400" />
                   <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
                     Yapay zeka önerinizi hazırlıyor...
                   </p>

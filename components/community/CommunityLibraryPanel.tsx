@@ -1348,7 +1348,7 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
                     onEdit={currentEntry?.canEdit ? () => currentEntry && openEditModal(selectedWork, currentEntry) : undefined}
                     onDelete={currentEntry?.canEdit ? () => currentEntry && deleteEntry(currentEntry.id) : undefined}
                     deleting={deletingEntryId === currentEntry?.id}
-                    onGetFeedback={currentEntry ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
+                    onGetFeedback={currentEntry?.canEdit ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
                   />
                 </div>
               </div>
@@ -1358,7 +1358,7 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
                 onEdit={currentEntry?.canEdit ? () => currentEntry && openEditModal(selectedWork, currentEntry) : undefined}
                 onDelete={currentEntry?.canEdit ? () => currentEntry && deleteEntry(currentEntry.id) : undefined}
                 deleting={deletingEntryId === currentEntry?.id}
-                onGetFeedback={currentEntry ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
+                onGetFeedback={currentEntry?.canEdit ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
               />
             )}
 

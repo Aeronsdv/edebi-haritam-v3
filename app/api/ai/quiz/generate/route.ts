@@ -1,5 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { getTodayDateString } from '@/lib/daily-tasks';
 import { prisma } from '@/lib/prisma';
+import { cookies } from 'next/headers';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 
@@ -42,7 +45,7 @@ const FALLBACK_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 'fb-3',
-    question: '"İnce Memed" roman serisiyle tanınan usta yazarımız kimdir?',
+    question: '"İnce Memed" roman serisiyle tanınan yazarımız kimdir?',
     options: ['Orhan Kemal', 'Yaşar Kemal', 'Kemal Tahir', 'Sabahattin Ali'],
     correctIndex: 1,
     explanation: 'Yaşar Kemal, Çukurova insanının yaşamını ve destansı başkaldırısını anlatan İnce Memed serisinin dünyaca ünlü yazarıdır.',
@@ -147,6 +150,43 @@ export async function POST() {
 
 async function generateQuiz() {
   try {
+    const today = getTodayDateString();
+
+    // 1. Check HTTP-Only Cookie
+    const cookieStore = await cookies();
+    const quizCookie = cookieStore.get('edebi_quiz_completed')?.value;
+    if (quizCookie === today) {
+      return NextResponse.json({
+        success: true,
+        alreadyCompleted: true,
+        message: 'Bugünün günlük edebi quizini zaten tamamladınız.',
+      });
+    }
+
+    // 2. Check DB for logged-in user daily task status
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+
+    if (userId) {
+      const dailyTask = await (prisma as any).userDailyTask.findUnique({
+        where: {
+          userId_taskType_date: {
+            userId,
+            taskType: 'QUIZ',
+            date: today,
+          },
+        },
+      });
+
+      if (dailyTask && (dailyTask.completed || dailyTask.progress >= 1)) {
+        return NextResponse.json({
+          success: true,
+          alreadyCompleted: true,
+          message: 'Bugünün günlük edebi quizini zaten tamamladınız.',
+        });
+      }
+    }
+
     const [books, artists] = await Promise.all([
       prisma.book.findMany({
         take: 8,

@@ -107,6 +107,7 @@ export function CommunityDailyTasks() {
                     <div className="flex flex-col">
                       <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
                         {task.taskType === "LOGIN" && "Giriş Görevi"}
+                        {task.taskType === "QUIZ" && "Quiz Puanı"}
                         {task.taskType === "EXPLORE" && "Keşif Görevi"}
                         {task.taskType === "EVENT" && "Katılım Görevi"}
                       </span>
@@ -228,6 +229,7 @@ export function CommunityLeftSidebar({ showTasks = true }: { showTasks?: boolean
                         {item.label === "Kütüphane" && "Sende bir kitap yaz!"}
                         {item.label === "Kulüpler" && "Kulüpleri keşfet"}
                         {item.label === "Etkinlikler" && "Etkinlikleri keşfet"}
+                        {item.label === "Edebi Quiz" && "Quiz çöz, XP & puan kazan"}
                         {item.label === "Edebi Harita" && "Sanal haritayı keşfet"}
                       </p>
                     </div>

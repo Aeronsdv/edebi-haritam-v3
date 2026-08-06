@@ -7,7 +7,7 @@ import { awardClubLibraryUserPointsTx, canSeeEntry, getClubAccess, LIBRARY_ENTRY
 import { canSeeEntry as canSeeCommunityEntry, LIBRARY_ENTRY_VIEW_POINTS as COMMUNITY_LIBRARY_ENTRY_VIEW_POINTS } from '@/lib/community-library';
 import { progressDailyTask } from "@/lib/daily-tasks";
 
-type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry' | 'communityPost';
+type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry' | 'communityPost' | 'quiz';
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,6 +24,20 @@ export async function POST(request: NextRequest) {
     // Get the current user from session
     const session = await getServerSession(authOptions);
     if (!session?.user?.email) {
+      if (type === 'quiz') {
+        const { cookies } = await import('next/headers');
+        const cookieStore = await cookies();
+        const quizCookie = cookieStore.get('edebi_quiz_completed')?.value;
+        const today = new Date().toLocaleDateString('sv-SE');
+        if (quizCookie === today) {
+          return NextResponse.json(
+            { message: 'Bugün zaten quiz çözdünüz', alreadyCompleted: true },
+            { status: 200 }
+          );
+        }
+        return NextResponse.json({ success: true, message: 'Quiz çözülebilir', alreadyCompleted: false }, { status: 200 });
+      }
+
       return NextResponse.json(
         { error: 'Oturum açmanız gerekiyor' },
         { status: 401 }
@@ -396,9 +410,31 @@ export async function POST(request: NextRequest) {
         });
         break;
 
+      case 'quiz': {
+        const today = new Date().toLocaleDateString('sv-SE');
+        const dailyTask = await (prisma as any).userDailyTask.findUnique({
+          where: {
+            userId_taskType_date: {
+              userId: user.id,
+              taskType: 'QUIZ',
+              date: today,
+            },
+          },
+        });
+
+        if (dailyTask && (dailyTask.completed || dailyTask.progress >= 1)) {
+          return NextResponse.json(
+            { message: 'Bugün zaten quiz çözdünüz', alreadyCompleted: true },
+            { status: 200 }
+          );
+        }
+
+        return NextResponse.json({ success: true, message: 'Quiz çözülebilir', alreadyCompleted: false }, { status: 200 });
+      }
+
       default:
         return NextResponse.json(
-          { error: 'Geçersiz tip. artist, book, route veya collection olmalı' },
+          { error: 'Geçersiz tip. artist, book, route, collection veya quiz olmalı' },
           { status: 400 }
         );
     }

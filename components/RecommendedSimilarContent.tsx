@@ -33,7 +33,7 @@ interface RecommendedSimilarContentProps {
 export function RecommendedSimilarContent({
   itemId,
   itemType,
-  title = 'Bu İçeriği İnceleyenler İçin AI Önerileri',
+  title = 'Bunlarada Bir Göz At',
 }: RecommendedSimilarContentProps) {
   const [items, setItems] = useState<RecommendedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,6 +59,21 @@ export function RecommendedSimilarContent({
     }
   }, [itemId, itemType]);
 
+  const getTypeName = (type: string) => {
+    switch (type) {
+      case 'book':
+        return 'Eser';
+      case 'artist':
+        return 'Sanatçı';
+      case 'collection':
+        return 'Koleksiyon';
+      case 'route':
+        return 'Rota';
+      default:
+        return 'İçerik';
+    }
+  };
+
   if (loading) {
     return (
       <div className="mt-12 space-y-4">
@@ -75,18 +90,14 @@ export function RecommendedSimilarContent({
   if (items.length === 0) return null;
 
   return (
-    <div className="mt-16 pt-8 border-t dark:border-white/10 border-black/10">
+    <div className="mt-16 dark:border-white/10 border-black/10">
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/20">
+        <div className="p-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 text-white ">
           <Brain size={20} />
         </div>
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-xl font-bold dark:text-white text-neutral-900">{title}</h3>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 rounded-full">
-              <Image src={aiGif} alt="AI" width={12} height={12} unoptimized className="inline-block" />
-              Yapay Zeka
-            </span>
           </div>
           <p className="text-xs dark:text-neutral-400 text-neutral-600">
             Anlamsal ve tür bağıntılarına göre AI tarafından önerilen benzer edebi yapıtlar.
@@ -96,46 +107,39 @@ export function RecommendedSimilarContent({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {items.map((item) => (
-          <motion.div
+          <Link
             key={item.id + item.type}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-5 rounded-2xl dark:bg-neutral-900/60 bg-white border dark:border-white/10 border-neutral-200 shadow-sm hover:border-blue-500/40 transition-all flex flex-col justify-between"
+            href={item.url}
+            className="block h-full"
           >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-[11px] font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full border border-indigo-500/20">
-                  {item.badgeReason}
-                </span>
-                {item.metadata.bookType && (
-                  <span className="text-[11px] font-medium text-neutral-400">
-                    {item.metadata.bookType}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -3 }}
+              className="p-5 h-full rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-blue-500/40 transition-all duration-200 flex flex-col justify-between cursor-pointer group"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3 mb-2">
+                  <h4 className="text-base font-bold dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors line-clamp-1">
+                    {item.title}
+                  </h4>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full dark:bg-white/5 bg-black/5 dark:text-neutral-200 text-neutral-800 shrink-0">
+                    <span>{getTypeName(item.type)}</span>
+                    {item.metadata.artistName ? (
+                      <span className="text-blue-500"> • </span>
+                    ) : null}
+                    {item.metadata.artistName && (
+                      <span className="font-normal opacity-85">{item.metadata.artistName}</span>
+                    )}
                   </span>
-                )}
+                </div>
+
+                <p className="text-xs dark:text-neutral-400 text-neutral-500 line-clamp-2 mt-2 leading-relaxed">
+                  {item.aiExplanation || item.description}
+                </p>
               </div>
-
-              <h4 className="text-base font-bold dark:text-white text-neutral-900 line-clamp-1">
-                {item.title}
-              </h4>
-              {item.metadata.artistName && (
-                <p className="text-xs font-medium text-blue-400 mt-0.5">✍️ {item.metadata.artistName}</p>
-              )}
-
-              <p className="text-xs dark:text-neutral-300 text-neutral-600 line-clamp-2 mt-2 leading-relaxed font-serif italic">
-                &ldquo;{item.aiExplanation}&rdquo;
-              </p>
-            </div>
-
-            <div className="mt-4 pt-2 border-t dark:border-white/5 border-black/5 flex justify-end">
-              <Link
-                href={item.url}
-                className="inline-flex items-center gap-1 text-xs font-bold text-blue-500 hover:text-blue-400 transition-colors"
-              >
-                İncele
-                <ChevronRight size={14} />
-              </Link>
-            </div>
-          </motion.div>
+            </motion.div>
+          </Link>
         ))}
       </div>
     </div>

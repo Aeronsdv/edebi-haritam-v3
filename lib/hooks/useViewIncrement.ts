@@ -3,11 +3,12 @@
 import { useState, useCallback } from 'react';
 import { useAchievementToast } from './useAchievementToast';
 
-type ViewType = 'artist' | 'book' | 'route' | 'collection';
+type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'quiz';
 
 interface ViewResult {
   success: boolean;
   message?: string;
+  alreadyCompleted?: boolean;
 }
 
 export function useViewIncrement() {
@@ -28,7 +29,13 @@ export function useViewIncrement() {
         body: JSON.stringify({ type, id }),
       });
 
-      const data = await response.json();
+      const text = await response.text();
+      let data: any = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = {};
+      }
       
       if (response.ok) {
         if (data.unlockedAchievements && Array.isArray(data.unlockedAchievements)) {
@@ -36,10 +43,10 @@ export function useViewIncrement() {
             showAchievementToast(achievement);
           });
         }
-        return { success: true, message: data.message };
+        return { success: true, message: data.message, alreadyCompleted: data.alreadyCompleted };
       } else {
-        setError(data.error);
-        return { success: false, message: data.error };
+        setError(data.error || 'İşlem gerçekleştirilemedi');
+        return { success: false, message: data.error, alreadyCompleted: data.alreadyCompleted };
       }
     } catch (err) {
       const errorMessage = 'Görüntülenme sayısı artırılırken hata oluştu';
@@ -66,12 +73,17 @@ export function useViewIncrement() {
     return incrementView('collection', collectionId);
   }, [incrementView]);
 
+  const incrementQuizView = useCallback(async (): Promise<ViewResult> => {
+    return incrementView('quiz', 'daily-quiz');
+  }, [incrementView]);
+
   return {
     incrementView,
     incrementArtistView,
     incrementBookView,
     incrementRouteView,
     incrementCollectionView,
+    incrementQuizView,
     loading,
     error
   };

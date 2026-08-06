@@ -438,7 +438,14 @@ export default async function UserProfilePage({
           }
           routesTab={<RoutesTab routes={user.routes} themeColor={user.themeColor} />}
           collectionsTab={<CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
-          recommendationsTab={isOwnProfile ? <PersonalizedRecommendationsTab /> : null}
+          recommendationsTab={
+            isOwnProfile ? (
+              <PersonalizedRecommendationsTab
+                themeColor={user.themeColor}
+                buttonColor={user.buttonColor}
+              />
+            ) : null
+          }
         />
       </div>
     </TooltipProvider>

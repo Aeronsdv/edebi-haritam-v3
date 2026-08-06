@@ -11,13 +11,14 @@ import BackButton from "@/components/BackButton";
 import { useToast } from "@/components/ui/use-toast";
 import { BannerUploadSection } from "@/components/BannerUploadSection";
 import { SmartCollectionGenerator } from "@/components/collections/SmartCollectionGenerator";
-import { BookOpen, User } from "lucide-react";
+import { BookOpen, User, Sparkles, X } from "lucide-react";
 
 export default function NewCollectionPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -86,6 +87,7 @@ export default function NewCollectionPage() {
         title: "🎉 Koleksiyon Oluşturuldu!",
         description: `"${title}" koleksiyonu ${bookIds.length + artistIds.length} öğe ile başarıyla oluşturuldu.`,
       });
+      setIsAiModalOpen(false);
       router.push(`/koleksiyonlar/${collection.id || ""}`);
     } catch (error: any) {
       toast({
@@ -108,6 +110,11 @@ export default function NewCollectionPage() {
     });
     setAttachedBookIds(bookIds);
     setAttachedArtistIds(artistIds);
+    setIsAiModalOpen(false);
+    toast({
+      title: "✨ Öneri Uygulandı!",
+      description: "Yapay zeka tarafından hazırlanan başlık, açıklama ve ögeler forma aktarıldı.",
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -171,18 +178,24 @@ export default function NewCollectionPage() {
   return (
     <div className="container mx-auto p-4">
       <div className="max-w-2xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <BackButton />
-          <h1 className="text-2xl font-bold">Yeni Koleksiyon</h1>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <BackButton />
+            <h1 className="text-2xl font-bold">Yeni Koleksiyon</h1>
+          </div>
+
+          {/* AI Öneri Modal Açma Butonu */}
+          <button
+            type="button"
+            onClick={() => setIsAiModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition-all hover:scale-105 active:scale-95 shrink-0"
+          >
+            <Sparkles size={16} />
+            <span>AI ile Öneri Al</span>
+          </button>
         </div>
 
-        {/* AI Smart Collection Generator */}
-        <SmartCollectionGenerator
-          onApplyRecommendation={handleApplyRecommendationFromAi}
-          onDirectCreate={handleDirectCreateFromAi}
-        />
-
-        <form onSubmit={handleSubmit} className="space-y-4 border-t border-black/5 pt-6 dark:border-white/5">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2 flex flex-col">
             <label htmlFor="title" className="text-sm font-medium">
               Başlık
@@ -256,6 +269,42 @@ export default function NewCollectionPage() {
           </Button>
         </form>
       </div>
+
+      {/* AI ÖNERİ MODAL DIALOG */}
+      {isAiModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl dark:bg-neutral-900/95 bg-white/95 border-2 dark:border-white/10 border-black/10 p-6 md:p-8 backdrop-blur-xl shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-4 border-b dark:border-white/10 border-black/10 gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2 flex-wrap">
+                    Akıllı Koleksiyon Oluşturucu
+                  </h2>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+                    Bir tema yazın, yapay zekâ veritabanınızdaki eser ve sanatçılardan ideal bir koleksiyon oluştursun.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAiModalOpen(false)}
+                className="p-2.5 rounded-2xl dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 text-neutral-400 hover:text-white transition-all border border-transparent dark:hover:border-white/10 shrink-0"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <SmartCollectionGenerator
+              onApplyRecommendation={handleApplyRecommendationFromAi}
+              onDirectCreate={handleDirectCreateFromAi}
+              hideHeader
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

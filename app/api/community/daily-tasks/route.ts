@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
     const formattedTasks = tasks.map((task: any) => {
       let title = "";
       if (task.taskType === "LOGIN") title = "Günlük Giriş Yap";
+      else if (task.taskType === "QUIZ") title = "Günlük Edebi Quiz'i Tamamla";
       else if (task.taskType === "EXPLORE") title = "Eser veya Yazar Keşfet";
       else if (task.taskType === "EVENT") title = "Topluluk Etkinliğine Katıl";
 

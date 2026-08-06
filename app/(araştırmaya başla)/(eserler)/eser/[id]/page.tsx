@@ -535,7 +535,7 @@ export default function BookDetailPage() {
             )}
             <Link
               href={`/karsilastir?ids=${book.id}`}
-              className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl dark:text-purple-300 text-purple-600"
+              className="hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 px-4 py-3 rounded-xl text-lg font-semibold flex gap-2 items-center transition-all duration-200 active:scale-95 active:rounded-3xl text-white"
               title={showTurkish ? 'Bu eseri başka bir eserle AI ile karşılaştır' : 'Compare this work with AI'}
             >
               <Scale size={18} /> {showTurkish ? 'Karşılaştır' : 'Compare'}

@@ -104,7 +104,7 @@ export function SizinIcinSection() {
           transition={{ duration: 0.6 }}
         >
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20">
+            <div className="p-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-600 text-white ">
               <Brain size={24} />
             </div>
             <div>
@@ -112,10 +112,6 @@ export function SizinIcinSection() {
                 <h2 className="text-3xl dark:text-white text-neutral-900 font-semibold tracking-tight">
                   Sizin İçin Öneriler
                 </h2>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 rounded-full backdrop-blur-md">
-                  <Image src={aiGif} alt="AI" width={16} height={16} unoptimized className="inline-block" />
-                  Yapay Zeka Destekli
-                </span>
               </div>
               <p className="text-sm dark:text-neutral-400 text-neutral-600 mt-1">
                 {isGuest
@@ -188,89 +184,78 @@ export function SizinIcinSection() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {recommendations.map((item, idx) => (
-              <motion.div
+              <Link
                 key={item.id + item.type}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: idx * 0.08 }}
-                className="group relative rounded-3xl dark:bg-neutral-900/60 bg-white/70 border dark:border-white/10 border-black/10 backdrop-blur-xl hover:border-blue-500/40 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-blue-500/5 flex flex-col justify-between overflow-hidden"
+                href={item.url}
+                className="block h-full"
               >
-                {/* Image Banner Header if available */}
-                {item.image && (
-                  <div className="relative h-44 w-full overflow-hidden">
-                    <Image
-                      src={item.image}
-                      alt={item.title}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-neutral-900/40 to-transparent" />
-                  </div>
-                )}
-
-                <div className="p-6 flex-1 flex flex-col justify-between">
-                  <div>
-                    {/* Badges */}
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-full dark:bg-white/10 bg-black/5 backdrop-blur-md dark:text-white text-neutral-800">
-                        {getTypeIcon(item.type)}
-                        {getTypeName(item.type)}
-                      </span>
-
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 rounded-full">
-                        <Sparkles size={12} />
-                        {item.badgeReason}
+                <motion.div
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: idx * 0.08 }}
+                  whileHover={{ y: -4 }}
+                  className="group relative h-full rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-blue-500/40 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
+                >
+                  {/* Image Banner Header if available, or fallback abstract gradient aura for uniform height */}
+                  {item.image ? (
+                    <div className="relative h-36 w-full overflow-hidden">
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-neutral-900/90 via-neutral-900/30 to-transparent" />
+                    </div>
+                  ) : (
+                    <div className="relative h-36 w-full overflow-hidden bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-blue-500/5 dark:from-indigo-950/60 dark:via-purple-950/40 dark:to-neutral-900 border-b dark:border-white/5 border-black/5 flex items-center justify-center">
+                      <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-gradient-to-br from-purple-500/25 to-blue-500/15 blur-2xl group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
+                      <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-gradient-to-tr from-blue-500/20 to-indigo-500/15 blur-xl pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-neutral-900/80 via-transparent to-transparent opacity-70" />
+                      <span className="relative z-10 font-bold text-sm tracking-widest uppercase dark:text-white/40 text-neutral-800/40 group-hover:text-blue-400 dark:group-hover:text-blue-300 transition-colors select-none">
+                        Edebi Haritam
                       </span>
                     </div>
+                  )}
 
-                    {/* Title */}
-                    <h3 className="text-xl font-bold dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors line-clamp-1">
-                      {item.title}
-                    </h3>
+                  <div className="p-6 flex-1 flex flex-col justify-between">
+                    <div>
+                      {/* Title & Eser/Yazar Badge Row */}
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <h3 className="text-xl font-bold dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors line-clamp-1">
+                          {item.title}
+                        </h3>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full dark:bg-white/5 bg-black/5 dark:text-neutral-200 text-neutral-800 shrink-0">
+                          <span>{getTypeName(item.type)}</span>
+                          {item.metadata.artistName ? (
+                            <span className="text-blue-500"> • </span>
+                          ) : null}
+                          {item.metadata.artistName && (
+                            <span className="font-normal opacity-85">{item.metadata.artistName}</span>
+                          )}
+                        </span>
+                      </div>
 
-                    {/* Metadata Subtitle */}
-                    {item.metadata.artistName && (
-                      <p className="text-xs font-medium text-blue-400 mt-1">
-                        ✍️ {item.metadata.artistName} {item.metadata.bookType ? `• ${item.metadata.bookType}` : ''}
-                      </p>
-                    )}
-                    {item.metadata.authorName && (
-                      <p className="text-xs font-medium text-emerald-400 mt-1">
-                        👤 Hazırlayan: {item.metadata.authorName}
-                      </p>
-                    )}
-                    {item.metadata.markerCount !== undefined && (
-                      <p className="text-xs font-medium text-amber-400 mt-1">
-                        📍 {item.metadata.markerCount} Duraklı Rota
-                      </p>
-                    )}
+                      {/* Metadata Subtitles if any non-artist metadata */}
+                      {item.metadata.authorName && (
+                        <p className="text-xs font-medium text-emerald-400 mt-1">
+                          👤 Hazırlayan: {item.metadata.authorName}
+                        </p>
+                      )}
+                      {item.metadata.markerCount !== undefined && (
+                        <p className="text-xs font-medium text-amber-400 mt-1">
+                          📍 {item.metadata.markerCount} Duraklı Rota
+                        </p>
+                      )}
 
-                    {/* Description */}
-                    <p className="text-sm dark:text-neutral-300 text-neutral-600 line-clamp-2 mt-3 leading-relaxed">
-                      {item.description}
-                    </p>
+                      {/* Description */}
+                      <p className="text-sm dark:text-neutral-300 text-neutral-600 line-clamp-2 mt-2 leading-relaxed">
+                        {item.description}
+                      </p>
+                    </div>
                   </div>
-
-                  {/* Actions Bar */}
-                  <div className="mt-6 pt-4 border-t dark:border-white/5 border-black/5 flex items-center justify-between gap-2">
-                    <button
-                      onClick={() => setSelectedExplanationItem(item)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-purple-400 hover:text-purple-300 transition-colors py-1.5 px-3 rounded-xl hover:bg-purple-500/10"
-                    >
-                      <Image src={aiGif} alt="AI" width={14} height={14} unoptimized className="inline-block" />
-                      AI Neden Önerdi?
-                    </button>
-
-                    <Link
-                      href={item.url}
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-blue-500 hover:text-blue-400 transition-all group-hover:translate-x-0.5"
-                    >
-                      İncele
-                      <ChevronRight size={16} />
-                    </Link>
-                  </div>
-                </div>
-              </motion.div>
+                </motion.div>
+              </Link>
             ))}
           </div>
         )}

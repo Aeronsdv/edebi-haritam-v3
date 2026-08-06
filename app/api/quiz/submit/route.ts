@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { progressDailyTask } from '@/lib/daily-tasks';
+import { progressDailyTask, getTodayDateString } from '@/lib/daily-tasks';
 import { prisma } from '@/lib/prisma';
+import { cookies } from 'next/headers';
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     const userId = session?.user?.id;
+    const today = getTodayDateString();
+
+    const cookieStore = await cookies();
 
     const body = await request.json();
     const { answers } = body as {
@@ -61,6 +65,15 @@ export async function POST(request: NextRequest) {
         });
       }
     }
+
+    // Set HTTP-Only Cookie so clearing localStorage cannot bypass daily limit
+    cookieStore.set('edebi_quiz_completed', today, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24, // 24 hours
+      path: '/',
+    });
 
     return NextResponse.json({
       success: true,

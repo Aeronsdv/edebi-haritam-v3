@@ -228,11 +228,11 @@ export default function SidePanel({
             {onOpenSmartRouteModal && (
               <Button
                 onClick={onOpenSmartRouteModal}
-                className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+                className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-700 hover:to-blue-700 text-white font-medium shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
                 disabled={isLoading}
               >
-                <Sparkles size={16} className="mr-2 animate-pulse" />
-                AI Akıllı Rota Planlayıcı
+                <Sparkles size={16} className="mr-2 " />
+                AI Rota Planlayıcı
               </Button>
             )}
 

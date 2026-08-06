@@ -26,6 +26,7 @@ import {
 import aiGif from '@/public/ai.gif';
 import { useToast } from '@/components/ui/use-toast';
 import { analytics } from '@/lib/analytics';
+import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
 interface QuizQuestion {
   id: string;
@@ -83,6 +84,7 @@ const REPLACEMENT_QUESTIONS_POOL: QuizQuestion[] = [
 export default function QuizPage() {
   const { data: session } = useSession();
   const { toast } = useToast();
+  const { incrementQuizView } = useViewIncrement();
 
   const [loading, setLoading] = useState(true);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
@@ -106,6 +108,8 @@ export default function QuizPage() {
   // 15 SECONDS COUNTDOWN TIMER STATE
   const [timeLeft, setTimeLeft] = useState(15);
 
+  const [alreadyCompleted, setAlreadyCompleted] = useState(false);
+
   const fetchQuestions = async () => {
     setLoading(true);
     setResults(null);
@@ -119,10 +123,32 @@ export default function QuizPage() {
     setTimeLeft(15);
     isBlurredRef.current = false;
 
+    const todayStr = new Date().toLocaleDateString('sv-SE');
+
+    // 1. Verify daily quiz status via increment-view API
+    const viewCheck = await incrementQuizView();
+    if (viewCheck.alreadyCompleted) {
+      setAlreadyCompleted(true);
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await fetch('/api/ai/quiz/generate');
-      const data = await res.json();
-      if (data.success && Array.isArray(data.questions)) {
+      const text = await res.text();
+      let data: any = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = {};
+      }
+
+      if (data.alreadyCompleted) {
+        setAlreadyCompleted(true);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('edebi_quiz_completed_date', todayStr);
+        }
+      } else if (data.success && Array.isArray(data.questions)) {
         setQuestions(data.questions);
         setIsAiGenerated(Boolean(data.isAiGenerated));
       }
@@ -327,10 +353,19 @@ export default function QuizPage() {
         body: JSON.stringify({ answers: answersPayload }),
       });
 
-      const data = await res.json();
+      const text = await res.text();
+      let data: any = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = {};
+      }
 
       if (res.ok && data.success) {
         setResults(data);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('edebi_quiz_completed_date', new Date().toLocaleDateString('sv-SE'));
+        }
         if (data.dailyTaskCompleted) {
           toast({
             title: '🎉 Günlük Görev Tamamlandı!',
@@ -346,33 +381,58 @@ export default function QuizPage() {
   };
 
   return (
-    <div className="min-h-screen py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
-      {/* HERO BANNER */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-purple-900/40 to-black border border-purple-500/30 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
-        <div className="absolute -right-10 -bottom-10 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 text-xs font-semibold uppercase tracking-wider mb-3">
-              <GraduationCap size={16} /> Günlük Edebi Quiz
-            </div>
-            <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight mb-2">
+    <div className="container mx-auto px-5 py-6 max-w-4xl space-y-6">
+      {/* HERO HEADER CARD */}
+      <div className="p-6 md:p-8 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-xl relative overflow-hidden">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+          <div className="space-y-2 max-w-2xl">
+            <h1 className="text-2xl md:text-4xl font-black dark:text-white text-neutral-900 tracking-tight leading-tight">
               Edebi Bilgi Yarışması
             </h1>
-            <p className="text-neutral-300 text-sm md:text-base max-w-xl leading-relaxed">
-              Her soru için 15 saniye! Sekme değiştirme korumalı anti-cheat sistemi aktif.
+            <p className="dark:text-neutral-400 text-neutral-600 text-sm md:text-base leading-relaxed">
+              Her soru için 15 saniye! Her Soru 10XP!
             </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/20 border border-white/10 text-center">
-              <span className="text-xs text-neutral-400 block font-medium">Soru Başı Süre</span>
-              <span className="text-sm font-bold text-amber-400 flex items-center justify-center gap-1 mt-1">
-                <Clock size={14} /> 15 Saniye
-              </span>
-            </div>
           </div>
         </div>
       </div>
+
+      {/* ALREADY COMPLETED TODAY SCREEN */}
+      {alreadyCompleted && !loading && (
+        <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-8 md:p-12 text-center space-y-6 shadow-2xl backdrop-blur-xl animate-in zoom-in-95 duration-300">
+          <div className="w-20 h-20 rounded-full bg-blue-500/20 text-blue-500 flex items-center justify-center mx-auto border border-blue-500/30">
+            <CheckCircle2 size={44} />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-2xl md:text-3xl font-black dark:text-white text-neutral-900">
+              Bugünün Günlük Quizini Tamamladınız!
+            </h2>
+            <p className="text-neutral-600 dark:text-neutral-400 max-w-md mx-auto text-sm md:text-base leading-relaxed">
+              Edebi Bilgi Yarışması günde 1 kez yapılabilir. Yeni günlük quiz soruları her gece 00:00'da yenilenecektir.
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 border border-blue-500/20 max-w-sm mx-auto flex items-center justify-center gap-2 text-xs text-neutral-400 font-semibold">
+            <Timer size={16} className="text-blue-500" />
+            <span>Bir Sonraki Quiz: Yarın Gece 00:00</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/topluluk"
+              className="px-6 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-all hover:scale-105 active:scale-95 shadow-md"
+            >
+              Topluluk Akışına Dön
+            </Link>
+            <Link
+              href="/kullanicilar/skor-tablosu"
+              className="px-6 py-3.5 rounded-2xl dark:bg-white/10 bg-black/10 hover:dark:bg-white/20 hover:bg-black/20 text-neutral-900 dark:text-white font-bold text-sm transition-all"
+            >
+              Skor Tablosunu İncele
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* DISQUALIFIED SCREEN (3 CHEAT WARNINGS EXCEEDED) */}
       {disqualified && (
@@ -422,8 +482,8 @@ export default function QuizPage() {
       )}
 
       {/* QUIZ ACTIVE INTERACTION VIEW */}
-      {!loading && !results && !disqualified && currentQuestion && (
-        <div className="rounded-3xl dark:bg-neutral-900/90 bg-white border dark:border-white/10 border-black/10 p-6 md:p-8 shadow-2xl space-y-6 relative overflow-hidden">
+      {!loading && !results && !disqualified && !alreadyCompleted && currentQuestion && (
+        <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 md:p-8 backdrop-blur-xl space-y-6 relative overflow-hidden">
           {/* ANTI-CHEAT WARNING BANNER */}
           {warningMessage && (
             <div className="p-4 rounded-2xl dark:bg-amber-500/15 bg-amber-50 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs md:text-sm font-semibold flex items-center justify-between gap-3 animate-in slide-in-from-top-2">
@@ -560,25 +620,13 @@ export default function QuizPage() {
             </div>
           )}
 
-          {/* AI EXPLANATION BOX */}
-          {showExplanation && (
-            <div className="rounded-2xl dark:bg-purple-950/20 bg-purple-50/70 border border-purple-500/30 p-5 space-y-2 animate-in fade-in slide-in-from-top-2 duration-300">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-400">
-                <Sparkles size={14} /> AI Açıklama
-              </div>
-              <p className="text-sm dark:text-purple-200 text-purple-950 leading-relaxed font-medium">
-                "{currentQuestion.explanation}"
-              </p>
-            </div>
-          )}
-
           {/* NEXT / SUBMIT BUTTON */}
           {selectedOption !== null && (
             <div className="pt-4 flex justify-end">
               <button
                 onClick={handleNext}
                 disabled={submitting}
-                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-base shadow-lg shadow-blue-500/25 flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-base flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
               >
                 <span>{currentIndex < questions.length - 1 ? 'Sonraki Soru' : 'Sonuçları Gör'}</span>
                 <ArrowRight size={18} />
@@ -590,10 +638,10 @@ export default function QuizPage() {
 
       {/* FINAL RESULTS VIEW */}
       {results && !disqualified && (
-        <div className="rounded-3xl dark:bg-neutral-900/90 bg-white border dark:border-white/10 border-black/10 p-6 md:p-10 shadow-2xl space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 md:p-10 backdrop-blur-xl space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {/* CELEBRATION HEADER */}
           <div className="text-center space-y-4">
-            <div className="inline-flex p-4 rounded-full bg-gradient-to-tr from-amber-500 to-purple-600 text-white shadow-xl shadow-amber-500/20">
+            <div className="inline-flex p-4 rounded-full bg-gradient-to-tr from-blue-500 to-blue-600 text-white">
               <Trophy size={40} />
             </div>
 
@@ -612,28 +660,28 @@ export default function QuizPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
               <span className="text-xs text-neutral-400 block font-medium">Doğru Sayısı</span>
-              <span className="text-2xl font-black text-emerald-400">
+              <span className="text-2xl font-black text-violet-500 dark:text-violet-400">
                 {results.correctCount} / {results.totalQuestions}
               </span>
             </div>
 
             <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
               <span className="text-xs text-neutral-400 block font-medium">Başarı Oranı</span>
-              <span className="text-2xl font-black text-blue-400">
+              <span className="text-2xl font-black text-blue-500 dark:text-blue-400">
                 %{results.accuracyPercentage}
               </span>
             </div>
 
             <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
               <span className="text-xs text-neutral-400 block font-medium">Quiz Puanı</span>
-              <span className="text-2xl font-black text-purple-400">
+              <span className="text-2xl font-black text-orange-500 dark:text-orange-400">
                 +{results.earnedQuizScore} XP
               </span>
             </div>
 
             <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
               <span className="text-xs text-neutral-400 block font-medium">Toplam Kazanılan</span>
-              <span className="text-2xl font-black text-amber-400">
+              <span className="text-2xl font-black text-neutral-500 dark:text-neutral-400">
                 +{results.totalPointsEarned} Puan
               </span>
             </div>
@@ -713,7 +761,7 @@ export default function QuizPage() {
           <div className="pt-4 flex flex-col sm:flex-row justify-center items-center gap-4">
             <button
               onClick={fetchQuestions}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 transition-all hover:scale-105 active:scale-95"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all hover:scale-105 active:scale-95"
             >
               <RotateCcw size={16} /> Yeni Quiz Başlat
             </button>
