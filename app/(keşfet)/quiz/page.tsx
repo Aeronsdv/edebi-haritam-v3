@@ -101,6 +101,7 @@ export default function QuizPage() {
   const [disqualified, setDisqualified] = useState(false);
   const [warningMessage, setWarningMessage] = useState<string | null>(null);
   const isBlurredRef = useRef(false);
+  const warningsCountRef = useRef(0);
 
   // 15 SECONDS COUNTDOWN TIMER STATE
   const [timeLeft, setTimeLeft] = useState(15);
@@ -112,6 +113,7 @@ export default function QuizPage() {
     setUserAnswers([]);
     setShowExplanation(false);
     setWarningsCount(0);
+    warningsCountRef.current = 0;
     setDisqualified(false);
     setWarningMessage(null);
     setTimeLeft(15);
@@ -151,22 +153,6 @@ export default function QuizPage() {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-
-          // Time expired: mark current question as timed out (-1) and reveal explanation
-          setUserAnswers((prevAns) => {
-            const updated = [...prevAns];
-            updated[currentIndex] = -1;
-            return updated;
-          });
-
-          setShowExplanation(true);
-
-          toast({
-            title: '⏰ Süre Doldu! (15s)',
-            description: 'Bu soru için ayrılan 15 saniyelik süre sona erdi.',
-            variant: 'destructive',
-          });
-
           return 0;
         }
         return prev - 1;
@@ -174,7 +160,29 @@ export default function QuizPage() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [currentIndex, questions, loading, results, disqualified]);
+  }, [currentIndex, questions, loading, results, disqualified, userAnswers]);
+
+  // HANDLE TIME EXPIRED (TIMELEFT === 0)
+  useEffect(() => {
+    const isQuizActive = !loading && !results && !disqualified && questions.length > 0;
+    if (!isQuizActive) return;
+
+    if (timeLeft === 0 && userAnswers[currentIndex] === undefined) {
+      setUserAnswers((prevAns) => {
+        const updated = [...prevAns];
+        updated[currentIndex] = -1;
+        return updated;
+      });
+
+      setShowExplanation(true);
+
+      toast({
+        title: '⏰ Süre Doldu! (15s)',
+        description: 'Bu soru için ayrılan 15 saniyelik süre sona erdi.',
+        variant: 'destructive',
+      });
+    }
+  }, [timeLeft, currentIndex, loading, results, disqualified, questions.length, userAnswers, toast]);
 
   // ANTI-CHEAT: Listen to page blur / visibility change events during active quiz
   useEffect(() => {
@@ -185,37 +193,35 @@ export default function QuizPage() {
       if (isBlurredRef.current) return;
       isBlurredRef.current = true;
 
-      setWarningsCount((prev) => {
-        const nextWarnings = prev + 1;
+      const nextWarnings = warningsCountRef.current + 1;
+      warningsCountRef.current = nextWarnings;
+      setWarningsCount(nextWarnings);
 
-        analytics.trackEvent({
-          eventType: 'INTERACTION',
-          eventName: 'quiz_cheat_blur_detected',
-          path: '/quiz',
-          additionalData: {
-            warningNumber: nextWarnings,
-            questionIndex: currentIndex,
-            questionId: questions[currentIndex]?.id,
-          },
-        });
-
-        if (nextWarnings >= 3) {
-          setDisqualified(true);
-          applyPenalty('3 kez sekme değiştirme / odak kaybı tespiti');
-        } else {
-          swapCurrentQuestion();
-          setWarningMessage(
-            `⚠️ Sekme değişimi veya odak kaybı tespit edildi! (Uyarı ${nextWarnings}/3). Soru kopyalamayı önlemek için değiştirildi.`
-          );
-          toast({
-            title: `⚠️ Kopyayı Önleme Uyarısı (${nextWarnings}/3)`,
-            description: 'Sekme değiştirdiğiniz için soru değiştirildi. 3 uyarıda quiz iptal edilir ve 10 puan ceza kesilir!',
-            variant: 'destructive',
-          });
-        }
-
-        return nextWarnings;
+      analytics.trackEvent({
+        eventType: 'INTERACTION',
+        eventName: 'quiz_cheat_blur_detected',
+        path: '/quiz',
+        additionalData: {
+          warningNumber: nextWarnings,
+          questionIndex: currentIndex,
+          questionId: questions[currentIndex]?.id,
+        },
       });
+
+      if (nextWarnings >= 3) {
+        setDisqualified(true);
+        applyPenalty('3 kez sekme değiştirme / odak kaybı tespiti');
+      } else {
+        swapCurrentQuestion();
+        setWarningMessage(
+          `⚠️ Sekme değişimi veya odak kaybı tespit edildi! (Uyarı ${nextWarnings}/3). Soru kopyalamayı önlemek için değiştirildi.`
+        );
+        toast({
+          title: `⚠️ Kopyayı Önleme Uyarısı (${nextWarnings}/3)`,
+          description: 'Sekme değiştirdiğiniz için soru değiştirildi. 3 uyarıda quiz iptal edilir ve 10 puan ceza kesilir!',
+          variant: 'destructive',
+        });
+      }
 
       setTimeout(() => {
         isBlurredRef.current = false;
@@ -239,7 +245,7 @@ export default function QuizPage() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('blur', onWindowBlur);
     };
-  }, [loading, results, disqualified, questions, currentIndex]);
+  }, [loading, results, disqualified, questions, currentIndex, toast]);
 
   // SWAP QUESTION FUNCTION WHEN BLUR OCCURS
   const swapCurrentQuestion = () => {

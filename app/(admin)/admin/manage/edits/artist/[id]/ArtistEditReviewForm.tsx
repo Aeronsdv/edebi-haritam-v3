@@ -4,6 +4,7 @@ import { useState, useRef, useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { CheckCircle, XCircle, ChevronDown, Star, Sparkles } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { AdminAiEnrichBar, AiFieldButton } from '@/components/admin/AdminAiEnrichBar';
 
 const MDEditor = dynamic(
   () => import('@uiw/react-md-editor').then((mod) => mod.default),
@@ -93,6 +94,23 @@ export default function ArtistEditReviewForm({
           İçerik Düzenlemeleri
         </h2>
 
+        <AdminAiEnrichBar
+          type="artist"
+          name={initialName}
+          fields={{
+            content_tr: contentTr,
+            content_en: contentEn,
+            content_edb: contentEdb,
+            content_edb_en: contentEdbEn,
+          }}
+          onEnrich={(enriched) => {
+            if (enriched.content_tr) setContentTr(enriched.content_tr);
+            if (enriched.content_en) setContentEn(enriched.content_en);
+            if (enriched.content_edb) setContentEdb(enriched.content_edb);
+            if (enriched.content_edb_en) setContentEdbEn(enriched.content_edb_en);
+          }}
+        />
+
         <div className="space-y-2">
           <label className="block text-sm font-medium dark:text-neutral-300 text-neutral-700">Yeni İsim</label>
           <textarea
@@ -116,7 +134,17 @@ export default function ArtistEditReviewForm({
         </div>
 
         <div className="space-y-2">
-          <label className="block text-sm font-medium dark:text-neutral-300 text-neutral-700">İngilizce İçerik</label>
+          <div className="flex items-center justify-between">
+            <label className="block text-sm font-medium dark:text-neutral-300 text-neutral-700">İngilizce İçerik</label>
+            <AiFieldButton
+              label="🤖 AI ile Çevir (EN)"
+              action="translate_en"
+              type="artist"
+              name={initialName}
+              fields={{ content_tr: contentTr, content_en: contentEn }}
+              onEnrich={(enriched) => enriched.content_en && setContentEn(enriched.content_en)}
+            />
+          </div>
           <div data-color-mode="auto">
             <MDEditor
               value={contentEn}
@@ -128,7 +156,17 @@ export default function ArtistEditReviewForm({
         </div>
 
         <div className="space-y-2">
-          <label className="block text-sm font-medium dark:text-neutral-300 text-neutral-700">Edebi Biyografi (TR)</label>
+          <div className="flex items-center justify-between">
+            <label className="block text-sm font-medium dark:text-neutral-300 text-neutral-700">Edebi Biyografi (TR)</label>
+            <AiFieldButton
+              label="🤖 AI ile Oluştur"
+              action="generate_edb"
+              type="artist"
+              name={initialName}
+              fields={{ content_tr: contentTr, content_edb: contentEdb }}
+              onEnrich={(enriched) => enriched.content_edb && setContentEdb(enriched.content_edb)}
+            />
+          </div>
           <div data-color-mode="auto">
             <MDEditor
               value={contentEdb}
@@ -140,7 +178,17 @@ export default function ArtistEditReviewForm({
         </div>
 
         <div className="space-y-2">
-          <label className="block text-sm font-medium dark:text-neutral-300 text-neutral-700">Edebi Biyografi (EN)</label>
+          <div className="flex items-center justify-between">
+            <label className="block text-sm font-medium dark:text-neutral-300 text-neutral-700">Edebi Biyografi (EN)</label>
+            <AiFieldButton
+              label="🤖 AI ile Çevir (EN)"
+              action="translate_edb_en"
+              type="artist"
+              name={initialName}
+              fields={{ content_edb: contentEdb, content_edb_en: contentEdbEn }}
+              onEnrich={(enriched) => enriched.content_edb_en && setContentEdbEn(enriched.content_edb_en)}
+            />
+          </div>
           <div data-color-mode="auto">
             <MDEditor
               value={contentEdbEn}

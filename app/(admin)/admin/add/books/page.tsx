@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import BackButton from "@/components/BackButton";
 import { useToast } from "@/components/ui/use-toast";
 import dynamic from 'next/dynamic';
+import { AdminAiEnrichBar, AiFieldButton } from "@/components/admin/AdminAiEnrichBar";
 
 const MDEditor = dynamic(
   () => import('@uiw/react-md-editor').then((mod) => mod.default),
@@ -581,15 +582,28 @@ export default function AddBookPage() {
         </div>
 
         {/* Section 3: İçerikler */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-          <div className="flex items-center gap-2 mb-6">
+        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 space-y-6">
+          <div className="flex items-center gap-2 mb-2">
             <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
               <FileText className="w-4 h-4 dark:text-amber-300 text-amber-600" />
             </div>
             <h2 className="text-lg font-semibold dark:text-white text-neutral-900">İçerikler</h2>
           </div>
 
-          <div className="space-y-5">
+          <AdminAiEnrichBar
+            type="book"
+            name={form.name}
+            artistName={artists.find((a) => a.id === form.artistId)?.name}
+            fields={{
+              content_tr: form.content_info || form.content || '',
+              content_summary: form.content_summary,
+              content_critism: form.content_critism,
+              content_edb: form.content_edb,
+            }}
+            onEnrich={(enriched) => setForm((prev) => ({ ...prev, ...enriched }))}
+          />
+
+          <div className="space-y-5 pt-2">
             <div className="flex flex-col gap-2">
               <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
                 İçerik
@@ -619,9 +633,23 @@ export default function AddBookPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                Özet
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                  Özet
+                </Label>
+                <AiFieldButton
+                  label="🤖 AI ile Özet Oluştur"
+                  action="generate_summary"
+                  type="book"
+                  name={form.name}
+                  artistName={artists.find((a) => a.id === form.artistId)?.name}
+                  fields={{
+                    content_tr: form.content_info || form.content || '',
+                    content_summary: form.content_summary,
+                  }}
+                  onEnrich={(enriched) => setForm((prev) => ({ ...prev, ...enriched }))}
+                />
+              </div>
               <div data-color-mode="auto">
                 <MDEditor
                   value={form.content_summary}
@@ -647,9 +675,23 @@ export default function AddBookPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                Eleştiriler
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                  Eleştiriler
+                </Label>
+                <AiFieldButton
+                  label="🤖 AI ile Eleştiri Oluştur"
+                  action="generate_critism"
+                  type="book"
+                  name={form.name}
+                  artistName={artists.find((a) => a.id === form.artistId)?.name}
+                  fields={{
+                    content_tr: form.content_info || form.content || '',
+                    content_critism: form.content_critism,
+                  }}
+                  onEnrich={(enriched) => setForm((prev) => ({ ...prev, ...enriched }))}
+                />
+              </div>
               <div data-color-mode="auto">
                 <MDEditor
                   value={form.content_critism}
@@ -661,9 +703,23 @@ export default function AddBookPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                Edebi Değeri
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                  Edebi Değeri
+                </Label>
+                <AiFieldButton
+                  label="🤖 AI ile Tahlil Oluştur"
+                  action="generate_edb"
+                  type="book"
+                  name={form.name}
+                  artistName={artists.find((a) => a.id === form.artistId)?.name}
+                  fields={{
+                    content_tr: form.content_info || form.content || '',
+                    content_edb: form.content_edb,
+                  }}
+                  onEnrich={(enriched) => setForm((prev) => ({ ...prev, ...enriched }))}
+                />
+              </div>
               <div data-color-mode="auto">
                 <MDEditor
                   value={form.content_edb}
