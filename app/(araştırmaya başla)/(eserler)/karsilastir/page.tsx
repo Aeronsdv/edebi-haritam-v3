@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import aiGif from '@/public/ai.gif';
 import { useToast } from '@/components/ui/use-toast';
+import posthog from "posthog-js";
 
 interface WorkSlot {
   id?: string;
@@ -316,6 +317,11 @@ export default function CompareWorksPage() {
       }
 
       setAnalysisResult(data.data);
+      posthog.capture("work_comparison_generated", {
+        work_count: worksToCompare.length,
+        database_work_count: dbWorkIds.length,
+        custom_work_count: customWorks.length,
+      });
 
       if (dbWorkIds.length > 0) {
         router.replace(`/karsilastir?ids=${dbWorkIds.join(',')}`, { scroll: false });

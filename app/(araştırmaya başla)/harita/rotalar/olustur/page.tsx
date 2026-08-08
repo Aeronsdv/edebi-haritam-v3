@@ -34,6 +34,7 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import posthog from "posthog-js";
 
 interface Marker {
   id: string;
@@ -345,6 +346,10 @@ export default function CreateRoutePage() {
       });
 
       if (response.ok) {
+        posthog.capture("route_created", {
+          stop_count: selectedMarkers.length,
+          approximate_distance_km: Number(totalDistance.toFixed(1)),
+        });
         toast({
           title: "Rota başarıyla oluşturuldu!",
           description: `"${formData.title}" rotası ${selectedMarkers.length} durakla başarıyla kaydedildi.`,

@@ -20,6 +20,7 @@ import { PostComposeAIAssistant } from "@/components/community/PostComposeAIAssi
 import { useToast } from "@/components/ui/use-toast"
 import ai from "@/public/ai.gif"
 import { formatRelativeTime } from "@/lib/utils"
+import posthog from "posthog-js"
 
 // Harita bileşenini dinamik olarak yükle (SSR hatalarını önlemek için)
 const ClientMap = dynamic(
@@ -1102,6 +1103,14 @@ export default function Home() {
       })
       const data = await res.json()
       if (res.ok && data.success) {
+        posthog.capture("community_post_created", {
+          category,
+          has_image: Boolean(attachedImage),
+          has_poll: showPollBuilder && pollQuestion.trim() !== "",
+          has_attached_work: Boolean(attachedWork),
+          has_attached_entry: Boolean(attachedEntry),
+          is_club_post: category === "PROJE",
+        })
         toast({ title: "Başarılı", description: "Gönderiniz paylaşıldı." })
 
         // Yeni gönderiyi anında akışın en üstüne ekle (sayfa yenilenene kadar üstte kalsın)
@@ -1185,6 +1194,7 @@ export default function Home() {
       const res = await fetch(`/api/community/posts/${postId}`, { method: "DELETE" })
       const data = await res.json()
       if (res.ok && data.success) {
+        posthog.capture("community_post_deleted")
         toast({ title: "Silindi", description: "Gönderi başarıyla kaldırıldı." })
         setPosts(prev => prev.filter(p => p.id !== postId))
         fetchTrendingTags()
@@ -1206,6 +1216,11 @@ export default function Home() {
       const res = await fetch(url, { method: "POST" })
       const data = await res.json()
       if (res.ok && data.success) {
+        if (data.liked) {
+          posthog.capture("community_post_liked", {
+            content_type: isComment ? "comment" : "post",
+          })
+        }
         setPosts(prev => prev.map(p => {
           if (p.id === postId) {
             return {
@@ -1241,6 +1256,11 @@ export default function Home() {
       const res = await fetch(url, { method: "POST" })
       const data = await res.json()
       if (res.ok && data.success) {
+        if (data.isReposted) {
+          posthog.capture("community_post_reposted", {
+            content_type: isComment ? "comment" : "post",
+          })
+        }
         toast({ title: "Başarılı", description: data.message })
         fetchPosts()
       } else {
@@ -1260,6 +1280,11 @@ export default function Home() {
       const res = await fetch(url, { method: "POST" })
       const data = await res.json()
       if (res.ok && data.success) {
+        if (data.isBookmarked) {
+          posthog.capture("community_post_bookmarked", {
+            content_type: isComment ? "comment" : "post",
+          })
+        }
         toast({ title: "Başarılı", description: data.message })
         setPosts(prev => prev.map(p => {
           if (p.id === postId) {

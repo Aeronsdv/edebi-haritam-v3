@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { BannerUploadSection } from "@/components/BannerUploadSection";
 import { SmartCollectionGenerator } from "@/components/collections/SmartCollectionGenerator";
 import { BookOpen, User, Sparkles, X } from "lucide-react";
+import posthog from "posthog-js";
 
 export default function NewCollectionPage() {
   const { data: session, status } = useSession();
@@ -83,6 +84,11 @@ export default function NewCollectionPage() {
   ) => {
     try {
       const collection = await createCollection(title, description, bookIds, artistIds);
+      posthog.capture("collection_created", {
+        creation_method: "ai_direct",
+        book_count: bookIds.length,
+        artist_count: artistIds.length,
+      });
       toast({
         title: "🎉 Koleksiyon Oluşturuldu!",
         description: `"${title}" koleksiyonu ${bookIds.length + artistIds.length} öğe ile başarıyla oluşturuldu.`,
@@ -146,6 +152,12 @@ export default function NewCollectionPage() {
         bannerPosition
       );
 
+      posthog.capture("collection_created", {
+        creation_method: attachedBookIds.length > 0 || attachedArtistIds.length > 0 ? "ai_assisted" : "manual",
+        book_count: attachedBookIds.length,
+        artist_count: attachedArtistIds.length,
+        has_banner: Boolean(banner),
+      });
       toast({
         title: "Başarılı",
         description: "Koleksiyon başarıyla oluşturuldu",

@@ -24,6 +24,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
 import { LoginRequired } from "@/components/community/LoginRequired";
 import { CommunityLeftSidebar, CommunityDailyTasks } from "@/components/community/CommunityLeftSidebar";
+import posthog from "posthog-js";
 
 type EventFilter = "all" | "upcoming" | "completed";
 
@@ -259,6 +260,12 @@ export default function CommunityEventsPage() {
         setSelectedEvent(payload.event);
       }
 
+      posthog.capture("community_event_saved", {
+        action: editingEvent ? "updated" : "created",
+        event_type: eventForm.type,
+        location_type: eventForm.locationType,
+        has_capacity: Boolean(eventForm.capacity),
+      });
       setCreateEventOpen(false);
       setEditingEvent(null);
       setEventForm(getEmptyEventForm());
@@ -302,6 +309,10 @@ export default function CommunityEventsPage() {
         setSelectedEvent(payload.event);
       }
 
+      posthog.capture("community_event_participation_changed", {
+        action,
+        event_status: payload.event.status,
+      });
       toast({
         title: action === "join" ? "Etkinliğe katıldın" : "Etkinlik katılımını iptal ettin",
         description: action === "join" ? `+15 topluluk puanı kazandın!` : `15 topluluk puanı düşüldü.`,
@@ -341,6 +352,7 @@ export default function CommunityEventsPage() {
         setSelectedEvent(payload.event);
       }
 
+      posthog.capture("community_event_completed");
       toast({
         title: "Etkinlik sonlandırıldı",
         description: "Etkinlik tamamlanmış olarak işaretlendi.",
@@ -379,6 +391,7 @@ export default function CommunityEventsPage() {
       setEvents((current) => current.filter((item) => item.id !== eventId));
       setSelectedEvent(null);
 
+      posthog.capture("community_event_cancelled");
       toast({
         title: "Etkinlik iptal edildi",
         description: "Etkinlik tamamen kaldırıldı.",
