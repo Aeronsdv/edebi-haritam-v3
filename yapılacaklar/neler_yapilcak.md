@@ -1,10 +1,5 @@
 - resend ile email entegrasyonları vs.
 
--ilteişim sayfasında iletişim sayfasınıdaki shohbet penceresi tasarımını yeniden yap direkt mesajlarım ve detay sayfasın yeniden tasarla
-
-- ADDMİN KULLANICIALR SAYFASIN YENİDEN TASARLA
-
-- ADDMİN KÜTÜPHANELER SAYFASIN YENİDEN TASARLA
 
 
 

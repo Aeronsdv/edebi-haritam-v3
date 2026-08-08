@@ -60,7 +60,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 // Activity icon mapping
-const activityIcons: Record<ActivityAction, React.ComponentType<{ className?: string }>> = {
+const activityIcons: Partial<Record<ActivityAction, React.ComponentType<{ className?: string }>>> = {
   USER_ARTIST_EDIT: UserPen,
   USER_BOOK_EDIT: BookMarked,
   USER_COLLECTION_ADD: FolderPlus,

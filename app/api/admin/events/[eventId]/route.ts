@@ -93,7 +93,7 @@ export async function PUT(
 
     const user = await prisma.user.findUnique({
       where: { email: session.user.email },
-      select: { isAdmin: true },
+      select: { id: true, isAdmin: true },
     });
     if (!user?.isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });

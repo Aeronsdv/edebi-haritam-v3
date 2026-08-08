@@ -15,6 +15,7 @@ export async function POST(
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
+    const currentUserId = session.user.id;
 
     const { id } = await context.params;
     const body = await request.json();
@@ -24,7 +25,7 @@ export async function POST(
     const collection = await prisma.collection.findFirst({
       where: {
         id: id,
-        userId: session.user.id,
+        userId: currentUserId,
       },
     });
 
@@ -120,6 +121,7 @@ export async function DELETE(
     if (!session?.user?.id) {
       return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 401 });
     }
+    const currentUserId = session.user.id;
 
     const { id } = await context.params;
     const { searchParams } = new URL(request.url);
@@ -146,9 +148,9 @@ export async function DELETE(
       return NextResponse.json({ error: "Koleksiyon bulunamadı" }, { status: 404 });
     }
 
-    const isOwner = collection.userId === session.user.id;
-    const isSelfRemoval = targetUserId === session.user.id;
-    const isCollaborator = collection.collaborators.some(c => c.id === session.user.id);
+    const isOwner = collection.userId === currentUserId;
+    const isSelfRemoval = targetUserId === currentUserId;
+    const isCollaborator = collection.collaborators.some(c => c.id === currentUserId);
 
     // Yetki kontrolü: Sadece sahibi başkalarını çıkarabilir, ya da işbirlikçinin kendisi ayrılabilir.
     if (!isOwner && !(isSelfRemoval && isCollaborator)) {

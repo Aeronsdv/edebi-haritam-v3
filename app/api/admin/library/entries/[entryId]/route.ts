@@ -142,6 +142,12 @@ export async function DELETE(
 
     const { entryId } = await params;
 
+    // Check if it's a ClubLibraryEntry
+    const isClubEntry = await prisma.clubLibraryEntry.findUnique({
+      where: { id: entryId },
+      select: { id: true },
+    });
+
     if (isClubEntry) {
       const entry = await prisma.clubLibraryEntry.findUnique({
         where: { id: entryId },
