@@ -1,4 +1,6 @@
-import edebi from "@/public/edebiharitam.png"
+'use client';
+
+import edebi from "@/public/edebiharitam.png";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -32,7 +34,17 @@ const Footer = () => {
                             <Link href="/hakkimizda" className="dark:text-neutral-400 text-neutral-500">Hakkımızda</Link>
                             <Link href="/misyonumuz" className="dark:text-neutral-400 text-neutral-500">Misyonumuz</Link>
                             <Link href="/vizyonumuz" className="dark:text-neutral-400 text-neutral-500">Vizyonumuz</Link>
-                            <Link href="/gizlilik-politikasi" className="dark:text-neutral-400 text-neutral-500">Gizlilk Politikası</Link>
+                            <Link href="/gizlilik-politikasi" className="dark:text-neutral-400 text-neutral-500">Gizlilik Politikası</Link>
+                            <button
+                              onClick={() => {
+                                if (typeof window !== 'undefined') {
+                                  window.dispatchEvent(new Event('open-cookie-settings'));
+                                }
+                              }}
+                              className="text-left dark:text-neutral-400 text-neutral-500 hover:text-amber-500 transition-colors cursor-pointer"
+                            >
+                              Çerez Tercihleri
+                            </button>
                         </div>
                     </div>
 
@@ -40,7 +52,7 @@ const Footer = () => {
                         <p className="text-xl font-semibold mb-2">Sosyal Medya</p>
                         <div className="flex flex-col">
                             <a href="https://www.youtube.com/@edebiharitam" className="dark:text-neutral-400 text-neutral-500">Youtube</a>
-                            <a href="https://www.instagram.com/edebiharitam/" className="dark:text-neutral-400 text-neutral-500">İnstagram</a>
+                            <a href="https://www.instagram.com/edebiharitam/" className="dark:text-neutral-400 text-neutral-500">Instagram</a>
                             <a href="#" className="dark:text-neutral-400 text-neutral-500">Tiktok</a>
                         </div>
                     </div>

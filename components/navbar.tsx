@@ -19,7 +19,7 @@ import {
 
 import edebi from "@/public/edebiharitam.png"
 import { motion } from 'framer-motion';
-import { Settings, LogOut, ChevronDown, ChevronRight, Home, Users, MapPin, LogIn, AlignJustify, Shield, Crown } from "lucide-react";
+import { Settings, LogOut, ChevronDown, ChevronRight, Home, Users, MapPin, LogIn, AlignJustify, Shield, Crown, Cookie, UserCheck } from "lucide-react";
 import { NotificationBell } from "./notifications/NotificationBell";
 import {
   Popover,
@@ -127,6 +127,9 @@ const another: { title: string; href: string; description: string }[] = [
 export default function Navbar({ session }: { session: Session | null }) {
     const [isOpen, setIsOpen] = React.useState(false);
     const [openSection, setOpenSection] = React.useState<string | null>(null);
+    const [isSettingsOpenDesktop, setIsSettingsOpenDesktop] = React.useState(false);
+    const [isSettingsOpenMobileSheet, setIsSettingsOpenMobileSheet] = React.useState(false);
+    const [isSettingsOpenMobileNav, setIsSettingsOpenMobileNav] = React.useState(false);
 
     const formatName = (name: string | null | undefined) => {
         if (!name) return '';
@@ -324,13 +327,43 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                     Admin Panel
                                                 </Link>
                                             )}
-                                            <Link 
-                                                href="/ayarlar" 
-                                                className="px-3 py-1.5 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full"
-                                            >
-                                                <Settings size={16} />
-                                                Ayarlar
-                                            </Link>
+                                            <div>
+                                                <button
+                                                    onClick={() => setIsSettingsOpenDesktop(!isSettingsOpenDesktop)}
+                                                    className="px-3 py-1.5 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center justify-between rounded-md w-full cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <Settings size={16} />
+                                                        <span>Ayarlar</span>
+                                                    </div>
+                                                    <ChevronDown size={14} className={cn("transition-transform duration-200", isSettingsOpenDesktop && "rotate-180")} />
+                                                </button>
+
+                                                {isSettingsOpenDesktop && (
+                                                    <div className="ml-3 pl-2 border-l-2 dark:border-white/10 border-black/10 my-1 space-y-1">
+                                                        <Link
+                                                            href={session?.user?.id ? `/kullanicilar/${session.user.id}/duzenle` : '/ayarlar'}
+                                                            className="px-2.5 py-1.5 text-xs dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                        >
+                                                            <UserCheck size={14} />
+                                                            <span>Profili Düzenle</span>
+                                                        </Link>
+                                                        <button
+                                                            onClick={() => {
+                                                                if (typeof window !== 'undefined') {
+                                                                    window.dispatchEvent(new Event('open-cookie-settings'));
+                                                                }
+                                                            }}
+                                                            className="px-2.5 py-1.5 text-xs dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full text-left cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                        >
+                                                            <Cookie size={14} />
+                                                            <span>Çerezleri Yönet</span>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+
+
                                         </div>
                                         <div className="border-t-2 dark:border-white/10 border-black/10">
                                             <button
@@ -571,14 +604,46 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                         <span>Admin Panel</span>
                                                     </Link>
                                                 )}
-                                                <Link 
-                                                    href="/ayarlar" 
-                                                    className="flex items-center gap-3 p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition"
-                                                    onClick={() => setIsOpen(false)}
-                                                >
-                                                    <Settings size={18} />
-                                                    <span>Ayarlar</span>
-                                                </Link>
+                                                <div>
+                                                    <button
+                                                        onClick={() => setIsSettingsOpenMobileSheet(!isSettingsOpenMobileSheet)}
+                                                        className="w-full flex items-center justify-between p-3 dark:text-white dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                    >
+                                                        <div className="flex items-center gap-3">
+                                                            <Settings size={18} />
+                                                            <span>Ayarlar</span>
+                                                        </div>
+                                                        <ChevronDown size={18} className={cn("transition-transform duration-200", isSettingsOpenMobileSheet && "rotate-180")} />
+                                                    </button>
+
+                                                    {isSettingsOpenMobileSheet && (
+                                                        <div className="ml-5 pl-3 border-l-2 dark:border-white/10 border-black/10 my-1 space-y-1">
+                                                            <Link
+                                                                href={session?.user?.id ? `/kullanicilar/${session.user.id}/duzenle` : '/ayarlar'}
+                                                                className="flex items-center gap-2 p-2 text-sm dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                                onClick={() => setIsOpen(false)}
+                                                            >
+                                                                <UserCheck size={16} />
+                                                                <span>Profili Düzenle</span>
+                                                            </Link>
+                                                            <button
+                                                                onClick={() => {
+                                                                    setIsOpen(false);
+                                                                    if (typeof window !== 'undefined') {
+                                                                        window.dispatchEvent(new Event('open-cookie-settings'));
+                                                                    }
+                                                                }}
+                                                                className="w-full flex items-center gap-2 p-2 text-sm text-left dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5 rounded-lg transition cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                            >
+                                                                <Cookie size={16} />
+                                                                <span>Çerezleri Yönet</span>
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+
+
                                                 <button
                                                     onClick={() => {
                                                         signOut();
@@ -650,13 +715,43 @@ export default function Navbar({ session }: { session: Session | null }) {
                                                     Admin Panel
                                                 </Link>
                                             )}
-                                            <Link 
-                                                href="/ayarlar" 
-                                                className="px-3 py-1.5 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full"
-                                            >
-                                                <Settings size={16} />
-                                                Ayarlar
-                                            </Link>
+                                            <div>
+                                                <button
+                                                    onClick={() => setIsSettingsOpenMobileNav(!isSettingsOpenMobileNav)}
+                                                    className="px-3 py-1.5 text-sm dark:text-white dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center justify-between rounded-md w-full cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        <Settings size={16} />
+                                                        <span>Ayarlar</span>
+                                                    </div>
+                                                    <ChevronDown size={14} className={cn("transition-transform duration-200", isSettingsOpenMobileNav && "rotate-180")} />
+                                                </button>
+
+                                                {isSettingsOpenMobileNav && (
+                                                    <div className="ml-3 pl-2 border-l-2 dark:border-white/10 border-black/10 my-1 space-y-1">
+                                                        <Link
+                                                            href={session?.user?.id ? `/kullanicilar/${session.user.id}/duzenle` : '/ayarlar'}
+                                                            className="px-2.5 py-1.5 text-xs dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                        >
+                                                            <UserCheck size={14} />
+                                                            <span>Profili Düzenle</span>
+                                                        </Link>
+                                                        <button
+                                                            onClick={() => {
+                                                                if (typeof window !== 'undefined') {
+                                                                    window.dispatchEvent(new Event('open-cookie-settings'));
+                                                                }
+                                                            }}
+                                                            className="px-2.5 py-1.5 text-xs dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5 transition flex items-center gap-2 rounded-md w-full text-left cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 select-none"
+                                                        >
+                                                            <Cookie size={14} />
+                                                            <span>Çerezleri Yönet</span>
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+
+
                                         </div>
                                         <div className="border-t-2 dark:border-white/10 border-black/10">
                                             <button

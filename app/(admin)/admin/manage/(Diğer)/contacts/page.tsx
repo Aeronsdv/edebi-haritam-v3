@@ -715,8 +715,8 @@ export default function AdminContactsPage() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="h-[600px]">
-            <div className="p-2 space-y-1">
+          <ScrollArea className="h-[600px] w-full">
+            <div className="p-2 space-y-1 min-w-[600px]">
               {paginatedContacts.map((contact) => {
                 const statusInfo = STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS];
                 const StatusIcon = statusInfo?.icon ?? AlertCircle;

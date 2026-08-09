@@ -688,7 +688,7 @@ export default function UploadsManagePage() {
                     </div>
                 ) : (
                     <>
-                        <ScrollArea className={`h-[600px] ${viewMode !== 'grid' ? 'hidden' : ''}`}>
+                        <ScrollArea className={`h-[600px] w-full ${viewMode !== 'grid' ? 'hidden' : ''}`}>
                             <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                                 {paginatedImages.map((img) => {
                                     const colors = entityTypeColors[img.entityType.toLowerCase()] || { bg: 'bg-gray-500/15', text: 'text-gray-500' };
@@ -775,8 +775,8 @@ export default function UploadsManagePage() {
                                 })}
                             </div>
                         </ScrollArea>
-                        <ScrollArea className={`h-[600px] ${viewMode !== 'list' ? 'hidden' : ''}`}>
-                            <div className="p-2 space-y-1">
+                        <ScrollArea className={`h-[600px] w-full ${viewMode !== 'list' ? 'hidden' : ''}`}>
+                            <div className="p-2 space-y-1 min-w-[600px]">
                                 {paginatedImages.map((img) => {
                                     const colors = entityTypeColors[img.entityType.toLowerCase()] || { bg: 'bg-gray-500/15', text: 'text-gray-500' };
                                     return (
@@ -879,10 +879,10 @@ export default function UploadsManagePage() {
 
             {/* Preview Modal */}
             {previewImage && (
-                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setPreviewImage(null)}>
-                    <div className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 rounded-3xl max-w-2xl w-full mx-4 shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => setPreviewImage(null)}>
+                    <div className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 rounded-3xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
                         {/* Modal Header */}
-                        <div className="relative p-5 pb-4 bg-gradient-to-br from-blue-500/10 via-indigo-500/5 to-transparent">
+                        <div className="relative p-5 pb-4 bg-gradient-to-br from-blue-500/10 via-indigo-500/5 to-transparent flex-shrink-0">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div className="w-11 h-11 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
@@ -900,7 +900,7 @@ export default function UploadsManagePage() {
                         </div>
 
                         {/* Modal Body */}
-                        <div className="p-5 space-y-4">
+                        <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
                             {/* Image Preview */}
                             <div className="relative rounded-2xl overflow-hidden dark:bg-white/5 bg-black/5 flex items-center justify-center" style={{ maxHeight: '400px' }}>
                                 {/* eslint-disable-next-line @next/next/no-img-element */}

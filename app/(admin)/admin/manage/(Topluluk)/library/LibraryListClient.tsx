@@ -597,8 +597,8 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
       </div>
 
       {/* Improved Eserler Card & Usability Layout */}
-      <ScrollArea className="h-[600px]">
-        <div className="p-2 space-y-4">
+      <ScrollArea className="h-[600px] w-full">
+        <div className="p-2 space-y-4 min-w-[600px]">
           {paginatedWorks.length > 0 ? (
           paginatedWorks.map((work) => {
             const isExpanded = !!expandedWorks[work.id];

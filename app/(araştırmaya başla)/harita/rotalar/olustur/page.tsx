@@ -432,12 +432,6 @@ function MapBounds({ markers }: { markers: Marker[] }) {
             </button>
             <div>
               <h4 className="text-4xl font-semibold dark:text-white mb-2">Rota Oluştur</h4>
-              <div className="flex items-center gap-4 dark:text-neutral-400 text-neutral-500">
-                <div className="flex items-center gap-1">
-                  <MapPin className="w-4 h-4" />
-                  <span>Edebi figürler için özel rotalar oluşturun</span>
-                </div>
-              </div>
             </div>
           </div>
 

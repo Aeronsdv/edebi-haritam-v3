@@ -756,8 +756,8 @@ export default function AchievementsManagePage() {
                     </div>
                 ) : (
                     <>
-                        <ScrollArea className="h-[600px]">
-                            <div className="p-2 space-y-1">
+                        <ScrollArea className="h-[600px] w-full">
+                            <div className="p-2 space-y-1 min-w-[600px]">
                             {paginatedAchievements.map((achievement) => (
                                 <div
                                     key={achievement.id}
@@ -842,12 +842,12 @@ export default function AchievementsManagePage() {
 
             {/* Add/Edit Modal */}
             {showModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={closeModal} />
-                    <div className="relative w-full max-w-lg mx-4 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl shadow-2xl overflow-hidden">
-                        <form onSubmit={handleSubmitAchievement}>
+                    <div className="relative w-full max-w-lg mx-auto dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+                        <form onSubmit={handleSubmitAchievement} className="flex flex-col max-h-[90vh] overflow-hidden">
                             {/* Modal Header */}
-                            <div className="flex items-center justify-between p-6 pb-0">
+                            <div className="flex items-center justify-between p-6 pb-0 flex-shrink-0">
                                 <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
                                     <Trophy className="w-5 h-5 dark:text-blue-400 text-blue-600" />
                                     {editingId ? 'Başarım Düzenle' : 'Yeni Başarım'}
@@ -857,7 +857,7 @@ export default function AchievementsManagePage() {
                                 </button>
                             </div>
 
-                            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                            <div className="p-6 space-y-4 flex-1 overflow-y-auto min-h-0">
                                 {/* Preview */}
                                 <div className="flex items-center gap-3 p-3 rounded-2xl dark:bg-white/5 bg-black/5">
                                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${rarityColors[modalForm.rarity]}`}>
@@ -1104,7 +1104,7 @@ export default function AchievementsManagePage() {
                             </div>
 
                             {/* Modal Footer */}
-                            <div className="p-6 pt-0 flex gap-3">
+                            <div className="p-6 pt-4 flex gap-3 flex-shrink-0 border-t dark:border-white/5 border-black/5">
                                 <Button type="button" variant="default" onClick={closeModal} className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
                                     İptal
                                 </Button>

@@ -244,8 +244,8 @@ export default function ClubRequestsClient({ initialRequests }: { initialRequest
           </div>
         ) : (
           <>
-            <ScrollArea className="h-[600px]">
-              <div className="p-2 space-y-1">
+            <ScrollArea className="h-[600px] w-full">
+              <div className="p-2 space-y-1 min-w-[600px]">
               {paginatedRequests.map((request) => {
                 const statusConfig = STATUS_CONFIG[request.status];
                 const StatusIcon = statusConfig.icon;

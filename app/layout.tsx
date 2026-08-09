@@ -60,6 +60,12 @@ export const metadata: Metadata = {
   },
 };
 
+import { Suspense } from "react";
+import PostHogProvider from "@/components/analytics/PostHogProvider";
+import PostHogPageView from "@/components/analytics/PostHogPageView";
+import AdBlockDetector from "@/components/AdBlockDetector";
+import CookieConsent from "@/components/CookieConsent";
+
 export default async function RootLayout({
   children,
 }: {
@@ -77,18 +83,28 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <SessionProviderWrapper>
-            <LoadingBar />
-            <AnalyticsTracker />
-            <div className="relative min-h-screen flex flex-col dark:bg-linear-[120deg,#06070c,#090a0f] bg-white">
-              <BackSpark />
-              <Navbar session={session} />
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </div>
-            <Toaster />
+            <PostHogProvider>
+              <Suspense fallback={null}>
+                <PostHogPageView />
+              </Suspense>
+              <LoadingBar />
+              <AnalyticsTracker />
+              <AdBlockDetector />
+              <CookieConsent />
+              <div className="relative min-h-screen flex flex-col dark:bg-linear-[120deg,#06070c,#090a0f] bg-white">
+                <BackSpark />
+                <Navbar session={session} />
+                <main className="flex-1">{children}</main>
+                <Footer />
+              </div>
+              <Toaster />
+            </PostHogProvider>
           </SessionProviderWrapper>
         </ThemeProvider>
       </body>
     </html>
   );
 }
+
+
+

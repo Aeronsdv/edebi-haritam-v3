@@ -214,8 +214,8 @@ export default function ClubsListClient({ initialClubs }: { initialClubs: ClubIt
           </div>
         ) : (
           <>
-            <ScrollArea className="h-[600px]">
-              <div className="p-2 space-y-1">
+            <ScrollArea className="h-[600px] w-full">
+              <div className="p-2 space-y-1 min-w-[600px]">
               {paginatedClubs.map((club) => {
                 const privacyConfig = PRIVACY_CONFIG[club.privacy] || PRIVACY_CONFIG.acik;
                 const PrivacyIcon = privacyConfig.icon;

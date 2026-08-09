@@ -714,8 +714,8 @@ export default function CollectionList() {
             </div>
           </div>
         ) : (
-          <ScrollArea className="h-[600px]">
-            <div className="p-2 space-y-1">
+          <ScrollArea className="h-[600px] w-full">
+            <div className="p-2 space-y-1 min-w-[600px]">
               {collections.map((collection) => (
                 <div
                   key={collection.id}
@@ -821,9 +821,9 @@ export default function CollectionList() {
 
       {/* Düzenleme Modalı */}
       {showEditModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setShowEditModal(false)}>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => setShowEditModal(false)}>
           <div
-            className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 p-6 rounded-3xl max-w-md w-full mx-4 shadow-2xl"
+            className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 p-6 rounded-3xl max-w-md w-full mx-auto max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-5">
@@ -875,9 +875,9 @@ export default function CollectionList() {
 
       {/* Detay Modalı */}
       {showDetailModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setShowDetailModal(false)}>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => setShowDetailModal(false)}>
           <div
-            className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 p-6 rounded-3xl max-w-4xl w-full mx-4 max-h-[80vh] overflow-y-auto shadow-2xl"
+            className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 p-6 rounded-3xl max-w-4xl w-full mx-auto max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {detailLoading ? (

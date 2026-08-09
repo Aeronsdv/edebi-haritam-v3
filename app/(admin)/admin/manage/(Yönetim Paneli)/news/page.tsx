@@ -631,8 +631,8 @@ export default function NewsManagement() {
                         </div>
                     </div>
                 ) : (
-                    <ScrollArea className="h-[600px]">
-                        <div className="p-2 space-y-1">
+                    <ScrollArea className="h-[600px] w-full">
+                        <div className="p-2 space-y-1 min-w-[600px]">
                             {paginatedNews.map((item) => (
                                 <div
                                     key={item.id}

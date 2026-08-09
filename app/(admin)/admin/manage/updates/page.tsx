@@ -763,8 +763,8 @@ export default function GuncellemeleriYonetPage() {
           </div>
         ) : (
           <>
-            <ScrollArea className="h-[600px]">
-              <div className="p-2 space-y-1">
+            <ScrollArea className="h-[600px] w-full">
+              <div className="p-2 space-y-1 min-w-[600px]">
               {paginatedUpdates.map((update) => {
                 const catConfig = categoryConfig[update.category] || categoryConfig.OTHER;
                 const isSelected = selectedIds.has(update.id);

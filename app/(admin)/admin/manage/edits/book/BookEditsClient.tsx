@@ -222,8 +222,8 @@ export default function BookEditsClient({ initialEdits }: { initialEdits: BookEd
           </div>
         ) : (
           <>
-            <ScrollArea className="h-[600px]">
-              <div className="p-2 space-y-1">
+            <ScrollArea className="h-[600px] w-full">
+              <div className="p-2 space-y-1 min-w-[600px]">
               {paginatedEdits.map((edit) => {
                 const statusConfig = STATUS_CONFIG[edit.status];
                 const StatusIcon = statusConfig.icon;

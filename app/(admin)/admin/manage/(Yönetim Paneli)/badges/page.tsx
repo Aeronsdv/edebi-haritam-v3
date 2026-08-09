@@ -679,8 +679,8 @@ export default function BadgesManagePage() {
           </div>
         ) : (
           <>
-            <ScrollArea className="h-[600px]">
-              <div className="p-2 space-y-1">
+            <ScrollArea className="h-[600px] w-full">
+              <div className="p-2 space-y-1 min-w-[600px]">
               {paginatedBadges.map((badge) => (
                 <div
                   key={badge.id}
@@ -769,13 +769,13 @@ export default function BadgesManagePage() {
 
       {/* Add/Edit Badge Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50" onClick={closeModal}>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={closeModal}>
           <div
-            className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 rounded-3xl max-w-md w-full mx-4 shadow-2xl overflow-hidden"
+            className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 rounded-3xl max-w-md w-full mx-auto shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header with Gradient */}
-            <div className={`relative p-6 pb-5 ${editingBadge ? 'bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-transparent' : 'bg-gradient-to-br from-blue-500/10 via-indigo-500/5 to-transparent'}`}>
+            <div className={`relative p-6 pb-5 flex-shrink-0 ${editingBadge ? 'bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-transparent' : 'bg-gradient-to-br from-blue-500/10 via-indigo-500/5 to-transparent'}`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className={`w-11 h-11 rounded-2xl ${editingBadge ? 'bg-amber-500/20' : 'bg-blue-500/20'} backdrop-blur flex items-center justify-center shadow-inner`}>
@@ -804,7 +804,7 @@ export default function BadgesManagePage() {
             </div>
 
             {/* Modal Body */}
-            <form onSubmit={handleSubmitBadge} className="p-6 pt-4 space-y-5">
+            <form onSubmit={handleSubmitBadge} className="p-6 pt-4 space-y-5 overflow-y-auto flex-1 min-h-0">
               {/* Badge Adı */}
               <div className="space-y-2">
                 <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
