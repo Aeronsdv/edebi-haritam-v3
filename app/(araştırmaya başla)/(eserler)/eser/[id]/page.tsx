@@ -478,7 +478,7 @@ export default function BookDetailPage() {
 
           {session?.user && (
             <div className="mb-6 text-sm dark:text-neutral-400 text-neutral-500">
-              <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {book.lastUpdateUser.userName}</p>
+              <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {(book.lastUpdateUser as any)?.userName || 'Sistem / Admin'}</p>
               <p className='flex items-center gap-2 mb-2'><Clock size={20} /> {new Date(book.updatedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
               <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {book.views}</p>
             </div>
@@ -912,7 +912,7 @@ export default function BookDetailPage() {
 
               {session?.user && (
                 <div className="mb-6 hidden gap-4 text-sm dark:text-neutral-400 text-neutral-500 max-lg:flex">
-                  <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {book.lastUpdateUser.userName}</p>
+                  <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {(book.lastUpdateUser as any)?.userName || 'Sistem / Admin'}</p>
                   <p className='flex items-center gap-2 mb-2'><Clock size={20} /> {new Date(book.updatedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
                   <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {book.views}</p>
                 </div>

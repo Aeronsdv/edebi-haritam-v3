@@ -665,20 +665,17 @@ export default function ArtistDetailPage() {
 
               {Array.isArray(artist.source) ? (
                 <ul className="flex flex-wrap gap-4">
-                  {artist.source.map((src, index) => (
-                    <li key={index}>
-                      {src.source_des ? (
-                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 hover:bg-blue-200 dark:hover:bg-blue-500/30  font-semibold px-4 py-3 rounded-xl transition-all duration-200 hover:scale-105 active:scale-95 active:rounded-3xl active:rounded-3xl shadow-sm">
-                          {src.source_des}
+                  {artist.source.map((src: any, index: number) => {
+                    const url = typeof src === 'string' ? src : (src.source || src.link || '#');
+                    const title = typeof src === 'string' ? src : (src.source_des || src.title || src.source || src.link || 'Kaynak');
+                    return (
+                      <li key={index}>
+                        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 hover:bg-blue-200 dark:hover:bg-blue-500/30 font-semibold px-4 py-3 rounded-xl transition-all duration-200 hover:scale-105 active:scale-95 active:rounded-3xl shadow-sm break-all">
+                          {title}
                         </a>
-                      ) : (
-                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-700 hover:bg-blue-200 dark:hover:bg-blue-500/30 font-semibold px-4 py-3 rounded-xl transition-all duration-200 hover:scale-105 active:scale-95 active:rounded-3xl active:rounded-3xl shadow-sm break-all">
-                          {src.source}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="dark:text-neutral-400 text-neutral-500">{String(artist.source)}</p>
@@ -688,7 +685,7 @@ export default function ArtistDetailPage() {
 
           {session?.user && (
             <div className="mb-6 text-sm text-gray-500">
-              <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {artist.lastUpdateUser.userName}</p>
+              <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {(artist.lastUpdateUser as any)?.userName || 'Sistem / Admin'}</p>
               <p className='flex items-center gap-2 mb-2'><Clock size={20} /> {new Date(artist.updatedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
               <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {artist.views}</p>
             </div>
@@ -1151,20 +1148,17 @@ export default function ArtistDetailPage() {
 
               {Array.isArray(artist.source) ? (
                 <ul className="flex flex-wrap justify-between gap-4">
-                  {artist.source.map((src, index) => (
-                    <li key={index}>
-                      {src.source_des ? (
-                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl">
-                          {src.source_des}
+                  {artist.source.map((src: any, index: number) => {
+                    const url = typeof src === 'string' ? src : (src.source || src.link || '#');
+                    const title = typeof src === 'string' ? src : (src.source_des || src.title || src.source || src.link || 'Kaynak');
+                    return (
+                      <li key={index}>
+                        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl break-all">
+                          {title}
                         </a>
-                      ) : (
-                        <a href={src.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl break-all">
-                          {src.source}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="dark:text-neutral-400 text-neutral-500">{String(artist.source)}</p>
@@ -1174,7 +1168,7 @@ export default function ArtistDetailPage() {
 
           {session?.user && (
             <div className="mb-6 hidden gap-4 text-sm dark:text-neutral-400 text-neutral-500 max-lg:flex">
-              <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {artist.lastUpdateUser.userName}</p>
+              <p className='flex items-center gap-2 mb-2'><UserPen size={20} /> {(artist.lastUpdateUser as any)?.userName || 'Sistem / Admin'}</p>
               <p className='flex items-center gap-2 mb-2'><Clock size={20} /> {new Date(artist.updatedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</p>
               <p className='flex items-center gap-2 mb-2'><Eye size={20} /> {artist.views}</p>
             </div>
