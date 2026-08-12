@@ -68,6 +68,7 @@ interface FilterState {
     purpose: string;
     orphanOnly: boolean;
     staleOnly: boolean;
+    missingOnly: boolean;
     sort: string;
 }
 
@@ -117,6 +118,7 @@ export default function UploadsManagePage() {
         purpose: '',
         orphanOnly: false,
         staleOnly: false,
+        missingOnly: false,
         sort: 'date-desc',
     });
 
@@ -169,6 +171,7 @@ export default function UploadsManagePage() {
             purpose: tempFilters.purpose,
             orphanOnly: tempFilters.orphanOnly,
             staleOnly: tempFilters.staleOnly,
+            missingOnly: tempFilters.missingOnly,
             sort: tempFilters.sort,
         }));
         setShowFilters(false);
@@ -176,7 +179,7 @@ export default function UploadsManagePage() {
     };
 
     const resetFilters = () => {
-        const empty: FilterState = { search: '', entityType: '', purpose: '', orphanOnly: false, staleOnly: false, sort: 'date-desc' };
+        const empty: FilterState = { search: '', entityType: '', purpose: '', orphanOnly: false, staleOnly: false, missingOnly: false, sort: 'date-desc' };
         setTempFilters(empty);
         setFilters(empty);
         setSelectAll(false);
@@ -193,6 +196,7 @@ export default function UploadsManagePage() {
             }
             if (filters.entityType && img.entityType.toLowerCase() !== filters.entityType.toLowerCase()) return false;
             if (filters.purpose && img.purpose.toLowerCase() !== filters.purpose.toLowerCase()) return false;
+            if (filters.missingOnly && img.fileExists) return false;
             // Orphan ve Stale filtreleri: ikisi de açıksa OR mantığı
             if (filters.orphanOnly && filters.staleOnly) {
                 if (!img.isOrphan && !img.isStale) return false;

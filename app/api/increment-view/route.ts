@@ -12,19 +12,24 @@ type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'c
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { type, id }: { type: ViewType; id: string } = body;
+    const { type, id: rawId }: { type: ViewType; id: string } = body;
 
-    if (!type || !id) {
+    if (!type || !rawId) {
       return NextResponse.json(
         { error: 'Type ve ID parametreleri gerekli' },
         { status: 400 }
       );
     }
 
-    // Get the current user from session
+    const id = decodeURIComponent(String(rawId).trim());
+
+    // Get current user session if available
     const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
-      if (type === 'quiz') {
+    const userEmail = session?.user?.email;
+
+    // Handle Quiz view check
+    if (type === 'quiz') {
+      if (!userEmail) {
         const { cookies } = await import('next/headers');
         const cookieStore = await cookies();
         const quizCookie = cookieStore.get('edebi_quiz_completed')?.value;
@@ -38,31 +43,90 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, message: 'Quiz çözülebilir', alreadyCompleted: false }, { status: 200 });
       }
 
-      return NextResponse.json(
-        { error: 'Oturum açmanız gerekiyor' },
-        { status: 401 }
-      );
+      const user = await prisma.user.findUnique({ where: { email: userEmail } });
+      if (!user) {
+        return NextResponse.json({ error: 'Kullanıcı bulunamadı' }, { status: 404 });
+      }
+
+      const today = new Date().toLocaleDateString('sv-SE');
+      const dailyTask = await (prisma as any).userDailyTask.findUnique({
+        where: {
+          userId_taskType_date: {
+            userId: user.id,
+            taskType: 'QUIZ',
+            date: today,
+          },
+        },
+      });
+
+      if (dailyTask && (dailyTask.completed || dailyTask.progress >= 1)) {
+        return NextResponse.json(
+          { message: 'Bugün zaten quiz çözdünüz', alreadyCompleted: true },
+          { status: 200 }
+        );
+      }
+
+      return NextResponse.json({ success: true, message: 'Quiz çözülebilir', alreadyCompleted: false }, { status: 200 });
     }
 
-    // Get user ID
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email }
-    });
+    // Get logged-in user if exists
+    const user = userEmail ? await prisma.user.findUnique({ where: { email: userEmail } }) : null;
 
-    if (!user) {
-      return NextResponse.json(
-        { error: 'Kullanıcı bulunamadı' },
-        { status: 404 }
-      );
-    }
-
-    // Check if user has already viewed this content today (last 24 hours)
     const twentyFourHoursAgo = new Date();
     twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24);
 
+    // GUEST INCREMENT LOGIC (No user session)
+    if (!user) {
+      let updatedEntity: any = null;
+
+      try {
+        switch (type) {
+          case 'artist':
+            updatedEntity = await prisma.artist.update({
+              where: { id },
+              data: { views: { increment: 1 } },
+            });
+            break;
+          case 'book':
+            updatedEntity = await prisma.book.update({
+              where: { id },
+              data: { views: { increment: 1 } },
+            });
+            break;
+          case 'route':
+            updatedEntity = await prisma.route.update({
+              where: { id },
+              data: { views: { increment: 1 } },
+            });
+            break;
+          case 'collection':
+            updatedEntity = await prisma.collection.update({
+              where: { id },
+              data: { views: { increment: 1 } },
+            });
+            break;
+          case 'communityPost':
+            updatedEntity = await prisma.communityPost.update({
+              where: { id },
+              data: { views: { increment: 1 } },
+            });
+            break;
+        }
+
+        return NextResponse.json({
+          success: true,
+          views: updatedEntity?.views ?? 0,
+          message: 'Görüntülenme sayısı güncellendi',
+        }, { status: 200 });
+      } catch (e) {
+        return NextResponse.json({ error: 'İçerik bulunamadı' }, { status: 404 });
+      }
+    }
+
+    // LOGGED-IN USER INCREMENT LOGIC
     let existingView = null;
-    let createViewPromise;
-    let incrementViewPromise;
+    let createViewPromise: any;
+    let incrementViewPromise: any;
 
     switch (type) {
       case 'libraryEntry': {
@@ -79,37 +143,26 @@ export async function POST(request: NextRequest) {
         });
 
         if (!entry) {
-          return NextResponse.json(
-            { error: 'Kütüphane içeriği bulunamadı' },
-            { status: 404 }
-          );
+          return NextResponse.json({ error: 'Kütüphane içeriği bulunamadı' }, { status: 404 });
         }
 
         const access = await getClubAccess(entry.work.clubId, user.id);
         if (!access.ok) return access.response;
 
         if (!canSeeEntry(entry, user.id, access.isManager)) {
-          return NextResponse.json(
-            { error: 'Bu içeriği görüntüleme yetkiniz yok' },
-            { status: 403 }
-          );
+          return NextResponse.json({ error: 'Bu içeriği görüntüleme yetkiniz yok' }, { status: 403 });
         }
 
         existingView = await (prisma as any).clubLibraryEntryView.findFirst({
           where: {
             entryId: id,
             userId: user.id,
-            viewedAt: {
-              gte: twentyFourHoursAgo
-            }
+            viewedAt: { gte: twentyFourHoursAgo }
           }
         });
 
         if (existingView) {
-          return NextResponse.json(
-            { message: 'Bu kütüphane içeriğini son 24 saat içinde zaten görüntülediniz' },
-            { status: 200 }
-          );
+          return NextResponse.json({ message: 'Son 24 saat içinde görüntülendi' }, { status: 200 });
         }
 
         const authorMembership = await prisma.clubMember.findUnique({
@@ -125,19 +178,12 @@ export async function POST(request: NextRequest) {
 
         const updatedEntry = await (prisma as any).$transaction(async (tx: any) => {
           await tx.clubLibraryEntryView.create({
-            data: {
-              entryId: id,
-              userId: user.id
-            }
+            data: { entryId: id, userId: user.id }
           });
 
           const updated = await tx.clubLibraryEntry.update({
             where: { id },
-            data: {
-              views: {
-                increment: 1
-              }
-            }
+            data: { views: { increment: 1 } }
           });
 
           const pointsAwarded = entry.authorId !== user.id ? LIBRARY_ENTRY_VIEW_POINTS : 0;
@@ -154,73 +200,49 @@ export async function POST(request: NextRequest) {
       case 'communityLibraryEntry': {
         const entry = await (prisma as any).communityLibraryEntry.findUnique({
           where: { id },
-          include: {
-            work: {
-              select: {
-                authorId: true,
-              },
-            },
-          },
+          include: { work: { select: { authorId: true } } },
         });
 
         if (!entry) {
-          return NextResponse.json(
-            { error: 'Kütüphane içeriği bulunamadı' },
-            { status: 404 }
-          );
+          return NextResponse.json({ error: 'Kütüphane içeriği bulunamadı' }, { status: 404 });
         }
 
         if (!canSeeCommunityEntry(entry, user.id, user.isAdmin || false)) {
-          return NextResponse.json(
-            { error: 'Bu içeriği görüntüleme yetkiniz yok' },
-            { status: 403 }
-          );
+          return NextResponse.json({ error: 'Bu içeriği görüntüleme yetkiniz yok' }, { status: 403 });
         }
 
         existingView = await (prisma as any).communityLibraryEntryView.findFirst({
           where: {
             entryId: id,
             userId: user.id,
-            viewedAt: {
-              gte: twentyFourHoursAgo
-            }
+            viewedAt: { gte: twentyFourHoursAgo }
           }
         });
 
         if (existingView) {
-          return NextResponse.json(
-            { message: 'Bu kütüphane içeriğini son 24 saat içinde zaten görüntülediniz' },
-            { status: 200 }
-          );
+          return NextResponse.json({ message: 'Son 24 saat içinde görüntülendi' }, { status: 200 });
         }
 
         const updatedEntry = await (prisma as any).$transaction(async (tx: any) => {
           await tx.communityLibraryEntryView.create({
-            data: {
-              entryId: id,
-              userId: user.id
-            }
+            data: { entryId: id, userId: user.id }
           });
 
           const updated = await tx.communityLibraryEntry.update({
             where: { id },
-            data: {
-              views: {
-                increment: 1
-              }
-            }
+            data: { views: { increment: 1 } }
           });
 
           const pointsAwarded = entry.authorId !== user.id ? COMMUNITY_LIBRARY_ENTRY_VIEW_POINTS : 0;
           if (pointsAwarded > 0) {
             await tx.userStat.upsert({
               where: { id: entry.authorId },
-              update: { 
+              update: {
                 score: { increment: pointsAwarded },
                 communityScore: { increment: pointsAwarded },
               },
-              create: { 
-                id: entry.authorId, 
+              create: {
+                id: entry.authorId,
                 score: pointsAwarded,
                 communityScore: pointsAwarded,
               },
@@ -238,33 +260,21 @@ export async function POST(request: NextRequest) {
           where: {
             artistId: id,
             userId: user.id,
-            viewedAt: {
-              gte: twentyFourHoursAgo
-            }
+            viewedAt: { gte: twentyFourHoursAgo }
           }
         });
 
         if (existingView) {
-          return NextResponse.json(
-            { message: 'Bu yazarı son 24 saat içinde zaten görüntülediniz' },
-            { status: 200 }
-          );
+          return NextResponse.json({ message: 'Bu yazarı son 24 saat içinde zaten görüntülediniz' }, { status: 200 });
         }
 
         createViewPromise = prisma.artistView.create({
-          data: {
-            artistId: id,
-            userId: user.id
-          }
+          data: { artistId: id, userId: user.id }
         });
 
         incrementViewPromise = prisma.artist.update({
           where: { id },
-          data: {
-            views: {
-              increment: 1
-            }
-          }
+          data: { views: { increment: 1 } }
         });
         break;
 
@@ -273,33 +283,21 @@ export async function POST(request: NextRequest) {
           where: {
             bookId: id,
             userId: user.id,
-            viewedAt: {
-              gte: twentyFourHoursAgo
-            }
+            viewedAt: { gte: twentyFourHoursAgo }
           }
         });
 
         if (existingView) {
-          return NextResponse.json(
-            { message: 'Bu eseri son 24 saat içinde zaten görüntülediniz' },
-            { status: 200 }
-          );
+          return NextResponse.json({ message: 'Bu eseri son 24 saat içinde zaten görüntülediniz' }, { status: 200 });
         }
 
         createViewPromise = prisma.bookView.create({
-          data: {
-            bookId: id,
-            userId: user.id
-          }
+          data: { bookId: id, userId: user.id }
         });
 
         incrementViewPromise = prisma.book.update({
           where: { id },
-          data: {
-            views: {
-              increment: 1
-            }
-          }
+          data: { views: { increment: 1 } }
         });
         break;
 
@@ -308,33 +306,21 @@ export async function POST(request: NextRequest) {
           where: {
             routeId: id,
             userId: user.id,
-            viewedAt: {
-              gte: twentyFourHoursAgo
-            }
+            viewedAt: { gte: twentyFourHoursAgo }
           }
         });
 
         if (existingView) {
-          return NextResponse.json(
-            { message: 'Bu rotayı son 24 saat içinde zaten görüntülediniz' },
-            { status: 200 }
-          );
+          return NextResponse.json({ message: 'Bu rotayı son 24 saat içinde zaten görüntülediniz' }, { status: 200 });
         }
 
         createViewPromise = prisma.routeView.create({
-          data: {
-            routeId: id,
-            userId: user.id
-          }
+          data: { routeId: id, userId: user.id }
         });
 
         incrementViewPromise = prisma.route.update({
           where: { id },
-          data: {
-            views: {
-              increment: 1
-            }
-          }
+          data: { views: { increment: 1 } }
         });
         break;
 
@@ -343,33 +329,21 @@ export async function POST(request: NextRequest) {
           where: {
             collectionId: id,
             userId: user.id,
-            viewedAt: {
-              gte: twentyFourHoursAgo
-            }
+            viewedAt: { gte: twentyFourHoursAgo }
           }
         });
 
         if (existingView) {
-          return NextResponse.json(
-            { message: 'Bu koleksiyonu son 24 saat içinde zaten görüntülediniz' },
-            { status: 200 }
-          );
+          return NextResponse.json({ message: 'Bu koleksiyonu son 24 saat içinde zaten görüntülediniz' }, { status: 200 });
         }
 
         createViewPromise = prisma.collectionView.create({
-          data: {
-            collectionId: id,
-            userId: user.id
-          }
+          data: { collectionId: id, userId: user.id }
         });
 
         incrementViewPromise = prisma.collection.update({
           where: { id },
-          data: {
-            views: {
-              increment: 1
-            }
-          }
+          data: { views: { increment: 1 } }
         });
         break;
 
@@ -379,67 +353,32 @@ export async function POST(request: NextRequest) {
             postId: id,
             userId: user.id,
             type: 'VIEW',
-            createdAt: {
-              gte: twentyFourHoursAgo
-            }
+            createdAt: { gte: twentyFourHoursAgo }
           }
         });
 
         if (existingView) {
-          return NextResponse.json(
-            { message: 'Bu gönderiyi son 24 saat içinde zaten görüntülediniz' },
-            { status: 200 }
-          );
+          return NextResponse.json({ message: 'Bu gönderiyi son 24 saat içinde zaten görüntülediniz' }, { status: 200 });
         }
 
         createViewPromise = (prisma as any).userCommunityInteraction.create({
-          data: {
-            postId: id,
-            userId: user.id,
-            type: 'VIEW'
-          }
+          data: { postId: id, userId: user.id, type: 'VIEW' }
         });
 
         incrementViewPromise = prisma.communityPost.update({
           where: { id },
-          data: {
-            views: {
-              increment: 1
-            }
-          }
+          data: { views: { increment: 1 } }
         });
         break;
 
-      case 'quiz': {
-        const today = new Date().toLocaleDateString('sv-SE');
-        const dailyTask = await (prisma as any).userDailyTask.findUnique({
-          where: {
-            userId_taskType_date: {
-              userId: user.id,
-              taskType: 'QUIZ',
-              date: today,
-            },
-          },
-        });
-
-        if (dailyTask && (dailyTask.completed || dailyTask.progress >= 1)) {
-          return NextResponse.json(
-            { message: 'Bugün zaten quiz çözdünüz', alreadyCompleted: true },
-            { status: 200 }
-          );
-        }
-
-        return NextResponse.json({ success: true, message: 'Quiz çözülebilir', alreadyCompleted: false }, { status: 200 });
-      }
-
       default:
         return NextResponse.json(
-          { error: 'Geçersiz tip. artist, book, route, collection veya quiz olmalı' },
+          { error: 'Geçersiz tip' },
           { status: 400 }
         );
     }
 
-    // Create view record and increment count in a transaction
+    // Execute view creation and increment in transaction
     const [, updatedEntity] = await prisma.$transaction([
       createViewPromise,
       incrementViewPromise
@@ -467,9 +406,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ 
-      ...updatedEntity, 
-      unlockedAchievements 
+    return NextResponse.json({
+      ...updatedEntity,
+      unlockedAchievements
     }, { status: 200 });
   } catch (error) {
     console.error('Görüntülenme sayısı güncellenirken hata oluştu:', error);

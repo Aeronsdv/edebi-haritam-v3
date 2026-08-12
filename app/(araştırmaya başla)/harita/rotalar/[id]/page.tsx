@@ -77,13 +77,13 @@ export default function RotaDetayPage() {
   // Sayfa yüklendiğinde görüntülenme sayısını artır
   useEffect(() => {
     const recordView = async () => {
-      if (routeId && session?.user) {
+      if (routeId) {
         await incrementRouteView(routeId);
       }
     };
     
     recordView();
-  }, [routeId, session, incrementRouteView]);
+  }, [routeId, incrementRouteView]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('tr-TR', {

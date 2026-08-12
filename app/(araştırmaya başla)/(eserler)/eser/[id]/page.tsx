@@ -205,13 +205,13 @@ export default function BookDetailPage() {
   // Sayfa yüklendiğinde görüntülenme sayısını artır
   useEffect(() => {
     const recordView = async () => {
-      if (bookId && session?.user) {
+      if (bookId) {
         await incrementBookView(bookId);
       }
     };
 
     recordView();
-  }, [bookId, session, incrementBookView]);
+  }, [bookId, incrementBookView]);
 
   // Skeleton loader components
   const SidebarSkeleton = () => (

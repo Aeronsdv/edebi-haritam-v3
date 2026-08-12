@@ -8,6 +8,8 @@ import 'leaflet-defaulticon-compatibility';
 import L from 'leaflet';
 import { MarkerCategory } from '@prisma/client';
 import Image from 'next/image';
+import { useSession } from 'next-auth/react';
+import { Pencil, Trash2 } from 'lucide-react';
 
 // Kategori simgelerini tanımlayalım
 const categoryIcons = {
@@ -33,6 +35,22 @@ const categoryIcons = {
   }),
 };
 
+const categoryLabels: Record<string, string> = {
+  LIVING_PLACE: 'Yaşadığı Yer',
+  BURIAL_PLACE: 'Defnedildiği Yer',
+  WORKING_PLACE: 'Çalıştığı Yer',
+  EDUCATION_RECEIVED: 'Eğitim Aldığı Yer',
+  EDUCATION_GIVEN: 'Eğitim Verdiği Yer',
+};
+
+const categoryBadgeStyles: Record<string, string> = {
+  LIVING_PLACE: 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-300 text-blue-700 dark:border-blue-500/30 border-blue-200',
+  BURIAL_PLACE: 'dark:bg-neutral-500/20 bg-neutral-200 dark:text-neutral-300 text-neutral-700 dark:border-neutral-500/30 border-neutral-300',
+  WORKING_PLACE: 'dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-300 text-emerald-700 dark:border-emerald-500/30 border-emerald-200',
+  EDUCATION_RECEIVED: 'dark:bg-purple-500/20 bg-purple-100 dark:text-purple-300 text-purple-700 dark:border-purple-500/30 border-purple-200',
+  EDUCATION_GIVEN: 'dark:bg-amber-500/20 bg-amber-100 dark:text-amber-300 text-amber-700 dark:border-amber-500/30 border-amber-200',
+};
+
 interface Marker {
   id: string;
   title: string;
@@ -55,6 +73,8 @@ interface MapComponentProps {
   markers: Marker[];
   isLoading: boolean;
   selectedRoute: Route | null;
+  onEditMarker?: (marker: Marker) => void;
+  onDeleteMarker?: (markerId: string) => void;
 }
 
 // Harita sınırlarını ayarlayan yardımcı bileşen
@@ -71,7 +91,9 @@ function MapBounds({ markers }: { markers: Marker[] }) {
   return null;
 }
 
-function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) {
+function MapComponent({ markers, isLoading, selectedRoute, onEditMarker, onDeleteMarker }: MapComponentProps) {
+  const { data: session } = useSession();
+  const isAdmin = (session?.user as any)?.isAdmin || false;
   const [, setSelectedMarker] = useState<Marker | null>(null);
   const [visibleMarkers, setVisibleMarkers] = useState<Marker[]>([]);
 
@@ -149,23 +171,73 @@ function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) 
             <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
               {marker.title}
             </Tooltip>
-            <Popup className="leaflet-popup-mobile">
-              <div className="max-w-xs">
-                <h3 className="text-base sm:text-lg font-bold mb-2">{marker.title}</h3>
-                <p className="text-sm mb-3 line-clamp-3">{marker.description}</p>
-                {marker.image && (
-                  <Image 
-                    src={marker.image} 
-                    alt={marker.title} 
-                    className="mt-2 max-w-full h-auto rounded"
-                    style={{ maxHeight: "120px" }}
-                    width={120}
-                    height={120}
-                    loading="lazy"
-                    placeholder="blur"
-                    blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknywtN9VzG0ku4V+zY01Y0tJDMN+8sPt2LYoyJ5vMlQeZ9h78v8AQnq8IjHDlPpuEYLyFAF8/wDBY7MU5LlT/9k="
-                  />
+            <Popup>
+              <div className="w-[270px] font-sans overflow-hidden">
+                {/* Visual Header Image if exists */}
+                {marker.image ? (
+                  <div className="relative w-full h-32 bg-neutral-100 dark:bg-neutral-900 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={marker.image}
+                      alt={marker.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    <span className={`absolute bottom-2 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md ${categoryBadgeStyles[marker.category] || 'bg-blue-500/20 text-blue-600'}`}>
+                      {categoryLabels[marker.category] || marker.category}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="pt-3.5 px-3.5 pb-1 flex items-center justify-between">
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${categoryBadgeStyles[marker.category] || 'bg-blue-500/20 text-blue-600'}`}>
+                      {categoryLabels[marker.category] || marker.category}
+                    </span>
+                  </div>
                 )}
+
+                {/* Details Section */}
+                <div className="p-3.5 space-y-1.5">
+                  <h3 className="text-sm font-bold text-neutral-900 dark:text-white leading-snug tracking-tight">
+                    {marker.title}
+                  </h3>
+                  {marker.description && (
+                    <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-3">
+                      {marker.description}
+                    </p>
+                  )}
+
+                  {/* Admin Action Buttons */}
+                  {isAdmin && (onEditMarker || onDeleteMarker) && (
+                    <div className="mt-3 pt-2.5 border-t border-neutral-200/60 dark:border-neutral-800 flex items-center gap-2">
+                      {onEditMarker && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditMarker(marker);
+                          }}
+                          className="flex-1 h-7 rounded-lg dark:bg-blue-500/20 bg-blue-50 dark:hover:bg-blue-500/30 hover:bg-blue-100 dark:text-blue-300 text-blue-700 text-[11px] font-semibold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer border border-blue-500/20"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Düzenle
+                        </button>
+                      )}
+                      {onDeleteMarker && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteMarker(marker.id);
+                          }}
+                          className="flex-1 h-7 rounded-lg dark:bg-red-500/20 bg-red-50 dark:hover:bg-red-500/30 hover:bg-red-100 dark:text-red-300 text-red-700 text-[11px] font-semibold flex items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer border border-red-500/20"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Sil
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </Popup>
           </Marker>
@@ -194,11 +266,24 @@ function MapComponent({ markers, isLoading, selectedRoute }: MapComponentProps) 
                 <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
                   {marker.title}
                 </Tooltip>
-                <Popup className="leaflet-popup-mobile">
-                  <div className="max-w-xs">
-                    <span className="text-xs sm:text-sm font-semibold text-blue-600 mb-1 block">Rota Noktası #{index + 1}</span>
-                    <h3 className="text-base sm:text-lg font-bold mb-2">{marker.title}</h3>
-                    <p className="text-sm line-clamp-2">{marker.description}</p>
+                <Popup>
+                  <div className="w-[260px] p-3.5 space-y-1.5 font-sans">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
+                        {index + 1}
+                      </span>
+                      <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                        Rota Noktası #{index + 1}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-bold text-neutral-900 dark:text-white leading-snug">
+                      {marker.title}
+                    </h3>
+                    {marker.description && (
+                      <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-2">
+                        {marker.description}
+                      </p>
+                    )}
                   </div>
                 </Popup>
               </Marker>

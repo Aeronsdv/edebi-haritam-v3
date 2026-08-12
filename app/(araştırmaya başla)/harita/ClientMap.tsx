@@ -7,6 +7,9 @@ import SmartRouteModal from '@/components/maps/SmartRouteModal';
 import { MarkerCategory } from '@prisma/client';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
+import EditMarkerModal from '@/components/maps/EditMarkerModal';
+import { useToast } from '@/components/ui/use-toast';
+
 interface Marker {
   id: string;
   title: string;
@@ -43,7 +46,10 @@ export default function ClientMap() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [isSmartRouteModalOpen, setIsSmartRouteModalOpen] = useState(false);
+  const [editingMarker, setEditingMarker] = useState<Marker | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const { incrementRouteView } = useViewIncrement();
+  const { toast } = useToast();
 
   // Fetch initial data
   useEffect(() => {
@@ -173,6 +179,50 @@ export default function ClientMap() {
     });
   };
 
+  const handleEditMarker = (marker: Marker) => {
+    setEditingMarker(marker);
+    setIsEditModalOpen(true);
+  };
+
+  const handleDeleteMarker = async (markerId: string) => {
+    const targetMarker = markers.find(m => m.id === markerId);
+    const title = targetMarker ? targetMarker.title : 'Bu marker';
+
+    if (!window.confirm(`"${title}" konumunu silmek istediğinize emin misiniz?`)) return;
+
+    try {
+      const response = await fetch(`/api/admin/markers/${markerId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast({
+          title: 'Marker Silindi',
+          description: `"${title}" haritadan silindi.`,
+        });
+        setMarkers(prev => prev.filter(m => m.id !== markerId));
+      } else {
+        const data = await response.json();
+        toast({
+          title: 'Hata',
+          description: data.message || 'Silme işlemi başarısız.',
+          variant: 'destructive',
+        });
+      }
+    } catch (err) {
+      console.error('Marker silme hatası:', err);
+      toast({
+        title: 'Hata',
+        description: 'Silme işlemi sırasında sunucu hatası oluştu.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleMarkerUpdateSuccess = (updatedMarker: Marker) => {
+    setMarkers(prev => prev.map(m => m.id === updatedMarker.id ? updatedMarker : m));
+  };
+
   return (
     <div className="w-full max-w-[98.6rem] mx-auto relative">
       <div className="flex flex-col lg:flex-row gap-6 h-full">
@@ -182,6 +232,8 @@ export default function ClientMap() {
             markers={filteredMarkers} 
             isLoading={isLoading} 
             selectedRoute={selectedRoute}
+            onEditMarker={handleEditMarker}
+            onDeleteMarker={handleDeleteMarker}
           />
         </div>
         
@@ -208,6 +260,14 @@ export default function ClientMap() {
         onClose={() => setIsSmartRouteModalOpen(false)}
         onPreviewOnMap={handlePreviewSmartRoute}
       />
+
+      {/* Edit Marker Modal */}
+      <EditMarkerModal
+        marker={editingMarker}
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        onSuccess={handleMarkerUpdateSuccess}
+      />
     </div>
   );
-}
+}

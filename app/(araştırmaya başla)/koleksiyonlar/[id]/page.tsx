@@ -114,13 +114,13 @@ export default function CollectionDetailPage({ params }: CollectionDetailPagePro
   // Sayfa yüklendiğinde görüntülenme sayısını artır
   useEffect(() => {
     const recordView = async () => {
-      if (collectionId && session?.user) {
+      if (collectionId) {
         await incrementCollectionView(collectionId);
       }
     };
     
     recordView();
-  }, [collectionId, session, incrementCollectionView]);
+  }, [collectionId, incrementCollectionView]);
 
   if (loading) {
     return (

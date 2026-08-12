@@ -379,13 +379,13 @@ export default function ArtistDetailPage() {
   // Sayfa yüklendiğinde görüntülenme sayısını artır
   useEffect(() => {
     const recordView = async () => {
-      if (artistId && session?.user) {
+      if (artistId) {
         await incrementArtistView(artistId);
       }
     };
 
     recordView();
-  }, [artistId, session, incrementArtistView]);
+  }, [artistId, incrementArtistView]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -1000,46 +1000,28 @@ export default function ArtistDetailPage() {
                 <h2 className="text-2xl font-bold mb-4">Books</h2>
               )}
 
-              <ul className="hidden flex-wrap gap-6 justify-between 2xl:flex">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {artist.books.slice(0, 3).map(book => (
-                  <Link key={book.id} href={`/eser/${book.id}`} className="group">
-                    <li className="dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl flex flex-col transition-all duration-300 hover:scale-105 hover:shadow-xl hover:dark:bg-white/10 hover:bg-black/10">
+                  <Link key={book.id} href={`/eser/${book.id}`} className="group block">
+                    <li className="h-full dark:bg-white/5 bg-black/5 p-3 border-2 dark:border-white/5 border-black/5 rounded-3xl flex flex-col transition-all duration-300 hover:scale-105 hover:shadow-xl hover:dark:bg-white/10 hover:bg-black/10">
                       {book.image ? (
-                        <div className="relative overflow-hidden rounded-xl">
-                          <Image width={150} height={250} src={book.image} className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl transition-transform duration-300 group-hover:scale-110" alt={book.name}></Image>
+                        <div className="relative overflow-hidden rounded-xl w-full h-[350px]">
+                          <Image fill src={book.image} className="dark:bg-white/5 bg-black/5 object-cover rounded-xl transition-transform duration-300 group-hover:scale-110" alt={book.name}></Image>
                         </div>
                       ) : (
-                        <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl"></span>
+                        <span className="dark:bg-white/5 bg-black/5 w-full h-[350px] relative rounded-xl block"></span>
                       )}
-                      <div className="px-1">
-                        <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl transition-colors group-hover:text-blue-500">{book.name}</h3>
-                        <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{artist.name}</p>
+                      <div className="px-1 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl transition-colors group-hover:text-blue-500">{book.name}</h3>
+                          <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{artist.name}</p>
+                        </div>
                       </div>
                     </li>
                   </Link>
                 ))}
               </ul>
-
-              <ul className="hidden flex-wrap gap-6 justify-between max-2xl:flex">
-                {artist.books.slice(0, 2).map(book => (
-                  <Link key={book.id} href={`/eser/${book.id}`} className='max-sm:w-full group'>
-                    <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex flex-col max-sm:w-full transition-all duration-300 hover:scale-105 hover:shadow-xl hover:dark:bg-white/10 hover:bg-black/10">
-                      {book.image ? (
-                        <div className="relative overflow-hidden rounded-xl">
-                          <Image width={150} height={250} src={book.image} className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl transition-transform duration-300 group-hover:scale-110" alt={book.name}></Image>
-                        </div>
-                      ) : (
-                        <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] max-md:w-[265px] max-sm:w-full relative rounded-xl"></span>
-                      )}
-                      <div className="px-1">
-                        <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl transition-colors group-hover:text-blue-500">{book.name}</h3>
-                        <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{artist.name}</p>
-                      </div>
-                    </li>
-                  </Link>
-                ))}
-              </ul>
-              {artist.books.length > 2 && (
+              {artist.books.length > 3 && (
                 <div className="mt-6 w-full text-center">
                   <Link href={`/eserler`} className="inline-flex items-center gap-2 dark:bg-blue-500/20 dark:text-blue-400 bg-blue-100 text-blue-700 dark:hover:bg-blue-500/30 hover:bg-blue-200 hover:scale-105 font-semibold px-6 py-3 rounded-xl transition-all duration-200 active:scale-95 active:rounded-3xl">
                     {showTurkish ? `Tüm kitapları gör (${artist.books.length})` : `View all books (${artist.books.length})`}

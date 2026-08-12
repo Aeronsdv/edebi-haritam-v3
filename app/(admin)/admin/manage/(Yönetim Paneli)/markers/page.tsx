@@ -111,6 +111,7 @@ export default function MarkersManagePage() {
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [showArtistDropdown, setShowArtistDropdown] = useState(false);
   const [showSortDropdown, setShowSortDropdown] = useState(false);
+  const [artistSearch, setArtistSearch] = useState('');
 
   // Batch Selection
   const [selectedMarkers, setSelectedMarkers] = useState<Set<string>>(new Set());
@@ -589,7 +590,10 @@ export default function MarkersManagePage() {
                       <Eye className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
                       <button
                         type="button"
-                        onClick={() => setShowArtistDropdown(!showArtistDropdown)}
+                        onClick={() => {
+                          setShowArtistDropdown(!showArtistDropdown);
+                          setArtistSearch('');
+                        }}
                         className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none truncate"
                       >
                         {tempFilters.artist ? artists.find(a => a.id === tempFilters.artist)?.name || 'Sanatçı' : 'Tüm Sanatçılar'}
@@ -598,25 +602,60 @@ export default function MarkersManagePage() {
                       {showArtistDropdown && (
                         <>
                           <div className="fixed inset-0 z-[9998]" onClick={() => setShowArtistDropdown(false)} />
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
-                            <button
-                              onClick={() => { setTempFilters(prev => ({ ...prev, artist: '' })); setShowArtistDropdown(false); }}
-                              className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${!tempFilters.artist ? 'dark:bg-white/10 bg-black/10' : ''}`}
-                            >
-                              <span className="dark:text-white text-neutral-900">Tüm Sanatçılar</span>
-                            </button>
-                            {artists.map(artist => (
+                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-60">
+                            {/* Search Input */}
+                            <div className="p-2 border-b dark:border-white/10 border-black/10 dark:bg-neutral-900 bg-white sticky top-0 z-10">
+                              <div className="relative">
+                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
+                                <input
+                                  type="text"
+                                  placeholder="Sanatçı ara..."
+                                  value={artistSearch}
+                                  onChange={(e) => setArtistSearch(e.target.value)}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="w-full h-8 pl-8 pr-7 text-xs rounded-lg dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 placeholder:text-neutral-400 outline-none focus:ring-1 focus:ring-blue-500"
+                                  autoFocus
+                                />
+                                {artistSearch && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setArtistSearch(''); }}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Artist List */}
+                            <div className="overflow-y-auto max-h-44 p-1">
                               <button
-                                key={artist.id}
-                                onClick={() => { setTempFilters(prev => ({ ...prev, artist: artist.id })); setShowArtistDropdown(false); }}
-                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.artist === artist.id ? 'dark:bg-white/10 bg-black/10' : ''}`}
+                                onClick={() => { setTempFilters(prev => ({ ...prev, artist: '' })); setShowArtistDropdown(false); }}
+                                className={`w-full px-3 py-2 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-2.5 transition-all text-xs ${!tempFilters.artist ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''}`}
                               >
-                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                                  <span className="text-xs font-semibold dark:text-neutral-300 text-neutral-600">{artist.name.charAt(0)}</span>
-                                </div>
-                                <span className="dark:text-white text-neutral-900">{artist.name}</span>
+                                <span className="dark:text-white text-neutral-900">Tüm Sanatçılar</span>
                               </button>
-                            ))}
+                              {artists
+                                .filter(a => a.name.toLowerCase().includes(artistSearch.toLowerCase().trim()))
+                                .map(artist => (
+                                  <button
+                                    key={artist.id}
+                                    onClick={() => { setTempFilters(prev => ({ ...prev, artist: artist.id })); setShowArtistDropdown(false); }}
+                                    className={`w-full px-3 py-2 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-2.5 transition-all text-xs ${tempFilters.artist === artist.id ? 'dark:bg-blue-500/20 bg-blue-50 text-blue-600 font-semibold' : ''}`}
+                                  >
+                                    <div className="w-6 h-6 rounded-full dark:bg-white/10 bg-black/10 flex items-center justify-center flex-shrink-0">
+                                      <span className="text-[10px] font-bold dark:text-neutral-300 text-neutral-700">{artist.name.charAt(0)}</span>
+                                    </div>
+                                    <span className="dark:text-white text-neutral-900 truncate">{artist.name}</span>
+                                  </button>
+                                ))}
+                              {artists.filter(a => a.name.toLowerCase().includes(artistSearch.toLowerCase().trim())).length === 0 && (
+                                <div className="p-3 text-center text-xs dark:text-neutral-500 text-neutral-400">
+                                  Sanatçı bulunamadı
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </>
                       )}

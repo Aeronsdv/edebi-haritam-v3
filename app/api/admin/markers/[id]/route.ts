@@ -116,3 +116,61 @@ export async function DELETE(
     );
   }
 }
+
+// Marker güncelle
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const session = await getServerSession(authOptions);
+
+    const user = await prisma.user.findUnique({
+      where: { id: session?.user?.id },
+      select: { isAdmin: true },
+    });
+
+    if (!session || !user?.isAdmin) {
+      return NextResponse.json(
+        { message: 'Bu işlem için admin yetkisine sahip olmanız gerekiyor.' },
+        { status: 403 }
+      );
+    }
+
+    const body = await request.json();
+    const { title, description, category, lat, lng, image } = body;
+
+    const updatedMarker = await prisma.marker.update({
+      where: { id },
+      data: {
+        ...(title !== undefined && { title }),
+        ...(description !== undefined && { description }),
+        ...(category !== undefined && { category }),
+        ...(lat !== undefined && { lat: parseFloat(lat) }),
+        ...(lng !== undefined && { lng: parseFloat(lng) }),
+        ...(image !== undefined && { image }),
+      },
+    });
+
+    if (session?.user?.id) {
+      await logActivity({
+        userId: session.user.id,
+        action: "ADMIN_MARKER_EDIT",
+        entityType: "MARKER",
+        entityId: id,
+        entityName: updatedMarker.title,
+        isAdmin: true,
+      });
+    }
+
+    return NextResponse.json(updatedMarker);
+  } catch (error) {
+    console.error('Marker güncellenirken hata oluştu:', error);
+    return NextResponse.json(
+      { message: 'Marker güncellenirken bir hata oluştu.' },
+      { status: 500 }
+    );
+  }
+}
+
