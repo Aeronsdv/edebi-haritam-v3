@@ -197,7 +197,7 @@ export default async function AdminDashboard() {
                 {newArtistsToday - newArtistsYesterday}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 text-emerald-200 px-3 py-1 text-xs font-semibold border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 rounded-full dark:bg-rose-500/20 bg-rose-200 dark:text-rose-400 text-rose-700 px-3 py-1.5 text-xs font-semibold">
                 <TrendingDown className="w-4 h-4" />
                 {newArtistsToday - newArtistsYesterday}
               </span>
@@ -269,6 +269,16 @@ export default async function AdminDashboard() {
                 <div className="dark:text-neutral-400 text-neutral-500 text-sm">Changelog yönetimi</div>
               </div>
             </a>
+
+            <Link href="/admin/manage/posts" className="flex items-center gap-4 p-4 dark:bg-white/5 bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl transition-all group">
+              <div className="w-10 h-10 dark:bg-blue-500/20 bg-blue-200 rounded-lg flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 dark:text-blue-400 text-blue-700" />
+              </div>
+              <div className="flex-1">
+                <div className="dark:text-white font-medium">Topluluk Gönderileri</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-sm">Topluluk postlarını incele, filtrele ve yönet</div>
+              </div>
+            </Link>
 
             <Link href="/admin/manage/events" className="flex items-center gap-4 p-4 dark:bg-white/5 bg-black/5 hover:scale-105 active:scale-95 active:rounded-3xl rounded-xl transition-all group">
               <div className="w-10 h-10 dark:bg-violet-500/20 bg-violet-200 rounded-lg flex items-center justify-center">

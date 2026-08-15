@@ -28,6 +28,7 @@ interface AdminSidebarProps {
     clubs: number;
     clubEvents: number;
     clubLibraryWorks: number;
+    communityPosts?: number;
   };
 }
 
@@ -256,7 +257,17 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
             <Settings className="w-4 h-4 dark:text-neutral-400 text-neutral-700" />
             <h2 className="text-sm font-semibold dark:text-white uppercase tracking-wider">Topluluk Yönetimi</h2>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Link href="/admin/manage/posts" onClick={closeSidebar} className={getLinkClassName("/admin/manage/posts", false)}>
+              <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+              </div>
+              <div className="text-center">
+                <div className="dark:text-white font-medium text-sm">Gönderiler</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-xs">{counts.communityPosts ?? 0}</div>
+              </div>
+            </Link>
+
             <Link href="/admin/manage/clubs" onClick={closeSidebar} className={getLinkClassName("/admin/manage/clubs", false)}>
               <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
                 <Users className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
