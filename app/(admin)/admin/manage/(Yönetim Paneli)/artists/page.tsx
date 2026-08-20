@@ -36,6 +36,7 @@ import {
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface Book {
   id: string;
@@ -59,6 +60,12 @@ interface FilterState {
   sort: string;
 }
 
+const DEFAULT_ARTIST_FILTERS: FilterState = {
+  search: '',
+  isPublished: '',
+  sort: 'name-asc',
+};
+
 const ITEMS_PER_PAGE = 20;
 
 export default function ArtistList() {
@@ -66,7 +73,7 @@ export default function ArtistList() {
   const [artists, setArtists] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_artists_page', 1);
   const [totalCount, setTotalCount] = useState(0);
   const [selectAll, setSelectAll] = useState(false);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
@@ -75,11 +82,10 @@ export default function ArtistList() {
   const [showSortDropdown, setShowSortDropdown] = useState(false);
   const router = useRouter();
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: '',
-    isPublished: '',
-    sort: 'name-asc',
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_artists_filters',
+    DEFAULT_ARTIST_FILTERS
+  );
 
   const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -151,7 +157,7 @@ export default function ArtistList() {
   }, [fetchArtists]);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempFilters.search === filters.search) return;
 
     const timer = setTimeout(() => {
@@ -173,10 +179,9 @@ export default function ArtistList() {
   };
 
   const resetFilters = () => {
-    const empty: FilterState = { search: '', isPublished: '', sort: 'name-asc' };
-    setTempFilters(empty);
-    setFilters(empty);
-    setPage(1);
+    setTempFilters(DEFAULT_ARTIST_FILTERS);
+    resetPersistedFilters();
+    resetPage();
     setSelectAll(false);
   };
 

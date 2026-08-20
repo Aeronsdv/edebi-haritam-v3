@@ -46,7 +46,8 @@ export async function POST(request: NextRequest) {
 
     if (userId) {
       // Progress daily task for QUIZ
-      dailyTaskCompleted = await progressDailyTask(userId, 'QUIZ', 1);
+      const taskResult = await progressDailyTask(userId, 'QUIZ', 1);
+      dailyTaskCompleted = !!(taskResult?.nowCompleted || taskResult?.completed);
       dailyTaskPoints = 50;
 
       // Add earned quiz score to user stats as well
@@ -63,6 +64,17 @@ export async function POST(request: NextRequest) {
             communityScore: earnedQuizScore,
           },
         });
+      }
+
+      // Achievement tracking
+      try {
+        const { AchievementManager } = await import('@/lib/achievements/manager');
+        await AchievementManager.trackEvent(userId, 'QUIZ_COMPLETE', { count: 1 });
+        if (correctCount === totalQuestions) {
+          await AchievementManager.trackEvent(userId, 'QUIZ_PERFECT', { isFull: true, score: 100 });
+        }
+      } catch (achErr) {
+        console.error('Achievement tracking error for quiz:', achErr);
       }
     }
 

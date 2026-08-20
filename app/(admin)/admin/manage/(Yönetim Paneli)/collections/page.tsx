@@ -38,11 +38,12 @@ import {
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface Collection {
   id: string;
   title: string;
-  description?: string;
+  description: string | null;
   views: number;
   createdAt: string;
   updatedAt: string;
@@ -71,6 +72,12 @@ interface FilterState {
   selectedUser: string;
 }
 
+const DEFAULT_COLLECTION_FILTERS: FilterState = {
+  search: '',
+  sort: 'date-desc',
+  selectedUser: '',
+};
+
 const ITEMS_PER_PAGE = 20;
 
 export default function CollectionList() {
@@ -78,7 +85,7 @@ export default function CollectionList() {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_collections_page', 1);
   const [totalCount, setTotalCount] = useState(0);
   const [selectAll, setSelectAll] = useState(false);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
@@ -95,11 +102,10 @@ export default function CollectionList() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: '',
-    sort: 'date-desc',
-    selectedUser: '',
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_collections_filters',
+    DEFAULT_COLLECTION_FILTERS
+  );
 
   const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -178,7 +184,7 @@ export default function CollectionList() {
   }, [fetchCollections]);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempFilters.search === filters.search) return;
     const timer = setTimeout(() => {
       setFilters((prev) => ({ ...prev, search: tempFilters.search }));
@@ -210,11 +216,10 @@ export default function CollectionList() {
   };
 
   const resetFilters = () => {
-    const empty: FilterState = { search: '', sort: 'date-desc', selectedUser: '' };
-    setTempFilters(empty);
-    setFilters(empty);
+    setTempFilters(DEFAULT_COLLECTION_FILTERS);
+    resetPersistedFilters();
     setUserSearchTerm('');
-    setPage(1);
+    resetPage();
     setSelectAll(false);
   };
 

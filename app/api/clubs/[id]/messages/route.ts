@@ -127,6 +127,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
     }
 
+    // Daily task progress
+    try {
+      const { progressDailyTask } = await import("@/lib/daily-tasks");
+      await progressDailyTask(session.user.id, "CLUB_MESSAGE");
+    } catch (taskErr) {
+      console.error("Daily task progress error for CLUB_MESSAGE:", taskErr);
+    }
+
     return NextResponse.json({ success: true, message: serializedMessage, realtimeDelivered }, { status: 201 });
   } catch (error) {
     console.error("Club messages POST error:", error);

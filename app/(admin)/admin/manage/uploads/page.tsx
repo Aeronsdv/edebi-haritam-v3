@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface ImageItem {
     id: string;
@@ -72,6 +73,16 @@ interface FilterState {
     sort: string;
 }
 
+const DEFAULT_UPLOAD_FILTERS: FilterState = {
+    search: '',
+    entityType: '',
+    purpose: '',
+    orphanOnly: false,
+    staleOnly: false,
+    missingOnly: false,
+    sort: 'date-desc',
+};
+
 function formatFileSize(bytes: number): string {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -103,26 +114,21 @@ export default function UploadsManagePage() {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [selectAll, setSelectAll] = useState(false);
-    const [page, setPage] = useState(1);
+    const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_uploads_page', 1);
     const [isDeleteLoading, setIsDeleteLoading] = useState(false);
     const [showFilters, setShowFilters] = useState(false);
     const [showEntityDropdown, setShowEntityDropdown] = useState(false);
     const [showPurposeDropdown, setShowPurposeDropdown] = useState(false);
     const [showSortDropdown, setShowSortDropdown] = useState(false);
     const [previewImage, setPreviewImage] = useState<ImageItem | null>(null);
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+    const [viewMode, setViewMode] = usePersistedState<'grid' | 'list'>('admin_manage_uploads_viewmode', 'grid');
 
-    const [filters, setFilters] = useState<FilterState>({
-        search: '',
-        entityType: '',
-        purpose: '',
-        orphanOnly: false,
-        staleOnly: false,
-        missingOnly: false,
-        sort: 'date-desc',
-    });
+    const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+        'admin_manage_uploads_filters',
+        DEFAULT_UPLOAD_FILTERS
+    );
 
-    useEffect(() => {
+    useSkipFirstEffect(() => {
         setPage(1);
     }, [filters]);
 
@@ -156,7 +162,7 @@ export default function UploadsManagePage() {
     }, [fetchImages]);
 
     // Debounce search
-    useEffect(() => {
+    useSkipFirstEffect(() => {
         if (tempFilters.search === filters.search) return;
         const timer = setTimeout(() => {
             setFilters(prev => ({ ...prev, search: tempFilters.search }));
@@ -179,9 +185,9 @@ export default function UploadsManagePage() {
     };
 
     const resetFilters = () => {
-        const empty: FilterState = { search: '', entityType: '', purpose: '', orphanOnly: false, staleOnly: false, missingOnly: false, sort: 'date-desc' };
-        setTempFilters(empty);
-        setFilters(empty);
+        setTempFilters(DEFAULT_UPLOAD_FILTERS);
+        resetPersistedFilters();
+        resetPage();
         setSelectAll(false);
     };
 

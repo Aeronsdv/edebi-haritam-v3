@@ -95,9 +95,34 @@ function UserBadge({ userBadge }: { userBadge: any }) {
 }
 
 async function getUser(userId: string) {
+  const decodedParam = decodeURIComponent(userId).trim();
+  
+  let targetUser = await prisma.user.findUnique({
+    where: { id: decodedParam },
+    select: { id: true }
+  });
+
+  if (!targetUser) {
+    targetUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: { startsWith: `${decodedParam}@` } },
+          { name: decodedParam.replace(/_/g, " ") },
+          { name: decodedParam }
+        ]
+      },
+      select: { id: true }
+    });
+  }
+
+  if (!targetUser) {
+    return { user: null, allAchievements: [] };
+  }
+
+  const actualUserId = targetUser.id;
   const [user, allAchievements] = await Promise.all([
     prisma.user.findUnique({
-      where: { id: userId },
+      where: { id: actualUserId },
       include: {
         userStats: true,
         userAchievements: true,
@@ -181,7 +206,7 @@ async function getUser(userId: string) {
       }
     }),
     prisma.achievement.findMany({
-      where: { isHidden: false }
+      orderBy: { points: 'asc' }
     })
   ]);
 
@@ -388,8 +413,8 @@ export default async function UserProfilePage({
       '--user-theme-border': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.08)' : hexToRgba(user.themeColor, 0.2),
     }),
     ...(user.buttonColor && {
-      '--user-button-bg': isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor,
-      '--user-button-text': getContrastTextColor(isWhiteOrNearWhite(user.buttonColor) ? '#2563eb' : user.buttonColor)
+      '--user-button-bg': user.buttonColor,
+      '--user-button-text': getContrastTextColor(user.buttonColor)
     }),
   } as React.CSSProperties;
 

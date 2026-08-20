@@ -50,6 +50,13 @@ enum NotificationType {
   USER_FOLLOWED        @map("USER_FOLLOWED")
   USER_REVIEWED        @map("USER_REVIEWED")
   USER_PUBLISHED       @map("USER_PUBLISHED")
+  POST_LIKED           @map("POST_LIKED")
+  POST_COMMENTED       @map("POST_COMMENTED")
+  POST_REPOSTED        @map("POST_REPOSTED")
+  COMMENT_REPLIED      @map("COMMENT_REPLIED")
+  COMMENT_LIKED        @map("COMMENT_LIKED")
+  COMMENT_REPOSTED     @map("COMMENT_REPOSTED")
+  USER_MENTIONED       @map("USER_MENTIONED")
 
   @@map("notification_type")
 }
@@ -207,6 +214,7 @@ model User {
   communityEventsCreated CommunityEvent[]             @relation("CommunityEventCreator")
   communityEventJoins    CommunityEventParticipant[]  @relation("CommunityEventParticipantUser")
   dailyTasks             UserDailyTask[]
+  dailyChestClaims       DailyChestClaim[]
   communityPosts          CommunityPost[]
   communityPostLikes      CommunityPostLike[]
   communityPostComments   CommunityPostComment[]
@@ -284,11 +292,12 @@ model Artist {
   lastUpdateUser Json?
 
   // Relations
-  books       Book[]
-  markers     Marker[]
-  edits       ArtistEdit[]
-  collections Collection[]
-  artistViews ArtistView[]
+  books          Book[]
+  markers        Marker[]
+  edits          ArtistEdit[]
+  collections    Collection[]
+  artistViews    ArtistView[]
+  communityPosts CommunityPost[]
 }
 
 model Book {
@@ -311,11 +320,12 @@ model Book {
   lastUpdateUser  Json?
 
   // Relations
-  artistId    String
-  artist      Artist       @relation(fields: [artistId], references: [id])
-  edits       BookEdit[]
-  collections Collection[]
-  bookViews   BookView[]
+  artistId       String
+  artist         Artist          @relation(fields: [artistId], references: [id])
+  edits          BookEdit[]
+  collections    Collection[]
+  bookViews      BookView[]
+  communityPosts CommunityPost[]
 }
 
 model News {
@@ -426,11 +436,12 @@ model Route {
   updatedAt   DateTime @updatedAt
 
   // Relations
-  userId      String
-  user        User         @relation(fields: [userId], references: [id])
-  markers     Marker[]     @relation("RouteToMarkers")
-  routeViews  RouteView[]
-  collections Collection[]
+  userId         String
+  user           User            @relation(fields: [userId], references: [id])
+  markers        Marker[]        @relation("RouteToMarkers")
+  routeViews     RouteView[]
+  collections    Collection[]
+  communityPosts CommunityPost[]
 }
 
 // ===========================================
@@ -455,6 +466,7 @@ model Collection {
   artists         Artist[]
   books           Book[]
   collectionViews CollectionView[]
+  communityPosts  CommunityPost[]
 }
 
 // ===========================================
@@ -1366,23 +1378,67 @@ model CommunityEventParticipant {
 // GÜNLÜK GÖREV SİSTEMİ
 // ===========================================
 
-model UserDailyTask {
-  id          String   @id @default(cuid())
-  userId      String
-  taskType    String   // "LOGIN", "EXPLORE", "EVENT"
-  date        String   // YYYY-MM-DD
-  progress    Int      @default(0)
-  target      Int      @default(1)
-  completed   Boolean  @default(false)
-  points      Int      @default(10)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model DailyTaskTemplate {
+  id          String          @id @default(cuid())
+  taskKey     String          @unique // "LOGIN", "QUIZ", "POST", "COMMENT", "READ_ENTRY", "EXPLORE", "MAP_EXPLORE", "LIKE", "EVENT"
+  title       String
+  description String
+  category    String          @default("COMMUNITY") // "COMMUNITY", "QUIZ", "EXPLORATION", "SOCIAL", "READING"
+  actionUrl   String?         @default("/topluluk")
+  actionLabel String?         @default("Göreve Git")
+  icon        String?         @default("Sparkles")
+  target      Int             @default(1)
+  points      Int             @default(20)
+  isPinned    Boolean         @default(false) // Sabit görevler: her gün herkese atanır (örn: Giriş, Quiz, Gönderi)
+  isActive    Boolean         @default(true)  // Sistemde aktif mi
+  order       Int             @default(0)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userDailyTasks UserDailyTask[]
+}
+
+model UserDailyTask {
+  id          String              @id @default(cuid())
+  userId      String
+  taskType    String              // Task key: "LOGIN", "QUIZ", "POST", etc.
+  templateId  String?
+  template    DailyTaskTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  title       String?
+  description String?
+  actionUrl   String?
+  actionLabel String?
+  icon        String?
+  category    String?
+  date        String              // YYYY-MM-DD
+  progress    Int                 @default(0)
+  target      Int                 @default(1)
+  completed   Boolean             @default(false)
+  claimed     Boolean             @default(false) // Ödül toplandı mı
+  points      Int                 @default(10)
+  isPinned    Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, taskType, date])
   @@index([userId])
   @@index([date])
+  @@index([templateId])
+}
+
+model DailyChestClaim {
+  id        String   @id @default(cuid())
+  userId    String
+  date      String   // YYYY-MM-DD
+  points    Int      @default(50)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId])
 }
 
 // ===========================================
@@ -1390,31 +1446,39 @@ model UserDailyTask {
 // ===========================================
 
 model CommunityPost {
-  id              String                 @id @default(cuid())
-  content         String
-  category        String                 // "KESFET", "DUYURU", "PROJE"
-  authorId        String
-  attachedWorkId  String?
-  attachedEntryId String?
-  clubId          String?                // Opsiyonel: Proje gönderileri için ilgili kulüp
-  image           String?
-  repostOfId      String?
-  views           Int                    @default(0)
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  id                   String                 @id @default(cuid())
+  content              String
+  category             String                 // "KESFET", "DUYURU", "PROJE"
+  authorId             String
+  attachedWorkId       String?
+  attachedEntryId      String?
+  attachedArtistId     String?
+  attachedBookId       String?
+  attachedRouteId      String?
+  attachedCollectionId String?
+  clubId               String?                // Opsiyonel: Proje gönderileri için ilgili kulüp
+  image                String?
+  repostOfId           String?
+  views                Int                    @default(0)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
 
   // Relations
-  author          User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  attachedWork    CommunityLibraryWork?  @relation(fields: [attachedWorkId], references: [id], onDelete: SetNull)
-  attachedEntry   CommunityLibraryEntry? @relation(fields: [attachedEntryId], references: [id], onDelete: SetNull)
-  club            Club?                  @relation(fields: [clubId], references: [id], onDelete: SetNull)
-  repostOf        CommunityPost?         @relation("CommunityReposts", fields: [repostOfId], references: [id], onDelete: Cascade)
-  reposts         CommunityPost[]        @relation("CommunityReposts")
-  likes           CommunityPostLike[]
-  comments        CommunityPostComment[]
-  tags            CommunityPostTagMap[]
-  poll                  CommunityPostPoll?
-  bookmarks             CommunityPostBookmark[]
+  author             User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  attachedWork       CommunityLibraryWork?  @relation(fields: [attachedWorkId], references: [id], onDelete: SetNull)
+  attachedEntry      CommunityLibraryEntry? @relation(fields: [attachedEntryId], references: [id], onDelete: SetNull)
+  attachedArtist     Artist?                @relation(fields: [attachedArtistId], references: [id], onDelete: SetNull)
+  attachedBook       Book?                  @relation(fields: [attachedBookId], references: [id], onDelete: SetNull)
+  attachedRoute      Route?                 @relation(fields: [attachedRouteId], references: [id], onDelete: SetNull)
+  attachedCollection Collection?            @relation(fields: [attachedCollectionId], references: [id], onDelete: SetNull)
+  club               Club?                  @relation(fields: [clubId], references: [id], onDelete: SetNull)
+  repostOf           CommunityPost?         @relation("CommunityReposts", fields: [repostOfId], references: [id], onDelete: Cascade)
+  reposts            CommunityPost[]        @relation("CommunityReposts")
+  likes              CommunityPostLike[]
+  comments           CommunityPostComment[]
+  tags               CommunityPostTagMap[]
+  poll               CommunityPostPoll?
+  bookmarks          CommunityPostBookmark[]
   communityInteractions UserCommunityInteraction[]
 
   @@index([authorId])

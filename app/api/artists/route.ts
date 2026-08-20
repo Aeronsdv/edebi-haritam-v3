@@ -7,6 +7,7 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const isPublished = searchParams.get('isPublished');
+    const search = searchParams.get('search');
     const limit = searchParams.get('limit');
     const offset = searchParams.get('offset');
     
@@ -14,6 +15,10 @@ export async function GET(req: NextRequest) {
     
     if (isPublished === 'true') {
       where.isPublished = true;
+    }
+
+    if (search) {
+      where.name = { contains: search };
     }
     
     const queryOptions: Prisma.ArtistFindManyArgs = {

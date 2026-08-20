@@ -397,12 +397,34 @@ export async function POST(request: NextRequest) {
     if (achievementEventType) {
       unlockedAchievements = await AchievementManager.trackEvent(user.id, achievementEventType);
     }
+    // Also track SPECIAL for time/date based achievements like NIGHT_OWL
+    try {
+      const specialUnlocked = await AchievementManager.trackEvent(user.id, 'SPECIAL');
+      if (specialUnlocked && specialUnlocked.length > 0) {
+        unlockedAchievements = [...unlockedAchievements, ...specialUnlocked];
+      }
+    } catch {
+      // ignore
+    }
 
-    if (type === 'artist' || type === 'book') {
+    const rawType = type as string;
+    if (rawType === 'artist' || rawType === 'book') {
       try {
         await progressDailyTask(user.id, "EXPLORE");
       } catch (err) {
         console.error("Error progressing daily task EXPLORE:", err);
+      }
+    } else if (rawType === 'route' || rawType === 'marker') {
+      try {
+        await progressDailyTask(user.id, "MAP_EXPLORE");
+      } catch (err) {
+        console.error("Error progressing daily task MAP_EXPLORE:", err);
+      }
+    } else if (rawType === 'club_library_entry' || rawType === 'community_library_entry') {
+      try {
+        await progressDailyTask(user.id, "READ_ENTRY");
+      } catch (err) {
+        console.error("Error progressing daily task READ_ENTRY:", err);
       }
     }
 

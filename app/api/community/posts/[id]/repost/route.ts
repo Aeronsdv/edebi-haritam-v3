@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyPostReposted } from "@/lib/notifications";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -65,6 +66,33 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         });
         return p;
       });
+
+      // Gönderi sahibine bildirim gönder
+      try {
+        const actorUser = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true, email: true }
+        });
+        const actorName = actorUser?.name || session.user.name || (actorUser?.email ? actorUser.email.split('@')[0] : "Bir kullanıcı");
+        await notifyPostReposted({
+          postId: id,
+          postAuthorId: originalPost.authorId,
+          actorId: userId,
+          actorName,
+          postContent: originalPost.content
+        });
+      } catch (notifErr) {
+        console.error("Failed to notify for post repost:", notifErr);
+      }
+
+      // Daily task progress
+      try {
+        const { progressDailyTask } = await import("@/lib/daily-tasks");
+        await progressDailyTask(userId, "REPOST");
+      } catch (taskErr) {
+        console.error("Daily task progress error for REPOST:", taskErr);
+      }
+
       return NextResponse.json({ success: true, isReposted: true, repost: newRepost, message: "Gönderi yeniden paylaşıldı." });
     }
   } catch (error) {

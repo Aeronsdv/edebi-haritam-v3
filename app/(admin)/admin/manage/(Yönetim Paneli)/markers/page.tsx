@@ -40,6 +40,7 @@ import {
 import BackButton from '@/components/BackButton';
 import MarkerDeleteButton from '@/components/admin/MarkerDeleteButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 import Image from 'next/image';
 
 interface Marker {
@@ -73,6 +74,13 @@ interface FilterState {
   artist: string;
   sort: string;
 }
+
+const DEFAULT_MARKER_FILTERS: FilterState = {
+  search: '',
+  category: '',
+  artist: '',
+  sort: 'date-desc',
+};
 
 const categoryLabels: Record<string, string> = {
   LIVING_PLACE: 'Yaşadığı Yer',
@@ -116,17 +124,15 @@ export default function MarkersManagePage() {
   // Batch Selection
   const [selectedMarkers, setSelectedMarkers] = useState<Set<string>>(new Set());
   const [selectAll, setSelectAll] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_markers_page', 1);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: '',
-    category: '',
-    artist: '',
-    sort: 'date-desc',
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_markers_filters',
+    DEFAULT_MARKER_FILTERS
+  );
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [filters]);
 
@@ -179,7 +185,7 @@ export default function MarkersManagePage() {
   }, [fetchMarkers]);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempFilters.search === filters.search) return;
     const timer = setTimeout(() => {
       setFilters(prev => ({ ...prev, search: tempFilters.search }));
@@ -198,9 +204,9 @@ export default function MarkersManagePage() {
   };
 
   const resetFilters = () => {
-    const empty: FilterState = { search: '', category: '', artist: '', sort: 'date-desc' };
-    setTempFilters(empty);
-    setFilters(empty);
+    setTempFilters(DEFAULT_MARKER_FILTERS);
+    resetPersistedFilters();
+    resetPage();
   };
 
   const toggleMarkerSelection = (id: string) => {

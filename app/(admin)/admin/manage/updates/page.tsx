@@ -45,24 +45,26 @@ import {
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface Update {
   id: string;
-  title: string;
   slug: string;
-  excerpt?: string;
+  title: string;
+  excerpt: string;
   category: string;
   version?: string;
   tags?: string;
-  isPinned: boolean;
+  isPinned?: boolean;
   isPublished: boolean;
-  views: number;
   publishedAt: string | null;
+  views: number;
   createdAt: string;
+  updatedAt: string;
   author: {
     id: string;
-    name: string;
-    image?: string;
+    name: string | null;
+    email: string | null;
   };
 }
 
@@ -72,6 +74,44 @@ interface FilterState {
   status: string;
   sort: string;
 }
+
+const DEFAULT_UPDATE_FILTERS: FilterState = {
+  search: '',
+  category: '',
+  status: '',
+  sort: 'date-desc',
+};
+
+const CATEGORIES = [
+  { value: '', label: 'Tüm Kategoriler' },
+  { value: 'GENERAL', label: 'Genel' },
+  { value: 'FEATURE', label: 'Yeni Özellik' },
+  { value: 'IMPROVEMENT', label: 'İyileştirme' },
+  { value: 'FIX', label: 'Hata Düzeltmesi' },
+  { value: 'ANNOUNCEMENT', label: 'Duyuru' },
+];
+
+const STATUSES = [
+  { value: '', label: 'Tüm Durumlar' },
+  { value: 'published', label: 'Yayında' },
+  { value: 'draft', label: 'Taslak' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'date-desc', label: 'En Yeni' },
+  { value: 'date-asc', label: 'En Eski' },
+  { value: 'title-asc', label: 'Başlık (A-Z)' },
+  { value: 'title-desc', label: 'Başlık (Z-A)' },
+  { value: 'views-desc', label: 'En Çok Okunan' },
+];
+
+const categoryColors: Record<string, string> = {
+  GENERAL: 'dark:bg-neutral-500/15 bg-neutral-100 dark:text-neutral-300 text-neutral-700',
+  FEATURE: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
+  IMPROVEMENT: 'dark:bg-green-500/15 bg-green-100 dark:text-green-400 text-green-700',
+  FIX: 'dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700',
+  ANNOUNCEMENT: 'dark:bg-purple-500/15 bg-purple-100 dark:text-purple-400 text-purple-700',
+};
 
 const categoryConfig: Record<string, { label: string; color: string; darkColor: string; icon: React.ReactNode }> = {
   FEATURE: {
@@ -133,21 +173,19 @@ export default function GuncellemeleriYonetPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectAll, setSelectAll] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_updates_page', 1);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showCategoryDropdown, setShowCategoryDropdown] = useState(false);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: '',
-    category: '',
-    status: '',
-    sort: 'date-desc',
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_updates_filters',
+    DEFAULT_UPDATE_FILTERS
+  );
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [filters]);
 
@@ -185,32 +223,31 @@ export default function GuncellemeleriYonetPage() {
     fetchUpdates();
   }, [fetchUpdates]);
 
-  // Apply filters & sort
+  // Filter & Sort updates
   useEffect(() => {
     let result = [...updates];
 
-    // Search filter
+    // Search
     if (filters.search) {
-      const term = filters.search.toLowerCase();
-      result = result.filter(u =>
-        u.title.toLowerCase().includes(term) ||
-        u.excerpt?.toLowerCase().includes(term) ||
-        u.version?.toLowerCase().includes(term)
+      const q = filters.search.toLowerCase();
+      result = result.filter(
+        u =>
+          u.title.toLowerCase().includes(q) ||
+          u.excerpt?.toLowerCase().includes(q) ||
+          u.author.name?.toLowerCase().includes(q)
       );
     }
 
-    // Category filter
+    // Category
     if (filters.category) {
       result = result.filter(u => u.category === filters.category);
     }
 
-    // Status filter
+    // Status
     if (filters.status === 'published') {
       result = result.filter(u => u.isPublished);
     } else if (filters.status === 'draft') {
       result = result.filter(u => !u.isPublished);
-    } else if (filters.status === 'pinned') {
-      result = result.filter(u => u.isPinned);
     }
 
     // Sort
@@ -233,7 +270,7 @@ export default function GuncellemeleriYonetPage() {
   }, [updates, filters]);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempFilters.search === filters.search) return;
 
     const timer = setTimeout(() => {
@@ -255,9 +292,9 @@ export default function GuncellemeleriYonetPage() {
   };
 
   const resetFilters = () => {
-    const empty: FilterState = { search: '', category: '', status: '', sort: 'date-desc' };
-    setTempFilters(empty);
-    setFilters(empty);
+    setTempFilters(DEFAULT_UPDATE_FILTERS);
+    resetPersistedFilters();
+    resetPage();
     setSelectAll(false);
     setSelectedIds(new Set());
   };

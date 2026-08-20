@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import BackButton from "@/components/BackButton";
 import toast from "react-hot-toast";
 import AdminPagination from "@/components/admin/AdminPagination";
+import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
 import {
   Clock,
   CheckCircle,
@@ -86,6 +87,26 @@ const CATEGORY_LABELS = {
   GENERAL: "Genel İletişim",
 };
 
+interface ContactFilterState {
+  status: string;
+  category: string;
+  search: string;
+  selectedUserId: string;
+  selectedUserName: string;
+  dateFrom: string;
+  dateTo: string;
+}
+
+const DEFAULT_CONTACT_FILTERS: ContactFilterState = {
+  status: "",
+  category: "",
+  search: "",
+  selectedUserId: "",
+  selectedUserName: "",
+  dateFrom: "",
+  dateTo: "",
+};
+
 export default function AdminContactsPage() {
   const { data: session } = useSession();
   const router = useRouter();
@@ -102,11 +123,14 @@ export default function AdminContactsPage() {
   const [allUsers, setAllUsers] = useState<UserResult[]>([]);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
   const hasFetchedUsers = useRef(false);
-  const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ status: "", category: "", search: "", selectedUserId: "", selectedUserName: "", dateFrom: "", dateTo: "" });
-  const [tempFilters, setTempFilters] = useState({ status: "", category: "", selectedUserId: "", selectedUserName: "", dateFrom: "", dateTo: "" });
+  const [page, setPage, resetPage] = usePersistedState<number>("admin_manage_contacts_page", 1);
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<ContactFilterState>(
+    "admin_manage_contacts_filters",
+    DEFAULT_CONTACT_FILTERS
+  );
+  const [tempFilters, setTempFilters] = useState<ContactFilterState>(filters);
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [filters]);
 
@@ -177,8 +201,9 @@ export default function AdminContactsPage() {
   };
 
   const resetFilters = () => {
-    setTempFilters({ status: "", category: "", selectedUserId: "", selectedUserName: "", dateFrom: "", dateTo: "" });
-    setFilters(prev => ({ ...prev, status: "", category: "", selectedUserId: "", selectedUserName: "", dateFrom: "", dateTo: "" }));
+    setTempFilters(DEFAULT_CONTACT_FILTERS);
+    resetPersistedFilters();
+    resetPage();
     setUserQuery("");
   };
 

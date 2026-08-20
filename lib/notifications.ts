@@ -218,3 +218,252 @@ export async function notifyFollowersAboutPublish({
     console.error('Error sending publications notifications to followers:', error)
   }
 }
+
+// Topluluk gönderisine yorum / yanıt yapıldığında bildirim gönder
+export async function notifyPostComment({
+  postId,
+  postAuthorId,
+  actorId,
+  actorName,
+  commentContent,
+  parentCommentId,
+  parentCommentAuthorId
+}: {
+  postId: string
+  postAuthorId: string
+  actorId: string
+  actorName: string
+  commentContent?: string | null
+  parentCommentId?: string | null
+  parentCommentAuthorId?: string | null
+}) {
+  try {
+    const cleanContent = commentContent?.trim() || ''
+    const snippet = cleanContent.length > 50 ? `${cleanContent.substring(0, 50)}...` : cleanContent
+
+    // 1. Eğer bir yoruma yanıt verilmişse, o yorumun sahibine bildirim gönder
+    if (parentCommentId && parentCommentAuthorId && parentCommentAuthorId !== actorId) {
+      await createNotification({
+        userId: parentCommentAuthorId,
+        type: NotificationType.COMMENT_REPLIED,
+        title: `${actorName} yorumunuza yanıt verdi`,
+        message: snippet ? `${actorName}: "${snippet}"` : `${actorName} yorumunuza bir yanıt yazdı.`,
+        url: `/topluluk/${postId}`
+      })
+    }
+
+    // 2. Gönderi sahibine bildirim gönder (kendi gönderisi değilse ve ebeveyn yorum sahibi ile aynı değilse)
+    if (postAuthorId !== actorId && postAuthorId !== parentCommentAuthorId) {
+      await createNotification({
+        userId: postAuthorId,
+        type: NotificationType.POST_COMMENTED,
+        title: `${actorName} gönderinize yorum yaptı`,
+        message: snippet ? `${actorName}: "${snippet}"` : `${actorName} gönderinize bir yorum yazdı.`,
+        url: `/topluluk/${postId}`
+      })
+    }
+  } catch (error) {
+    console.error('Error sending comment notification:', error)
+  }
+}
+
+// Topluluk gönderisi beğenildiğinde bildirim gönder
+export async function notifyPostLiked({
+  postId,
+  postAuthorId,
+  actorId,
+  actorName,
+  postContent
+}: {
+  postId: string
+  postAuthorId: string
+  actorId: string
+  actorName: string
+  postContent?: string | null
+}) {
+  try {
+    if (postAuthorId === actorId) return
+
+    const cleanContent = postContent?.trim() || ''
+    const snippet = cleanContent.length > 40 ? `"${cleanContent.substring(0, 40)}..."` : (cleanContent ? `"${cleanContent}"` : '')
+
+    await createNotification({
+      userId: postAuthorId,
+      type: NotificationType.POST_LIKED,
+      title: `${actorName} gönderinizi beğendi`,
+      message: snippet ? `${actorName} ${snippet} gönderinizi beğendi.` : `${actorName} gönderinizi beğendi.`,
+      url: `/topluluk/${postId}`
+    })
+  } catch (error) {
+    console.error('Error sending post like notification:', error)
+  }
+}
+
+// Topluluk gönderisi yeniden paylaşıldığında (repost) bildirim gönder
+export async function notifyPostReposted({
+  postId,
+  postAuthorId,
+  actorId,
+  actorName,
+  postContent
+}: {
+  postId: string
+  postAuthorId: string
+  actorId: string
+  actorName: string
+  postContent?: string | null
+}) {
+  try {
+    if (postAuthorId === actorId) return
+
+    const cleanContent = postContent?.trim() || ''
+    const snippet = cleanContent.length > 40 ? `"${cleanContent.substring(0, 40)}..."` : (cleanContent ? `"${cleanContent}"` : '')
+
+    await createNotification({
+      userId: postAuthorId,
+      type: NotificationType.POST_REPOSTED,
+      title: `${actorName} gönderinizi yeniden paylaştı`,
+      message: snippet ? `${actorName} ${snippet} gönderinizi yeniden paylaştı.` : `${actorName} gönderinizi yeniden paylaştı.`,
+      url: `/topluluk/${postId}`
+    })
+  } catch (error) {
+    console.error('Error sending post repost notification:', error)
+  }
+}
+
+// Topluluk yorumu beğenildiğinde bildirim gönder
+export async function notifyCommentLiked({
+  commentId,
+  postId,
+  commentAuthorId,
+  actorId,
+  actorName,
+  commentContent
+}: {
+  commentId: string
+  postId: string
+  commentAuthorId: string
+  actorId: string
+  actorName: string
+  commentContent?: string | null
+}) {
+  try {
+    if (commentAuthorId === actorId) return
+
+    const cleanContent = commentContent?.trim() || ''
+    const snippet = cleanContent.length > 40 ? `"${cleanContent.substring(0, 40)}..."` : (cleanContent ? `"${cleanContent}"` : '')
+
+    await createNotification({
+      userId: commentAuthorId,
+      type: NotificationType.COMMENT_LIKED,
+      title: `${actorName} yorumunuzu beğendi`,
+      message: snippet ? `${actorName} ${snippet} yorumunuzu beğendi.` : `${actorName} yorumunuzu beğendi.`,
+      url: `/topluluk/${postId}`
+    })
+  } catch (error) {
+    console.error('Error sending comment like notification:', error)
+  }
+}
+
+// Topluluk yorumu yeniden paylaşıldığında bildirim gönder
+export async function notifyCommentReposted({
+  commentId,
+  postId,
+  commentAuthorId,
+  actorId,
+  actorName,
+  commentContent
+}: {
+  commentId: string
+  postId: string
+  commentAuthorId: string
+  actorId: string
+  actorName: string
+  commentContent?: string | null
+}) {
+  try {
+    if (commentAuthorId === actorId) return
+
+    const cleanContent = commentContent?.trim() || ''
+    const snippet = cleanContent.length > 40 ? `"${cleanContent.substring(0, 40)}..."` : (cleanContent ? `"${cleanContent}"` : '')
+
+    await createNotification({
+      userId: commentAuthorId,
+      type: NotificationType.COMMENT_REPOSTED,
+      title: `${actorName} yorumunuzu yeniden paylaştı`,
+      message: snippet ? `${actorName} ${snippet} yorumunuzu yeniden paylaştı.` : `${actorName} yorumunuzu yeniden paylaştı.`,
+      url: `/topluluk/${postId}`
+    })
+  } catch (error) {
+    console.error('Error sending comment repost notification:', error)
+  }
+}
+
+// Gönderi veya yorumda kullanıcı etiketlendiğinde (@mention) bildirim gönder
+export async function notifyMentionedUsers({
+  content,
+  postId,
+  actorId,
+  actorName,
+  entityType = 'post'
+}: {
+  content?: string | null
+  postId: string
+  actorId: string
+  actorName: string
+  entityType?: 'post' | 'comment'
+}) {
+  if (!content) return
+
+  try {
+    const mentionRegex = /@([a-zA-Z0-9ığüşöçİĞÜŞÖÇ_.-]+)/g
+    const matches = Array.from(content.matchAll(mentionRegex), (m) => m[1])
+    const uniqueMentions = [...new Set(matches)].filter(Boolean)
+
+    if (uniqueMentions.length === 0) return
+
+    // Eşleşen kullanıcıları veritabanında ara
+    const matchedUsers = await prisma.user.findMany({
+      where: {
+        id: { not: actorId },
+        OR: uniqueMentions.flatMap((mention) => {
+          const mentionWithSpaces = mention.replace(/_/g, ' ')
+          return [
+            { name: { contains: mention } },
+            { name: { contains: mentionWithSpaces } },
+            { email: { startsWith: mention } }
+          ]
+        })
+      },
+      select: { id: true, name: true, email: true }
+    })
+
+    if (matchedUsers.length === 0) return
+
+    const uniqueTargetUserIds = [...new Set(matchedUsers.map((u) => u.id))].filter((id) => id !== actorId)
+    if (uniqueTargetUserIds.length === 0) return
+
+    const cleanContent = content.trim()
+    const snippet = cleanContent.length > 50 ? `${cleanContent.substring(0, 50)}...` : cleanContent
+
+    const title = entityType === 'comment'
+      ? `${actorName} sizden bir yorumda bahsetti`
+      : `${actorName} sizden bir gönderide bahsetti`
+
+    const message = snippet
+      ? `${actorName}: "${snippet}"`
+      : `${actorName} bir ${entityType === 'comment' ? 'yorumda' : 'gönderide'} sizden bahsetti.`
+
+    await createNotificationsForUsers({
+      userIds: uniqueTargetUserIds,
+      title,
+      message,
+      url: `/topluluk/${postId}`,
+      type: NotificationType.USER_MENTIONED
+    })
+  } catch (error) {
+    console.error('Error sending mention notifications:', error)
+  }
+}
+
+

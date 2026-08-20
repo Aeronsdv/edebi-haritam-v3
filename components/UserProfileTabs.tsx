@@ -137,7 +137,7 @@ export function UserProfileTabs({
       if (timer) clearTimeout(timer);
     };
   }, []);
-  const activeIndicatorColor = buttonColor && !isWhiteOrNearWhite(buttonColor) ? buttonColor : '#2563eb';
+  const activeIndicatorColor = buttonColor || '#2563eb';
 
   const customStyles = {
     ...(themeColor && {
@@ -167,7 +167,7 @@ export function UserProfileTabs({
           <div className="flex items-center gap-3">
             <ActiveIcon 
               className="w-5 h-5" 
-              style={{ color: activeIndicatorColor }}
+              style={{ color: isWhiteOrNearWhite(activeIndicatorColor) ? undefined : activeIndicatorColor }}
             />
             <span>
               {activeTabInfo.label}
@@ -213,9 +213,9 @@ export function UserProfileTabs({
                             className="w-4 h-4" 
                             style={isSelected ? {
                               color: getContrastTextColor(activeIndicatorColor)
-                            } : {
+                            } : (isWhiteOrNearWhite(activeIndicatorColor) ? undefined : {
                               color: activeIndicatorColor
-                            }}
+                            })}
                           />
                           <span>
                             {tab.label}

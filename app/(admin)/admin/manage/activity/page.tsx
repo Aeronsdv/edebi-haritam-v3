@@ -66,9 +66,10 @@ import {
   getTimeAgo,
 } from "@/lib/activity-logger";
 import BackButton from "@/components/BackButton";
+import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
 
 // Activity icon mapping
-const activityIcons: Record<ActivityAction, React.ComponentType<{ className?: string }>> = {
+const activityIcons: Partial<Record<ActivityAction, React.ComponentType<{ className?: string }>>> = {
   USER_ARTIST_EDIT: UserPen,
   USER_BOOK_EDIT: BookMarked,
   USER_COLLECTION_ADD: FolderPlus,
@@ -171,13 +172,23 @@ interface FilterState {
   endDate: string;
 }
 
+const DEFAULT_ACTIVITY_FILTERS: FilterState = {
+  search: "",
+  userId: "",
+  action: "",
+  entityType: "",
+  isAdmin: "",
+  startDate: "",
+  endDate: "",
+};
+
 const ITEMS_PER_PAGE = 20;
 
 export default function ActivitiesPage() {
   const [activities, setActivities] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>("admin_manage_activity_page", 1);
   const [totalCount, setTotalCount] = useState(0);
   const [users, setUsers] = useState<{ id: string; name: string | null; email: string | null }[]>([]);
   const [showFilters, setShowFilters] = useState(false);
@@ -187,15 +198,10 @@ export default function ActivitiesPage() {
   const [showSourceDropdown, setShowSourceDropdown] = useState(false);
   const [userSearch, setUserSearch] = useState("");
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: "",
-    userId: "",
-    action: "",
-    entityType: "",
-    isAdmin: "",
-    startDate: "",
-    endDate: "",
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    "admin_manage_activity_filters",
+    DEFAULT_ACTIVITY_FILTERS
+  );
 
   const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -266,22 +272,13 @@ export default function ActivitiesPage() {
   };
 
   const resetFilters = () => {
-    const emptyFilters: FilterState = {
-      search: "",
-      userId: "",
-      action: "",
-      entityType: "",
-      isAdmin: "",
-      startDate: "",
-      endDate: "",
-    };
-    setTempFilters(emptyFilters);
-    setFilters(emptyFilters);
-    setPage(1);
+    setTempFilters(DEFAULT_ACTIVITY_FILTERS);
+    resetPersistedFilters();
+    resetPage();
   };
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempFilters.search === filters.search) return;
     const timer = setTimeout(() => {
       setFilters(prev => ({ ...prev, search: tempFilters.search }));

@@ -125,6 +125,14 @@ export async function POST(
             entityName: targetUser?.name || undefined,
         });
 
+        // Daily task progress
+        try {
+            const { progressDailyTask } = await import('@/lib/daily-tasks');
+            await progressDailyTask(session.user.id, 'FOLLOW_USER');
+        } catch (taskErr) {
+            console.error('Daily task progress error for FOLLOW_USER:', taskErr);
+        }
+
         return NextResponse.json({
             success: true,
             followerCount,

@@ -27,6 +27,7 @@ import {
   Mail,
 } from "lucide-react";
 import { ClubRequestItem } from "./page";
+import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
 
 const STATUS_CONFIG = {
   PENDING: { label: "Beklemede", icon: Clock, color: "dark:bg-yellow-500/15 bg-yellow-100 dark:text-yellow-400 text-yellow-700" },
@@ -52,11 +53,11 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function ClubRequestsClient({ initialRequests }: { initialRequests: ClubRequestItem[] }) {
-  const [filter, setFilter] = useState<'all' | 'PENDING' | 'APPROVED' | 'REJECTED'>('all');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [filter, setFilter, resetFilter] = usePersistedState<'all' | 'PENDING' | 'APPROVED' | 'REJECTED'>('admin_manage_edits_clubs_filter', 'all');
+  const [search, setSearch, resetSearch] = usePersistedState<string>('admin_manage_edits_clubs_search', '');
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_edits_clubs_page', 1);
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [filter, search]);
 

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { progressDailyTask } from "@/lib/daily-tasks";
+import { notifyPostComment, notifyMentionedUsers } from "@/lib/notifications";
+import { AchievementManager } from "@/lib/achievements/manager";
 
 export const dynamic = "force-dynamic";
 
@@ -180,6 +183,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Gönderi bulunamadı." }, { status: 404 });
     }
 
+    // Ebeveyn yorum var mı kontrol et
+    let parentCommentAuthorId: string | null = null;
+    if (parentId) {
+      const parentComment = await (prisma as any).communityPostComment.findUnique({
+        where: { id: parentId },
+        select: { authorId: true }
+      });
+      if (parentComment) {
+        parentCommentAuthorId = parentComment.authorId;
+      }
+    }
+
     // Yorum ve alt-ilişkilerini oluştur
     const newComment = await prisma.$transaction(async (tx) => {
       const comment = await (tx as any).communityPostComment.create({
@@ -274,6 +289,35 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Yorum oluşturulamadı." }, { status: 500 });
     }
 
+    // Gönderi veya yorum sahibine bildirim gönder
+    try {
+      const actorUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { name: true, email: true }
+      });
+      const actorName = actorUser?.name || session.user.name || (actorUser?.email ? actorUser.email.split('@')[0] : "Bir kullanıcı");
+      await notifyPostComment({
+        postId,
+        postAuthorId: postExists.authorId,
+        actorId: userId,
+        actorName,
+        commentContent: content,
+        parentCommentId: parentId || null,
+        parentCommentAuthorId
+      });
+
+      // Etiketlenen kullanıcılara (@mention) bildirim gönder
+      await notifyMentionedUsers({
+        content,
+        postId,
+        actorId: userId,
+        actorName,
+        entityType: 'comment'
+      });
+    } catch (notifErr) {
+      console.error("Failed to notify for post comment / mentions:", notifErr);
+    }
+
     const serializedComment = {
       id: newComment.id,
       content: newComment.content,
@@ -313,6 +357,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       repliesCount: newComment._count.replies,
       parentId: newComment.parentId,
     };
+
+    // Daily task progress
+    try {
+      await progressDailyTask(userId, "COMMENT");
+    } catch (taskErr) {
+      console.error("Daily task progress error for COMMENT:", taskErr);
+    }
+
+    // Achievement tracking
+    try {
+      await AchievementManager.trackEvent(userId, 'CREATE_COMMENT');
+    } catch (achErr) {
+      console.error("Achievement track error for COMMENT:", achErr);
+    }
 
     return NextResponse.json({ success: true, comment: serializedComment });
   } catch (error) {

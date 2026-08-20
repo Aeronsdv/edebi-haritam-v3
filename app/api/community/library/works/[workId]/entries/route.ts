@@ -169,6 +169,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ wor
       entityName: entry.title,
     });
 
+    // Achievement tracking
+    try {
+      const { AchievementManager } = await import("@/lib/achievements/manager");
+      await AchievementManager.trackEvent(userId, 'PUBLISH_LIBRARY_ENTRY');
+    } catch (achErr) {
+      console.error("Achievement track error for PUBLISH_LIBRARY_ENTRY:", achErr);
+    }
+
     return NextResponse.json({ success: true, entry, pointsAwarded: awardedUserPoints }, { status: 201 });
   } catch (error) {
     console.error("Community library entry POST error:", error);

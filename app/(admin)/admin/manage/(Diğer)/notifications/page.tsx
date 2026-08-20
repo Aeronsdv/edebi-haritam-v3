@@ -45,6 +45,7 @@ import {
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface NotificationGroup {
   id: string;
@@ -60,6 +61,10 @@ interface FilterState {
   search: string;
 }
 
+const DEFAULT_NOTIFICATION_FILTERS: FilterState = {
+  search: '',
+};
+
 const ITEMS_PER_PAGE = 20;
 
 export default function AdminNotificationsPage() {
@@ -67,7 +72,7 @@ export default function AdminNotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_notifications_page', 1);
   const [totalCount, setTotalCount] = useState(0);
 
   // Send Form State
@@ -81,11 +86,12 @@ export default function AdminNotificationsPage() {
   const [deleteTarget, setDeleteTarget] = useState<NotificationGroup | null>(null);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: '',
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_notifications_filters',
+    DEFAULT_NOTIFICATION_FILTERS
+  );
 
-  const [tempSearch, setTempSearch] = useState('');
+  const [tempSearch, setTempSearch] = useState(filters.search);
 
   const fetchNotifications = useCallback(async (isRefresh = false) => {
     try {
@@ -124,7 +130,7 @@ export default function AdminNotificationsPage() {
   }, [fetchNotifications]);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     const timer = setTimeout(() => {
       setFilters(prev => ({ ...prev, search: tempSearch }));
       setPage(1);

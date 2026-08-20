@@ -4,7 +4,8 @@ import * as React from 'react';
 import { useSession } from 'next-auth/react';
 import { 
   Heart, MessageCircle, Repeat2, Bookmark, Share2, Trash2, Check, Plus, X, 
-  Image as ImageIcon, BarChart3, SendHorizontal, Library, Loader2, AlertCircle, BookOpen
+  Image as ImageIcon, BarChart3, SendHorizontal, Library, Loader2, AlertCircle, BookOpen,
+  User, Book as BookIcon, MapPin, FolderHeart, Compass
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -37,6 +38,22 @@ const formatCount = (count: number): string => {
   }
   return val.toString();
 };
+
+function getContrastTextColor(hex: string | null | undefined) {
+  if (!hex || hex === 'transparent') return '#ffffff';
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 4) {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  } else if (hex.length === 7) {
+    r = parseInt(hex.slice(1, 3), 16);
+    g = parseInt(hex.slice(3, 5), 16);
+    b = parseInt(hex.slice(5, 7), 16);
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 128 ? '#000000' : '#ffffff';
+}
 
 const AnimatedCounter = ({ count, className, containerClass }: { count: number, className?: string, containerClass?: string }) => {
   return (
@@ -652,6 +669,142 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                 </div>
               )}
 
+              {/* Ekli Yazar Kartı */}
+              {targetPost.attachedArtist && (
+                <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="w-12 h-12 rounded-full overflow-hidden bg-amber-500/10 border border-amber-500/20 shrink-0 flex items-center justify-center">
+                      {targetPost.attachedArtist.image ? (
+                        <img src={targetPost.attachedArtist.image} alt={targetPost.attachedArtist.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <User size={20} className="text-amber-500" />
+                      )}
+                    </div>
+                    <div className="overflow-hidden">
+                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                        <User size={12} />
+                        <span>Yazar Önerisi</span>
+                      </div>
+                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                        {targetPost.attachedArtist.name}
+                      </h4>
+                      {targetPost.attachedArtist.content_tr && (
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-1 mt-0.5">
+                          {targetPost.attachedArtist.content_tr}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    href={`/sanatci/${targetPost.attachedArtist.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-sm z-10"
+                  >
+                    İncele →
+                  </Link>
+                </div>
+              )}
+
+              {/* Ekli Kitap Kartı */}
+              {targetPost.attachedBook && (
+                <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="w-10 h-14 rounded-lg overflow-hidden bg-emerald-500/10 border border-emerald-500/20 shrink-0 flex items-center justify-center shadow-sm">
+                      {targetPost.attachedBook.image ? (
+                        <img src={targetPost.attachedBook.image} alt={targetPost.attachedBook.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <BookIcon size={18} className="text-emerald-500" />
+                      )}
+                    </div>
+                    <div className="overflow-hidden">
+                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                        <BookIcon size={12} />
+                        <span>Kitap Önerisi</span>
+                      </div>
+                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                        {targetPost.attachedBook.name}
+                      </h4>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                        {targetPost.attachedBook.artist?.name ? `Yazar: ${targetPost.attachedBook.artist.name}` : "Edebi Eser"}
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/eser/${targetPost.attachedBook.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm z-10"
+                  >
+                    İncele →
+                  </Link>
+                </div>
+              )}
+
+              {/* Ekli Rota Kartı */}
+              {targetPost.attachedRoute && (
+                <div className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0 flex items-center justify-center">
+                      <Compass size={22} />
+                    </div>
+                    <div className="overflow-hidden">
+                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                        <MapPin size={12} />
+                        <span>Edebi Rota</span>
+                      </div>
+                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                        {targetPost.attachedRoute.title}
+                      </h4>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                        {targetPost.attachedRoute.markerCount ? `${targetPost.attachedRoute.markerCount} Durak` : "Rota"}
+                        {targetPost.attachedRoute.user?.name && ` • ${targetPost.attachedRoute.user.name}`}
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/harita/rotalar/${targetPost.attachedRoute.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm z-10"
+                  >
+                    Rotayı Gör →
+                  </Link>
+                </div>
+              )}
+
+              {/* Ekli Koleksiyon Kartı */}
+              {targetPost.attachedCollection && (
+                <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 overflow-hidden flex items-center justify-center">
+                      {targetPost.attachedCollection.banner ? (
+                        <img src={targetPost.attachedCollection.banner} alt={targetPost.attachedCollection.title} className="w-full h-full object-cover" />
+                      ) : (
+                        <FolderHeart size={22} />
+                      )}
+                    </div>
+                    <div className="overflow-hidden">
+                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                        <FolderHeart size={12} />
+                        <span>Koleksiyon</span>
+                      </div>
+                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                        {targetPost.attachedCollection.title}
+                      </h4>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                        {targetPost.attachedCollection.itemCount ? `${targetPost.attachedCollection.itemCount} İçerik` : "Koleksiyon"}
+                        {targetPost.attachedCollection.user?.name && ` • ${targetPost.attachedCollection.user.name}`}
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/koleksiyonlar/${targetPost.attachedCollection.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm z-10"
+                  >
+                    Koleksiyonu Gör →
+                  </Link>
+                </div>
+              )}
+
               {/* Poll display with percentages */}
               {targetPost.poll && (
                 <div onClick={(e) => e.stopPropagation()} className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-3 bg-neutral-100/50 dark:bg-neutral-900/50 z-10">
@@ -864,7 +1017,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                       type="button"
                       onClick={() => handlePublishComment(targetPost, post.id)}
                       className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all hover:scale-105 active:scale-95 cursor-pointer"
-                      style={buttonColor ? { backgroundColor: buttonColor } : undefined}
+                      style={buttonColor ? { backgroundColor: buttonColor, color: getContrastTextColor(buttonColor) } : undefined}
                     >
                       <span>Yanıtla</span>
                       <SendHorizontal size={11} />

@@ -7,7 +7,7 @@ import {
   SendHorizontal, Hash, Image as ImageIcon, Compass, Megaphone, 
   FolderKanban, Settings, Heart, Repeat2, MessageCircle, Bookmark, 
   Share2, BarChart3, Plus, X, Check, BookOpen, Trash2, Library,
-  Loader2, AlertCircle
+  Loader2, AlertCircle, User, Book as BookIcon, MapPin, FolderHeart, PlusCircle, AtSign
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -18,6 +18,12 @@ import StickyBox from "react-sticky-box"
 import { CommunityLeftSidebar } from "@/components/community/CommunityLeftSidebar"
 import { PostComposeAIAssistant } from "@/components/community/PostComposeAIAssistant"
 import { useToast } from "@/components/ui/use-toast"
+import {
+  ArtistPickerModal,
+  BookPickerModal,
+  RoutePickerModal,
+  CollectionPickerModal,
+} from "@/components/community/ContentAttachmentPickers"
 import ai from "@/public/ai.gif"
 import { formatRelativeTime } from "@/lib/utils"
 
@@ -82,6 +88,10 @@ interface Post {
   author: PostAuthor
   attachedWork?: { id: string; title: string; category: string; description: string | null } | null
   attachedEntry?: { id: string; title: string; season?: number | null; episode?: number | null; pageNumber?: number | null } | null
+  attachedArtist?: { id: string; name: string; image: string | null; content_tr?: string | null } | null
+  attachedBook?: { id: string; name: string; image: string | null; artist?: { id: string; name: string } | null } | null
+  attachedRoute?: { id: string; title: string; description: string | null; markerCount?: number; user?: { id: string; name: string | null } | null } | null
+  attachedCollection?: { id: string; title: string; description: string | null; banner: string | null; itemCount?: number; user?: { id: string; name: string | null } | null } | null
   club?: { id: string; name: string; logo: string | null } | null
   likesCount: number
   isLiked: boolean
@@ -328,11 +338,33 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
 
 const renderPostContent = (text: string) => {
   if (!text) return null;
-  const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+)/g);
+  const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+|@[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_.-]+)/g);
   return parts.map((part, i) => {
     if (part.startsWith("#")) {
       return (
-        <span key={i} className="text-blue-500 font-bold hover:underline cursor-pointer">
+        <span
+          key={i}
+          className="text-blue-500 hover:underline cursor-pointer font-medium"
+          onClick={(e) => {
+            e.stopPropagation();
+            window.location.href = `/topluluk?tag=${encodeURIComponent(part.substring(1))}`;
+          }}
+        >
+          {part}
+        </span>
+      );
+    }
+    if (part.startsWith("@")) {
+      return (
+        <span
+          key={i}
+          className="text-blue-500 dark:text-blue-400 hover:underline cursor-pointer font-medium"
+          onClick={(e) => {
+            e.stopPropagation();
+            const cleanName = part.substring(1);
+            window.location.href = `/kullanicilar/${encodeURIComponent(cleanName)}`;
+          }}
+        >
           {part}
         </span>
       );
@@ -415,17 +447,29 @@ export default function Home() {
 
   const highlightText = (text: string) => {
     if (!text) return "";
-    const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith("#")) {
-        return (
-          <span key={i} className="text-blue-500 font-bold">
-            {part}
-          </span>
-        );
-      }
-      return part;
-    });
+    const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+|@[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_.-]+)/g);
+    return (
+      <>
+        {parts.map((part, i) => {
+          if (part.startsWith("#")) {
+            return (
+              <span key={i} className="text-blue-500 dark:text-blue-400 font-normal">
+                {part}
+              </span>
+            );
+          }
+          if (part.startsWith("@")) {
+            return (
+              <span key={i} className="text-blue-500 dark:text-blue-400 font-normal">
+                {part}
+              </span>
+            );
+          }
+          return part;
+        })}
+        {text.endsWith("\n") && " "}
+      </>
+    );
   };
 
   const [mobileRightSidebarOpen, setMobileRightSidebarOpen] = React.useState(false)
@@ -442,8 +486,39 @@ export default function Home() {
   const [category, setCategory] = React.useState<string>("KESFET")
   const [attachedWork, setAttachedWork] = React.useState<LibraryWork | null>(null)
   const [attachedEntry, setAttachedEntry] = React.useState<LibraryEntry | null>(null)
+  const [attachedArtist, setAttachedArtist] = React.useState<any | null>(null)
+  const [attachedBook, setAttachedBook] = React.useState<any | null>(null)
+  const [attachedRoute, setAttachedRoute] = React.useState<any | null>(null)
+  const [attachedCollection, setAttachedCollection] = React.useState<any | null>(null)
   const [clubId, setClubId] = React.useState<string>("")
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false)
+  
+  // İçerik seçici modalları ve dropdown
+  const [showContentDropdown, setShowContentDropdown] = React.useState<boolean>(false)
+  const [showArtistPicker, setShowArtistPicker] = React.useState<boolean>(false)
+  const [showBookPicker, setShowBookPicker] = React.useState<boolean>(false)
+  const [showRoutePicker, setShowRoutePicker] = React.useState<boolean>(false)
+  const [showCollectionPicker, setShowCollectionPicker] = React.useState<boolean>(false)
+  const contentDropdownRef = React.useRef<HTMLDivElement>(null)
+
+  const clearAllAttachments = () => {
+    setAttachedWork(null)
+    setAttachedEntry(null)
+    setAttachedArtist(null)
+    setAttachedBook(null)
+    setAttachedRoute(null)
+    setAttachedCollection(null)
+  }
+
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (contentDropdownRef.current && !contentDropdownRef.current.contains(event.target as Node)) {
+        setShowContentDropdown(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
   
   // Anket stateleri
   const [showPollBuilder, setShowPollBuilder] = React.useState<boolean>(false)
@@ -465,6 +540,12 @@ export default function Home() {
   const [tagSuggestions, setTagSuggestions] = React.useState<any[]>([])
   const [selectionStartPos, setSelectionStartPos] = React.useState<number>(0)
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
+
+  // Kullanıcı (@mention) otomatik tamamlama stateleri
+  const [mentionQuery, setMentionQuery] = React.useState<string>("")
+  const [showMentionSuggestions, setShowMentionSuggestions] = React.useState<boolean>(false)
+  const [mentionSuggestions, setMentionSuggestions] = React.useState<any[]>([])
+  const [mentionStartPos, setMentionStartPos] = React.useState<number>(0)
 
   // Görsel yükleme stateleri
   const [attachedImage, setAttachedImage] = React.useState<string | null>(null)
@@ -965,6 +1046,22 @@ export default function Home() {
     }
   }, [showTagSuggestions, tagQuery])
 
+  // Kullanıcı (@mention) otomatik arama tetikleyicisi
+  React.useEffect(() => {
+    if (showMentionSuggestions) {
+      fetch(`/api/users/mention?q=${encodeURIComponent(mentionQuery)}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.users) {
+            setMentionSuggestions(data.users)
+          }
+        })
+        .catch((err) => console.error("Error autocomplete mentions:", err))
+    } else {
+      setMentionSuggestions([])
+    }
+  }, [showMentionSuggestions, mentionQuery])
+
   // Textarea otomatik yükseklik ayarlayıcı ve scroll senkronu
   React.useEffect(() => {
     if (textareaRef.current) {
@@ -978,7 +1075,7 @@ export default function Home() {
     }
   }, [content])
 
-  // Textarea yazma takibi ve # kontrolü
+  // Textarea yazma takibi, # ve @ kontrolü
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value
     setContent(val)
@@ -986,18 +1083,30 @@ export default function Home() {
     const selectionStart = e.target.selectionStart
     const textBeforeCursor = val.slice(0, selectionStart)
     const lastHashIndex = textBeforeCursor.lastIndexOf("#")
+    const lastAtIndex = textBeforeCursor.lastIndexOf("@")
 
-    if (lastHashIndex !== -1) {
+    if (lastAtIndex > lastHashIndex && lastAtIndex !== -1) {
+      const textAfterAt = textBeforeCursor.slice(lastAtIndex + 1)
+      if (!/\s/.test(textAfterAt)) {
+        setMentionQuery(textAfterAt)
+        setShowMentionSuggestions(true)
+        setShowTagSuggestions(false)
+        setMentionStartPos(lastAtIndex)
+        return
+      }
+    } else if (lastHashIndex !== -1) {
       const textAfterHash = textBeforeCursor.slice(lastHashIndex + 1)
       // Boşluk veya satır sonu yoksa etiket yazılıyordur
       if (!/\s/.test(textAfterHash)) {
         setTagQuery(textAfterHash)
         setShowTagSuggestions(true)
+        setShowMentionSuggestions(false)
         setSelectionStartPos(lastHashIndex)
         return
       }
     }
     setShowTagSuggestions(false)
+    setShowMentionSuggestions(false)
   }
 
   // Etiket seçme işlemi
@@ -1009,6 +1118,19 @@ export default function Home() {
     const newContent = `${before}#${tagName} ${after}`
     setContent(newContent)
     setShowTagSuggestions(false)
+    textareaRef.current.focus()
+  }
+
+  // Kullanıcı (@mention) seçme işlemi
+  const selectMentionSuggestion = (user: { name: string; username: string }) => {
+    if (!textareaRef.current) return
+    const selectionStart = textareaRef.current.selectionStart
+    const before = content.slice(0, mentionStartPos)
+    const after = content.slice(selectionStart)
+    const mentionText = user.username || (user.name ? user.name.replace(/\s+/g, "_") : "uye")
+    const newContent = `${before}@${mentionText} ${after}`
+    setContent(newContent)
+    setShowMentionSuggestions(false)
     textareaRef.current.focus()
   }
 
@@ -1086,6 +1208,10 @@ export default function Home() {
       category,
       attachedWorkId: attachedWork?.id || null,
       attachedEntryId: attachedEntry?.id || null,
+      attachedArtistId: attachedArtist?.id || null,
+      attachedBookId: attachedBook?.id || null,
+      attachedRouteId: attachedRoute?.id || null,
+      attachedCollectionId: attachedCollection?.id || null,
       clubId: category === "PROJE" ? clubId : null,
       poll: showPollBuilder && pollQuestion.trim() !== "" ? {
         question: pollQuestion,
@@ -1131,6 +1257,10 @@ export default function Home() {
               episode: attachedEntry.episode,
               pageNumber: attachedEntry.pageNumber
             } : null,
+            attachedArtist: attachedArtist || null,
+            attachedBook: attachedBook || null,
+            attachedRoute: attachedRoute || null,
+            attachedCollection: attachedCollection || null,
             club: category === "PROJE" && clubId ? managedClubs.find(c => c.id === clubId) || null : null,
             likesCount: 0,
             isLiked: false,
@@ -1160,8 +1290,7 @@ export default function Home() {
 
         // Formu temizle
         setContent("")
-        setAttachedWork(null)
-        setAttachedEntry(null)
+        clearAllAttachments()
         setShowPollBuilder(false)
         setPollQuestion("")
         setPollOptions(["", ""])
@@ -1592,8 +1721,8 @@ export default function Home() {
               </div>
 
               {/* Gönderi Paylaşma Kutusu */}
-              <div className="w-full">
-                <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-5 backdrop-blur-lg relative">
+              <div className="w-full relative z-30">
+                <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-5 backdrop-blur-lg relative z-30">
                   <div className="flex gap-4">
                     {/* Sol Sütun: Avatar */}
                     <div className="shrink-0">
@@ -1656,7 +1785,7 @@ export default function Home() {
                         {/* Arka Plan Highlight Katmanı */}
                         <div
                           ref={backdropRef}
-                          className="absolute inset-0 px-4 py-3 text-base font-sans text-neutral-900 dark:text-white pointer-events-none select-none overflow-y-auto border border-transparent whitespace-pre-wrap break-words"
+                          className="absolute inset-0 px-4 py-3 text-base font-sans font-normal leading-relaxed tracking-normal text-neutral-900 dark:text-white pointer-events-none select-none overflow-y-auto border border-transparent whitespace-pre-wrap break-words m-0"
                           style={{ scrollbarWidth: "none" }}
                         >
                           {highlightText(content)}
@@ -1667,9 +1796,9 @@ export default function Home() {
                           value={content}
                           onChange={handleTextareaChange}
                           onScroll={handleScroll}
-                          className="w-full bg-transparent resize-none outline-none text-base font-sans text-neutral-900 dark:text-white caret-neutral-900 dark:caret-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 overflow-y-auto relative z-10 p-0"
+                          className="w-full bg-transparent resize-none outline-none text-base font-sans font-normal leading-relaxed tracking-normal text-neutral-900 dark:text-white caret-neutral-900 dark:caret-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 overflow-y-auto relative z-10 p-0 m-0 border-0"
                           style={{ WebkitTextFillColor: content ? "transparent" : "initial" }}
-                          placeholder="Bugün edebiyat adına ne paylaşmak istersin? (Etiket için # kullan)"
+                          placeholder="Bugün edebiyat adına ne paylaşmak istersin? (Etiket için #, kullanıcı için @)"
                           aria-label="Topluluk paylaşımı yaz"
                         />
 
@@ -1680,7 +1809,7 @@ export default function Home() {
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: 10 }}
-                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border-2 dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2  backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto"
+                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border-2 dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2 backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto shadow-xl"
                             >
                               <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-widest text-neutral-400">
                                 Etiket Önerileri
@@ -1694,6 +1823,36 @@ export default function Home() {
                                 >
                                   <span>#{tag.name}</span>
                                   <span className="text-[10px] opacity-75">{formatCount(tag.useCount)} kullanım</span>
+                                </button>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
+                        {/* Mention autocomplete öneri listesi */}
+                        <AnimatePresence>
+                          {showMentionSuggestions && mentionSuggestions.length > 0 && (
+                            <motion.div
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: 10 }}
+                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border-2 dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2 backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto shadow-xl"
+                            >
+                              <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-widest text-neutral-400">
+                                Kullanıcı Önerileri
+                              </div>
+                              {mentionSuggestions.map((u) => (
+                                <button
+                                  type="button"
+                                  key={u.id}
+                                  onClick={() => selectMentionSuggestion(u)}
+                                  className="w-full flex items-center justify-between text-left text-xs font-semibold hover:bg-blue-600 hover:text-white p-2 rounded-xl transition-all group"
+                                >
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-blue-500 group-hover:text-white font-bold">@</span>
+                                    <span className="truncate">{u.name}</span>
+                                  </div>
+                                  <span className="text-[10px] opacity-75 shrink-0">@{u.username}</span>
                                 </button>
                               ))}
                             </motion.div>
@@ -1725,17 +1884,95 @@ export default function Home() {
                         </div>
                       )}
 
-                      {/* Ekli kütüphane eseri rozeti */}
+                      {/* Ekli Kütüphane Eseri Önizlemesi */}
                       {(attachedWork || attachedEntry) && (
-                        <div className="flex items-center gap-2 self-start bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-3 py-1.5 text-xs font-semibold">
-                          <BookOpen size={14} className="shrink-0" />
-                          <span>
-                            Ekli: {attachedEntry ? `"${attachedEntry.title}" (Bölüm)` : `"${attachedWork?.title}" (Eser)`}
-                          </span>
+                        <div className="flex items-center justify-between bg-blue-500/10 border border-blue-500/20 rounded-xl px-3 py-2 text-xs text-blue-600 dark:text-blue-400 font-semibold">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            <BookOpen size={14} className="shrink-0" />
+                            <span className="truncate">
+                              Ekli Kütüphane Eseri: {attachedEntry ? `"${attachedEntry.title}" (Bölüm)` : `"${attachedWork?.title}"`}
+                            </span>
+                          </div>
                           <button
                             type="button"
                             onClick={() => { setAttachedWork(null); setAttachedEntry(null); }}
-                            className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1"
+                            className="text-red-500 hover:text-red-400 p-1"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Ekli Yazar Önizlemesi */}
+                      {attachedArtist && (
+                        <div className="flex items-center justify-between bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2 text-xs text-amber-600 dark:text-amber-400 font-semibold">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            <User size={14} className="shrink-0" />
+                            <span className="truncate">
+                              Ekli Yazar: "{attachedArtist.name}"
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setAttachedArtist(null)}
+                            className="text-red-500 hover:text-red-400 p-1"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Ekli Kitap Önizlemesi */}
+                      {attachedBook && (
+                        <div className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-2 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            <BookIcon size={14} className="shrink-0" />
+                            <span className="truncate">
+                              Ekli Kitap: "{attachedBook.name}" {attachedBook.artist?.name ? `(${attachedBook.artist.name})` : ""}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setAttachedBook(null)}
+                            className="text-red-500 hover:text-red-400 p-1"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Ekli Rota Önizlemesi */}
+                      {attachedRoute && (
+                        <div className="flex items-center justify-between bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-3 py-2 text-xs text-indigo-600 dark:text-indigo-400 font-semibold">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            <Compass size={14} className="shrink-0" />
+                            <span className="truncate">
+                              Ekli Rota: "{attachedRoute.title}" {attachedRoute.markerCount ? `(${attachedRoute.markerCount} Durak)` : ""}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setAttachedRoute(null)}
+                            className="text-red-500 hover:text-red-400 p-1"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Ekli Koleksiyon Önizlemesi */}
+                      {attachedCollection && (
+                        <div className="flex items-center justify-between bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2 text-xs text-rose-600 dark:text-rose-400 font-semibold">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            <FolderHeart size={14} className="shrink-0" />
+                            <span className="truncate">
+                              Ekli Koleksiyon: "{attachedCollection.title}" {attachedCollection.itemCount ? `(${attachedCollection.itemCount} İçerik)` : ""}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setAttachedCollection(null)}
+                            className="text-red-500 hover:text-red-400 p-1"
                           >
                             <X size={12} />
                           </button>
@@ -1800,16 +2037,116 @@ export default function Home() {
                       )}
 
                       {/* Paylaşım Alt Bar Butonları */}
-                      <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-3 relative z-30">
                         <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openLibraryPicker("main")}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 transition-all font-semibold text-xs text-neutral-700 dark:text-neutral-200"
-                          >
-                            <Library size={13} />
-                            Eser Ekle
-                          </button>
+                          {/* İçerik Ekle Dropdown Menüsü */}
+                          <div className="relative z-50" ref={contentDropdownRef}>
+                            <button
+                              type="button"
+                              onClick={() => setShowContentDropdown(!showContentDropdown)}
+                              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all font-semibold text-xs ${
+                                showContentDropdown || attachedWork || attachedArtist || attachedBook || attachedRoute || attachedCollection
+                                  ? "bg-blue-600 text-white shadow-sm"
+                                  : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"
+                              }`}
+                            >
+                              <PlusCircle size={13} />
+                              <span>İçerik Ekle</span>
+                              <ChevronDown size={12} className={`transition-transform duration-200 ${showContentDropdown ? "rotate-180" : ""}`} />
+                            </button>
+
+                            <AnimatePresence>
+                              {showContentDropdown && (
+                                <motion.div
+                                  initial={{ opacity: 0, y: 8, scale: 0.95 }}
+                                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                                  exit={{ opacity: 0, y: 8, scale: 0.95 }}
+                                  transition={{ duration: 0.15 }}
+                                  className="absolute top-full left-0 mt-2 z-[100] min-w-[220px] w-max rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-900 p-2 shadow-2xl backdrop-blur-2xl flex flex-col gap-1 ring-1 ring-black/5 dark:ring-white/10"
+                                >
+                                  {/* 1. Kütüphaneden Eser Ekle */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      clearAllAttachments();
+                                      setShowContentDropdown(false);
+                                      openLibraryPicker("main");
+                                    }}
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-blue-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                  >
+                                    <div className="p-1 rounded-lg bg-blue-500/10 text-blue-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                      <Library size={13} />
+                                    </div>
+                                    <span>Kütüphaneden Eser Ekle</span>
+                                  </button>
+
+                                  {/* 2. Yazar Ekle */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      clearAllAttachments();
+                                      setShowContentDropdown(false);
+                                      setShowArtistPicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-amber-500 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                  >
+                                    <div className="p-1 rounded-lg bg-amber-500/10 text-amber-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                      <User size={13} />
+                                    </div>
+                                    <span>Yazar Ekle</span>
+                                  </button>
+
+                                  {/* 3. Kitap Ekle */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      clearAllAttachments();
+                                      setShowContentDropdown(false);
+                                      setShowBookPicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-emerald-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                  >
+                                    <div className="p-1 rounded-lg bg-emerald-500/10 text-emerald-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                      <BookIcon size={13} />
+                                    </div>
+                                    <span>Kitap Ekle</span>
+                                  </button>
+
+                                  {/* 4. Rota Ekle */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      clearAllAttachments();
+                                      setShowContentDropdown(false);
+                                      setShowRoutePicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-indigo-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                  >
+                                    <div className="p-1 rounded-lg bg-indigo-500/10 text-indigo-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                      <Compass size={13} />
+                                    </div>
+                                    <span>Rota Ekle</span>
+                                  </button>
+
+                                  {/* 5. Koleksiyon Ekle */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      clearAllAttachments();
+                                      setShowContentDropdown(false);
+                                      setShowCollectionPicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-rose-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                  >
+                                    <div className="p-1 rounded-lg bg-rose-500/10 text-rose-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                      <FolderHeart size={13} />
+                                    </div>
+                                    <span>Koleksiyon Ekle</span>
+                                  </button>
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
 
                           <button
                             type="button"
@@ -2094,6 +2431,142 @@ export default function Home() {
                                     className="self-start text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline mt-2 flex items-center gap-1"
                                   >
                                     Kütüphanede Oku →
+                                  </Link>
+                                </div>
+                              )}
+
+                              {/* Ekli Yazar Kartı */}
+                              {targetPost.attachedArtist && (
+                                <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                                  <div className="flex items-center gap-3 overflow-hidden">
+                                    <div className="w-12 h-12 rounded-full overflow-hidden bg-amber-500/10 border border-amber-500/20 shrink-0 flex items-center justify-center">
+                                      {targetPost.attachedArtist.image ? (
+                                        <img src={targetPost.attachedArtist.image} alt={targetPost.attachedArtist.name} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <User size={20} className="text-amber-500" />
+                                      )}
+                                    </div>
+                                    <div className="overflow-hidden">
+                                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                                        <User size={12} />
+                                        <span>Yazar Önerisi</span>
+                                      </div>
+                                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                                        {targetPost.attachedArtist.name}
+                                      </h4>
+                                      {targetPost.attachedArtist.content_tr && (
+                                        <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-1 mt-0.5">
+                                          {targetPost.attachedArtist.content_tr}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <Link
+                                    href={`/sanatci/${targetPost.attachedArtist.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-sm"
+                                  >
+                                    İncele →
+                                  </Link>
+                                </div>
+                              )}
+
+                              {/* Ekli Kitap Kartı */}
+                              {targetPost.attachedBook && (
+                                <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                                  <div className="flex items-center gap-3 overflow-hidden">
+                                    <div className="w-10 h-14 rounded-lg overflow-hidden bg-emerald-500/10 border border-emerald-500/20 shrink-0 flex items-center justify-center shadow-sm">
+                                      {targetPost.attachedBook.image ? (
+                                        <img src={targetPost.attachedBook.image} alt={targetPost.attachedBook.name} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <BookIcon size={18} className="text-emerald-500" />
+                                      )}
+                                    </div>
+                                    <div className="overflow-hidden">
+                                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                        <BookIcon size={12} />
+                                        <span>Kitap Önerisi</span>
+                                      </div>
+                                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                                        {targetPost.attachedBook.name}
+                                      </h4>
+                                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                                        {targetPost.attachedBook.artist?.name ? `Yazar: ${targetPost.attachedBook.artist.name}` : "Edebi Eser"}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Link
+                                    href={`/eser/${targetPost.attachedBook.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm"
+                                  >
+                                    İncele →
+                                  </Link>
+                                </div>
+                              )}
+
+                              {/* Ekli Rota Kartı */}
+                              {targetPost.attachedRoute && (
+                                <div className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                                  <div className="flex items-center gap-3 overflow-hidden">
+                                    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0 flex items-center justify-center">
+                                      <Compass size={22} />
+                                    </div>
+                                    <div className="overflow-hidden">
+                                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                                        <MapPin size={12} />
+                                        <span>Edebi Rota</span>
+                                      </div>
+                                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                                        {targetPost.attachedRoute.title}
+                                      </h4>
+                                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                                        {targetPost.attachedRoute.markerCount ? `${targetPost.attachedRoute.markerCount} Durak` : "Rota"}
+                                        {targetPost.attachedRoute.user?.name && ` • ${targetPost.attachedRoute.user.name}`}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Link
+                                    href={`/harita/rotalar/${targetPost.attachedRoute.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm"
+                                  >
+                                    Rotayı Gör →
+                                  </Link>
+                                </div>
+                              )}
+
+                              {/* Ekli Koleksiyon Kartı */}
+                              {targetPost.attachedCollection && (
+                                <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                                  <div className="flex items-center gap-3 overflow-hidden">
+                                    <div className="w-12 h-12 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 overflow-hidden flex items-center justify-center">
+                                      {targetPost.attachedCollection.banner ? (
+                                        <img src={targetPost.attachedCollection.banner} alt={targetPost.attachedCollection.title} className="w-full h-full object-cover" />
+                                      ) : (
+                                        <FolderHeart size={22} />
+                                      )}
+                                    </div>
+                                    <div className="overflow-hidden">
+                                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                                        <FolderHeart size={12} />
+                                        <span>Koleksiyon</span>
+                                      </div>
+                                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                                        {targetPost.attachedCollection.title}
+                                      </h4>
+                                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                                        {targetPost.attachedCollection.itemCount ? `${targetPost.attachedCollection.itemCount} İçerik` : "Koleksiyon"}
+                                        {targetPost.attachedCollection.user?.name && ` • ${targetPost.attachedCollection.user.name}`}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <Link
+                                    href={`/koleksiyonlar/${targetPost.attachedCollection.id}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm"
+                                  >
+                                    Koleksiyonu Gör →
                                   </Link>
                                 </div>
                               )}
@@ -3198,6 +3671,43 @@ export default function Home() {
           );
         })()}
       </AnimatePresence>
+
+      {/* İçerik Ekleme Modalları */}
+      <ArtistPickerModal
+        isOpen={showArtistPicker}
+        onClose={() => setShowArtistPicker(false)}
+        onSelect={(artist) => {
+          setAttachedArtist(artist);
+          toast({ title: "Seçildi", description: `"${artist.name}" yazarı gönderiye eklendi.` });
+        }}
+      />
+
+      <BookPickerModal
+        isOpen={showBookPicker}
+        onClose={() => setShowBookPicker(false)}
+        onSelect={(book) => {
+          setAttachedBook(book);
+          toast({ title: "Seçildi", description: `"${book.name}" kitabı gönderiye eklendi.` });
+        }}
+      />
+
+      <RoutePickerModal
+        isOpen={showRoutePicker}
+        onClose={() => setShowRoutePicker(false)}
+        onSelect={(route) => {
+          setAttachedRoute(route);
+          toast({ title: "Seçildi", description: `"${route.title}" rotası gönderiye eklendi.` });
+        }}
+      />
+
+      <CollectionPickerModal
+        isOpen={showCollectionPicker}
+        onClose={() => setShowCollectionPicker(false)}
+        onSelect={(col) => {
+          setAttachedCollection(col);
+          toast({ title: "Seçildi", description: `"${col.title}" koleksiyonu gönderiye eklendi.` });
+        }}
+      />
     </>
   )
 }

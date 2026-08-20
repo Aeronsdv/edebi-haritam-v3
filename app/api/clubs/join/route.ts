@@ -4,6 +4,7 @@ import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers } from "@/lib/notifications";
 import { logActivity } from "@/lib/activity-logger";
+import { AchievementManager } from "@/lib/achievements/manager";
 
 export async function POST(req: NextRequest) {
   try {
@@ -92,6 +93,21 @@ export async function POST(req: NextRequest) {
         entityId: clubId,
         entityName: club.name,
       });
+
+      // Daily task progress
+      try {
+        const { progressDailyTask } = await import("@/lib/daily-tasks");
+        await progressDailyTask(userId, "JOIN_CLUB");
+      } catch (taskErr) {
+        console.error("Daily task progress error for JOIN_CLUB:", taskErr);
+      }
+
+      // Achievement tracking
+      try {
+        await AchievementManager.trackEvent(userId, 'JOIN_CLUB');
+      } catch (achErr) {
+        console.error("Achievement track error for JOIN_CLUB:", achErr);
+      }
 
       return NextResponse.json({
         success: true,

@@ -39,6 +39,7 @@ import {
   ListFilter,
   ChevronDown,
 } from "lucide-react";
+import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
 
 export type ClientEventItem = {
   id: string;
@@ -77,13 +78,13 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
   const [events, setEvents] = useState<ClientEventItem[]>(initialEvents);
   
   // Search & Filter state
-  const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<"all" | "club" | "community">("all");
-  const [locationFilter, setLocationFilter] = useState<"all" | "online" | "physical">("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "upcoming" | "ongoing" | "completed">("all");
-  const [page, setPage] = useState(1);
+  const [search, setSearch, resetSearch] = usePersistedState<string>("admin_manage_events_search", "");
+  const [sourceFilter, setSourceFilter, resetSourceFilter] = usePersistedState<"all" | "club" | "community">("admin_manage_events_source", "all");
+  const [locationFilter, setLocationFilter, resetLocationFilter] = usePersistedState<"all" | "online" | "physical">("admin_manage_events_location", "all");
+  const [statusFilter, setStatusFilter, resetStatusFilter] = usePersistedState<"all" | "upcoming" | "ongoing" | "completed">("admin_manage_events_status", "all");
+  const [page, setPage, resetPage] = usePersistedState<number>("admin_manage_events_page", 1);
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [search, sourceFilter, locationFilter, statusFilter]);
 

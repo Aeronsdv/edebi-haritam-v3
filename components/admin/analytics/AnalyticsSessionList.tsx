@@ -78,6 +78,8 @@ interface SessionListData {
 // Hızlı tarih filtresi tipleri
 type QuickDateFilter = 'all' | 'today' | 'yesterday' | 'last7days' | 'last30days' | 'thisMonth' | 'lastMonth' | 'custom';
 
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
+
 // Görünüm modu
 type ViewMode = 'list' | 'grid';
 
@@ -85,20 +87,20 @@ export default function AnalyticsSessionList() {
   const [data, setData] = useState<SessionListData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterDevice, setFilterDevice] = useState('');
-  const [filterBrowser, setFilterBrowser] = useState('');
-  const [filterOS, setFilterOS] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'registered' | 'anonymous'>('all');
-  const [selectedUser, setSelectedUser] = useState<string>('');
-  const [dateFrom, setDateFrom] = useState<string>('');
-  const [dateTo, setDateTo] = useState<string>('');
-  const [quickDateFilter, setQuickDateFilter] = useState<QuickDateFilter>('all');
-  const [sortBy, setSortBy] = useState('startTime');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [searchTerm, setSearchTerm] = usePersistedState<string>('admin_manage_analytics_sessions_search', '');
+  const [filterDevice, setFilterDevice] = usePersistedState<string>('admin_manage_analytics_sessions_device', '');
+  const [filterBrowser, setFilterBrowser] = usePersistedState<string>('admin_manage_analytics_sessions_browser', '');
+  const [filterOS, setFilterOS] = usePersistedState<string>('admin_manage_analytics_sessions_os', '');
+  const [filterStatus, setFilterStatus] = usePersistedState<'all' | 'registered' | 'anonymous'>('admin_manage_analytics_sessions_status', 'all');
+  const [selectedUser, setSelectedUser] = usePersistedState<string>('admin_manage_analytics_sessions_user', '');
+  const [dateFrom, setDateFrom] = usePersistedState<string>('admin_manage_analytics_sessions_datefrom', '');
+  const [dateTo, setDateTo] = usePersistedState<string>('admin_manage_analytics_sessions_dateto', '');
+  const [quickDateFilter, setQuickDateFilter] = usePersistedState<QuickDateFilter>('admin_manage_analytics_sessions_quickdate', 'all');
+  const [sortBy, setSortBy] = usePersistedState<string>('admin_manage_analytics_sessions_sortby', 'startTime');
+  const [sortOrder, setSortOrder] = usePersistedState<'asc' | 'desc'>('admin_manage_analytics_sessions_sortorder', 'desc');
+  const [currentPage, setCurrentPage] = usePersistedState<number>('admin_manage_analytics_sessions_page', 1);
+  const [pageSize, setPageSize] = usePersistedState<number>('admin_manage_analytics_sessions_pagesize', 20);
+  const [viewMode, setViewMode] = usePersistedState<ViewMode>('admin_manage_analytics_sessions_viewmode', 'list');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [uniqueUsers, setUniqueUsers] = useState<Array<{
     id: string;
@@ -261,7 +263,7 @@ export default function AnalyticsSessionList() {
   }, [data]);
 
   // Hızlı tarih filtresi değiştiğinde tarihleri ayarla
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
     

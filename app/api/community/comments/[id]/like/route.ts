@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { notifyCommentLiked } from "@/lib/notifications";
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -50,6 +51,26 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
           userId,
         },
       });
+
+      // Yorum sahibine bildirim gönder
+      try {
+        const actorUser = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true, email: true }
+        });
+        const actorName = actorUser?.name || session.user.name || (actorUser?.email ? actorUser.email.split('@')[0] : "Bir kullanıcı");
+        await notifyCommentLiked({
+          commentId,
+          postId: commentExists.postId,
+          commentAuthorId: commentExists.authorId,
+          actorId: userId,
+          actorName,
+          commentContent: commentExists.content
+        });
+      } catch (notifErr) {
+        console.error("Failed to notify for comment like:", notifErr);
+      }
+
       return NextResponse.json({ success: true, liked: true });
     }
   } catch (error) {

@@ -36,17 +36,31 @@ import {
 } from "lucide-react";
 import BackButton from "@/components/BackButton";
 import { useToast } from "@/components/ui/use-toast";
+import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
+
+interface RouteMarker {
+  id: string;
+  order: number;
+  marker: {
+    id: string;
+    name: string;
+    artist: {
+      id: string;
+      name: string;
+    };
+  };
+}
 
 interface Route {
   id: string;
   title: string;
   description: string | null;
-  views: number;
   createdAt: string | Date;
   user: {
     name: string | null;
     email: string | null;
   };
+  markers: any[];
   _count: {
     markers: number;
     routeViews: number;
@@ -60,6 +74,12 @@ interface FilterState {
   sort: string;
 }
 
+const DEFAULT_ROUTE_FILTERS: FilterState = {
+  search: "",
+  userId: "",
+  sort: "date-desc",
+};
+
 export default function RoutesManagement({ routes: initialRoutes }: { routes: Route[] }) {
   const { toast } = useToast();
   const router = useRouter();
@@ -67,7 +87,7 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
   const [refreshing, setRefreshing] = useState(false);
   const [routes, setRoutes] = useState<Route[]>(initialRoutes.map(r => ({ ...r, selected: false })));
   const [selectAll, setSelectAll] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>("admin_manage_routes_page", 1);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
@@ -84,13 +104,12 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
   }, []);
 
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: "",
-    userId: "",
-    sort: "date-desc",
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    "admin_manage_routes_filters",
+    DEFAULT_ROUTE_FILTERS
+  );
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [filters]);
 
@@ -160,7 +179,7 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
   const paginatedRoutes = filteredRoutes.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempFilters.search === filters.search) return;
     const timer = setTimeout(() => {
       setFilters((prev) => ({ ...prev, search: tempFilters.search }));
@@ -179,9 +198,9 @@ export default function RoutesManagement({ routes: initialRoutes }: { routes: Ro
   };
 
   const resetFilters = () => {
-    const empty: FilterState = { search: "", userId: "", sort: "date-desc" };
-    setTempFilters(empty);
-    setFilters(empty);
+    setTempFilters(DEFAULT_ROUTE_FILTERS);
+    resetPersistedFilters();
+    resetPage();
     setSelectAll(false);
   };
 

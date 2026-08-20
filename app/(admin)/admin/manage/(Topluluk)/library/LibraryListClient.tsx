@@ -41,6 +41,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { AdminLibraryWorkItem, AdminLibraryEntryItem } from "./page";
+import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
 
 const CATEGORY_LABELS: Record<string, string> = {
   POETRY: "Şiir",
@@ -78,12 +79,12 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
   const [expandedWorks, setExpandedWorks] = useState<Record<string, boolean>>({});
   
   // Search & Filter state
-  const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState<"all" | "club" | "community">("all");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [page, setPage] = useState(1);
+  const [search, setSearch, resetSearch] = usePersistedState<string>("admin_manage_library_search", "");
+  const [sourceFilter, setSourceFilter, resetSourceFilter] = usePersistedState<"all" | "club" | "community">("admin_manage_library_source", "all");
+  const [categoryFilter, setCategoryFilter, resetCategoryFilter] = usePersistedState<string>("admin_manage_library_category", "all");
+  const [page, setPage, resetPage] = usePersistedState<number>("admin_manage_library_page", 1);
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [search, sourceFilter, categoryFilter]);
 

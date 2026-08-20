@@ -65,6 +65,14 @@ export async function PUT(
       }
     });
 
+    // Track achievement for complete profile
+    try {
+      const { AchievementManager } = await import('@/lib/achievements/manager');
+      await AchievementManager.trackEvent(id, 'PROFILE_COMPLETE');
+    } catch {
+      // ignore
+    }
+
     return NextResponse.json({
       success: true,
       data: updatedUser

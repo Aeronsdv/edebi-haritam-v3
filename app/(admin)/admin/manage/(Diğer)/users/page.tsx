@@ -15,28 +15,42 @@ import {
   Search,
   X,
   RefreshCw,
-  Loader2,
   SlidersHorizontal,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Users,
   Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Ban,
+  UserCheck,
+  Calendar,
+  Mail,
+  Award,
+  BookOpen,
+  Route,
+  FolderHeart,
+  Edit,
+  ArrowUpDown,
+  ListFilter,
+  Eye,
+  Trash2,
+  Lock,
+  Unlock,
+  Sparkles,
+  Users,
   UserX,
   BadgeCheck,
-  Ban,
-  Mail,
-  Calendar,
-  Award,
-  AlertCircle,
-  ArrowUpDown,
   User,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import UserManageActions from '@/components/admin/UserManageActions';
 import Image from 'next/image';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface BadgeData {
   id: string;
@@ -76,6 +90,11 @@ interface FilterState {
   sort: string;
 }
 
+const DEFAULT_USER_FILTERS: FilterState = {
+  role: '',
+  sort: 'date-desc',
+};
+
 const ITEMS_PER_PAGE = 20;
 
 const sortLabels: Record<string, string> = {
@@ -97,16 +116,19 @@ export default function UsersManagePage() {
   const [allBadges, setAllBadges] = useState<BadgeData[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_users_page', 1);
   const [showFilters, setShowFilters] = useState(false);
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
-  const [tempSearch, setTempSearch] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch, resetSearch] = usePersistedState<string>('admin_manage_users_search', '');
+  const [tempSearch, setTempSearch] = useState(search);
 
-  const [filters, setFilters] = useState<FilterState>({ role: '', sort: 'date-desc' });
-  const [tempFilters, setTempFilters] = useState<FilterState>({ role: '', sort: 'date-desc' });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_users_filters',
+    DEFAULT_USER_FILTERS
+  );
+  const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
   const fetchData = useCallback(async (isRefresh = false) => {
     try {
@@ -130,14 +152,14 @@ export default function UsersManagePage() {
   }, [fetchData]);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempSearch === search) return;
     const timer = setTimeout(() => {
       setSearch(tempSearch);
       setPage(1);
     }, 400);
     return () => clearTimeout(timer);
-  }, [tempSearch, search]);
+  }, [tempSearch, search, setSearch, setPage]);
 
   const applyFilters = () => {
     setFilters({ ...tempFilters });
@@ -146,10 +168,9 @@ export default function UsersManagePage() {
   };
 
   const resetFilters = () => {
-    const empty: FilterState = { role: '', sort: 'date-desc' };
-    setTempFilters(empty);
-    setFilters(empty);
-    setPage(1);
+    setTempFilters(DEFAULT_USER_FILTERS);
+    resetPersistedFilters();
+    resetPage();
   };
 
   // Client-side filtering & sorting

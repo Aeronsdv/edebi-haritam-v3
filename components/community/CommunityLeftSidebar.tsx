@@ -17,23 +17,55 @@ import {
   Loader2,
   CheckCircle2,
   GraduationCap,
+  MessageSquare,
+  MessageCircle,
+  Heart,
+  BookOpen,
+  MapPin,
+  Gift,
+  ArrowRight,
+  ChevronRight,
+  Zap,
 } from "lucide-react";
+import { DailyTasksModal, FormattedDailyTask } from "./DailyTasksModal";
+import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/use-toast";
 
-interface DailyTask {
-  id: string;
-  taskType: string;
-  title: string;
-  progress: number; // percentage (0-100)
-  points: number;
-  progressLabel: string; // "1/2", "0/1" etc.
-  completed: boolean;
+const iconMap: Record<string, React.ComponentType<{ className?: string; size?: number }>> = {
+  Sparkles,
+  GraduationCap,
+  MessageSquare,
+  MessageCircle,
+  Heart,
+  Compass,
+  BookOpen,
+  MapPin,
+  Calendar,
+  Zap,
+};
+
+function TaskIcon({ name, className, size = 15 }: { name: string; className?: string; size?: number }) {
+  const IconComponent = iconMap[name] || Sparkles;
+  return <IconComponent className={className} size={size} />;
 }
 
 export function CommunityDailyTasks() {
   const { status } = useSession();
-  const [tasks, setTasks] = React.useState<DailyTask[]>([]);
+  const [tasks, setTasks] = React.useState<FormattedDailyTask[]>([]);
+  const [pinnedTasks, setPinnedTasks] = React.useState<FormattedDailyTask[]>([]);
+  const [otherTasks, setOtherTasks] = React.useState<FormattedDailyTask[]>([]);
   const [overallPercentage, setOverallPercentage] = React.useState<number>(0);
+  const [streak, setStreak] = React.useState<number>(1);
+  const [isChestClaimed, setIsChestClaimed] = React.useState<boolean>(false);
+  const [canClaimChest, setCanClaimChest] = React.useState<boolean>(false);
+  const [allCompleted, setAllCompleted] = React.useState<boolean>(false);
+  const [chestPoints, setChestPoints] = React.useState<number>(50);
+  const [completedCount, setCompletedCount] = React.useState<number>(0);
+  const [totalCount, setTotalCount] = React.useState<number>(0);
+  const [secondsUntilMidnight, setSecondsUntilMidnight] = React.useState<number>(0);
   const [loading, setLoading] = React.useState<boolean>(true);
+  const [isModalOpen, setIsModalOpen] = React.useState<boolean>(false);
+  const [claimingTaskId, setClaimingTaskId] = React.useState<string | null>(null);
 
   const fetchDailyTasks = React.useCallback(async () => {
     if (status !== "authenticated") return;
@@ -42,7 +74,17 @@ export function CommunityDailyTasks() {
       const payload = await res.json();
       if (res.ok && payload.success) {
         setTasks(payload.tasks || []);
+        setPinnedTasks(payload.pinnedTasks || []);
+        setOtherTasks(payload.otherTasks || []);
         setOverallPercentage(payload.overallPercentage || 0);
+        setStreak(payload.streak || 1);
+        setIsChestClaimed(payload.isChestClaimed || false);
+        setCanClaimChest(payload.canClaimChest || false);
+        setAllCompleted(payload.allCompleted || false);
+        setChestPoints(payload.chestPoints || 50);
+        setCompletedCount(payload.completedCount || 0);
+        setTotalCount(payload.totalCount || 0);
+        setSecondsUntilMidnight(payload.secondsUntilMidnight || 0);
       }
     } catch (err) {
       console.error("Error fetching daily tasks:", err);
@@ -59,89 +101,222 @@ export function CommunityDailyTasks() {
     }
   }, [status, fetchDailyTasks]);
 
+  const handleClaimTask = async (taskId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      setClaimingTaskId(taskId);
+      const res = await fetch("/api/community/daily-tasks/claim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        toast({
+          title: "🎉 Ödül Alındı!",
+          description: `+${data.pointsAwarded} XP hesabınıza eklendi.`,
+          className: "bg-emerald-600 text-white font-medium",
+        });
+        fetchDailyTasks();
+      } else {
+        toast({
+          title: "Hata",
+          description: data.error || "Ödül alınamadı.",
+          variant: "destructive",
+        });
+      }
+    } catch (err) {
+      console.error("Claim error:", err);
+    } finally {
+      setClaimingTaskId(null);
+    }
+  };
+
   if (status !== "authenticated") return null;
 
+  // We display all pinned tasks in the left sidebar (or first 3 tasks if none pinned)
+  const displayTasks = pinnedTasks.length > 0 ? pinnedTasks : tasks.slice(0, 3);
+  const extraCount = Math.max(0, totalCount - displayTasks.length);
+
   return (
-    <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div className="flex flex-col">
-            <h2 className="text-xl font-bold">Günlük Görevler</h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">Görevlerini asla aksatma!</p>
+    <>
+      <div className="rounded-3xl p-5 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+        <div className="flex flex-col gap-3.5">
+          {/* Header without streak clutter */}
+          <div className="flex items-center justify-between">
+            <div className="flex flex-col">
+              <h2 className="text-lg font-bold">Günlük Görevler</h2>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Görevlerini asla aksatma!</p>
+            </div>
+            <div className="flex shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 px-2.5 py-1 font-bold text-xs">
+              %{overallPercentage}
+            </div>
           </div>
-          <div className="flex shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 px-3 py-1 font-bold text-sm">
-            %{overallPercentage}
-          </div>
-        </div>
 
-        {/* Genel İlerleme Çubuğu */}
-        <div className="w-full h-2 rounded-full bg-neutral-200/70 dark:bg-white/10 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-blue-500 transition-all duration-500 ease-out"
-            style={{ width: `${overallPercentage}%` }}
-          />
-        </div>
-
-        {loading ? (
-          <div className="flex items-center justify-center py-6">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+          {/* Genel İlerleme Çubuğu */}
+          <div className="w-full h-1.5 rounded-full bg-neutral-200/70 dark:bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-blue-500 transition-all duration-500 ease-out"
+              style={{ width: `${overallPercentage}%` }}
+            />
           </div>
-        ) : (
-          <ul className="flex flex-col gap-3 mt-2">
-            {tasks.map((task) => (
-              <li
-                key={task.id}
-                className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl p-4 hover:scale-105 active:scale-95 active:rounded-3xl transition-all border border-transparent dark:hover:border-white/5 hover:border-black/5"
-              >
-                <div className="relative w-full flex flex-col gap-3">
-                  <div className="absolute top-0 right-0 flex items-center gap-2 dark:bg-blue-500/15 dark:text-blue-400 bg-neutral-900 text-white rounded-xl px-2.5 py-1 text-xs font-semibold">
-                    {task.completed ? (
-                      <span className="flex items-center gap-1 text-green-500 dark:text-green-400 font-bold">
-                        <CheckCircle2 size={12} /> Tamamlandı
-                      </span>
-                    ) : (
-                      `+${task.points} Puan`
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <div className="flex flex-col">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
-                        {task.taskType === "LOGIN" && "Giriş Görevi"}
-                        {task.taskType === "QUIZ" && "Quiz Puanı"}
-                        {task.taskType === "EXPLORE" && "Keşif Görevi"}
-                        {task.taskType === "EVENT" && "Katılım Görevi"}
-                      </span>
-                      <h2 className="text-sm font-semibold mt-0.5">{task.title}</h2>
-                    </div>
-                    <div className="flex items-center gap-3 w-full">
-                      <div className="w-full h-1.5 rounded-full bg-neutral-200/50 dark:bg-white/5 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-neutral-900 dark:bg-blue-400 transition-all duration-500 ease-out"
-                          style={{ width: `${task.progress}%` }}
-                        />
+
+          {loading ? (
+            <div className="flex items-center justify-center py-5">
+              <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 mt-0.5">
+              <ul className="flex flex-col gap-2">
+                {displayTasks.map((task) => {
+                  const isReadyToClaim = task.completed && !task.claimed;
+                  const isClaimed = task.claimed;
+                  const isClaiming = claimingTaskId === task.id;
+
+                  return (
+                    <li
+                      key={task.id}
+                      className={`relative rounded-2xl p-2.5 transition-all border ${
+                        isClaimed
+                          ? "bg-emerald-500/5 dark:bg-emerald-950/15 border-emerald-500/20"
+                          : isReadyToClaim
+                          ? "bg-amber-500/10 dark:bg-amber-950/25 border-amber-500/30"
+                          : "dark:bg-white/5 bg-black/5 border-transparent dark:hover:border-white/5 hover:border-black/5"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <div
+                            className={`p-1.5 rounded-xl shrink-0 ${
+                              isClaimed
+                                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                : isReadyToClaim
+                                ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 animate-pulse"
+                                : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                            }`}
+                          >
+                            <TaskIcon name={task.icon} size={15} />
+                          </div>
+
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <h3 className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
+                                {task.title}
+                              </h3>
+                              <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 shrink-0">
+                                +{task.points} XP
+                              </span>
+                            </div>
+
+                            {/* Progress bar + label */}
+                            <div className="flex items-center gap-2 mt-1">
+                              <div className="w-full h-1 rounded-full bg-neutral-200/60 dark:bg-white/5 overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full transition-all duration-500 ease-out ${
+                                    isClaimed
+                                      ? "bg-emerald-500"
+                                      : isReadyToClaim
+                                      ? "bg-amber-500"
+                                      : "bg-blue-500"
+                                  }`}
+                                  style={{ width: `${task.progress}%` }}
+                                />
+                              </div>
+                              <span className="text-[10px] font-bold shrink-0 text-neutral-500">
+                                {task.progressLabel}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action or Claim Button */}
+                        <div className="shrink-0 pl-1">
+                          {isClaimed ? (
+                            <span className="flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
+                              <CheckCircle2 size={11} /> Alındı
+                            </span>
+                          ) : isReadyToClaim ? (
+                            <Button
+                              size="sm"
+                              onClick={(e) => handleClaimTask(task.id, e)}
+                              disabled={isClaiming}
+                              className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] h-6 px-2 rounded-lg shadow-sm animate-pulse"
+                            >
+                              {isClaiming ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                "Ödülü Al"
+                              )}
+                            </Button>
+                          ) : (
+                            <Link href={task.actionUrl}>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-[10px] h-6 px-1.5 rounded-lg text-neutral-600 dark:text-neutral-400 hover:text-blue-500 hover:bg-blue-500/10 font-medium"
+                              >
+                                <span>{task.actionLabel || "Git"}</span>
+                                <ArrowRight size={10} className="ml-0.5" />
+                              </Button>
+                            </Link>
+                          )}
+                        </div>
                       </div>
-                      <span className="text-xs font-bold shrink-0 text-neutral-600 dark:text-neutral-300">
-                        {task.progressLabel}
-                      </span>
-                    </div>
-                  </div>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {/* Daha Fazla Görev / Ödül Sandığı Butonu */}
+              <Button
+                variant="outline"
+                onClick={() => setIsModalOpen(true)}
+                className="w-full mt-1.5 rounded-2xl h-9 border-dashed border dark:border-white/10 border-black/10 dark:hover:border-blue-500 hover:border-blue-500 text-xs font-semibold flex items-center justify-between px-3 transition-all"
+              >
+                <div className="flex items-center gap-1.5">
+                  <Gift size={14} className="text-amber-500" />
+                  <span>
+                    {extraCount > 0 ? `Daha Fazla Görev (+${extraCount})` : "Tüm Görevler & Sandık"}
+                  </span>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
+                <div className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 text-xs font-bold">
+                  <span>Detay</span>
+                  <ChevronRight size={13} />
+                </div>
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      {/* Detaylı Görevler & Ödül Merkezi Modalı */}
+      <DailyTasksModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        tasks={tasks}
+        pinnedTasks={pinnedTasks}
+        otherTasks={otherTasks}
+        streak={streak}
+        isChestClaimed={isChestClaimed}
+        canClaimChest={canClaimChest}
+        allCompleted={allCompleted}
+        chestPoints={chestPoints}
+        completedCount={completedCount}
+        totalCount={totalCount}
+        secondsUntilMidnight={secondsUntilMidnight}
+        onRefresh={fetchDailyTasks}
+      />
+    </>
   );
 }
 
 const formatCount = (count: number): string => {
   const val = count || 0;
   if (val >= 1000000) {
-    return (val / 1000000).toFixed(1).replace(/\.0$/, "") + "M"
+    return (val / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
   }
   if (val >= 1000) {
-    return (val / 1000).toFixed(1).replace(/\.0$/, "") + "K"
+    return (val / 1000).toFixed(1).replace(/\.0$/, "") + "K";
   }
   return val.toString();
 };

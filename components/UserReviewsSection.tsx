@@ -391,7 +391,7 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                             className={`px-3 h-11 rounded-xl text-sm font-bold transition-all border-2 flex items-center gap-1.5 ${ratingFilter === star ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'}`}
                                             style={ratingFilter === star && buttonColor ? { backgroundColor: 'var(--user-button-bg)', borderColor: 'transparent', color: 'var(--user-button-text)' } : undefined}
                                         >
-                                            {star} <Star className={`w-3.5 h-3.5 ${ratingFilter === star ? 'fill-current text-white' : 'fill-current text-yellow-500'}`} />
+                                            {star} <Star className={`w-3.5 h-3.5 ${ratingFilter === star ? 'fill-current' : 'fill-current text-yellow-500'}`} />
                                         </button>
                                     ))}
                                 </div>

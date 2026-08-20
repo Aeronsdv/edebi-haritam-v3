@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { notifyFollowersAboutPublish } from "@/lib/notifications";
+import { notifyFollowersAboutPublish, notifyMentionedUsers } from "@/lib/notifications";
+import { progressDailyTask } from "@/lib/daily-tasks";
+import { AchievementManager } from "@/lib/achievements/manager";
 
 export const dynamic = "force-dynamic";
 
@@ -108,6 +110,66 @@ export async function GET(req: NextRequest) {
             pageNumber: true,
           },
         },
+        attachedArtist: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            content_tr: true,
+          },
+        },
+        attachedBook: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            artist: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+        attachedRoute: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            markers: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        },
+        attachedCollection: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            banner: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            _count: {
+              select: {
+                books: true,
+                artists: true,
+                routes: true,
+              },
+            },
+          },
+        },
         club: {
           select: {
             id: true,
@@ -180,6 +242,66 @@ export async function GET(req: NextRequest) {
                 pageNumber: true,
               },
             },
+            attachedArtist: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                content_tr: true,
+              },
+            },
+            attachedBook: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                artist: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            },
+            attachedRoute: {
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                markers: {
+                  select: {
+                    id: true,
+                  },
+                },
+              },
+            },
+            attachedCollection: {
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                banner: true,
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                _count: {
+                  select: {
+                    books: true,
+                    artists: true,
+                    routes: true,
+                  },
+                },
+              },
+            },
             club: {
               select: {
                 id: true,
@@ -249,6 +371,66 @@ export async function GET(req: NextRequest) {
               season: true,
               episode: true,
               pageNumber: true,
+            },
+          },
+          attachedArtist: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              content_tr: true,
+            },
+          },
+          attachedBook: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              artist: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+          attachedRoute: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              markers: {
+                select: {
+                  id: true,
+                },
+              },
+            },
+          },
+          attachedCollection: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              banner: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              _count: {
+                select: {
+                  books: true,
+                  artists: true,
+                  routes: true,
+                },
+              },
             },
           },
           club: {
@@ -323,6 +505,66 @@ export async function GET(req: NextRequest) {
                   pageNumber: true,
                 },
               },
+              attachedArtist: {
+                select: {
+                  id: true,
+                  name: true,
+                  image: true,
+                  content_tr: true,
+                },
+              },
+              attachedBook: {
+                select: {
+                  id: true,
+                  name: true,
+                  image: true,
+                  artist: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                },
+              },
+              attachedRoute: {
+                select: {
+                  id: true,
+                  title: true,
+                  description: true,
+                  user: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  markers: {
+                    select: {
+                      id: true,
+                    },
+                  },
+                },
+              },
+              attachedCollection: {
+                select: {
+                  id: true,
+                  title: true,
+                  description: true,
+                  banner: true,
+                  user: {
+                    select: {
+                      id: true,
+                      name: true,
+                    },
+                  },
+                  _count: {
+                    select: {
+                      books: true,
+                      artists: true,
+                      routes: true,
+                    },
+                  },
+                },
+              },
               club: {
                 select: {
                   id: true,
@@ -389,6 +631,25 @@ export async function GET(req: NextRequest) {
         },
         attachedWork: post.attachedWork,
         attachedEntry: post.attachedEntry,
+        attachedArtist: post.attachedArtist,
+        attachedBook: post.attachedBook,
+        attachedRoute: post.attachedRoute ? {
+          id: post.attachedRoute.id,
+          title: post.attachedRoute.title,
+          description: post.attachedRoute.description,
+          user: post.attachedRoute.user,
+          markerCount: post.attachedRoute.markers ? post.attachedRoute.markers.length : 0,
+        } : null,
+        attachedCollection: post.attachedCollection ? {
+          id: post.attachedCollection.id,
+          title: post.attachedCollection.title,
+          description: post.attachedCollection.description,
+          banner: post.attachedCollection.banner,
+          user: post.attachedCollection.user,
+          itemCount: post.attachedCollection._count
+            ? (post.attachedCollection._count.books || 0) + (post.attachedCollection._count.artists || 0) + (post.attachedCollection._count.routes || 0)
+            : 0,
+        } : null,
         club: post.club,
         image: post.image,
         likesCount: post.likes.length,
@@ -429,6 +690,25 @@ export async function GET(req: NextRequest) {
             },
             attachedWork: post.repostOf.attachedWork,
             attachedEntry: post.repostOf.attachedEntry,
+            attachedArtist: post.repostOf.attachedArtist,
+            attachedBook: post.repostOf.attachedBook,
+            attachedRoute: post.repostOf.attachedRoute ? {
+              id: post.repostOf.attachedRoute.id,
+              title: post.repostOf.attachedRoute.title,
+              description: post.repostOf.attachedRoute.description,
+              user: post.repostOf.attachedRoute.user,
+              markerCount: post.repostOf.attachedRoute.markers ? post.repostOf.attachedRoute.markers.length : 0,
+            } : null,
+            attachedCollection: post.repostOf.attachedCollection ? {
+              id: post.repostOf.attachedCollection.id,
+              title: post.repostOf.attachedCollection.title,
+              description: post.repostOf.attachedCollection.description,
+              banner: post.repostOf.attachedCollection.banner,
+              user: post.repostOf.attachedCollection.user,
+              itemCount: post.repostOf.attachedCollection._count
+                ? (post.repostOf.attachedCollection._count.books || 0) + (post.repostOf.attachedCollection._count.artists || 0) + (post.repostOf.attachedCollection._count.routes || 0)
+                : 0,
+            } : null,
             club: post.repostOf.club,
             likesCount: post.repostOf.likes ? post.repostOf.likes.length : 0,
             isLiked: post.repostOf.likes ? post.repostOf.likes.some((l: any) => l.userId === currentUserId) : false,
@@ -827,7 +1107,19 @@ export async function POST(req: NextRequest) {
 
     const userId = session.user.id;
     const body = await req.json();
-    const { content, category, attachedWorkId, attachedEntryId, clubId, poll, image } = body;
+    const {
+      content,
+      category,
+      attachedWorkId,
+      attachedEntryId,
+      attachedArtistId,
+      attachedBookId,
+      attachedRouteId,
+      attachedCollectionId,
+      clubId,
+      poll,
+      image
+    } = body;
 
     if (!content && !poll && !image) {
       return NextResponse.json({ error: "Gönderi içeriği, görsel veya anket alanı gereklidir." }, { status: 400 });
@@ -876,6 +1168,10 @@ export async function POST(req: NextRequest) {
           authorId: userId,
           attachedWorkId: attachedWorkId || null,
           attachedEntryId: attachedEntryId || null,
+          attachedArtistId: attachedArtistId || null,
+          attachedBookId: attachedBookId || null,
+          attachedRouteId: attachedRouteId || null,
+          attachedCollectionId: attachedCollectionId || null,
           clubId: clubId || null,
           image: image || null,
         },
@@ -937,16 +1233,47 @@ export async function POST(req: NextRequest) {
         where: { id: userId },
         select: { name: true }
       });
+      const creatorName = user?.name || session.user.name || "Bir kullanıcı";
       const shortTitle = content && content.length > 30 ? content.substring(0, 30) + "..." : content || "Yeni gönderi";
       await notifyFollowersAboutPublish({
         creatorId: userId,
-        creatorName: user?.name || session.user.name || "Bir kullanıcı",
+        creatorName,
         entityType: "post",
         entityTitle: shortTitle,
         url: `/topluluk/${newPost.id}`
       });
+
+      // Etiketlenen kullanıcılara (@mention) bildirim gönder
+      await notifyMentionedUsers({
+        content,
+        postId: newPost.id,
+        actorId: userId,
+        actorName: creatorName,
+        entityType: 'post'
+      });
     } catch (notifErr) {
-      console.error("Failed to notify followers about post:", notifErr);
+      console.error("Failed to notify followers / mentioned users about post:", notifErr);
+    }
+
+    // Daily task progress
+    try {
+      await progressDailyTask(userId, "POST");
+      if (category === "QUOTE") {
+        await progressDailyTask(userId, "POST_QUOTE");
+      } else if (category === "POETRY" || category === "ESSAY") {
+        await progressDailyTask(userId, "POST_POEM");
+      } else if (category === "REVIEW") {
+        await progressDailyTask(userId, "POST_REVIEW");
+      }
+    } catch (taskErr) {
+      console.error("Daily task progress error for POST:", taskErr);
+    }
+
+    // Achievement tracking
+    try {
+      await AchievementManager.trackEvent(userId, 'CREATE_POST');
+    } catch (achErr) {
+      console.error("Achievement track error for POST:", achErr);
     }
 
     return NextResponse.json({ post: newPost, success: true });

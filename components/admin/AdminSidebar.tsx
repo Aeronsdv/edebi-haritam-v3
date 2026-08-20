@@ -9,7 +9,8 @@ import {
   FileText, Shield, LayoutDashboard, List, Menu, X, 
   Star,
   Upload,
-  BookOpen
+  BookOpen,
+  Target
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -295,6 +296,16 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               <div className="text-center">
                 <div className="dark:text-white font-medium text-sm">Kütüphane</div>
                 <div className="dark:text-neutral-400 text-neutral-500 text-xs">{counts.clubLibraryWorks}</div>
+              </div>
+            </Link>
+
+            <Link href="/admin/manage/daily-tasks" onClick={closeSidebar} className={getLinkClassName("/admin/manage/daily-tasks", false)}>
+              <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                <Target className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+              </div>
+              <div className="text-center">
+                <div className="dark:text-white font-medium text-sm">Görevler</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-xs">Günlük Havuz</div>
               </div>
             </Link>
           </div>

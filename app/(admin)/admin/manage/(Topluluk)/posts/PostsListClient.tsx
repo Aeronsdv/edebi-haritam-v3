@@ -62,6 +62,7 @@ import {
   Check,
 } from 'lucide-react';
 import { AdminPostItem, AdminPostUser } from './page';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface FilterState {
   category: string;
@@ -70,6 +71,14 @@ interface FilterState {
   clubId: string;
   sort: string;
 }
+
+const DEFAULT_FILTERS: FilterState = {
+  category: '',
+  type: '',
+  authorId: '',
+  clubId: '',
+  sort: 'date-desc',
+};
 
 const ITEMS_PER_PAGE = 20;
 
@@ -116,20 +125,17 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
   const [posts, setPosts] = useState<AdminPostItem[]>(initialPosts);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [page, setPage] = useState(1);
 
-  // Search
-  const [search, setSearch] = useState('');
-  const [tempSearch, setTempSearch] = useState('');
+  // Persisted state
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_posts_page', 1);
+  const [search, setSearch, resetSearch] = usePersistedState<string>('admin_manage_posts_search', '');
+  const [tempSearch, setTempSearch] = useState(search);
 
   // Filters
-  const [filters, setFilters] = useState<FilterState>({
-    category: '',
-    type: '',
-    authorId: '',
-    clubId: '',
-    sort: 'date-desc',
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_posts_filters',
+    DEFAULT_FILTERS
+  );
   const [tempFilters, setTempFilters] = useState<FilterState>(filters);
   const [showFilters, setShowFilters] = useState(false);
 
@@ -160,7 +166,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
   const [isSingleDeleteLoading, setIsSingleDeleteLoading] = useState(false);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     const timer = setTimeout(() => {
       setSearch(tempSearch);
       setPage(1);
@@ -319,11 +325,10 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
   };
 
   const resetFilters = () => {
-    const empty = { category: '', type: '', authorId: '', clubId: '', sort: 'date-desc' };
-    setTempFilters(empty);
-    setFilters(empty);
+    setTempFilters(DEFAULT_FILTERS);
+    resetPersistedFilters();
     setAuthorSearchQuery('');
-    setPage(1);
+    resetPage();
     setSelectAll(false);
     setSelectedIds([]);
   };

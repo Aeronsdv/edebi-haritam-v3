@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { progressDailyTask } from "@/lib/daily-tasks";
+import { notifyPostLiked } from "@/lib/notifications";
+import { AchievementManager } from "@/lib/achievements/manager";
 
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -69,6 +72,41 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
           },
         }),
       ]);
+
+      // Gönderi sahibine bildirim gönder
+      try {
+        const actorUser = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true, email: true }
+        });
+        const actorName = actorUser?.name || session.user.name || (actorUser?.email ? actorUser.email.split('@')[0] : "Bir kullanıcı");
+        await notifyPostLiked({
+          postId,
+          postAuthorId: postExists.authorId,
+          actorId: userId,
+          actorName,
+          postContent: postExists.content
+        });
+      } catch (notifErr) {
+        console.error("Failed to notify for post like:", notifErr);
+      }
+
+      // Daily task progress
+      try {
+        await progressDailyTask(userId, "LIKE");
+      } catch (taskErr) {
+        console.error("Daily task progress error for LIKE:", taskErr);
+      }
+
+      // Achievement tracking (author receives like)
+      try {
+        if (postExists.authorId) {
+          await AchievementManager.trackEvent(postExists.authorId, 'RECEIVE_LIKE');
+        }
+      } catch (achErr) {
+        console.error("Achievement track error for RECEIVE_LIKE:", achErr);
+      }
+
       return NextResponse.json({ success: true, liked: true });
     }
   } catch (error) {

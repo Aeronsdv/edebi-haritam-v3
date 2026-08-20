@@ -4,6 +4,7 @@ import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { progressDailyTask } from "@/lib/daily-tasks";
 import { logActivity } from "@/lib/activity-logger";
+import { AchievementManager } from "@/lib/achievements/manager";
 
 const EVENT_USER_POINTS = 15;
 
@@ -178,6 +179,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ eve
           entityId: eventId,
           entityName: event.title,
         });
+
+        // Achievement tracking
+        try {
+          await AchievementManager.trackEvent(userId, 'JOIN_EVENT');
+        } catch (achErr) {
+          console.error("Achievement track error for JOIN_EVENT:", achErr);
+        }
       }
     }
 

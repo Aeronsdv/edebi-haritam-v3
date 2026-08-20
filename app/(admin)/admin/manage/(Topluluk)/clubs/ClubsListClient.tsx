@@ -27,6 +27,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { ClubItem } from "./page";
+import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
 
 const PRIVACY_CONFIG: Record<string, { label: string; icon: typeof Globe; color: string }> = {
   acik: { label: "Açık", icon: Globe, color: "dark:bg-green-500/15 bg-green-100 dark:text-green-400 text-green-700" },
@@ -46,11 +47,11 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function ClubsListClient({ initialClubs }: { initialClubs: ClubItem[] }) {
-  const [filter, setFilter] = useState<'all' | 'active' | 'inactive'>('all');
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [filter, setFilter, resetFilter] = usePersistedState<'all' | 'active' | 'inactive'>('admin_manage_clubs_filter', 'all');
+  const [search, setSearch, resetSearch] = usePersistedState<string>('admin_manage_clubs_search', '');
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_clubs_page', 1);
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [filter, search]);
 

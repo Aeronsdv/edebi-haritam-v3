@@ -68,6 +68,14 @@ export async function POST(req: NextRequest) {
       entityName: work.title,
     });
 
+    // Achievement tracking
+    try {
+      const { AchievementManager } = await import("@/lib/achievements/manager");
+      await AchievementManager.trackEvent(session.user.id, 'PUBLISH_LIBRARY_WORK');
+    } catch (achErr) {
+      console.error("Achievement track error for PUBLISH_LIBRARY_WORK:", achErr);
+    }
+
     return NextResponse.json({ success: true, work }, { status: 201 });
   } catch (error) {
     console.error("Community library work POST error:", error);

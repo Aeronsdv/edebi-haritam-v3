@@ -13,6 +13,24 @@ import {
   Calendar,
   Award,
   Palette,
+  Trophy,
+  Star,
+  Compass,
+  Heart,
+  Sparkles,
+  Crown,
+  Gem,
+  Flame,
+  Zap,
+  Shield,
+  Target,
+  Medal,
+  Map,
+  MessageCircle,
+  Eye,
+  EyeOff,
+  Hash,
+  Search,
   LucideIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -29,7 +47,25 @@ const iconMap: Record<string, LucideIcon> = {
   Library,
   Calendar,
   Award,
-  Palette
+  Palette,
+  Trophy,
+  Star,
+  Compass,
+  Heart,
+  Sparkles,
+  Crown,
+  Gem,
+  Flame,
+  Zap,
+  Shield,
+  Target,
+  Medal,
+  Map,
+  MessageCircle,
+  Eye,
+  EyeOff,
+  Hash,
+  Search,
 };
 
 const rarityStyles: Record<string, { badge: string; icon: string; tint: string }> = {
@@ -101,8 +137,11 @@ export function AchievementsGrid({ achievements, userAchievements }: Achievement
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
               {categoryAchievements.map((achievement) => {
                 const isUnlocked = unlockedIds.has(achievement.id);
-                const Icon = iconMap[achievement.icon] || Award;
+                const isMystery = achievement.isHidden && !isUnlocked;
+                const Icon = isMystery ? Lock : (iconMap[achievement.icon] || Award);
                 const rarityStyle = rarityStyles[achievement.rarity] || rarityStyles.COMMON;
+                const displayName = isMystery ? "Gizli Başarım" : achievement.name;
+                const displayDesc = isMystery ? "Bu başarımın kilidini açmak için gizemli bir edebiyat eylemi gerçekleştirmelisin." : achievement.description;
 
                 return (
                   <Popover key={achievement.id}>
@@ -130,10 +169,10 @@ export function AchievementsGrid({ achievements, userAchievements }: Achievement
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex flex-col">
                                   <span className="text-sm font-semibold leading-tight text-foreground">
-                                    {achievement.name}
+                                    {displayName}
                                   </span>
                                   <span className="text-xs dark:text-neutral-400 text-neutral-500 line-clamp-2">
-                                    {achievement.description}
+                                    {displayDesc}
                                   </span>
                                 </div>
                                 <Badge
@@ -168,7 +207,7 @@ export function AchievementsGrid({ achievements, userAchievements }: Achievement
                         <div className="flex items-start justify-between">
                           <div className="flex items-center gap-2">
                             <div className="space-y-1">
-                              <h4 className="text-sm font-semibold leading-tight">{achievement.name}</h4>
+                              <h4 className="text-sm font-semibold leading-tight">{displayName}</h4>
                               <Badge
                                 variant="default"
                                 className={cn("text-[10px] px-2 py-1 !rounded-xl", rarityStyle.badge)}
@@ -184,7 +223,7 @@ export function AchievementsGrid({ achievements, userAchievements }: Achievement
                           )}
                         </div>
 
-                        <p className="text-sm dark:text-neutral-400 text-neutral-500">{achievement.description}</p>
+                        <p className="text-sm dark:text-neutral-400 text-neutral-500">{displayDesc}</p>
 
                         <div className="flex items-center justify-between border-t-2 border-black/10 pt-2 text-xs dark:text-neutral-400 text-neutral-500 dark:border-white/5">
                           <span>Ödül</span>

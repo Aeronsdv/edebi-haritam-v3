@@ -40,6 +40,66 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             pageNumber: true,
           },
         },
+        attachedArtist: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            content_tr: true,
+          },
+        },
+        attachedBook: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            artist: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+        attachedRoute: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            markers: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        },
+        attachedCollection: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            banner: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            _count: {
+              select: {
+                books: true,
+                artists: true,
+                routes: true,
+              },
+            },
+          },
+        },
         club: {
           select: {
             id: true,
@@ -112,6 +172,66 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
                 pageNumber: true,
               },
             },
+            attachedArtist: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                content_tr: true,
+              },
+            },
+            attachedBook: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                artist: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            },
+            attachedRoute: {
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                markers: {
+                  select: {
+                    id: true,
+                  },
+                },
+              },
+            },
+            attachedCollection: {
+              select: {
+                id: true,
+                title: true,
+                description: true,
+                banner: true,
+                user: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+                _count: {
+                  select: {
+                    books: true,
+                    artists: true,
+                    routes: true,
+                  },
+                },
+              },
+            },
             club: {
               select: {
                 id: true,
@@ -176,6 +296,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       },
       attachedWork: post.attachedWork,
       attachedEntry: post.attachedEntry,
+      attachedArtist: post.attachedArtist,
+      attachedBook: post.attachedBook,
+      attachedRoute: post.attachedRoute ? {
+        id: post.attachedRoute.id,
+        title: post.attachedRoute.title,
+        description: post.attachedRoute.description,
+        user: post.attachedRoute.user,
+        markerCount: post.attachedRoute.markers ? post.attachedRoute.markers.length : 0,
+      } : null,
+      attachedCollection: post.attachedCollection ? {
+        id: post.attachedCollection.id,
+        title: post.attachedCollection.title,
+        description: post.attachedCollection.description,
+        banner: post.attachedCollection.banner,
+        user: post.attachedCollection.user,
+        itemCount: post.attachedCollection._count
+          ? (post.attachedCollection._count.books || 0) + (post.attachedCollection._count.artists || 0) + (post.attachedCollection._count.routes || 0)
+          : 0,
+      } : null,
       club: post.club,
       image: post.image,
       likesCount: post.likes.length,
@@ -216,6 +355,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             },
             attachedWork: post.repostOf.attachedWork,
             attachedEntry: post.repostOf.attachedEntry,
+            attachedArtist: post.repostOf.attachedArtist,
+            attachedBook: post.repostOf.attachedBook,
+            attachedRoute: post.repostOf.attachedRoute ? {
+              id: post.repostOf.attachedRoute.id,
+              title: post.repostOf.attachedRoute.title,
+              description: post.repostOf.attachedRoute.description,
+              user: post.repostOf.attachedRoute.user,
+              markerCount: post.repostOf.attachedRoute.markers ? post.repostOf.attachedRoute.markers.length : 0,
+            } : null,
+            attachedCollection: post.repostOf.attachedCollection ? {
+              id: post.repostOf.attachedCollection.id,
+              title: post.repostOf.attachedCollection.title,
+              description: post.repostOf.attachedCollection.description,
+              banner: post.repostOf.attachedCollection.banner,
+              user: post.repostOf.attachedCollection.user,
+              itemCount: post.repostOf.attachedCollection._count
+                ? (post.repostOf.attachedCollection._count.books || 0) + (post.repostOf.attachedCollection._count.artists || 0) + (post.repostOf.attachedCollection._count.routes || 0)
+                : 0,
+            } : null,
             club: post.repostOf.club,
             likesCount: post.repostOf.likes ? post.repostOf.likes.length : 0,
             isLiked: (currentUserId && post.repostOf.likes) ? post.repostOf.likes.some((l: any) => l.userId === currentUserId) : false,

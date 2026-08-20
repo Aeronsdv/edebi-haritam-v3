@@ -22,7 +22,9 @@ import {
   XCircle,
   User,
   HeadphonesIcon,
-  Rss
+  Rss,
+  Repeat2,
+  AtSign
 } from 'lucide-react'
 
 interface Notification {
@@ -65,6 +67,18 @@ const getNotificationIcon = (type: string) => {
       return UserPlus
     case 'USER_PUBLISHED':
       return Rss
+    case 'USER_MENTIONED':
+    case 'MENTION':
+      return AtSign
+    case 'POST_LIKED':
+    case 'COMMENT_LIKED':
+      return Heart
+    case 'POST_COMMENTED':
+    case 'COMMENT_REPLIED':
+      return MessageSquare
+    case 'POST_REPOSTED':
+    case 'COMMENT_REPOSTED':
+      return Repeat2
 
     // Eski uyumluluk için Türkçe ve İngilizce değerler
     case 'LIKE':
@@ -167,6 +181,38 @@ const getNotificationColors = (type: string, isRead: boolean) => {
         cardBg: isRead
           ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
           : 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 hover:from-indigo-500/30 hover:to-purple-500/30'
+      }
+    case 'USER_MENTIONED':
+    case 'MENTION':
+      return {
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-sky-500/40 to-blue-500/40',
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
+          : 'bg-gradient-to-r from-sky-500/20 to-blue-500/20 hover:from-sky-500/30 hover:to-blue-500/30'
+      }
+    case 'POST_LIKED':
+    case 'COMMENT_LIKED':
+      return {
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-rose-500/40 to-pink-500/40',
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
+          : 'bg-gradient-to-r from-rose-500/20 to-pink-500/20 hover:from-rose-500/30 hover:to-pink-500/30'
+      }
+    case 'POST_COMMENTED':
+    case 'COMMENT_REPLIED':
+      return {
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-blue-500/40 to-cyan-500/40',
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
+          : 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 hover:from-blue-500/30 hover:to-cyan-500/30'
+      }
+    case 'POST_REPOSTED':
+    case 'COMMENT_REPOSTED':
+      return {
+        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-emerald-500/40 to-teal-500/40',
+        cardBg: isRead
+          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
+          : 'bg-gradient-to-r from-emerald-500/20 to-teal-500/20 hover:from-emerald-500/30 hover:to-teal-500/30'
       }
     default:
       return baseColors

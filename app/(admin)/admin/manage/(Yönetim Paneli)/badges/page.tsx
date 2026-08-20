@@ -35,16 +35,18 @@ import {
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface BadgeItem {
   id: string;
   name: string;
-  description: string | null;
-  icon: string;
+  description: string;
   color: string;
   textColor: string;
+  icon?: string;
   isActive: boolean;
   createdAt: string;
+  updatedAt: string;
   _count: {
     userBadges: number;
   };
@@ -57,13 +59,19 @@ interface FilterState {
   sort: string;
 }
 
+const DEFAULT_BADGE_FILTERS: FilterState = {
+  search: '',
+  isActive: '',
+  sort: 'name-asc',
+};
+
 export default function BadgesManagePage() {
   const { toast } = useToast();
   const [badges, setBadges] = useState<BadgeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectAll, setSelectAll] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_badges_page', 1);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
@@ -90,13 +98,12 @@ export default function BadgesManagePage() {
     { bg: 'bg-gray-500/15', text: 'text-gray-500', name: 'Gri' },
   ];
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: '',
-    isActive: '',
-    sort: 'name-asc',
-  });
+  const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+    'admin_manage_badges_filters',
+    DEFAULT_BADGE_FILTERS
+  );
 
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     setPage(1);
   }, [filters]);
 
@@ -137,7 +144,7 @@ export default function BadgesManagePage() {
   }, [fetchBadges]);
 
   // Debounce search
-  useEffect(() => {
+  useSkipFirstEffect(() => {
     if (tempFilters.search === filters.search) return;
 
     const timer = setTimeout(() => {
@@ -157,9 +164,9 @@ export default function BadgesManagePage() {
   };
 
   const resetFilters = () => {
-    const empty: FilterState = { search: '', isActive: '', sort: 'name-asc' };
-    setTempFilters(empty);
-    setFilters(empty);
+    setTempFilters(DEFAULT_BADGE_FILTERS);
+    resetPersistedFilters();
+    resetPage();
     setSelectAll(false);
   };
 

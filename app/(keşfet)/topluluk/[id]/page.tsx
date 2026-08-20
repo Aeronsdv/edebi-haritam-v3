@@ -5,7 +5,8 @@ import { useSession, signIn } from "next-auth/react"
 import { 
   ArrowLeft, Heart, MessageCircle, SendHorizontal, Check, BookOpen, 
   Trash2, Loader2, AlertCircle, Eye, ChevronUp, Clock, ChevronDown, Sparkles,
-  Repeat2, Bookmark, Share2, X, Image as ImageIcon, BarChart3, Plus, Library
+  Repeat2, Bookmark, Share2, X, Image as ImageIcon, BarChart3, Plus, Library,
+  User, Book as BookIcon, MapPin, FolderHeart, Compass
 } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
@@ -46,6 +47,10 @@ interface Post {
   author: PostAuthor
   attachedWork?: { id: string; title: string; category: string; description: string | null } | null
   attachedEntry?: { id: string; title: string; season?: number | null; episode?: number | null; pageNumber?: number | null } | null
+  attachedArtist?: { id: string; name: string; image: string | null; content_tr?: string | null } | null
+  attachedBook?: { id: string; name: string; image: string | null; artist?: { id: string; name: string } | null } | null
+  attachedRoute?: { id: string; title: string; description: string | null; markerCount?: number; user?: { id: string; name: string | null } | null } | null
+  attachedCollection?: { id: string; title: string; description: string | null; banner: string | null; itemCount?: number; user?: { id: string; name: string | null } | null } | null
   club?: { id: string; name: string; logo: string | null } | null
   likesCount: number
   isLiked: boolean
@@ -288,11 +293,33 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
 
 const renderPostContent = (text: string) => {
   if (!text) return null
-  const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+)/g)
+  const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+|@[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_.-]+)/g)
   return parts.map((part, i) => {
     if (part.startsWith("#")) {
       return (
-        <span key={i} className="text-blue-500 font-bold hover:underline cursor-pointer">
+        <span
+          key={i}
+          className="text-blue-500 hover:underline cursor-pointer font-medium"
+          onClick={(e) => {
+            e.stopPropagation()
+            window.location.href = `/topluluk?tag=${encodeURIComponent(part.substring(1))}`
+          }}
+        >
+          {part}
+        </span>
+      )
+    }
+    if (part.startsWith("@")) {
+      return (
+        <span
+          key={i}
+          className="text-blue-500 dark:text-blue-400 hover:underline cursor-pointer font-medium"
+          onClick={(e) => {
+            e.stopPropagation()
+            const cleanName = part.substring(1)
+            window.location.href = `/kullanicilar/${encodeURIComponent(cleanName)}`
+          }}
+        >
           {part}
         </span>
       )
@@ -1705,6 +1732,138 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         </div>
                       )}
 
+                      {/* Ekli Yazar */}
+                      {focusedItem.attachedArtist && (
+                        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <div className="w-14 h-14 rounded-full overflow-hidden bg-amber-500/10 border border-amber-500/20 shrink-0 flex items-center justify-center">
+                              {focusedItem.attachedArtist.image ? (
+                                <img src={focusedItem.attachedArtist.image} alt={focusedItem.attachedArtist.name} className="w-full h-full object-cover" />
+                              ) : (
+                                <User size={24} className="text-amber-500" />
+                              )}
+                            </div>
+                            <div className="overflow-hidden">
+                              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                                <User size={12} />
+                                <span>Yazar Tavsiyesi</span>
+                              </div>
+                              <h4 className="text-lg font-bold text-neutral-800 dark:text-white truncate">
+                                {focusedItem.attachedArtist.name}
+                              </h4>
+                              {focusedItem.attachedArtist.content_tr && (
+                                <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-2 mt-1">
+                                  {focusedItem.attachedArtist.content_tr}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <Link
+                            href={`/sanatci/${focusedItem.attachedArtist.id}`}
+                            className="shrink-0 text-xs font-bold px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-sm"
+                          >
+                            İncele →
+                          </Link>
+                        </div>
+                      )}
+
+                      {/* Ekli Kitap */}
+                      {focusedItem.attachedBook && (
+                        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <div className="w-12 h-16 rounded-lg overflow-hidden bg-emerald-500/10 border border-emerald-500/20 shrink-0 flex items-center justify-center shadow-sm">
+                              {focusedItem.attachedBook.image ? (
+                                <img src={focusedItem.attachedBook.image} alt={focusedItem.attachedBook.name} className="w-full h-full object-cover" />
+                              ) : (
+                                <BookIcon size={22} className="text-emerald-500" />
+                              )}
+                            </div>
+                            <div className="overflow-hidden">
+                              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                <BookIcon size={12} />
+                                <span>Kitap Tavsiyesi</span>
+                              </div>
+                              <h4 className="text-lg font-bold text-neutral-800 dark:text-white truncate">
+                                {focusedItem.attachedBook.name}
+                              </h4>
+                              <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-1">
+                                {focusedItem.attachedBook.artist?.name ? `Yazar: ${focusedItem.attachedBook.artist.name}` : "Edebi Eser"}
+                              </p>
+                            </div>
+                          </div>
+                          <Link
+                            href={`/eser/${focusedItem.attachedBook.id}`}
+                            className="shrink-0 text-xs font-bold px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm"
+                          >
+                            İncele →
+                          </Link>
+                        </div>
+                      )}
+
+                      {/* Ekli Rota */}
+                      {focusedItem.attachedRoute && (
+                        <div className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0 flex items-center justify-center">
+                              <Compass size={28} />
+                            </div>
+                            <div className="overflow-hidden">
+                              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                                <MapPin size={12} />
+                                <span>Edebi Rota</span>
+                              </div>
+                              <h4 className="text-lg font-bold text-neutral-800 dark:text-white truncate">
+                                {focusedItem.attachedRoute.title}
+                              </h4>
+                              <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-1">
+                                {focusedItem.attachedRoute.markerCount ? `${focusedItem.attachedRoute.markerCount} Durak` : "Rota"}
+                                {focusedItem.attachedRoute.user?.name && ` • ${focusedItem.attachedRoute.user.name}`}
+                              </p>
+                            </div>
+                          </div>
+                          <Link
+                            href={`/harita/rotalar/${focusedItem.attachedRoute.id}`}
+                            className="shrink-0 text-xs font-bold px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm"
+                          >
+                            Rotayı Gör →
+                          </Link>
+                        </div>
+                      )}
+
+                      {/* Ekli Koleksiyon */}
+                      {focusedItem.attachedCollection && (
+                        <div className="rounded-2xl border border-rose-500/20 bg-rose-500/5 p-5 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <div className="w-14 h-14 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 overflow-hidden flex items-center justify-center">
+                              {focusedItem.attachedCollection.banner ? (
+                                <img src={focusedItem.attachedCollection.banner} alt={focusedItem.attachedCollection.title} className="w-full h-full object-cover" />
+                              ) : (
+                                <FolderHeart size={28} />
+                              )}
+                            </div>
+                            <div className="overflow-hidden">
+                              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                                <FolderHeart size={12} />
+                                <span>Koleksiyon</span>
+                              </div>
+                              <h4 className="text-lg font-bold text-neutral-800 dark:text-white truncate">
+                                {focusedItem.attachedCollection.title}
+                              </h4>
+                              <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-1">
+                                {focusedItem.attachedCollection.itemCount ? `${focusedItem.attachedCollection.itemCount} İçerik` : "Koleksiyon"}
+                                {focusedItem.attachedCollection.user?.name && ` • ${focusedItem.attachedCollection.user.name}`}
+                              </p>
+                            </div>
+                          </div>
+                          <Link
+                            href={`/koleksiyonlar/${focusedItem.attachedCollection.id}`}
+                            className="shrink-0 text-xs font-bold px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm"
+                          >
+                            Koleksiyonu Gör →
+                          </Link>
+                        </div>
+                      )}
+
                       {/* Anket */}
                       {focusedItem.poll && (
                         <div className="rounded-2xl border border-black/10 dark:border-white/10 p-5 flex flex-col gap-4 bg-neutral-100/50 dark:bg-neutral-900/50">
@@ -1982,8 +2141,8 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         )}
 
                         {/* Alt Araç Çubuğu */}
-                        <div className="flex items-center justify-between gap-3 ">
-                          <div className="relative">
+                        <div className="flex items-center justify-between gap-3 relative z-30">
+                          <div className="relative z-50">
                             <button
                               type="button"
                               onClick={() => setCommentOptionsOpen(!commentOptionsOpen)}
@@ -1996,13 +2155,13 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             <AnimatePresence>
                               {commentOptionsOpen && (
                                 <>
-                                  <div className="fixed inset-0 z-20 cursor-default" onClick={() => setCommentOptionsOpen(false)} />
+                                  <div className="fixed inset-0 z-40 cursor-default" onClick={() => setCommentOptionsOpen(false)} />
                                   <motion.div
                                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
                                     transition={{ duration: 0.15 }}
-                                    className="absolute bottom-full left-0 mb-2 z-30 min-w-[180px] w-max rounded-2xl border border-black/10 dark:border-white/10 dark:bg-neutral-900 bg-neutral-100 p-2 shadow-xl backdrop-blur-xl flex flex-col gap-1"
+                                    className="absolute bottom-full left-0 mb-2 z-[100] min-w-[180px] w-max rounded-2xl border border-black/10 dark:border-white/10 dark:bg-neutral-900 bg-neutral-100 p-2 shadow-2xl backdrop-blur-2xl flex flex-col gap-1"
                                   >
                                     {/* Eser Ekle */}
                                     <button

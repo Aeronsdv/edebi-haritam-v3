@@ -38,14 +38,19 @@ import {
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
+import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
 
 interface NewsItem {
     id: string;
     title: string;
-    slug: string;
-    isPublished: boolean;
+    description: string;
+    image: string;
+    slug?: string;
     createdAt: string;
+    updatedAt: string;
+    isPublished: boolean;
     author: {
+        id: string;
         name: string | null;
         email: string | null;
     };
@@ -58,6 +63,12 @@ interface FilterState {
     sort: string;
 }
 
+const DEFAULT_NEWS_FILTERS: FilterState = {
+    search: '',
+    isPublished: '',
+    sort: 'date-desc',
+};
+
 const ITEMS_PER_PAGE = 20;
 
 export default function NewsManagement() {
@@ -66,7 +77,7 @@ export default function NewsManagement() {
     const [allNews, setAllNews] = useState<NewsItem[]>([]);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-    const [page, setPage] = useState(1);
+    const [page, setPage, resetPage] = usePersistedState<number>('admin_manage_news_page', 1);
     const [selectAll, setSelectAll] = useState(false);
     const [isDeleteLoading, setIsDeleteLoading] = useState(false);
     const [showFilters, setShowFilters] = useState(false);
@@ -74,11 +85,14 @@ export default function NewsManagement() {
     const [showSortDropdown, setShowSortDropdown] = useState(false);
     const router = useRouter();
 
-    const [filters, setFilters] = useState<FilterState>({
-        search: '',
-        isPublished: '',
-        sort: 'date-desc',
-    });
+    const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
+        'admin_manage_news_filters',
+        DEFAULT_NEWS_FILTERS
+    );
+
+    useSkipFirstEffect(() => {
+        setPage(1);
+    }, [allNews, filters]);
 
     const [tempFilters, setTempFilters] = useState<FilterState>(filters);
 
@@ -88,27 +102,19 @@ export default function NewsManagement() {
 
     const fetchNews = useCallback(async (isRefresh = false) => {
         try {
-            if (isRefresh) {
-                setRefreshing(true);
+            isRefresh ? setRefreshing(true) : setLoading(true);
+            const response = await fetch('/api/admin/news');
+            if (response.ok) {
+                const data = await response.json();
+                setAllNews(data.news || []);
             } else {
-                setLoading(true);
+                throw new Error('Haberler alınamadı');
             }
-
-            const res = await fetch('/api/admin/news');
-            if (!res.ok) throw new Error('Failed to fetch news');
-            const data: NewsItem[] = await res.json();
-
-            const newsList = data.map((n: NewsItem) => ({
-                ...n,
-                selected: false,
-            }));
-
-            setAllNews(newsList);
         } catch (error) {
-            console.error('Error fetching news:', error);
+            console.error('Haberler yüklenirken hata:', error);
             toast({
                 title: 'Hata',
-                description: 'Haberler yüklenirken bir hata oluştu.',
+                description: 'Haberler yüklenirken bir sorun oluştu.',
                 variant: 'destructive',
             });
         } finally {
@@ -131,7 +137,7 @@ export default function NewsManagement() {
             filtered = filtered.filter(
                 (n) =>
                     n.title.toLowerCase().includes(q) ||
-                    n.slug.toLowerCase().includes(q) ||
+                    (n.slug && n.slug.toLowerCase().includes(q)) ||
                     n.author.name?.toLowerCase().includes(q) ||
                     n.author.email?.toLowerCase().includes(q)
             );
@@ -161,15 +167,15 @@ export default function NewsManagement() {
 
         setNews(filtered.map((n) => ({ ...n, selected: false })));
         setSelectAll(false);
-        setPage(1);
     }, [allNews, filters]);
 
     // Debounce search
-    useEffect(() => {
+    useSkipFirstEffect(() => {
         if (tempFilters.search === filters.search) return;
 
         const timer = setTimeout(() => {
             setFilters((prev) => ({ ...prev, search: tempFilters.search }));
+            setPage(1);
         }, 500);
         return () => clearTimeout(timer);
     }, [tempFilters.search, filters.search]);
@@ -180,14 +186,15 @@ export default function NewsManagement() {
             isPublished: tempFilters.isPublished,
             sort: tempFilters.sort,
         }));
+        setPage(1);
         setShowFilters(false);
         setSelectAll(false);
     };
 
     const resetFilters = () => {
-        const empty: FilterState = { search: '', isPublished: '', sort: 'date-desc' };
-        setTempFilters(empty);
-        setFilters(empty);
+        setTempFilters(DEFAULT_NEWS_FILTERS);
+        resetPersistedFilters();
+        resetPage();
         setSelectAll(false);
     };
 
