@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import { useAchievementToast } from './useAchievementToast';
 
-type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'quiz';
+type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'quiz' | 'marker';
 
 interface ViewResult {
   success: boolean;
@@ -77,6 +77,10 @@ export function useViewIncrement() {
     return incrementView('quiz', 'daily-quiz');
   }, [incrementView]);
 
+  const incrementMarkerView = useCallback(async (markerId: string): Promise<ViewResult> => {
+    return incrementView('marker', markerId);
+  }, [incrementView]);
+
   return {
     incrementView,
     incrementArtistView,
@@ -84,6 +88,7 @@ export function useViewIncrement() {
     incrementRouteView,
     incrementCollectionView,
     incrementQuizView,
+    incrementMarkerView,
     loading,
     error
   };

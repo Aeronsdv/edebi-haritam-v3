@@ -168,17 +168,17 @@ export function PostComposeAIAssistant({
         type="button"
         onClick={() => setDropdownOpen((prev) => !prev)}
         disabled={disabled}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-semibold text-xs transition-all border ${
+        className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold text-[11px] sm:text-xs transition-all border shrink-0 ${
           dropdownOpen
             ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20"
             : "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 hover:from-blue-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-blue-600 dark:text-blue-300 border-blue-500/20 hover:border-blue-500/40"
         }`}
       >
-        <Sparkles size={13} className="text-blue-500 animate-pulse" />
-        <span>🤖 AI ile Geliştir</span>
+        <Sparkles size={12} className="text-blue-500 animate-pulse shrink-0" />
+        <span className="whitespace-nowrap">🤖 AI<span className="hidden sm:inline"> ile Geliştir</span></span>
         <ChevronDown
-          size={12}
-          className={`transition-transform duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
+          size={11}
+          className={`transition-transform duration-200 shrink-0 ${dropdownOpen ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -248,7 +248,7 @@ export function PostComposeAIAssistant({
       {/* AI Preview Modal */}
       <AnimatePresence>
         {modalState && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}

@@ -30,6 +30,7 @@ import {
   Zap,
 } from "lucide-react";
 import { toast } from "@/components/ui/use-toast";
+import { MarqueeText } from "@/components/ui/MarqueeText";
 
 export interface FormattedDailyTask {
   id: string;
@@ -206,7 +207,7 @@ export function DailyTasksModal({
     return (
       <div
         key={task.id}
-        className={`rounded-2xl p-3.5 transition-all border ${
+        className={`rounded-2xl p-2.5 sm:p-3.5 transition-all border w-full max-w-full overflow-hidden ${
           isClaimed
             ? "bg-emerald-500/5 dark:bg-emerald-950/15 border-emerald-500/20"
             : isReadyToClaim
@@ -214,59 +215,62 @@ export function DailyTasksModal({
             : "bg-black/5 dark:bg-white/5 border-black/5 dark:border-white/5 hover:border-black/10 dark:hover:border-white/10"
         }`}
       >
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div
-              className={`p-2 rounded-xl shrink-0 ${
-                isClaimed
-                  ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                  : isReadyToClaim
-                  ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
-                  : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-              }`}
-            >
-              <TaskIcon name={task.icon} size={18} />
+        <div className="flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0 max-w-full">
+          {/* Icon */}
+          <div
+            className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${
+              isClaimed
+                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                : isReadyToClaim
+                ? "bg-amber-500/20 text-amber-600 dark:text-amber-400"
+                : "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+            }`}
+          >
+            <TaskIcon name={task.icon} size={16} />
+          </div>
+
+          {/* Text & Progress */}
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1 overflow-hidden">
+            <div className="flex items-center justify-between gap-1.5 min-w-0 w-full">
+              <h4 className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate min-w-0 flex-1">
+                {task.title}
+              </h4>
+              <span className="text-[10px] sm:text-[11px] font-extrabold text-blue-600 dark:text-blue-400 shrink-0">
+                +{task.points} XP
+              </span>
             </div>
 
-            <div className="flex flex-col gap-1 min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
-                  {task.title}
-                </h4>
-                <span className="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 shrink-0">
-                  +{task.points} XP
-                </span>
-              </div>
-
-              <p className="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-1">
+            {/* Sliding Marquee Description */}
+            <div className="w-full min-w-0 max-w-full overflow-hidden">
+              <MarqueeText as="p" className="text-[10.5px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
                 {task.description}
-              </p>
+              </MarqueeText>
+            </div>
 
-              {/* Progress bar */}
-              <div className="flex items-center gap-2 mt-0.5">
-                <div className="w-full h-1.5 rounded-full bg-neutral-200 dark:bg-white/10 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      isClaimed
-                        ? "bg-emerald-500"
-                        : isReadyToClaim
-                        ? "bg-amber-500"
-                        : "bg-blue-600 dark:bg-blue-500"
-                    }`}
-                    style={{ width: `${task.progress}%` }}
-                  />
-                </div>
-                <span className="text-[10px] font-bold shrink-0 text-neutral-500">
-                  {task.progressLabel}
-                </span>
+            {/* Progress bar */}
+            <div className="flex items-center gap-2 mt-0.5 min-w-0 w-full">
+              <div className="w-full h-1.5 rounded-full bg-neutral-200 dark:bg-white/10 overflow-hidden flex-1 min-w-0">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    isClaimed
+                      ? "bg-emerald-500"
+                      : isReadyToClaim
+                      ? "bg-amber-500"
+                      : "bg-blue-600 dark:bg-blue-500"
+                  }`}
+                  style={{ width: `${task.progress}%` }}
+                />
               </div>
+              <span className="text-[10px] font-bold shrink-0 text-neutral-500">
+                {task.progressLabel}
+              </span>
             </div>
           </div>
 
           {/* Action / Claim Button */}
-          <div className="shrink-0 pl-1">
+          <div className="shrink-0 pl-0.5">
             {isClaimed ? (
-              <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">
+              <span className="flex items-center gap-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">
                 <CheckCircle2 size={12} />
                 <span>Alındı</span>
               </span>
@@ -275,7 +279,7 @@ export function DailyTasksModal({
                 size="sm"
                 onClick={(e) => handleClaimTask(task.id, e)}
                 disabled={isClaiming}
-                className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs h-7 px-3 rounded-xl shadow-sm animate-pulse"
+                className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] sm:text-xs h-6 sm:h-7 px-2.5 rounded-xl shadow-sm animate-pulse"
               >
                 {isClaiming ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -288,10 +292,10 @@ export function DailyTasksModal({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-xs h-7 px-2.5 rounded-xl dark:bg-white/5 bg-black/5 hover:bg-blue-500 hover:text-white dark:hover:bg-blue-600 font-medium"
+                  className="text-[10px] sm:text-xs h-6 sm:h-7 px-2 rounded-xl dark:bg-white/5 bg-black/5 hover:bg-blue-500 hover:text-white dark:hover:bg-blue-600 font-medium"
                 >
                   <span>{task.actionLabel || "Git"}</span>
-                  <ArrowRight size={11} className="ml-1" />
+                  <ArrowRight size={10} className="ml-0.5" />
                 </Button>
               </Link>
             )}
@@ -303,35 +307,38 @@ export function DailyTasksModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-xl max-h-[85vh] overflow-y-auto p-5 sm:p-6 rounded-3xl border-2 dark:border-white/10 border-black/10">
-        <DialogHeader className="gap-1.5 pb-1">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2">
+      <DialogContent className="w-[calc(100vw-24px)] sm:w-full max-w-lg max-h-[88vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 rounded-3xl border-2 dark:border-white/10 border-black/10 box-border">
+        <DialogHeader className="gap-2 pb-1 pr-7 text-left">
+          <div className="flex flex-col gap-1.5 w-full">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <DialogTitle className="text-base sm:text-lg font-bold">
                 Günlük Görevler & Ödül Merkezi
               </DialogTitle>
+            </div>
+            
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <DialogDescription className="text-xs text-neutral-500 dark:text-neutral-400">
                 Görevlerini tamamla, puan kazan ve serini koru.
               </DialogDescription>
-            </div>
 
-            {/* Streak & Timer Badges in Modal Detail */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-xs">
-                <Flame size={13} className="fill-current" />
-                <span>{streak} Günlük Seri</span>
-              </div>
-              <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 font-mono text-xs">
-                <Clock size={12} />
-                <span>{formatCountdown(timeLeft)}</span>
+              {/* Streak & Timer Badges */}
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-[11px]">
+                  <Flame size={12} className="fill-current" />
+                  <span>{streak} Gün</span>
+                </div>
+                <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/5 text-neutral-600 dark:text-neutral-300 font-mono text-[11px]">
+                  <Clock size={11} />
+                  <span>{formatCountdown(timeLeft)}</span>
+                </div>
               </div>
             </div>
           </div>
         </DialogHeader>
 
-        {/* Günün Bonus Sandığı - Sade & Minimalist Tasarım */}
+        {/* Günün Bonus Sandığı */}
         <div
-          className={`rounded-2xl p-4 border transition-all ${
+          className={`rounded-2xl p-3 sm:p-4 border transition-all w-full max-w-full overflow-hidden ${
             isChestClaimed
               ? "bg-emerald-500/5 border-emerald-500/20"
               : canClaimChest
@@ -339,10 +346,10 @@ export function DailyTasksModal({
               : "bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10"
           }`}
         >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center justify-between gap-2 sm:gap-3 w-full min-w-0 max-w-full">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 overflow-hidden">
               <div
-                className={`p-2.5 rounded-xl shrink-0 ${
+                className={`p-2 sm:p-2.5 rounded-xl shrink-0 ${
                   isChestClaimed
                     ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                     : canClaimChest
@@ -350,47 +357,49 @@ export function DailyTasksModal({
                     : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                 }`}
               >
-                <Gift size={20} />
+                <Gift size={18} />
               </div>
-              <div className="flex flex-col min-w-0">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+              <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <h3 className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
                     Günün Bonus Sandığı
                   </h3>
-                  <span className="text-[10px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md">
+                  <span className="text-[10px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md shrink-0">
                     +{chestPoints} XP
                   </span>
                 </div>
-                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
-                  {isChestClaimed
-                    ? "Tebrikler! Bugünün sandık ödülü toplandı."
-                    : canClaimChest
-                    ? "Tüm görevler tamamlandı, sandığı açabilirsiniz!"
-                    : `Tüm görevleri tamamlayarak sandığı açın (${completedCount}/${totalCount})`}
-                </p>
+                <div className="w-full min-w-0 max-w-full overflow-hidden mt-0.5">
+                  <MarqueeText as="p" className="text-[10.5px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
+                    {isChestClaimed
+                      ? "Tebrikler! Bugünün sandık ödülü toplandı."
+                      : canClaimChest
+                      ? "Tüm görevler tamamlandı, sandığı açabilirsiniz!"
+                      : `Tüm görevleri tamamlayarak sandığı açın (${completedCount}/${totalCount})`}
+                  </MarqueeText>
+                </div>
               </div>
             </div>
 
-            <div className="shrink-0">
+            <div className="shrink-0 pl-1">
               {isChestClaimed ? (
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl flex items-center gap-1">
-                  <CheckCircle2 size={13} /> Açıldı
+                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-xl flex items-center gap-1">
+                  <CheckCircle2 size={12} /> Açıldı
                 </span>
               ) : canClaimChest ? (
                 <Button
                   size="sm"
                   onClick={handleClaimChest}
                   disabled={claimingChest}
-                  className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs h-8 px-3 rounded-xl shadow-sm animate-pulse"
+                  className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] h-7 px-2.5 rounded-xl shadow-sm animate-pulse"
                 >
                   {claimingChest ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
                     "Sandığı Aç"
                   )}
                 </Button>
               ) : (
-                <span className="text-xs font-bold text-neutral-500 bg-black/5 dark:bg-white/5 px-2.5 py-1 rounded-xl">
+                <span className="text-[11px] font-bold text-neutral-500 bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-lg">
                   {completedCount}/{totalCount}
                 </span>
               )}
@@ -399,19 +408,19 @@ export function DailyTasksModal({
         </div>
 
         {/* Görev Listeleri */}
-        <div className="flex flex-col gap-4 mt-1">
+        <div className="flex flex-col gap-3.5 mt-0.5 w-full max-w-full overflow-hidden">
           {/* Sabit Ana Görevler */}
           {pinnedTasks.length > 0 && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 w-full max-w-full">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
                   Ana Görevler
                 </span>
-                <span className="text-[11px] text-neutral-400 font-medium">
+                <span className="text-[10px] text-neutral-400 font-medium">
                   {pinnedTasks.filter((t) => t.completed).length}/{pinnedTasks.length}
                 </span>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 w-full max-w-full">
                 {pinnedTasks.map(renderTaskCard)}
               </div>
             </div>
@@ -419,16 +428,16 @@ export function DailyTasksModal({
 
           {/* Günün Özel Havuz Görevleri */}
           {otherTasks.length > 0 && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 w-full max-w-full">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
                   Günün Havuz Görevleri
                 </span>
-                <span className="text-[11px] text-neutral-400 font-medium">
+                <span className="text-[10px] text-neutral-400 font-medium">
                   {otherTasks.filter((t) => t.completed).length}/{otherTasks.length}
                 </span>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 w-full max-w-full">
                 {otherTasks.map(renderTaskCard)}
               </div>
             </div>

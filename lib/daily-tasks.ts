@@ -140,7 +140,7 @@ export const TASK_TITLE_FALLBACKS: Record<
   // 2. KATEGORİ VE İÇERİK TÜRÜ BAZLI GÖREVLER
   POST_QUOTE: {
     title: "Günün Alıntısını Paylaş",
-    description: "Toplulukta 'Alıntı' kategorisinde sevdiğin bir pasaj paylaş.",
+    description: "Toplulukta #alıntı etiketiyle, tırnak içinde (\"...\") veya bir yazar/eser ekleyerek sevdiğin bir pasajı paylaş.",
     actionUrl: "/topluluk",
     actionLabel: "Alıntı Paylaş",
     icon: "Sparkles",
@@ -162,7 +162,7 @@ export const TASK_TITLE_FALLBACKS: Record<
   },
   POST_REVIEW: {
     title: "Kitap İncelemesi Yaz",
-    description: "Toplulukta okuduğun bir kitap hakkında inceleme ve değerlendirme paylaş.",
+    description: "Toplulukta bir kitap ekleyerek veya #inceleme etiketiyle değerlendirme paylaş.",
     actionUrl: "/topluluk",
     actionLabel: "İnceleme Yaz",
     icon: "Award",
@@ -618,7 +618,7 @@ export async function progressDailyTask(userId: string, taskType: string, increm
     const isWeekend = trDay === 0 || trDay === 6;
 
     // 1. Social Combo Trigger (Progresses on any social action)
-    const isSocialAction = ["POST", "COMMENT", "LIKE", "REPOST", "POST_QUOTE", "POST_POEM", "POST_REVIEW", "CLUB_MESSAGE"].includes(taskType);
+    const isSocialAction = ["POST", "COMMENT", "LIKE", "REPOST", "POST_QUOTE", "POST_POEM", "POST_REVIEW", "CLUB_MESSAGE", "JOIN_CLUB", "FOLLOW_USER", "EVENT"].includes(taskType);
     if (isSocialAction && taskType !== "COMBO_SOCIAL") {
       const comboSocialTask = dailyData.tasks.find((t) => t.taskType === "COMBO_SOCIAL" && t.date === today);
       if (comboSocialTask && !comboSocialTask.completed) {

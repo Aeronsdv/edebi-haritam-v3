@@ -32,8 +32,14 @@ export async function GET(request: NextRequest) {
 
     // Tek bir güncelleme getir (slug ile)
     if (slug) {
-      const update = await prisma.siteUpdate.findUnique({
-        where: { slug },
+      const decodedSlug = decodeURIComponent(slug);
+      const update = await prisma.siteUpdate.findFirst({
+        where: {
+          OR: [
+            { slug: decodedSlug },
+            { id: decodedSlug }
+          ]
+        },
         include: {
           author: {
             select: {
@@ -56,7 +62,7 @@ export async function GET(request: NextRequest) {
 
       // Görüntülenme sayısını artır
       await prisma.siteUpdate.update({
-        where: { slug },
+        where: { id: update.id },
         data: { views: { increment: 1 } }
       });
 

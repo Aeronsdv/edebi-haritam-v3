@@ -12,6 +12,8 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/components/ui/use-toast';
 import { formatRelativeTime } from '@/lib/utils';
+import { libraryCategoryLabels } from '@/lib/community-library-types';
+import { PostMarkdownContent } from '@/components/community/PostMarkdownContent';
 
 interface ProfilePostsListProps {
   initialPosts: any[];
@@ -194,17 +196,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
 
   const renderPostContent = (text: string) => {
     if (!text) return null;
-    const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith("#")) {
-        return (
-          <span key={i} className="text-blue-500 font-bold hover:underline">
-            {part}
-          </span>
-        );
-      }
-      return part;
-    });
+    return <PostMarkdownContent content={text} />;
   };
 
   // Handlers
@@ -608,7 +600,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
 
                 {/* Text Content */}
                 {targetPost.content && (
-                  <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans break-words w-full mt-2">
+                  <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 font-sans break-words w-full mt-2">
                     {renderPostContent(targetPost.content)}
                   </div>
                 )}
@@ -1087,7 +1079,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                       <div className="flex items-center justify-between">
                         <div>
                           <h4 className="font-bold text-sm dark:text-white text-neutral-900">{work.title}</h4>
-                          <p className="text-[10px] text-neutral-500 dark:text-neutral-400 capitalize">{work.category}</p>
+                          <p className="text-[10px] text-blue-500 font-bold uppercase">{libraryCategoryLabels[work.category] || work.category}</p>
                         </div>
                         <button
                           type="button"

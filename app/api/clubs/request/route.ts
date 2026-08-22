@@ -66,9 +66,19 @@ export async function POST(req: NextRequest) {
       entityName: clubRequest.name,
     });
 
+    // Achievement tracking for club creation
+    let unlockedAchievements: any[] = [];
+    try {
+      const { AchievementManager } = await import("@/lib/achievements/manager");
+      unlockedAchievements = await AchievementManager.trackEvent(session.user.id, 'CREATE_CLUB');
+    } catch (achErr) {
+      console.error("Achievement error for CREATE_CLUB:", achErr);
+    }
+
     return NextResponse.json({
       success: true,
       id: clubRequest.id,
+      unlockedAchievements,
       message: "Kulüp talebiniz başarıyla alındı.",
     });
 

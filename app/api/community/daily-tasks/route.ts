@@ -22,6 +22,14 @@ export async function GET(req: NextRequest) {
     await updateLoginStreak(userId);
     await progressDailyTask(userId, "LOGIN", 1);
 
+    // Passive check for PROFILE_COMPLETE achievement
+    try {
+      const { AchievementManager } = await import("@/lib/achievements/manager");
+      await AchievementManager.trackEvent(userId, "PROFILE_COMPLETE");
+    } catch {
+      // ignore
+    }
+
     // 2. Fetch full daily tasks payload
     const dailyData = await getDailyTasks(userId);
 

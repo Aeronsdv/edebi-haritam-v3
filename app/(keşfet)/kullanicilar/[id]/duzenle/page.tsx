@@ -67,6 +67,13 @@ async function updateProfile(formData: FormData) {
       }
     });
 
+    try {
+      const { AchievementManager } = await import('@/lib/achievements/manager');
+      await AchievementManager.trackEvent(session.user.id, 'PROFILE_COMPLETE');
+    } catch (achErr) {
+      console.error('PROFILE_COMPLETE achievement tracking error:', achErr);
+    }
+
     revalidatePath(`/kullanicilar/${session.user.id}`);
     revalidatePath(`/kullanicilar/${session.user.id}/duzenle`);
   } catch (error) {

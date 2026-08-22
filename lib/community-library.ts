@@ -2,12 +2,24 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import { prisma } from "@/lib/prisma";
+import {
+  libraryCategories,
+  libraryStatuses,
+  libraryCategoryLabels,
+  LibraryCategory,
+  LibraryStatus,
+  isLibraryCategory,
+  isLibraryStatus,
+} from "./community-library-types";
 
-export const libraryCategories = ["POETRY", "STORY", "NOVEL", "ESSAY", "REVIEW"] as const;
-export const libraryStatuses = ["DRAFT", "PUBLISHED", "SCHEDULED"] as const;
-
-export type LibraryCategory = (typeof libraryCategories)[number];
-export type LibraryStatus = (typeof libraryStatuses)[number];
+export {
+  libraryCategories,
+  libraryStatuses,
+  libraryCategoryLabels,
+  isLibraryCategory,
+  isLibraryStatus,
+};
+export type { LibraryCategory, LibraryStatus };
 
 export const LIBRARY_ENTRY_CREATE_POINTS = 10;
 export const LIBRARY_ENTRY_CREATE_POINT_STEPS = [10, 7.5, 5, 2.5, 1] as const;
@@ -16,14 +28,6 @@ export const LIBRARY_ENTRY_VIEW_POINTS = 2;
 
 const allowedFileExtensions = new Set([".pdf", ".doc", ".docx", ".txt", ".jpg", ".jpeg", ".png", ".webp"]);
 const maxLibraryFileSize = 10 * 1024 * 1024;
-
-export function isLibraryCategory(value: unknown): value is LibraryCategory {
-  return typeof value === "string" && (libraryCategories as readonly string[]).includes(value);
-}
-
-export function isLibraryStatus(value: unknown): value is LibraryStatus {
-  return typeof value === "string" && (libraryStatuses as readonly string[]).includes(value);
-}
 
 export function getPublishData(statusValue: unknown, publishedAtValue: unknown) {
   const status = isLibraryStatus(statusValue) ? statusValue : "PUBLISHED";

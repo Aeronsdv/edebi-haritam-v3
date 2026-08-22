@@ -210,14 +210,20 @@ export class AchievementManager {
         }
 
         case 'CREATE_CLUB': {
-          const clubCount = await prisma.club.count({ where: { ownerId: userId } });
-          if (clubCount >= count) isUnlocked = true;
+          const [clubCount, requestCount] = await Promise.all([
+            prisma.club.count({ where: { ownerId: userId } }),
+            prisma.clubRequest.count({ where: { userId } }),
+          ]);
+          if (clubCount + requestCount >= count) isUnlocked = true;
           break;
         }
 
         case 'JOIN_CLUB': {
-          const membershipCount = await prisma.clubMember.count({ where: { userId } });
-          if (membershipCount >= count) isUnlocked = true;
+          const [membershipCount, ownedClubCount] = await Promise.all([
+            prisma.clubMember.count({ where: { userId } }),
+            prisma.club.count({ where: { ownerId: userId } }),
+          ]);
+          if (membershipCount + ownedClubCount >= count) isUnlocked = true;
           break;
         }
 
@@ -292,9 +298,13 @@ export class AchievementManager {
         case 'PROFILE_COMPLETE': {
           const user = await prisma.user.findUnique({
             where: { id: userId },
-            select: { bio: true, banner: true, image: true }
+            select: { bio: true, banner: true, image: true, name: true }
           });
-          if (user?.bio && user?.banner && user?.image) {
+          if (
+            user?.bio && user.bio.trim().length > 0 &&
+            user?.banner && user.banner.trim().length > 0 &&
+            (user?.image || user?.name)
+          ) {
             isUnlocked = true;
           }
           break;

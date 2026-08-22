@@ -68,6 +68,19 @@ export async function POST(req: NextRequest) {
       entityName: work.title,
     });
 
+    // Daily task progress
+    try {
+      const { progressDailyTask } = await import("@/lib/daily-tasks");
+      await progressDailyTask(session.user.id, "POST");
+      if (category === "POETRY" || category === "ESSAY") {
+        await progressDailyTask(session.user.id, "POST_POEM");
+      } else if (category === "REVIEW") {
+        await progressDailyTask(session.user.id, "POST_REVIEW");
+      }
+    } catch (taskErr) {
+      console.error("Daily task error for library work create:", taskErr);
+    }
+
     // Achievement tracking
     try {
       const { AchievementManager } = await import("@/lib/achievements/manager");

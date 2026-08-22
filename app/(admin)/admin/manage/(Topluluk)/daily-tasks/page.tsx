@@ -1020,9 +1020,8 @@ export default function DailyTasksManagePage() {
               variant="default"
               size="default"
               onClick={handleSelectAll}
-              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
-                selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
-              }`}
+              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
+                }`}
             >
               <CheckSquare className="w-4 h-4" />
               {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
@@ -1033,9 +1032,8 @@ export default function DailyTasksManagePage() {
               <PopoverTrigger asChild>
                 <Button
                   variant="default"
-                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${
-                    activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
-                  }`}
+                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
+                    }`}
                 >
                   <SlidersHorizontal className="w-4 h-4" />
                   Filtreler
@@ -1084,9 +1082,8 @@ export default function DailyTasksManagePage() {
                                 setTempFilters(prev => ({ ...prev, category: '' }));
                                 setShowCategoryDropdown(false);
                               }}
-                              className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${
-                                tempFilters.category === '' ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                              }`}
+                              className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.category === '' ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                                }`}
                             >
                               Tüm Kategoriler
                             </button>
@@ -1097,9 +1094,8 @@ export default function DailyTasksManagePage() {
                                   setTempFilters(prev => ({ ...prev, category: c.value }));
                                   setShowCategoryDropdown(false);
                                 }}
-                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${
-                                  tempFilters.category === c.value ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                                }`}
+                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.category === c.value ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                                  }`}
                               >
                                 {c.label}
                               </button>
@@ -1126,8 +1122,8 @@ export default function DailyTasksManagePage() {
                           {tempFilters.isPinned === ''
                             ? 'Hepsi'
                             : tempFilters.isPinned === 'true'
-                            ? 'Sadece Sabit Görevler'
-                            : 'Sadece Rastgele Havuz'}
+                              ? 'Sadece Sabit Görevler'
+                              : 'Sadece Rastgele Havuz'}
                         </span>
                         <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
                       </button>
@@ -1146,9 +1142,8 @@ export default function DailyTasksManagePage() {
                                   setTempFilters(prev => ({ ...prev, isPinned: opt.value }));
                                   setShowTypeDropdown(false);
                                 }}
-                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${
-                                  tempFilters.isPinned === opt.value ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                                }`}
+                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.isPinned === opt.value ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                                  }`}
                               >
                                 {opt.label}
                               </button>
@@ -1175,8 +1170,8 @@ export default function DailyTasksManagePage() {
                           {tempFilters.isActive === ''
                             ? 'Hepsi'
                             : tempFilters.isActive === 'true'
-                            ? 'Sadece Aktif'
-                            : 'Sadece Pasif'}
+                              ? 'Sadece Aktif'
+                              : 'Sadece Pasif'}
                         </span>
                         <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
                       </button>
@@ -1195,9 +1190,8 @@ export default function DailyTasksManagePage() {
                                   setTempFilters(prev => ({ ...prev, isActive: option.value }));
                                   setShowStatusDropdown(false);
                                 }}
-                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${
-                                  tempFilters.isActive === option.value ? 'dark:bg-white/10 bg-black/10' : ''
-                                }`}
+                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.isActive === option.value ? 'dark:bg-white/10 bg-black/10' : ''
+                                  }`}
                               >
                                 <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
                                   {option.icon}
@@ -1237,9 +1231,8 @@ export default function DailyTasksManagePage() {
                                   setTempFilters(prev => ({ ...prev, sort: key }));
                                   setShowSortDropdown(false);
                                 }}
-                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${
-                                  tempFilters.sort === key ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                                }`}
+                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.sort === key ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                                  }`}
                               >
                                 {label}
                               </button>
@@ -1356,18 +1349,16 @@ export default function DailyTasksManagePage() {
                 {paginatedTasks.map((task) => (
                   <div
                     key={task.id}
-                    className={`flex items-center gap-4 p-3.5 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${
-                      task.selected ? 'dark:bg-blue-500/10 bg-blue-50' : ''
-                    }`}
+                    className={`flex items-center gap-4 p-3.5 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${task.selected ? 'dark:bg-blue-500/10 bg-blue-50' : ''
+                      }`}
                   >
                     {/* Checkbox */}
                     <button
                       onClick={() => handleSelectTask(task.id)}
-                      className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
-                        task.selected
+                      className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${task.selected
                           ? 'bg-blue-600 border-blue-600'
                           : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
-                      }`}
+                        }`}
                     >
                       {task.selected && (
                         <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
@@ -1378,11 +1369,10 @@ export default function DailyTasksManagePage() {
 
                     {/* Task Icon */}
                     <div
-                      className={`flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center ${
-                        task.isPinned
+                      className={`flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center ${task.isPinned
                           ? 'dark:bg-blue-500/15 bg-blue-100 text-blue-600 dark:text-blue-400'
                           : 'dark:bg-purple-500/15 bg-purple-100 text-purple-600 dark:text-purple-400'
-                      }`}
+                        }`}
                     >
                       <DynamicTaskIcon name={task.icon} size={20} />
                     </div>
@@ -1441,11 +1431,10 @@ export default function DailyTasksManagePage() {
                         variant="default"
                         size="sm"
                         onClick={() => handleTogglePinned(task)}
-                        className={`h-8 px-2.5 rounded-xl border-2 text-xs font-semibold transition-all ${
-                          task.isPinned
+                        className={`h-8 px-2.5 rounded-xl border-2 text-xs font-semibold transition-all ${task.isPinned
                             ? 'dark:bg-blue-500/15 dark:text-blue-400 bg-blue-100 text-blue-700 border-blue-500/30'
                             : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-400 text-neutral-600'
-                        }`}
+                          }`}
                         title={task.isPinned ? 'Sabit görevden çıkar' : 'Sabit görev yap'}
                       >
                         <Pin className="w-3 h-3 mr-1" />
@@ -1457,11 +1446,10 @@ export default function DailyTasksManagePage() {
                         variant="default"
                         size="sm"
                         onClick={() => handleToggleActive(task)}
-                        className={`h-8 px-2.5 rounded-xl border-2 text-xs font-semibold transition-all ${
-                          task.isActive
+                        className={`h-8 px-2.5 rounded-xl border-2 text-xs font-semibold transition-all ${task.isActive
                             ? 'dark:bg-emerald-500/15 dark:text-emerald-400 bg-emerald-100 text-emerald-700 border-emerald-500/30'
                             : 'dark:bg-red-500/15 dark:text-red-400 bg-red-100 text-red-700 border-red-500/30'
-                        }`}
+                          }`}
                         title={task.isActive ? 'Pasife al' : 'Aktif et'}
                       >
                         {task.isActive ? (
@@ -1709,11 +1697,10 @@ export default function DailyTasksManagePage() {
                         type="button"
                         key={item.name}
                         onClick={() => setFormData(prev => ({ ...prev, icon: item.name }))}
-                        className={`p-2 rounded-xl border-2 flex items-center gap-1.5 transition-all text-xs ${
-                          isSelected
+                        className={`p-2 rounded-xl border-2 flex items-center gap-1.5 transition-all text-xs ${isSelected
                             ? 'dark:bg-blue-500/20 bg-blue-100 text-blue-600 dark:text-blue-400 border-blue-500/40 font-bold'
                             : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-400 text-neutral-600 hover:border-black/10 dark:hover:border-white/10'
-                        }`}
+                          }`}
                       >
                         <IconComp size={15} />
                         <span className="text-[11px]">{item.label}</span>

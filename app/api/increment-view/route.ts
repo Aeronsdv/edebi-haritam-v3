@@ -7,7 +7,7 @@ import { awardClubLibraryUserPointsTx, canSeeEntry, getClubAccess, LIBRARY_ENTRY
 import { canSeeEntry as canSeeCommunityEntry, LIBRARY_ENTRY_VIEW_POINTS as COMMUNITY_LIBRARY_ENTRY_VIEW_POINTS } from '@/lib/community-library';
 import { progressDailyTask } from "@/lib/daily-tasks";
 
-type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry' | 'communityPost' | 'quiz';
+type ViewType = 'artist' | 'book' | 'route' | 'collection' | 'libraryEntry' | 'communityLibraryEntry' | 'communityPost' | 'quiz' | 'marker';
 
 export async function POST(request: NextRequest) {
   try {
@@ -111,6 +111,18 @@ export async function POST(request: NextRequest) {
               data: { views: { increment: 1 } },
             });
             break;
+          case 'marker':
+            const guestMarker = await prisma.marker.findUnique({
+              where: { id },
+            });
+            if (!guestMarker) {
+              return NextResponse.json({ error: 'Mekan bulunamadı' }, { status: 404 });
+            }
+            return NextResponse.json({
+              success: true,
+              views: 0,
+              message: 'Görüntülenme sayısı güncellendi',
+            }, { status: 200 });
         }
 
         return NextResponse.json({
@@ -125,6 +137,7 @@ export async function POST(request: NextRequest) {
 
     // LOGGED-IN USER INCREMENT LOGIC
     let existingView = null;
+    let updatedEntity: any = null;
     let createViewPromise: any;
     let incrementViewPromise: any;
 
@@ -194,7 +207,8 @@ export async function POST(request: NextRequest) {
           return { updated, pointsAwarded };
         });
 
-        return NextResponse.json({ ...updatedEntry.updated, pointsAwarded: updatedEntry.pointsAwarded }, { status: 200 });
+        updatedEntity = { ...updatedEntry.updated, pointsAwarded: updatedEntry.pointsAwarded };
+        break;
       }
 
       case 'communityLibraryEntry': {
@@ -252,7 +266,8 @@ export async function POST(request: NextRequest) {
           return { updated, pointsAwarded };
         });
 
-        return NextResponse.json({ ...updatedEntry.updated, pointsAwarded: updatedEntry.pointsAwarded }, { status: 200 });
+        updatedEntity = { ...updatedEntry.updated, pointsAwarded: updatedEntry.pointsAwarded };
+        break;
       }
 
       case 'artist':
@@ -371,6 +386,38 @@ export async function POST(request: NextRequest) {
         });
         break;
 
+      case 'marker': {
+        const marker = await prisma.marker.findUnique({
+          where: { id },
+        });
+
+        if (!marker) {
+          return NextResponse.json({ error: 'Mekan bulunamadı' }, { status: 404 });
+        }
+
+        if (marker.artistId) {
+          existingView = await prisma.artistView.findFirst({
+            where: {
+              artistId: marker.artistId,
+              userId: user.id,
+              viewedAt: { gte: twentyFourHoursAgo }
+            }
+          });
+
+          if (!existingView) {
+            createViewPromise = prisma.artistView.create({
+              data: { artistId: marker.artistId, userId: user.id }
+            });
+
+            incrementViewPromise = prisma.artist.update({
+              where: { id: marker.artistId },
+              data: { views: { increment: 1 } }
+            });
+          }
+        }
+        break;
+      }
+
       default:
         return NextResponse.json(
           { error: 'Geçersiz tip' },
@@ -378,19 +425,35 @@ export async function POST(request: NextRequest) {
         );
     }
 
-    // Execute view creation and increment in transaction
-    const [, updatedEntity] = await prisma.$transaction([
-      createViewPromise,
-      incrementViewPromise
-    ]);
+    // Execute view creation and increment in transaction if both promises exist
+    if (createViewPromise && incrementViewPromise) {
+      const [, entity] = await prisma.$transaction([
+        createViewPromise,
+        incrementViewPromise
+      ]);
+      updatedEntity = entity;
+    }
 
     // Track achievement
     let achievementEventType: AchievementEventType | null = null;
     switch (type) {
-      case 'artist': achievementEventType = 'VIEW_ARTIST'; break;
-      case 'book': achievementEventType = 'VIEW_BOOK'; break;
-      case 'route': achievementEventType = 'VIEW_ROUTE'; break;
-      case 'collection': achievementEventType = 'VIEW_COLLECTION'; break;
+      case 'artist':
+      case 'marker':
+        achievementEventType = 'VIEW_ARTIST';
+        break;
+      case 'book':
+        achievementEventType = 'VIEW_BOOK';
+        break;
+      case 'route':
+        achievementEventType = 'VIEW_ROUTE';
+        break;
+      case 'collection':
+        achievementEventType = 'VIEW_COLLECTION';
+        break;
+      case 'libraryEntry':
+      case 'communityLibraryEntry':
+        achievementEventType = 'READ_LIBRARY_ENTRY';
+        break;
     }
 
     let unlockedAchievements: any[] = [];
@@ -420,7 +483,12 @@ export async function POST(request: NextRequest) {
       } catch (err) {
         console.error("Error progressing daily task MAP_EXPLORE:", err);
       }
-    } else if (rawType === 'club_library_entry' || rawType === 'community_library_entry') {
+    } else if (
+      rawType === 'club_library_entry' ||
+      rawType === 'community_library_entry' ||
+      rawType === 'libraryEntry' ||
+      rawType === 'communityLibraryEntry'
+    ) {
       try {
         await progressDailyTask(user.id, "READ_ENTRY");
       } catch (err) {

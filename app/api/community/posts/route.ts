@@ -1258,11 +1258,86 @@ export async function POST(req: NextRequest) {
     // Daily task progress
     try {
       await progressDailyTask(userId, "POST");
-      if (category === "QUOTE") {
-        await progressDailyTask(userId, "POST_QUOTE");
-      } else if (category === "POETRY" || category === "ESSAY") {
+
+      const lowerContent = (content || "").toLowerCase();
+      const hasPoemTag = parsedTags.some((t: string) => ["şiir", "siir", "deneme", "edebiyat", "dize", "koşuk"].includes(t.toLowerCase())) ||
+        lowerContent.includes("#şiir") || lowerContent.includes("#siir") || lowerContent.includes("#deneme");
+      const hasQuoteTag =
+        parsedTags.some((t: string) =>
+          ["alıntı", "alinti", "vecize", "söz", "soz", "pasaj", "kitapsozu", "kitapsözü", "quote"].includes(t.toLowerCase())
+        ) ||
+        lowerContent.includes("#alıntı") ||
+        lowerContent.includes("#alinti") ||
+        lowerContent.includes("#söz") ||
+        lowerContent.includes("#soz") ||
+        lowerContent.includes("#pasaj") ||
+        lowerContent.includes("#vecize") ||
+        lowerContent.includes("alıntı") ||
+        lowerContent.includes("alinti") ||
+        content.includes('"') ||
+        content.includes('“') ||
+        content.includes('”') ||
+        content.includes('«') ||
+        content.includes('»') ||
+        content.trim().startsWith('>');
+
+      const hasReviewTag =
+        parsedTags.some((t: string) =>
+          ["inceleme", "elestiri", "eleştiri", "tavsiye", "degerlendirme", "değerlendirme", "kitapincelemesi", "kitapdeğerlendirmesi", "kitaptavsiyesi", "okudumbitti", "okudum"].includes(t.toLowerCase())
+        ) ||
+        lowerContent.includes("#inceleme") ||
+        lowerContent.includes("#eleştiri") ||
+        lowerContent.includes("#elestiri") ||
+        lowerContent.includes("#değerlendirme") ||
+        lowerContent.includes("#degerlendirme") ||
+        lowerContent.includes("#tavsiye") ||
+        lowerContent.includes("#okudumbitti") ||
+        lowerContent.includes("inceleme") ||
+        lowerContent.includes("eleştiri") ||
+        lowerContent.includes("değerlendirme") ||
+        lowerContent.includes("tavsiye") ||
+        lowerContent.includes("puanım") ||
+        lowerContent.includes("yıldız");
+
+      let attachedWorkCategory: string | null = null;
+      if (attachedWorkId) {
+        try {
+          const w = await (prisma as any).communityLibraryWork.findUnique({
+            where: { id: attachedWorkId },
+            select: { category: true }
+          });
+          if (w) attachedWorkCategory = w.category;
+        } catch {}
+      } else if (attachedEntryId) {
+        try {
+          const e = await (prisma as any).communityLibraryEntry.findUnique({
+            where: { id: attachedEntryId },
+            include: { work: { select: { category: true } } }
+          });
+          if (e?.work) attachedWorkCategory = e.work.category;
+        } catch {}
+      }
+
+      if (
+        attachedWorkCategory === "POETRY" ||
+        attachedWorkCategory === "ESSAY" ||
+        hasPoemTag
+      ) {
         await progressDailyTask(userId, "POST_POEM");
-      } else if (category === "REVIEW") {
+      }
+
+      if (
+        hasQuoteTag ||
+        attachedArtistId
+      ) {
+        await progressDailyTask(userId, "POST_QUOTE");
+      }
+
+      if (
+        attachedWorkCategory === "REVIEW" ||
+        hasReviewTag ||
+        attachedBookId
+      ) {
         await progressDailyTask(userId, "POST_REVIEW");
       }
     } catch (taskErr) {

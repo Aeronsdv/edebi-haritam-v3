@@ -407,6 +407,15 @@ export default async function UserProfilePage({
 
   const isOwnProfile = session?.user?.id === user.id;
 
+  if (isOwnProfile && user.bio && user.banner) {
+    try {
+      const { AchievementManager } = await import('@/lib/achievements/manager');
+      await AchievementManager.trackEvent(user.id, 'PROFILE_COMPLETE');
+    } catch (e) {
+      // ignore
+    }
+  }
+
   const customStyles = {
     ...(user.themeColor && {
       '--user-theme-bg': isWhiteOrNearWhite(user.themeColor) ? 'rgba(0, 0, 0, 0.02)' : hexToRgba(user.themeColor, 0.1),

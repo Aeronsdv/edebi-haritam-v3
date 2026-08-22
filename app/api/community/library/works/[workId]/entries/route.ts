@@ -169,6 +169,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ wor
       entityName: entry.title,
     });
 
+    // Daily task progress
+    try {
+      const { progressDailyTask } = await import("@/lib/daily-tasks");
+      await progressDailyTask(userId, "POST");
+      if (work.category === "POETRY" || work.category === "ESSAY") {
+        await progressDailyTask(userId, "POST_POEM");
+      } else if (work.category === "REVIEW") {
+        await progressDailyTask(userId, "POST_REVIEW");
+      }
+    } catch (taskErr) {
+      console.error("Daily task error for library entry:", taskErr);
+    }
+
     // Achievement tracking
     try {
       const { AchievementManager } = await import("@/lib/achievements/manager");

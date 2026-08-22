@@ -14,8 +14,15 @@ export async function GET(
 ) {
   try {
     const { slug } = await params;
-    const update = await prisma.siteUpdate.findUnique({
-      where: { slug },
+    const decodedSlug = decodeURIComponent(slug);
+
+    const update = await prisma.siteUpdate.findFirst({
+      where: {
+        OR: [
+          { slug: decodedSlug },
+          { id: decodedSlug }
+        ]
+      },
       include: {
         author: {
           select: {
@@ -28,11 +35,31 @@ export async function GET(
       }
     });
 
-    if (!update || !update.isPublished) {
+    if (!update) {
       return NextResponse.json(
         { error: 'Güncelleme bulunamadı' },
         { status: 404 }
       );
+    }
+
+    // Admin kontrolü - yayınlanmamış güncellemeler için
+    if (!update.isPublished) {
+      const session = await getServerSession(authOptions);
+      let isAdmin = false;
+      if (session?.user?.email) {
+        const user = await prisma.user.findUnique({
+          where: { email: session.user.email },
+          select: { isAdmin: true }
+        });
+        isAdmin = user?.isAdmin || false;
+      }
+
+      if (!isAdmin) {
+        return NextResponse.json(
+          { error: 'Güncelleme bulunamadı' },
+          { status: 404 }
+        );
+      }
     }
 
     return NextResponse.json({ update });
@@ -56,6 +83,7 @@ export async function PUT(
 ) {
   try {
     const { slug } = await params;
+    const decodedSlug = decodeURIComponent(slug);
     const session = await getServerSession(authOptions);
 
     if (!session?.user) {
@@ -89,8 +117,13 @@ export async function PUT(
     } = data;
 
     // Mevcut güncellemeyi bul
-    const existingUpdate = await prisma.siteUpdate.findUnique({
-      where: { slug }
+    const existingUpdate = await prisma.siteUpdate.findFirst({
+      where: {
+        OR: [
+          { slug: decodedSlug },
+          { id: decodedSlug }
+        ]
+      }
     });
 
     if (!existingUpdate) {
@@ -122,7 +155,7 @@ export async function PUT(
     }
 
     const update = await prisma.siteUpdate.update({
-      where: { slug },
+      where: { id: existingUpdate.id },
       data: updateData,
       include: {
         author: {
@@ -169,6 +202,7 @@ export async function DELETE(
 ) {
   try {
     const { slug } = await params;
+    const decodedSlug = decodeURIComponent(slug);
     const session = await getServerSession(authOptions);
 
     if (!session?.user) {
@@ -190,13 +224,25 @@ export async function DELETE(
     }
 
     // Get update info before delete
-    const updateToDelete = await prisma.siteUpdate.findUnique({
-      where: { slug },
+    const updateToDelete = await prisma.siteUpdate.findFirst({
+      where: {
+        OR: [
+          { slug: decodedSlug },
+          { id: decodedSlug }
+        ]
+      },
       select: { id: true, title: true }
     });
 
+    if (!updateToDelete) {
+      return NextResponse.json(
+        { error: 'Güncelleme bulunamadı' },
+        { status: 404 }
+      );
+    }
+
     await prisma.siteUpdate.delete({
-      where: { slug }
+      where: { id: updateToDelete.id }
     });
 
     // Log activity

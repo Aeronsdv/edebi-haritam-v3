@@ -311,6 +311,21 @@ export async function POST(req: NextRequest) {
             select: { name: true },
           });
 
+          // Daily task progress & achievement tracking for approved member
+          try {
+            const { progressDailyTask } = await import("@/lib/daily-tasks");
+            await progressDailyTask(joinReq.userId, "JOIN_CLUB");
+          } catch (taskErr) {
+            console.error("Daily task error for JOIN_CLUB on approve:", taskErr);
+          }
+
+          try {
+            const { AchievementManager } = await import("@/lib/achievements/manager");
+            await AchievementManager.trackEvent(joinReq.userId, 'JOIN_CLUB');
+          } catch (achErr) {
+            console.error("Achievement error for JOIN_CLUB on approve:", achErr);
+          }
+
           // Log the activity
           await logActivity({
             userId,

@@ -12,6 +12,7 @@ import Link from "next/link";
 import StickyBox from "react-sticky-box";
 import { useSession, signIn } from "next-auth/react";
 import { useToast } from "@/components/ui/use-toast";
+import { useAchievementToast } from "@/lib/hooks/useAchievementToast";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -108,6 +109,7 @@ const clubNavigationItems = [
 export default function KuluplerPage() {
   const { data: session, status } = useSession();
   const { toast } = useToast();
+  const { showAchievementToast } = useAchievementToast();
   const [clubs, setClubs] = React.useState<ClubData[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -130,6 +132,9 @@ export default function KuluplerPage() {
       const data = await res.json();
       if (data.success) {
         setJoinedClubs((prev) => new Map(prev).set(clubId, !!data.joined));
+        if (data.unlockedAchievements && Array.isArray(data.unlockedAchievements)) {
+          data.unlockedAchievements.forEach((ach: any) => showAchievementToast(ach));
+        }
         toast({
           title: data.joined ? "Başarılı" : "Başvuru Yapıldı",
           description: data.message || (data.joined ? "Kulübe başarıyla katıldınız." : "Katılma başvurunuz başarıyla iletildi."),
@@ -252,7 +257,7 @@ export default function KuluplerPage() {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-neutral-200 bg-white p-4 text-left transition-all hover:bg-neutral-50 shadow-sm dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.98] text-neutral-800 dark:text-white"
+                    className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-neutral-200 bg-black/5 p-4 text-left transition-all hover:bg-neutral-50 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.98] text-neutral-800 dark:text-white"
                   >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
@@ -397,7 +402,7 @@ export default function KuluplerPage() {
                                 Yönet
                               </Link>
                             ) : club.userStatus === "MEMBER" ? (
-                              <Link href={`/topluluk/kuluplerim/yonet/${club.id}`} className="bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 active:rounded-3xl flex items-center justify-center gap-1">
+                              <Link href={`/topluluk/kuluplerim/${club.id}`} className="bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 active:rounded-3xl flex items-center justify-center gap-1">
                                 Kulübe git
                                 <ChevronRight size={18} />
                               </Link>

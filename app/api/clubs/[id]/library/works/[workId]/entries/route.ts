@@ -154,6 +154,27 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       entityName: entry.title,
     });
 
+    // Daily task progress
+    try {
+      const { progressDailyTask } = await import("@/lib/daily-tasks");
+      await progressDailyTask(userId, "POST");
+      if (work.category === "POETRY" || work.category === "ESSAY") {
+        await progressDailyTask(userId, "POST_POEM");
+      } else if (work.category === "REVIEW") {
+        await progressDailyTask(userId, "POST_REVIEW");
+      }
+    } catch (taskErr) {
+      console.error("Daily task error for club library entry:", taskErr);
+    }
+
+    // Achievement tracking
+    try {
+      const { AchievementManager } = await import("@/lib/achievements/manager");
+      await AchievementManager.trackEvent(userId, 'PUBLISH_LIBRARY_ENTRY');
+    } catch (achErr) {
+      console.error("Achievement track error for PUBLISH_LIBRARY_ENTRY:", achErr);
+    }
+
     return NextResponse.json({ success: true, entry, pointsAwarded: awardedUserPoints, clubPointsAwarded: awardedClubPoints }, { status: 201 });
   } catch (error) {
     console.error("Club library entry POST error:", error);

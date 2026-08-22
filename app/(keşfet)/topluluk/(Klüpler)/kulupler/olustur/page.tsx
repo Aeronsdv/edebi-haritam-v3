@@ -22,6 +22,7 @@ import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
 import { LoginRequired } from "@/components/community/LoginRequired";
+import { useAchievementToast } from "@/lib/hooks/useAchievementToast";
 
 const steps = [
   { id: "temel", title: "Temel Bilgiler" },
@@ -51,6 +52,7 @@ const limitText = (value: string, max: number) => value.slice(0, max);
 
 export default function KulupOlusturPage() {
   const { data: session, status } = useSession();
+  const { showAchievementToast } = useAchievementToast();
   
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({
@@ -213,6 +215,10 @@ export default function KulupOlusturPage() {
 
       if (!response.ok) {
         throw new Error(data.error || "Beklenmeyen bir hata oluştu.");
+      }
+
+      if (data.unlockedAchievements && Array.isArray(data.unlockedAchievements)) {
+        data.unlockedAchievements.forEach((ach: any) => showAchievementToast(ach));
       }
 
       setIsSubmitted(true);

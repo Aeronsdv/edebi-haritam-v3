@@ -10,6 +10,7 @@ import { MarkerCategory } from '@prisma/client';
 import Image from 'next/image';
 import { useSession } from 'next-auth/react';
 import { Pencil, Trash2 } from 'lucide-react';
+import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
 // Kategori simgelerini tanımlayalım
 const categoryIcons = {
@@ -75,6 +76,7 @@ interface MapComponentProps {
   selectedRoute: Route | null;
   onEditMarker?: (marker: Marker) => void;
   onDeleteMarker?: (markerId: string) => void;
+  onMarkerClick?: (marker: Marker) => void;
 }
 
 // Harita sınırlarını ayarlayan yardımcı bileşen
@@ -91,11 +93,12 @@ function MapBounds({ markers }: { markers: Marker[] }) {
   return null;
 }
 
-function MapComponent({ markers, isLoading, selectedRoute, onEditMarker, onDeleteMarker }: MapComponentProps) {
+function MapComponent({ markers, isLoading, selectedRoute, onEditMarker, onDeleteMarker, onMarkerClick }: MapComponentProps) {
   const { data: session } = useSession();
   const isAdmin = (session?.user as any)?.isAdmin || false;
   const [, setSelectedMarker] = useState<Marker | null>(null);
   const [visibleMarkers, setVisibleMarkers] = useState<Marker[]>([]);
+  const { incrementMarkerView } = useViewIncrement();
 
   // Optimize marker rendering - only show visible markers when there are many
   useEffect(() => {
@@ -165,6 +168,8 @@ function MapComponent({ markers, isLoading, selectedRoute, onEditMarker, onDelet
             eventHandlers={{
               click: () => {
                 setSelectedMarker(marker);
+                incrementMarkerView(marker.id);
+                onMarkerClick?.(marker);
               },
             }}
           >
@@ -262,6 +267,12 @@ function MapComponent({ markers, isLoading, selectedRoute, onEditMarker, onDelet
                   iconSize: [24, 24],
                   iconAnchor: [12, 12]
                 })}
+                eventHandlers={{
+                  click: () => {
+                    incrementMarkerView(marker.id);
+                    onMarkerClick?.(marker);
+                  },
+                }}
               >
                 <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
                   {marker.title}

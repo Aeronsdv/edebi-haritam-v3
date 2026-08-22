@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
+import { useAchievementToast } from "@/lib/hooks/useAchievementToast";
 import { LibraryFeedbackModal } from "@/components/library/LibraryFeedbackModal";
 import { useSearchParams } from "next/navigation";
 
@@ -425,6 +426,7 @@ export function CommunityLibrarySidebar({ works, loading, onOpenWork }: { works:
 
 export function CommunityLibraryPanel({ works, loading, error, currentUserId, isAdmin, onRefresh }: CommunityLibraryPanelProps) {
   const { toast } = useToast();
+  const { showAchievementToast } = useAchievementToast();
   const [categoryFilter, setCategoryFilter] = React.useState<LibraryCategory | "all">("all");
   const [statusFilter, setStatusFilter] = React.useState<LibraryStatusFilter>("all");
   const [ownershipFilter, setOwnershipFilter] = React.useState<LibraryOwnershipFilter>("all");
@@ -577,6 +579,9 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
           return null;
         }
         return res.json().then((payload) => {
+          if (payload?.unlockedAchievements && Array.isArray(payload.unlockedAchievements)) {
+            payload.unlockedAchievements.forEach((ach: any) => showAchievementToast(ach));
+          }
           if (payload?.pointsAwarded > 0) {
             toast({
               title: "Okuma puanı işlendi",
@@ -589,7 +594,7 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
       .catch(() => {
         viewedEntryIdsRef.current.delete(selectedEntry.id);
       });
-  }, [selectedWork, selectedEntry, onRefresh, toast]);
+  }, [selectedWork, selectedEntry, onRefresh, toast, showAchievementToast]);
 
   const openCreateModal = () => {
     setEditingEntry(null);

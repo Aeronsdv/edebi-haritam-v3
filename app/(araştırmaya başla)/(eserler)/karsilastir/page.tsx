@@ -148,7 +148,21 @@ export default function CompareWorksPage() {
   const [copied, setCopied] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const isInitialLoaded = useRef(false);
+
+  // Auto-scroll to results area when comparison is generated
+  useEffect(() => {
+    if (analysisResult && resultsRef.current) {
+      const timer = setTimeout(() => {
+        resultsRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [analysisResult]);
 
   // Load initial books from URL query param `ids` once on mount
   useEffect(() => {
@@ -576,7 +590,7 @@ Edebi Haritam - edebiharitam.com.tr`;
 
         {/* COMPARISON RESULTS CONTAINER */}
         {analysisResult && (
-          <div className="space-y-6 animate-in fade-in duration-300">
+          <div ref={resultsRef} className="space-y-6 animate-in fade-in duration-300 scroll-mt-6 md:scroll-mt-8">
             
             {/* OVERVIEW & ACTIONS CARD */}
             <div className="p-6 sm:p-8 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 space-y-4">

@@ -111,6 +111,22 @@ async function reviewClubRequest(formData: FormData) {
       }
     });
 
+    // Daily task & achievement tracking for club owner
+    try {
+      const { progressDailyTask } = await import("@/lib/daily-tasks");
+      await progressDailyTask(request.userId, "JOIN_CLUB");
+    } catch (taskErr) {
+      console.error("Daily task error for approved club owner:", taskErr);
+    }
+
+    try {
+      const { AchievementManager } = await import("@/lib/achievements/manager");
+      await AchievementManager.trackEvent(request.userId, 'CREATE_CLUB');
+      await AchievementManager.trackEvent(request.userId, 'JOIN_CLUB');
+    } catch (achErr) {
+      console.error("Achievement error for approved club owner:", achErr);
+    }
+
   } else {
     // Rejected
     await prisma.clubRequest.update({

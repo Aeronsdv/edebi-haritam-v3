@@ -24,8 +24,9 @@ import {
   RoutePickerModal,
   CollectionPickerModal,
 } from "@/components/community/ContentAttachmentPickers"
-import ai from "@/public/ai.gif"
 import { formatRelativeTime } from "@/lib/utils"
+import { libraryCategoryLabels } from "@/lib/community-library-types"
+import { PostMarkdownContent } from "@/components/community/PostMarkdownContent"
 
 // Harita bileşenini dinamik olarak yükle (SSR hatalarını önlemek için)
 const ClientMap = dynamic(
@@ -338,39 +339,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
 
 const renderPostContent = (text: string) => {
   if (!text) return null;
-  const parts = text.split(/(#[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_]+|@[a-zA-Z0-9ığüşöçİĞÜŞÖÇ_.-]+)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith("#")) {
-      return (
-        <span
-          key={i}
-          className="text-blue-500 hover:underline cursor-pointer font-medium"
-          onClick={(e) => {
-            e.stopPropagation();
-            window.location.href = `/topluluk?tag=${encodeURIComponent(part.substring(1))}`;
-          }}
-        >
-          {part}
-        </span>
-      );
-    }
-    if (part.startsWith("@")) {
-      return (
-        <span
-          key={i}
-          className="text-blue-500 dark:text-blue-400 hover:underline cursor-pointer font-medium"
-          onClick={(e) => {
-            e.stopPropagation();
-            const cleanName = part.substring(1);
-            window.location.href = `/kullanicilar/${encodeURIComponent(cleanName)}`;
-          }}
-        >
-          {part}
-        </span>
-      );
-    }
-    return part;
-  });
+  return <PostMarkdownContent content={text} />;
 };
 
 const formatCount = (count: number): string => {
@@ -566,6 +535,7 @@ export default function Home() {
   const [commentPollOptions, setCommentPollOptions] = React.useState<Record<string, string[]>>({})
   const [commentAttachedWork, setCommentAttachedWork] = React.useState<Record<string, any | null>>({})
   const [commentAttachedEntry, setCommentAttachedEntry] = React.useState<Record<string, any | null>>({})
+  const [commentContentDropdown, setCommentContentDropdown] = React.useState<Record<string, boolean>>({})
   const [libraryPickerActiveCommentPostId, setLibraryPickerActiveCommentPostId] = React.useState<string | null>(null)
   const activeCommentUploadPostId = React.useRef<string | null>(null)
   const commentImageInputRef = React.useRef<HTMLInputElement>(null)
@@ -578,6 +548,8 @@ export default function Home() {
   
   // Dedicated states for media modal comment editor
   const [libraryPickerSource, setLibraryPickerSource] = React.useState<"main" | "comment" | "media">("main")
+  const [pickerTarget, setPickerTarget] = React.useState<"main" | "media" | { type: "inline", postId: string }>("main")
+  const [mediaContentDropdown, setMediaContentDropdown] = React.useState<boolean>(false)
   const [mediaAttachedWork, setMediaAttachedWork] = React.useState<any | null>(null)
   const [mediaAttachedEntry, setMediaAttachedEntry] = React.useState<any | null>(null)
   const [mediaShowPollBuilder, setMediaShowPollBuilder] = React.useState<boolean>(false)
@@ -2368,7 +2340,7 @@ export default function Home() {
                                 </div>
                                 {/* Metin İçeriği */}
                                 {targetPost.content && (
-                                  <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap font-sans break-words w-full">
+                                  <div className="text-base leading-relaxed text-neutral-900 dark:text-neutral-100 font-sans break-words w-full">
                                     {renderPostContent(targetPost.content)}
                                   </div>
                                 )}
@@ -2811,16 +2783,99 @@ export default function Home() {
                                   )}
 
                                   {/* Alt Araç Barı ve Gönder Butonu */}
-                                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/5 dark:border-white/5">
-                                    <div className="flex items-center gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() => openCommentLibraryPicker(targetPost.id)}
-                                        className="flex items-center gap-1 px-2.5 py-1 rounded-full dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 transition-all font-semibold text-[10px] text-neutral-700 dark:text-neutral-200"
-                                      >
-                                        <Library size={11} />
-                                        <span>Eser</span>
-                                      </button>
+                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/5 dark:border-white/5 w-full">
+                                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                                      {/* İçerik Ekle Dropdown */}
+                                      <div className="relative">
+                                        <button
+                                          type="button"
+                                          onClick={() => setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: !prev[targetPost.id] }))}
+                                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${
+                                            commentAttachedWork[targetPost.id]
+                                              ? "bg-blue-600 text-white"
+                                              : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"
+                                          }`}
+                                        >
+                                          <Library size={12} className="text-blue-500 shrink-0" />
+                                          <span>İçerik</span>
+                                          <ChevronDown size={10} className={`transition-transform duration-200 shrink-0 ${commentContentDropdown[targetPost.id] ? "rotate-180" : ""}`} />
+                                        </button>
+
+                                        <AnimatePresence>
+                                          {commentContentDropdown[targetPost.id] && (
+                                            <>
+                                              <div className="fixed inset-0 z-[110]" onClick={() => setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }))} />
+                                              <motion.div
+                                                initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                                exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                                                transition={{ duration: 0.15 }}
+                                                className="absolute bottom-full left-0 mb-2 z-[120] min-w-[190px] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-2xl p-1.5 flex flex-col gap-0.5"
+                                              >
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }));
+                                                    openCommentLibraryPicker(targetPost.id);
+                                                  }}
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
+                                                >
+                                                  <Library size={13} className="text-blue-500 shrink-0" />
+                                                  <span>Kütüphaneden Eser</span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }));
+                                                    setPickerTarget({ type: "inline", postId: targetPost.id });
+                                                    setShowArtistPicker(true);
+                                                  }}
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 transition-colors text-left"
+                                                >
+                                                  <User size={13} className="text-amber-500 shrink-0" />
+                                                  <span>Yazar Ekle</span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }));
+                                                    setPickerTarget({ type: "inline", postId: targetPost.id });
+                                                    setShowBookPicker(true);
+                                                  }}
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left"
+                                                >
+                                                  <BookIcon size={13} className="text-emerald-500 shrink-0" />
+                                                  <span>Kitap Ekle</span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }));
+                                                    setPickerTarget({ type: "inline", postId: targetPost.id });
+                                                    setShowRoutePicker(true);
+                                                  }}
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-left"
+                                                >
+                                                  <Compass size={13} className="text-indigo-500 shrink-0" />
+                                                  <span>Rota Ekle</span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }));
+                                                    setPickerTarget({ type: "inline", postId: targetPost.id });
+                                                    setShowCollectionPicker(true);
+                                                  }}
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 transition-colors text-left"
+                                                >
+                                                  <FolderHeart size={13} className="text-rose-500 shrink-0" />
+                                                  <span>Koleksiyon Ekle</span>
+                                                </button>
+                                              </motion.div>
+                                            </>
+                                          )}
+                                        </AnimatePresence>
+                                      </div>
 
                                       <button
                                         type="button"
@@ -2829,12 +2884,12 @@ export default function Home() {
                                           commentImageInputRef.current?.click();
                                         }}
                                         disabled={commentUploadingImage[targetPost.id]}
-                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[10px] ${commentAttachedImage[targetPost.id] ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
+                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${commentAttachedImage[targetPost.id] ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
                                       >
                                         {commentUploadingImage[targetPost.id] ? (
                                           <Loader2 className="w-2.5 h-2.5 animate-spin" />
                                         ) : (
-                                          <ImageIcon size={11} />
+                                          <ImageIcon size={12} />
                                         )}
                                         <span>{commentUploadingImage[targetPost.id] ? "..." : "Görsel"}</span>
                                       </button>
@@ -2842,17 +2897,25 @@ export default function Home() {
                                       <button
                                         type="button"
                                         onClick={() => setCommentShowPollBuilder(prev => ({ ...prev, [targetPost.id]: !prev[targetPost.id] }))}
-                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[10px] ${commentShowPollBuilder[targetPost.id] ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
+                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${commentShowPollBuilder[targetPost.id] ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
                                       >
-                                        <BarChart3 size={11} />
+                                        <BarChart3 size={12} />
                                         <span>Anket</span>
                                       </button>
+
+                                      <PostComposeAIAssistant
+                                        content={newCommentText[targetPost.id] || ""}
+                                        setContent={(val) => setNewCommentText(prev => ({
+                                          ...prev,
+                                          [targetPost.id]: typeof val === "function" ? val(prev[targetPost.id] || "") : val
+                                        }))}
+                                      />
                                     </div>
 
                                     <button
                                       type="button"
                                       onClick={() => handlePublishComment(targetPost, post.id)}
-                                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-1.5 rounded-full text-xs flex items-center gap-1 transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0 ml-auto"
                                     >
                                       <span>Yanıtla</span>
                                       <SendHorizontal size={11} />
@@ -2910,7 +2973,7 @@ export default function Home() {
       {/* KÜTÜPHANE SEÇİCİ MODAL (Pop-up overlay) */}
       <AnimatePresence>
         {showLibraryPicker && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -2952,7 +3015,9 @@ export default function Home() {
                       <div className="flex items-center justify-between">
                         <div>
                           <h4 className="font-bold text-sm text-neutral-800 dark:text-white">{work.title}</h4>
-                          <span className="text-[10px] uppercase font-bold text-blue-500 capitalize">{work.category}</span>
+                          <span className="text-[10px] uppercase font-bold text-blue-500">
+                            {libraryCategoryLabels[work.category] || work.category}
+                          </span>
                         </div>
                         <button
                           type="button"
@@ -3029,164 +3094,118 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      {/* TWITTER TARZI RESİM GÖSTERİCİ MODAL (Media View Theater) */}
+      {/* TWITTER / INSTAGRAM TARZI RESİM GÖSTERİCİ MODAL (Media View Theater) */}
       <AnimatePresence>
         {activeMediaPostId && (() => {
           const targetPost = getMediaTargetPost();
           if (!targetPost) return null;
           
           return (
-            <div className="fixed inset-0 z-50 bg-black/95 flex flex-col md:flex-row overflow-hidden select-none animate-fade-in">
-              {/* Sol taraf: Görsel */}
-              <div 
-                className="relative flex items-center justify-center p-4 bg-black select-none group"
-                style={{
-                  width: isMobile ? '100%' : 'auto',
-                  height: isMobile ? '60vh' : '100%',
-                  flex: isMobile ? 'none' : '1 1 0%',
-                  minWidth: 0
-                }}
-              >
-                <button 
-                  onClick={() => setActiveMediaPostId(null)}
-                  className="absolute top-4 left-4 z-50 text-white/80 hover:text-white bg-black/40 hover:bg-black/75 p-3 rounded-full transition-all border border-white/10 "
-                >
-                  <X size={20} />
-                </button>
-                
-                {targetPost.image && (
-                  <img 
-                    src={targetPost.image} 
-                    alt="Gönderi görseli" 
-                    className="max-h-full max-w-full object-contain rounded-lg  transition-transform duration-300"
-                  />
-                )}
-
-                {/* Alt bar: Hızlı etkileşimler */}
-                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/60 backdrop-blur-md px-6 py-3 rounded-full flex items-center gap-8 border border-white/10 opacity-80 group-hover:opacity-100 transition-opacity ">
-                  {/* Beğeni */}
-                  <button
-                    onClick={() => handleLikePost(targetPost.id, targetPost.isComment)}
-                    className={`flex items-center gap-2 transition-colors cursor-pointer ${targetPost.isLiked ? "text-red-500" : "text-white/60 hover:text-white"}`}
-                  >
-                    <motion.div
-                      whileTap={{ scale: 1.4 }}
-                      transition={{ type: "spring", stiffness: 450, damping: 12 }}
+            <div className="fixed inset-0 z-50 bg-black/85 dark:bg-black/90 backdrop-blur-md flex items-center justify-center overflow-hidden select-none animate-fade-in">
+              
+              {/* MOBİL GÖRÜNÜM (md:hidden) -> Dikey, Temiz Akış (Header -> Foto -> Yazı -> Aksiyonlar -> Yorumlar -> Yorum Yazma Kutusu) */}
+              <div className="md:hidden flex flex-col w-full h-full bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white select-text">
+                {/* 1. Mobil Üst Çubuk (Sabit Header) */}
+                <div className="sticky top-0 z-30 flex items-center justify-between px-4 pt-20 pb-3.5 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-xl border-b border-neutral-200 dark:border-neutral-800 shadow-sm shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setActiveMediaPostId(null)}
+                      className="p-2 -ml-1.5 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition-colors"
+                      title="Kapat"
                     >
-                      <Heart className={`w-5 h-5 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
-                    </motion.div>
-                    <AnimatedCounter 
-                      count={targetPost.likesCount || 0} 
-                      className={`text-sm font-bold font-sans ${targetPost.isLiked ? "text-red-500 font-bold" : "text-white/60 font-bold"}`}
-                      containerClass="h-5 w-8"
-                    />
-                  </button>
+                      <X size={20} />
+                    </button>
 
-                  {/* Yorum */}
-                  <button
-                    onClick={() => {
-                      const el = document.getElementById("media-comment-input");
-                      if (el) el.focus();
-                    }}
-                    className="flex items-center gap-2 text-white/60 hover:text-white transition-colors cursor-pointer"
-                  >
-                    <motion.div
-                      whileHover={{ scale: 1.15 }}
-                      whileTap={{ scale: 0.9 }}
+                    {/* Profil Bilgisi */}
+                    <div 
+                      onClick={() => {
+                        setActiveMediaPostId(null);
+                        router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
+                      }}
+                      className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-85"
                     >
-                      <MessageCircle className="w-5 h-5" />
-                    </motion.div>
-                    <AnimatedCounter 
-                      count={targetPost.commentsCount || 0} 
-                      className="text-sm font-bold font-sans text-white/60 font-bold"
-                      containerClass="h-5 w-8"
-                    />
-                  </button>
+                      <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-1 ring-black/5 dark:ring-white/10">
+                        {targetPost.author.image ? (
+                          <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                            {targetPost.author.name.substring(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate leading-tight">
+                          {shortenName(targetPost.author.name)}
+                        </h4>
+                        <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                          @{targetPost.author.username}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
 
-                  {/* Repost */}
                   <button
-                    onClick={() => handleRepostPost(targetPost.id, targetPost.isComment)}
-                    className={`flex items-center gap-2 transition-colors cursor-pointer ${targetPost.isReposted ? "text-emerald-500" : "text-white/60 hover:text-white"}`}
+                    type="button"
+                    onClick={() => handleSharePost(targetPost)}
+                    className="p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-400 transition-colors"
+                    title="Paylaş"
                   >
-                    <motion.div
-                      whileTap={{ rotate: 180, scale: 1.2 }}
-                      transition={{ type: "spring", stiffness: 300, damping: 15 }}
-                    >
-                      <Repeat2 className="w-5 h-5" />
-                    </motion.div>
-                    <AnimatedCounter 
-                      count={targetPost.repostsCount || 0} 
-                      className={`text-sm font-bold font-sans ${targetPost.isReposted ? "text-emerald-500 font-bold" : "text-white/60 font-bold"}`}
-                      containerClass="h-5 w-8"
-                    />
-                  </button>
-
-                  {/* Yer İşareti */}
-                  <button
-                    onClick={() => handleBookmarkPost(targetPost.id, targetPost.isComment)}
-                    className={`flex items-center gap-2 transition-colors cursor-pointer ${targetPost.isBookmarked ? "text-amber-500" : "text-white/60 hover:text-white"}`}
-                  >
-                    <motion.div
-                      whileTap={{ scale: 1.3 }}
-                      transition={{ type: "spring", stiffness: 450, damping: 12 }}
-                    >
-                      <Bookmark className={`w-5 h-5 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
-                    </motion.div>
+                    <Share2 size={18} />
                   </button>
                 </div>
-              </div>
 
-              {/* Sağ taraf: Detaylar ve Yorumlar */}
-              <div 
-                className="bg-white/50 dark:bg-black/50 backdrop-blur-xl border-t md:border-t-0 md:border-l border-neutral-200/50 dark:border-white/5 flex flex-col select-text overflow-hidden "
-                style={{
-                  width: isMobile ? '100%' : '450px',
-                  minWidth: isMobile ? '100%' : '450px',
-                  maxWidth: isMobile ? '100%' : '450px',
-                  height: isMobile ? '40vh' : '100%',
-                  flexShrink: 0
-                }}
-              >
-                {/* Orijinal Gönderi Kartı (Header) */}
-                <div className="p-5 border-b border-neutral-100/50 dark:border-white/5 shrink-0 max-h-[40%] overflow-y-auto">
-                  <div className="flex items-center gap-3">
-                    <div 
-                      onClick={() => {
-                        setActiveMediaPostId(null);
-                        router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
-                      }}
-                      className="w-11 h-11 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20 hover:opacity-85 cursor-pointer transition-opacity"
-                    >
-                      {targetPost.author.image ? (
-                        <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
-                          {targetPost.author.name.substring(0, 2).toUpperCase()}
-                        </div>
-                      )}
+                {/* 2. Mobil Kaydırılabilir Gövde (Fotoğraf -> Yazı -> Butonlar -> Yorumlar) */}
+                <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
+                  {/* Fotoğraf */}
+                  {targetPost.image && (
+                    <div className="w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-center shadow-sm">
+                      <img 
+                        src={targetPost.image} 
+                        alt="Gönderi görseli" 
+                        className="w-full max-h-[60vh] object-contain"
+                      />
                     </div>
-                    <div 
-                      onClick={() => {
-                        setActiveMediaPostId(null);
-                        router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
-                      }}
-                      className="flex-1 min-w-0 hover:opacity-80 cursor-pointer"
-                    >
-                      <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
-                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">@{targetPost.author.username}</p>
+                  )}
+
+                  {/* Gönderi Metni */}
+                  {targetPost.content && (
+                    <div className="text-sm leading-relaxed text-neutral-900 dark:text-neutral-100 font-sans break-words px-0.5">
+                      {renderPostContent(targetPost.content)}
                     </div>
-                  </div>
+                  )}
 
-                  <div className="mt-3 text-[13px] text-neutral-800 dark:text-neutral-200 whitespace-pre-wrap font-sans leading-relaxed">
-                    {renderPostContent(targetPost.content)}
-                  </div>
+                  {/* Ekli Kütüphane Eseri */}
+                  {(targetPost.attachedWork || targetPost.attachedEntry) && (
+                    <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3.5 flex flex-col gap-1.5 shadow-sm">
+                      <div className="flex items-center gap-1.5 text-xs text-blue-500 font-bold uppercase tracking-wider">
+                        <BookOpen size={13} />
+                        <span>Kütüphane Önerisi</span>
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-neutral-900 dark:text-white">
+                          {targetPost.attachedEntry ? targetPost.attachedEntry.title : targetPost.attachedWork?.title}
+                        </h4>
+                        {targetPost.attachedEntry ? (
+                          <p className="text-[11px] text-neutral-500 mt-0.5">
+                            Bölüm {targetPost.attachedEntry.episode || 1} (Sezon {targetPost.attachedEntry.season || 1})
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-neutral-500 mt-0.5 capitalize">
+                            Kategori: {targetPost.attachedWork?.category}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
+                  {/* Anket */}
                   {targetPost.poll && (
-                    <div className="mt-3 p-3 bg-neutral-50 dark:bg-neutral-900/50 rounded-xl border border-neutral-200/60 dark:border-white/5 flex flex-col gap-2">
-                      <p className="font-bold text-xs text-neutral-800 dark:text-white">{targetPost.poll.question}</p>
+                    <div className="p-3.5 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
+                      <p className="font-bold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
                       <div className="flex flex-col gap-1.5">
-                        {targetPost.poll.options.map(opt => (
-                          <div key={opt.id} className="text-xs flex justify-between font-semibold">
+                        {targetPost.poll.options.map((opt: any) => (
+                          <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">
                             <span>{opt.label}</span>
                             <span>%{opt.percentage}</span>
                           </div>
@@ -3195,377 +3214,221 @@ export default function Home() {
                     </div>
                   )}
 
-                  {/* Tarih ve Görüntülenme (Twitter/X Tarzı) */}
-                  <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1 mt-3 pt-3 border-t border-black/10 dark:border-white/10 font-sans">
+                  {/* Tarih ve Görüntülenme */}
+                  <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-2 border-t border-neutral-200 dark:border-neutral-800 font-sans">
                     <span>{formatFullDateTime(targetPost.createdAt)}</span>
-                    <span className="mx-1 text-neutral-300 dark:text-neutral-700 font-bold">·</span>
+                    <span className="text-neutral-400 dark:text-neutral-600 font-bold">·</span>
                     <span className="font-bold text-neutral-800 dark:text-neutral-200">
                       {formatCount(targetPost.views || 0)}
                     </span>
-                    <span className="text-neutral-500 dark:text-neutral-400">Views</span>
+                    <span>Görüntülenme</span>
                   </div>
 
-                  {/* Aksiyon Barı */}
-                  <div className="flex items-center justify-between w-full mt-3 pt-3 border-t border-neutral-200/50 dark:border-white/5 text-[11px] text-neutral-500 dark:text-neutral-400" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center gap-4">
-                      {/* Beğenme Butonu */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleLikePost(targetPost.id, targetPost.isComment);
-                        }}
-                        className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isLiked ? "text-red-500" : "hover:text-red-500 text-neutral-400"}`}
-                      >
-                        <motion.div
-                          whileTap={{ scale: 1.4 }}
-                          transition={{ type: "spring", stiffness: 450, damping: 12 }}
-                        >
-                          <Heart className={`w-3.5 h-3.5 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
-                        </motion.div>
-                        <AnimatedCounter 
-                          count={targetPost.likesCount || 0} 
-                          className={`font-bold font-sans text-[10px] ${targetPost.isLiked ? "text-red-500 font-bold" : "text-neutral-400 font-bold"}`}
-                          containerClass="h-4 w-5"
-                        />
-                      </button>
+                  {/* Aksiyon Butonları Çubuğu */}
+                  <div className="flex items-center justify-between px-2 py-3 border-y border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400">
+                    {/* Beğeni */}
+                    <button
+                      type="button"
+                      onClick={() => handleLikePost(targetPost.id, targetPost.isComment)}
+                      className={`flex items-center gap-1 text-xs font-semibold ${targetPost.isLiked ? "text-red-500" : "hover:text-red-500"}`}
+                    >
+                      <Heart className={`w-4 h-4 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                      <span>{formatCount(targetPost.likesCount || 0)}</span>
+                    </button>
 
-                      {/* Yanıtla Butonu */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const el = document.getElementById("media-comment-input");
-                          if (el) el.focus();
-                        }}
-                        className="flex items-center gap-1 transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
-                      >
-                        <motion.div
-                          whileHover={{ scale: 1.15 }}
-                          whileTap={{ scale: 0.9 }}
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                        </motion.div>
-                        <AnimatedCounter 
-                          count={targetPost.commentsCount || 0} 
-                          className="font-bold font-sans text-[10px] text-neutral-400 font-bold"
-                          containerClass="h-4 w-5"
-                        />
-                      </button>
+                    {/* Yorum */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const el = document.getElementById("mobile-media-comment-input");
+                        if (el) el.focus();
+                      }}
+                      className="flex items-center gap-1 text-xs font-semibold hover:text-blue-500"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>{formatCount(targetPost.commentsCount || 0)}</span>
+                    </button>
 
-                      {/* Repost Butonu */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleRepostPost(targetPost.id, targetPost.isComment);
-                        }}
-                        className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isReposted ? "text-emerald-500" : "hover:text-emerald-500 text-neutral-400"}`}
-                      >
-                        <motion.div
-                          whileTap={{ rotate: 180, scale: 1.2 }}
-                          transition={{ type: "spring", stiffness: 300, damping: 15 }}
-                        >
-                          <Repeat2 className="w-3.5 h-3.5" />
-                        </motion.div>
-                        <AnimatedCounter 
-                          count={targetPost.repostsCount || 0} 
-                          className={`font-bold font-sans text-[10px] ${targetPost.isReposted ? "text-emerald-500 font-bold" : "text-neutral-400 font-bold"}`}
-                          containerClass="h-4 w-5"
-                        />
-                      </button>
-                    </div>
+                    {/* Repost */}
+                    <button
+                      type="button"
+                      onClick={() => handleRepostPost(targetPost.id, targetPost.isComment)}
+                      className={`flex items-center gap-1 text-xs font-semibold ${targetPost.isReposted ? "text-emerald-500" : "hover:text-emerald-500"}`}
+                    >
+                      <Repeat2 className={`w-4 h-4 ${targetPost.isReposted ? "text-emerald-500" : ""}`} />
+                      <span>{formatCount(targetPost.repostsCount || 0)}</span>
+                    </button>
 
-                    <div className="flex items-center gap-3">
-                      {/* Bookmark */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleBookmarkPost(targetPost.id, targetPost.isComment);
-                        }}
-                        className={`flex items-center transition-colors cursor-pointer ${targetPost.isBookmarked ? "text-amber-500" : "hover:text-amber-500 text-neutral-400"}`}
-                      >
-                        <motion.div
-                          whileTap={{ scale: 1.3 }}
-                          transition={{ type: "spring", stiffness: 450, damping: 12 }}
-                        >
-                          <Bookmark className={`w-3.5 h-3.5 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
-                        </motion.div>
-                      </button>
+                    {/* Bookmark */}
+                    <button
+                      type="button"
+                      onClick={() => handleBookmarkPost(targetPost.id, targetPost.isComment)}
+                      className={`flex items-center text-xs font-semibold ${targetPost.isBookmarked ? "text-amber-500" : "hover:text-amber-500"}`}
+                    >
+                      <Bookmark className={`w-4 h-4 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+                    </button>
 
-                      {/* Paylaş */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSharePost(targetPost);
-                        }}
-                        className="flex items-center transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
-                      >
-                        <motion.div
-                          whileTap={{ scale: 0.9 }}
-                        >
-                          <Share2 className="w-3.5 h-3.5" />
-                        </motion.div>
-                      </button>
-                    </div>
+                    {/* Paylaş */}
+                    <button
+                      type="button"
+                      onClick={() => handleSharePost(targetPost)}
+                      className="flex items-center text-xs font-semibold hover:text-blue-500"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
                   </div>
-                </div>
 
-                {/* Yorumlar Listesi */}
-                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-1">
-                  <div className="flex items-center justify-between mb-2">
-                    <h5 className="text-[11px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">Yanıtlar</h5>
-                    <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full">{mediaComments.length}</span>
-                  </div>
-                  {loadingMediaComments ? (
-                    <div className="flex flex-col items-center justify-center py-12 gap-3">
-                      <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-                      <span className="text-xs text-neutral-500">Yanıtlar yükleniyor...</span>
+                  {/* Yanıtlar Bölümü */}
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center justify-between">
+                      <h5 className="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                        Yanıtlar ({mediaComments.length})
+                      </h5>
                     </div>
-                  ) : mediaComments.length > 0 ? (
-                    mediaComments.map((comment) => (
-                      <div 
-                        key={comment.id} 
-                        className="group/comment p-3 rounded-2xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer animate-fade-in"
-                        onClick={() => {
-                          setActiveMediaPostId(null);
-                          router.push(`/topluluk/${comment.id}`);
-                        }}
-                      >
-                        <div className="flex gap-3 items-start">
-                          <div 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveMediaPostId(null);
-                              router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
-                            }}
-                            className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-violet-500 shrink-0 hover:opacity-85 cursor-pointer transition-opacity"
-                          >
-                            {comment.author.image ? (
-                              <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
-                                {comment.author.name.substring(0, 2).toUpperCase()}
-                              </div>
-                            )}
+
+                    {loadingMediaComments ? (
+                      <div className="flex items-center justify-center py-6 gap-2 text-xs text-neutral-500">
+                        <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
+                        <span>Yanıtlar yükleniyor...</span>
+                      </div>
+                    ) : mediaComments.length > 0 ? (
+                      mediaComments.map((comment) => (
+                        <div 
+                          key={comment.id}
+                          className="p-3 rounded-2xl bg-neutral-50/70 dark:bg-neutral-900/40 border border-neutral-200/60 dark:border-neutral-800 space-y-2 cursor-pointer hover:bg-neutral-100/80 dark:hover:bg-neutral-900/70 transition-colors"
+                          onClick={() => {
+                            setActiveMediaPostId(null);
+                            router.push(`/topluluk/${comment.id}`);
+                          }}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
+                              {comment.author.image ? (
+                                <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                  {comment.author.name.substring(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <span className="text-xs font-bold text-neutral-900 dark:text-white truncate block">
+                                {shortenName(comment.author.name)}
+                              </span>
+                            </div>
+                            <span className="text-[10px] text-neutral-400">
+                              {formatRelativeTime(comment.createdAt)}
+                            </span>
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <div 
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveMediaPostId(null);
-                                router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
-                              }}
-                              className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
+
+                          <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed font-sans pl-9">
+                            {comment.content}
+                          </p>
+
+                          {comment.image && (
+                            <div className="pl-9 mt-1 max-h-40 rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800">
+                              <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover" />
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-end gap-3 pl-9 pt-1 text-[11px] text-neutral-500 dark:text-neutral-400" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              onClick={() => handleLikeComment(comment.id)}
+                              className={`flex items-center gap-1 ${comment.isLiked ? "text-red-500" : "hover:text-red-500"}`}
                             >
-                              <span className="text-xs font-bold text-neutral-800 dark:text-white truncate">{shortenName(comment.author.name)}</span>
-                              <span className="text-[10px] text-neutral-400">·</span>
-                              <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
-                            </div>
-                            <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1 leading-relaxed font-sans">{comment.content}</p>
-
-                            {/* Yorum Görseli */}
-                            {comment.image && (
-                              <div 
-                                className="mt-2 rounded-lg overflow-hidden max-h-48 cursor-zoom-in border border-neutral-200/60 dark:border-neutral-700/40"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setActiveMediaPostId(null);
-                                  router.push(`/topluluk/${comment.id}`);
-                                }}
-                              >
-                                <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" />
-                              </div>
-                            )}
-
-                            {/* Aksiyon Barı */}
-                            <div className="flex items-center justify-between w-full mt-3 text-[11px] text-neutral-500 dark:text-neutral-400" onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center gap-4">
-                                {/* Beğenme Butonu */}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleLikeComment(comment.id);
-                                  }}
-                                  className={`flex items-center gap-1 transition-colors cursor-pointer ${comment.isLiked ? "text-red-500" : "hover:text-red-500 text-neutral-400"}`}
-                                >
-                                  <motion.div
-                                    whileTap={{ scale: 1.4 }}
-                                    transition={{ type: "spring", stiffness: 450, damping: 12 }}
-                                  >
-                                    <Heart className={`w-3.5 h-3.5 ${comment.isLiked ? "fill-red-500 text-red-500" : ""}`} />
-                                  </motion.div>
-                                  <AnimatedCounter 
-                                    count={comment.likesCount || 0} 
-                                    className={`font-bold font-sans text-[10px] ${comment.isLiked ? "text-red-500 font-bold" : "text-neutral-400 font-bold"}`}
-                                    containerClass="h-4 w-5"
-                                  />
-                                </button>
-
-                                {/* Yanıtla Butonu */}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setMediaReplyToComment(comment);
-                                    const el = document.getElementById("media-comment-input");
-                                    if (el) {
-                                      el.focus();
-                                      setMediaCommentText(prev => prev.startsWith(`@${comment.author.username} `) ? prev : `@${comment.author.username} ` + prev);
-                                    }
-                                  }}
-                                  className="flex items-center gap-1 transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
-                                >
-                                  <motion.div
-                                    whileHover={{ scale: 1.15 }}
-                                    whileTap={{ scale: 0.9 }}
-                                  >
-                                    <MessageCircle className="w-3.5 h-3.5" />
-                                  </motion.div>
-                                  <AnimatedCounter 
-                                    count={comment.repliesCount || 0} 
-                                    className="font-bold font-sans text-[10px] text-neutral-400 font-bold"
-                                    containerClass="h-4 w-5"
-                                  />
-                                </button>
-
-                                {/* Repost Butonu */}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleRepostComment(comment.id);
-                                  }}
-                                  className={`flex items-center gap-1 transition-colors cursor-pointer ${comment.isReposted ? "text-emerald-500" : "hover:text-emerald-500 text-neutral-400"}`}
-                                >
-                                  <motion.div
-                                    whileTap={{ rotate: 180, scale: 1.2 }}
-                                    transition={{ type: "spring", stiffness: 300, damping: 15 }}
-                                  >
-                                    <Repeat2 className="w-3.5 h-3.5" />
-                                  </motion.div>
-                                  <AnimatedCounter 
-                                    count={comment.repostsCount || 0} 
-                                    className={`font-bold font-sans text-[10px] ${comment.isReposted ? "text-emerald-500 font-bold" : "text-neutral-400 font-bold"}`}
-                                    containerClass="h-4 w-5"
-                                  />
-                                </button>
-                              </div>
-
-                              <div className="flex items-center gap-3">
-                                {/* Bookmark */}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleBookmarkComment(comment.id);
-                                  }}
-                                  className={`flex items-center transition-colors cursor-pointer ${comment.isBookmarked ? "text-amber-500" : "hover:text-amber-500 text-neutral-400"}`}
-                                >
-                                  <motion.div
-                                    whileTap={{ scale: 1.3 }}
-                                    transition={{ type: "spring", stiffness: 450, damping: 12 }}
-                                  >
-                                    <Bookmark className={`w-3.5 h-3.5 ${comment.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
-                                  </motion.div>
-                                </button>
-
-                                {/* Paylaş */}
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleShareComment(comment);
-                                  }}
-                                  className="flex items-center transition-colors hover:text-blue-500 text-neutral-400 cursor-pointer"
-                                >
-                                  <motion.div
-                                    whileTap={{ scale: 0.9 }}
-                                  >
-                                    <Share2 className="w-3.5 h-3.5" />
-                                  </motion.div>
-                                </button>
-                              </div>
-                            </div>
+                              <Heart className={`w-3.5 h-3.5 ${comment.isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                              <span>{comment.likesCount || 0}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMediaReplyToComment(comment);
+                                const el = document.getElementById("mobile-media-comment-input");
+                                if (el) {
+                                  el.focus();
+                                  setMediaCommentText(prev => prev.startsWith(`@${comment.author.username} `) ? prev : `@${comment.author.username} ` + prev);
+                                }
+                              }}
+                              className="hover:text-blue-500 flex items-center gap-1"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>{comment.repliesCount || 0}</span>
+                            </button>
                           </div>
                         </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-6 text-xs text-neutral-400">
+                        Henüz yanıt yok. İlk yanıtı sen yaz!
                       </div>
-                    ))
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-12 gap-3 text-neutral-400">
-                      <MessageCircle className="w-8 h-8 opacity-30" />
-                      <span className="text-xs font-medium">Henüz yanıt yok. İlk yanıtı sen yaz!</span>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
 
-                {/* Yorum Yazma Alanı */}
-                                 <div className="p-4 border-t border-neutral-100/50 dark:border-white/5 bg-neutral-50/50 dark:bg-zinc-900/40 flex flex-col shrink-0 backdrop-blur-md">
-                                   {mediaReplyToComment && (
-                                     <div className="flex items-center justify-between bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2 self-start animate-fade-in">
-                                       <span>@{mediaReplyToComment.author.name || "Kullanıcı"} kullanıcısına yanıt veriyorsunuz</span>
-                                       <button
-                                         type="button"
-                                         onClick={() => setMediaReplyToComment(null)}
-                                         className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1.5"
-                                       >
-                                         <X size={10} />
-                                       </button>
-                                     </div>
-                                   )}
-                                   {/* Hidden Image Input */}
-                  <input
-                    type="file"
-                    ref={mediaImageInputRef}
-                    onChange={handleMediaImageUpload}
-                    accept="image/*"
-                    className="hidden"
-                  />
-
-                  {/* Attachment Previews */}
-                  {mediaAttachedImage && (
-                    <div className="relative rounded-xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[140px] bg-black/5 dark:bg-white/5 flex items-center justify-center group/img self-start max-w-full mb-2">
-                      <img src={mediaAttachedImage} alt="Yüklenen görsel" className="max-h-[140px] object-contain rounded-xl" />
+                {/* 3. Mobil Alt Sabit Yorum Yazma Kutusu */}
+                <div className="sticky bottom-0 z-30 p-3 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-xl border-t border-neutral-200 dark:border-neutral-800 shadow-lg shrink-0">
+                  {mediaReplyToComment && (
+                    <div className="flex items-center justify-between bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2 self-start">
+                      <span>@{mediaReplyToComment.author.name || "Kullanıcı"} kullanıcısına yanıt veriyorsunuz</span>
                       <button
                         type="button"
-                        onClick={() => setMediaAttachedImage(null)}
-                        className="absolute top-1.5 right-1.5 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-all "
-                        title="Görseli kaldır"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  )}
-
-                  {(mediaAttachedWork || mediaAttachedEntry) && (
-                    <div className="flex items-center gap-1.5 self-start bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2">
-                      <BookOpen size={12} className="shrink-0" />
-                      <span className="truncate max-w-[180px]">
-                        Ekli: {mediaAttachedEntry ? `"${mediaAttachedEntry.title}"` : `"${mediaAttachedWork?.title}"`}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => { setMediaAttachedWork(null); setMediaAttachedEntry(null); }}
-                        className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-0.5"
+                        onClick={() => setMediaReplyToComment(null)}
+                        className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1.5"
                       >
                         <X size={10} />
                       </button>
                     </div>
                   )}
 
+                  {/* Ekli Kütüphane Eseri Rozeti */}
+                  {(mediaAttachedWork || mediaAttachedEntry) && (
+                    <div className="flex items-center gap-2 self-start bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2">
+                      <BookOpen size={12} className="shrink-0" />
+                      <span>
+                        Ekli: {mediaAttachedEntry ? `"${mediaAttachedEntry.title}" (Bölüm)` : `"${mediaAttachedWork?.title}" (Eser)`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMediaAttachedWork(null);
+                          setMediaAttachedEntry(null);
+                        }}
+                        className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1"
+                      >
+                        <X size={10} />
+                      </button>
+                    </div>
+                  )}
+
+                  {mediaAttachedImage && (
+                    <div className="relative rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 max-h-[100px] bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center mb-2 self-start">
+                      <img src={mediaAttachedImage} alt="Görsel" className="max-h-[100px] object-contain rounded-xl" />
+                      <button
+                        type="button"
+                        onClick={() => setMediaAttachedImage(null)}
+                        className="absolute top-1 right-1 bg-black/70 hover:bg-black/90 text-white rounded-full p-1 transition-all"
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Mobil Anket Oluşturucu */}
                   {mediaShowPollBuilder && (
-                    <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-3 flex flex-col gap-2 mb-2 w-full text-xs">
-                      <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-1.5">
+                    <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-2.5 flex flex-col gap-1.5 mb-2">
+                      <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-1">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
                         <button
                           type="button"
-                          onClick={() => { setMediaShowPollBuilder(false); setMediaPollQuestion(""); setMediaPollOptions(["", ""]) }}
+                          onClick={() => {
+                            setMediaShowPollBuilder(false);
+                            setMediaPollQuestion("");
+                            setMediaPollOptions(["", ""]);
+                          }}
                           className="hover:bg-black/10 dark:hover:bg-white/10 rounded-full p-0.5 transition-colors"
                         >
-                          <X size={14} />
+                          <X size={12} />
                         </button>
                       </div>
 
@@ -3574,26 +3437,26 @@ export default function Home() {
                         placeholder="Bir soru sor..."
                         value={mediaPollQuestion}
                         onChange={(e) => setMediaPollQuestion(e.target.value)}
-                        className="bg-white dark:bg-neutral-800 text-xs font-semibold rounded-lg px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
+                        className="bg-white dark:bg-neutral-800 text-xs font-semibold rounded-lg px-2.5 py-1 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
                       />
 
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-col gap-1">
                         {mediaPollOptions.map((option, index) => (
-                          <div key={index} className="flex items-center gap-1.5">
+                          <div key={index} className="flex items-center gap-1">
                             <input
                               type="text"
                               placeholder={`Seçenek ${index + 1}`}
                               value={option}
                               onChange={(e) => handleMediaPollOptionChange(index, e.target.value)}
-                              className="flex-1 bg-white dark:bg-neutral-800 text-[11px] rounded-lg px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
+                              className="flex-1 bg-white dark:bg-neutral-800 text-[10px] rounded-lg px-2 py-1 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
                             />
                             {mediaPollOptions.length > 2 && (
                               <button
                                 type="button"
                                 onClick={() => handleMediaRemovePollOption(index)}
-                                className="text-red-500 hover:bg-red-500/10 rounded-lg p-1.5 transition-colors"
+                                className="text-red-500 hover:bg-red-500/10 rounded-md p-1 transition-colors"
                               >
-                                <X size={12} />
+                                <X size={10} />
                               </button>
                             )}
                           </div>
@@ -3604,7 +3467,7 @@ export default function Home() {
                         <button
                           type="button"
                           onClick={handleMediaAddPollOption}
-                          className="self-start flex items-center gap-1 text-[10px] font-semibold text-blue-500 hover:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 px-2 py-1 rounded-lg transition-all"
+                          className="self-start flex items-center gap-1 text-[10px] font-semibold text-blue-500 hover:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 px-2 py-0.5 rounded-md transition-all"
                         >
                           <Plus size={10} /> Seçenek Ekle
                         </button>
@@ -3612,61 +3475,714 @@ export default function Home() {
                     </div>
                   )}
 
-                  {/* Main Input Textarea */}
-                  <textarea
-                    id="media-comment-input"
-                    placeholder="Yanıtını paylaş..."
-                    value={mediaCommentText}
-                    onChange={(e) => setMediaCommentText(e.target.value)}
-                    className="w-full text-sm rounded-2xl px-4 py-3 bg-black/5 dark:bg-white/5 focus:bg-black/10 dark:focus:bg-white/10 outline-none border border-black/5 dark:border-white/5 focus:border-indigo-500/30 text-neutral-800 dark:text-white transition-all placeholder:text-neutral-400 dark:placeholder:text-neutral-500 resize-none min-h-[60px] font-sans"
-                  />
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 select-none">
+                      {session?.user?.image ? (
+                        <img src={session.user.image} alt={session.user.name || "Profil"} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                          {session?.user?.name ? session.user.name.substring(0, 2).toUpperCase() : "ME"}
+                        </div>
+                      )}
+                    </div>
 
-                  {/* Actions Toolbar */}
-                  <div className="flex items-center justify-between w-full mt-2.5 pt-2.5 border-t border-black/5 dark:border-white/5">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openLibraryPicker("media")}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-full dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 transition-all font-semibold text-[9px] dark:text-neutral-900 text-white hover:scale-105 active:scale-95"
-                      >
-                        <Library size={10} />
-                        <span>Eser</span>
-                      </button>
+                    <input
+                      id="mobile-media-comment-input"
+                      type="text"
+                      placeholder="Yanıtını paylaş..."
+                      value={mediaCommentText}
+                      onChange={(e) => setMediaCommentText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          handlePublishMediaComment(targetPost.id);
+                        }
+                      }}
+                      className="flex-1 text-xs rounded-full px-3.5 py-2 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 focus:border-blue-500 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => handlePublishMediaComment(targetPost.id)}
+                      disabled={mediaCommentText.trim() === "" && !mediaAttachedImage && !mediaShowPollBuilder}
+                      className="p-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-full transition-all shrink-0"
+                    >
+                      <SendHorizontal size={16} />
+                    </button>
+                  </div>
+
+                  {/* Mobil Alt Araç Çubuğu: İçerik Ekle, Görsel, Anket, AI */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-neutral-200 dark:border-neutral-800 w-full">
+                    <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                      {/* İçerik Ekle Dropdown */}
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => setMediaContentDropdown(!mediaContentDropdown)}
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${
+                            mediaAttachedWork
+                              ? "bg-blue-600 text-white"
+                              : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"
+                          }`}
+                        >
+                          <Library size={12} className="text-blue-500 shrink-0" />
+                          <span>İçerik</span>
+                          <ChevronDown size={10} className={`transition-transform duration-200 shrink-0 ${mediaContentDropdown ? "rotate-180" : ""}`} />
+                        </button>
+
+                        <AnimatePresence>
+                          {mediaContentDropdown && (
+                            <>
+                              <div className="fixed inset-0 z-[110]" onClick={() => setMediaContentDropdown(false)} />
+                              <motion.div
+                                initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                                transition={{ duration: 0.15 }}
+                                className="absolute bottom-full left-0 mb-2 z-[120] min-w-[190px] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-2xl p-1.5 flex flex-col gap-0.5"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMediaContentDropdown(false);
+                                    openLibraryPicker("media");
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
+                                >
+                                  <Library size={13} className="text-blue-500 shrink-0" />
+                                  <span>Kütüphaneden Eser</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMediaContentDropdown(false);
+                                    setPickerTarget("media");
+                                    setShowArtistPicker(true);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 transition-colors text-left"
+                                >
+                                  <User size={13} className="text-amber-500 shrink-0" />
+                                  <span>Yazar Ekle</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMediaContentDropdown(false);
+                                    setPickerTarget("media");
+                                    setShowBookPicker(true);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left"
+                                >
+                                  <BookIcon size={13} className="text-emerald-500 shrink-0" />
+                                  <span>Kitap Ekle</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMediaContentDropdown(false);
+                                    setPickerTarget("media");
+                                    setShowRoutePicker(true);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-left"
+                                >
+                                  <Compass size={13} className="text-indigo-500 shrink-0" />
+                                  <span>Rota Ekle</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMediaContentDropdown(false);
+                                    setPickerTarget("media");
+                                    setShowCollectionPicker(true);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 transition-colors text-left"
+                                >
+                                  <FolderHeart size={13} className="text-rose-500 shrink-0" />
+                                  <span>Koleksiyon Ekle</span>
+                                </button>
+                              </motion.div>
+                            </>
+                          )}
+                        </AnimatePresence>
+                      </div>
 
                       <button
                         type="button"
                         onClick={() => mediaImageInputRef.current?.click()}
                         disabled={mediaUploadingImage}
-                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all font-semibold text-[9px] hover:scale-105 active:scale-95 ${mediaAttachedImage ? "bg-indigo-600 text-white" : "dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 dark:text-neutral-900 text-white"}`}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaAttachedImage ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
                       >
-                        {mediaUploadingImage ? (
-                          <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                        ) : (
-                          <ImageIcon size={10} />
-                        )}
+                        {mediaUploadingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon size={12} />}
                         <span>Görsel</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setMediaShowPollBuilder(!mediaShowPollBuilder)}
-                        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all font-semibold text-[9px] hover:scale-105 active:scale-95 ${mediaShowPollBuilder ? "bg-indigo-600 text-white" : "dark:bg-white bg-black hover:bg-black/10 dark:hover:bg-white/20 dark:text-neutral-900 text-white"}`}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaShowPollBuilder ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
                       >
-                        <BarChart3 size={10} />
+                        <BarChart3 size={12} />
                         <span>Anket</span>
                       </button>
                     </div>
 
-                    <button
-                      onClick={() => handlePublishMediaComment(targetPost.id)}
-                      disabled={mediaCommentText.trim() === "" && !mediaAttachedImage && !(mediaShowPollBuilder && mediaPollQuestion.trim() !== "")}
-                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:hover:bg-indigo-600 text-white rounded-full py-2 px-5 text-xs font-semibold hover:scale-105 active:scale-95 transition-all"
-                    >
-                      Yanıtla
-                    </button>
+                    <PostComposeAIAssistant
+                      content={mediaCommentText}
+                      setContent={setMediaCommentText}
+                    />
                   </div>
                 </div>
               </div>
+
+              {/* MASAÜSTÜ GÖRÜNÜM (hidden md:flex) -> Yan Yana Twitter / Sinema Tiyatro Modu */}
+              <div className="hidden md:flex w-full h-full max-w-7xl max-h-[92vh] m-4 rounded-3xl overflow-hidden border border-neutral-300/80 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl">
+                {/* Sol Taraf: Görsel Tiyatrosu */}
+                <div className="relative flex-1 bg-neutral-100/90 dark:bg-neutral-950 flex items-center justify-center p-6 select-none group min-w-0">
+                  <button 
+                    onClick={() => setActiveMediaPostId(null)}
+                    className="absolute top-4 left-4 z-50 text-neutral-700 dark:text-white/80 hover:text-neutral-950 dark:hover:text-white bg-white/90 dark:bg-black/50 hover:bg-white dark:hover:bg-black/80 p-3 rounded-full transition-all border border-neutral-200 dark:border-white/10 cursor-pointer shadow-lg backdrop-blur-md"
+                    title="Kapat"
+                  >
+                    <X size={20} />
+                  </button>
+                  
+                  {targetPost.image && (
+                    <img 
+                      src={targetPost.image} 
+                      alt="Gönderi görseli" 
+                      className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl transition-transform duration-300"
+                    />
+                  )}
+
+                  {/* Alt bar: Hızlı etkileşimler */}
+                  <div className="absolute bottom-5 left-1/2 transform -translate-x-1/2 bg-white/90 dark:bg-black/75 backdrop-blur-md px-7 py-2.5 rounded-full flex items-center gap-8 border border-neutral-200/80 dark:border-white/15 opacity-95 group-hover:opacity-100 transition-all shadow-2xl">
+                    {/* Beğeni */}
+                    <button
+                      type="button"
+                      onClick={() => handleLikePost(targetPost.id, targetPost.isComment)}
+                      className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isLiked ? "text-red-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
+                    >
+                      <motion.div
+                        whileTap={{ scale: 1.4 }}
+                        transition={{ type: "spring", stiffness: 450, damping: 12 }}
+                      >
+                        <Heart className={`w-4 h-4 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                      </motion.div>
+                      <AnimatedCounter 
+                        count={targetPost.likesCount || 0} 
+                        className={`text-xs font-bold font-sans ${targetPost.isLiked ? "text-red-500 font-bold" : "text-neutral-600 dark:text-white/80 font-bold"}`}
+                        containerClass="h-4"
+                      />
+                    </button>
+
+                    {/* Yorum */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const el = document.getElementById("media-comment-input");
+                        if (el) el.focus();
+                      }}
+                      className="flex items-center gap-1 text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <AnimatedCounter 
+                        count={targetPost.commentsCount || 0} 
+                        className="text-xs font-bold font-sans text-neutral-600 dark:text-white/80 font-bold"
+                        containerClass="h-4"
+                      />
+                    </button>
+
+                    {/* Repost */}
+                    <button
+                      type="button"
+                      onClick={() => handleRepostPost(targetPost.id, targetPost.isComment)}
+                      className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isReposted ? "text-emerald-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
+                    >
+                      <Repeat2 className="w-4 h-4" />
+                      <AnimatedCounter 
+                        count={targetPost.repostsCount || 0} 
+                        className={`text-xs font-bold font-sans ${targetPost.isReposted ? "text-emerald-500 font-bold" : "text-neutral-600 dark:text-white/80 font-bold"}`}
+                        containerClass="h-4"
+                      />
+                    </button>
+
+                    {/* Yer İşareti */}
+                    <button
+                      type="button"
+                      onClick={() => handleBookmarkPost(targetPost.id, targetPost.isComment)}
+                      className={`flex items-center transition-colors cursor-pointer ${targetPost.isBookmarked ? "text-amber-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
+                    >
+                      <Bookmark className={`w-4 h-4 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+                    </button>
+
+                    {/* Paylaş */}
+                    <button
+                      type="button"
+                      onClick={() => handleSharePost(targetPost)}
+                      className="flex items-center transition-colors cursor-pointer text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"
+                      title="Paylaş"
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sağ Taraf: Detaylar, Yazı ve Yorumlar */}
+                <div className="w-[430px] lg:w-[470px] bg-white dark:bg-neutral-950 border-l border-neutral-200 dark:border-neutral-800 flex flex-col select-text overflow-hidden shrink-0">
+                  {/* Header & Post İçeriği */}
+                  <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 shrink-0 max-h-[45%] overflow-y-auto space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div 
+                        onClick={() => {
+                          setActiveMediaPostId(null);
+                          router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
+                        }}
+                        className="flex items-center gap-3 cursor-pointer hover:opacity-85"
+                      >
+                        <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20">
+                          {targetPost.author.image ? (
+                            <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                              {targetPost.author.name.substring(0, 2).toUpperCase()}
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
+                          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">@{targetPost.author.username}</p>
+                        </div>
+                      </div>
+
+                      <button 
+                        onClick={() => setActiveMediaPostId(null)}
+                        className="p-1.5 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
+                        title="Kapat"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+
+                    {/* Metin İçeriği */}
+                    {targetPost.content && (
+                      <div className="text-[13.5px] text-neutral-900 dark:text-neutral-100 font-sans leading-relaxed break-words">
+                        {renderPostContent(targetPost.content)}
+                      </div>
+                    )}
+
+                    {/* Ekli Kütüphane Eseri */}
+                    {(targetPost.attachedWork || targetPost.attachedEntry) && (
+                      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3.5 flex flex-col gap-1">
+                        <div className="flex items-center gap-1.5 text-[11px] text-blue-500 font-bold uppercase tracking-wider">
+                          <BookOpen size={13} />
+                          <span>Kütüphane Tavsiyesi</span>
+                        </div>
+                        <div>
+                          <h4 className="text-sm font-bold text-neutral-900 dark:text-white">
+                            {targetPost.attachedEntry ? targetPost.attachedEntry.title : targetPost.attachedWork?.title}
+                          </h4>
+                          {targetPost.attachedEntry ? (
+                            <p className="text-[11px] text-neutral-500">
+                              Bölüm {targetPost.attachedEntry.episode || 1} (Sezon {targetPost.attachedEntry.season || 1})
+                            </p>
+                          ) : (
+                            <p className="text-[11px] text-neutral-500 capitalize">
+                              Kategori: {targetPost.attachedWork?.category}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Anket */}
+                    {targetPost.poll && (
+                      <div className="p-3 bg-neutral-50 dark:bg-neutral-900/60 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
+                        <p className="font-bold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
+                        <div className="flex flex-col gap-1.5">
+                          {targetPost.poll.options.map((opt: any) => (
+                            <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                              <span>{opt.label}</span>
+                              <span>%{opt.percentage}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tarih ve Görüntülenme */}
+                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-2.5 border-t border-neutral-200 dark:border-neutral-800 font-sans">
+                      <span>{formatFullDateTime(targetPost.createdAt)}</span>
+                      <span className="text-neutral-400 dark:text-neutral-600 font-bold">·</span>
+                      <span className="font-bold text-neutral-900 dark:text-white">
+                        {formatCount(targetPost.views || 0)}
+                      </span>
+                      <span>Görüntülenme</span>
+                    </div>
+                  </div>
+
+                  {/* Yanıtlar Listesi */}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <h5 className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Yanıtlar</h5>
+                      <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full">{mediaComments.length}</span>
+                    </div>
+
+                    {loadingMediaComments ? (
+                      <div className="flex flex-col items-center justify-center py-12 gap-3">
+                        <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
+                        <span className="text-xs text-neutral-500">Yanıtlar yükleniyor...</span>
+                      </div>
+                    ) : mediaComments.length > 0 ? (
+                      mediaComments.map((comment) => (
+                        <div 
+                          key={comment.id} 
+                          className="group/comment p-3 rounded-2xl hover:bg-neutral-100/70 dark:hover:bg-white/5 transition-colors cursor-pointer border border-transparent hover:border-neutral-200 dark:hover:border-neutral-800"
+                          onClick={() => {
+                            setActiveMediaPostId(null);
+                            router.push(`/topluluk/${comment.id}`);
+                          }}
+                        >
+                          <div className="flex gap-3 items-start">
+                            <div 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMediaPostId(null);
+                                router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
+                              }}
+                              className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 hover:opacity-85 cursor-pointer"
+                            >
+                              {comment.author.image ? (
+                                <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                  {comment.author.name.substring(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaPostId(null);
+                                  router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
+                                }}
+                                className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
+                              >
+                                <span className="text-xs font-bold text-neutral-900 dark:text-white truncate">{shortenName(comment.author.name)}</span>
+                                <span className="text-[10px] text-neutral-400">·</span>
+                                <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
+                              </div>
+                              <p className="text-xs text-neutral-700 dark:text-neutral-300 mt-1 leading-relaxed font-sans">{comment.content}</p>
+
+                              {comment.image && (
+                                <div 
+                                  className="mt-2 rounded-xl overflow-hidden max-h-40 border border-neutral-200 dark:border-neutral-800"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setActiveMediaPostId(null);
+                                    router.push(`/topluluk/${comment.id}`);
+                                  }}
+                                >
+                                  <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover" />
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-between w-full mt-2.5 text-[11px] text-neutral-500 dark:text-neutral-400" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex items-center gap-4">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleLikeComment(comment.id)}
+                                    className={`flex items-center gap-1 ${comment.isLiked ? "text-red-500" : "hover:text-red-500 text-neutral-400"}`}
+                                  >
+                                    <Heart className={`w-3.5 h-3.5 ${comment.isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                                    <span>{comment.likesCount || 0}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMediaReplyToComment(comment);
+                                      const el = document.getElementById("media-comment-input");
+                                      if (el) {
+                                        el.focus();
+                                        setMediaCommentText(prev => prev.startsWith(`@${comment.author.username} `) ? prev : `@${comment.author.username} ` + prev);
+                                      }
+                                    }}
+                                    className="hover:text-blue-500 flex items-center gap-1 text-neutral-400"
+                                  >
+                                    <MessageCircle className="w-3.5 h-3.5" />
+                                    <span>{comment.repliesCount || 0}</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-10 gap-2 text-neutral-400">
+                        <MessageCircle className="w-8 h-8 opacity-30" />
+                        <span className="text-xs font-medium">Henüz yanıt yok. İlk yanıtı sen yaz!</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Yorum Yazma Formu */}
+                  <div className="p-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/80 dark:bg-neutral-900/50 flex flex-col shrink-0">
+                    {mediaReplyToComment && (
+                      <div className="flex items-center justify-between bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2 self-start">
+                        <span>@{mediaReplyToComment.author.name || "Kullanıcı"} kullanıcısına yanıt veriyorsunuz</span>
+                        <button
+                          type="button"
+                          onClick={() => setMediaReplyToComment(null)}
+                          className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1.5"
+                        >
+                          <X size={10} />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Ekli Kütüphane Eseri Rozeti */}
+                    {(mediaAttachedWork || mediaAttachedEntry) && (
+                      <div className="flex items-center gap-2 self-start bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 rounded-xl px-2.5 py-1 text-[10px] font-semibold mb-2">
+                        <BookOpen size={12} className="shrink-0" />
+                        <span>
+                          Ekli: {mediaAttachedEntry ? `"${mediaAttachedEntry.title}" (Bölüm)` : `"${mediaAttachedWork?.title}" (Eser)`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMediaAttachedWork(null);
+                            setMediaAttachedEntry(null);
+                          }}
+                          className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1"
+                        >
+                          <X size={10} />
+                        </button>
+                      </div>
+                    )}
+
+                    {mediaAttachedImage && (
+                      <div className="relative rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 max-h-[120px] bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center mb-2 self-start">
+                        <img src={mediaAttachedImage} alt="Yüklenen görsel" className="max-h-[120px] object-contain rounded-xl" />
+                        <button
+                          type="button"
+                          onClick={() => setMediaAttachedImage(null)}
+                          className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-black/90 text-white rounded-full p-1 transition-all"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Masaüstü Anket Oluşturucu */}
+                    {mediaShowPollBuilder && (
+                      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-2.5 flex flex-col gap-1.5 mb-2">
+                        <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMediaShowPollBuilder(false);
+                              setMediaPollQuestion("");
+                              setMediaPollOptions(["", ""]);
+                            }}
+                            className="hover:bg-black/10 dark:hover:bg-white/10 rounded-full p-0.5 transition-colors"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+
+                        <input
+                          type="text"
+                          placeholder="Bir soru sor..."
+                          value={mediaPollQuestion}
+                          onChange={(e) => setMediaPollQuestion(e.target.value)}
+                          className="bg-white dark:bg-neutral-800 text-xs font-semibold rounded-lg px-2.5 py-1 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
+                        />
+
+                        <div className="flex flex-col gap-1">
+                          {mediaPollOptions.map((option, index) => (
+                            <div key={index} className="flex items-center gap-1">
+                              <input
+                                type="text"
+                                placeholder={`Seçenek ${index + 1}`}
+                                value={option}
+                                onChange={(e) => handleMediaPollOptionChange(index, e.target.value)}
+                                className="flex-1 bg-white dark:bg-neutral-800 text-[10px] rounded-lg px-2 py-1 border border-neutral-200 dark:border-neutral-700 outline-none text-neutral-800 dark:text-white"
+                              />
+                              {mediaPollOptions.length > 2 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMediaRemovePollOption(index)}
+                                  className="text-red-500 hover:bg-red-500/10 rounded-md p-1 transition-colors"
+                                >
+                                  <X size={10} />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {mediaPollOptions.length < 4 && (
+                          <button
+                            type="button"
+                            onClick={handleMediaAddPollOption}
+                            className="self-start flex items-center gap-1 text-[10px] font-semibold text-blue-500 hover:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10 px-2 py-0.5 rounded-md transition-all"
+                          >
+                            <Plus size={10} /> Seçenek Ekle
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <textarea
+                      id="media-comment-input"
+                      placeholder="Yanıtını paylaş..."
+                      value={mediaCommentText}
+                      onChange={(e) => setMediaCommentText(e.target.value)}
+                      className="w-full text-xs rounded-2xl px-3.5 py-2.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 focus:border-blue-500 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 resize-none min-h-[50px] font-sans"
+                    />
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 w-full mt-2.5 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                        {/* İçerik Ekle Dropdown */}
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setMediaContentDropdown(!mediaContentDropdown)}
+                            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all font-semibold text-[11px] ${
+                              mediaAttachedWork
+                                ? "bg-blue-600 text-white"
+                                : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200"
+                            }`}
+                          >
+                            <Library size={12} className="text-blue-500 shrink-0" />
+                            <span>İçerik</span>
+                            <ChevronDown size={10} className={`transition-transform duration-200 shrink-0 ${mediaContentDropdown ? "rotate-180" : ""}`} />
+                          </button>
+
+                          <AnimatePresence>
+                            {mediaContentDropdown && (
+                              <>
+                                <div className="fixed inset-0 z-[110]" onClick={() => setMediaContentDropdown(false)} />
+                                <motion.div
+                                  initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                                  exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                                  transition={{ duration: 0.15 }}
+                                  className="absolute bottom-full left-0 mb-2 z-[120] min-w-[190px] rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-2xl p-1.5 flex flex-col gap-0.5"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMediaContentDropdown(false);
+                                      openLibraryPicker("media");
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
+                                  >
+                                    <Library size={13} className="text-blue-500 shrink-0" />
+                                    <span>Kütüphaneden Eser</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMediaContentDropdown(false);
+                                      setPickerTarget("media");
+                                      setShowArtistPicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 transition-colors text-left"
+                                  >
+                                    <User size={13} className="text-amber-500 shrink-0" />
+                                    <span>Yazar Ekle</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMediaContentDropdown(false);
+                                      setPickerTarget("media");
+                                      setShowBookPicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors text-left"
+                                  >
+                                    <BookIcon size={13} className="text-emerald-500 shrink-0" />
+                                    <span>Kitap Ekle</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMediaContentDropdown(false);
+                                      setPickerTarget("media");
+                                      setShowRoutePicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-left"
+                                  >
+                                    <Compass size={13} className="text-indigo-500 shrink-0" />
+                                    <span>Rota Ekle</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMediaContentDropdown(false);
+                                      setPickerTarget("media");
+                                      setShowCollectionPicker(true);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 transition-colors text-left"
+                                  >
+                                    <FolderHeart size={13} className="text-rose-500 shrink-0" />
+                                    <span>Koleksiyon Ekle</span>
+                                  </button>
+                                </motion.div>
+                              </>
+                            )}
+                          </AnimatePresence>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => mediaImageInputRef.current?.click()}
+                          disabled={mediaUploadingImage}
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 font-semibold text-[11px] transition-all"
+                        >
+                          {mediaUploadingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon size={12} />}
+                          <span>Görsel</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setMediaShowPollBuilder(!mediaShowPollBuilder)}
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all font-semibold text-[11px] ${mediaShowPollBuilder ? "bg-blue-600 text-white" : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200"}`}
+                        >
+                          <BarChart3 size={12} />
+                          <span>Anket</span>
+                        </button>
+
+                        <PostComposeAIAssistant
+                          content={mediaCommentText}
+                          setContent={setMediaCommentText}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handlePublishMediaComment(targetPost.id)}
+                        disabled={mediaCommentText.trim() === "" && !mediaAttachedImage && !mediaShowPollBuilder}
+                        className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-full py-1.5 px-4 text-xs font-semibold transition-all shrink-0 ml-auto"
+                      >
+                        Yanıtla
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Gizli Görsel Input */}
+              <input
+                type="file"
+                ref={mediaImageInputRef}
+                onChange={handleMediaImageUpload}
+                accept="image/*"
+                className="hidden"
+              />
             </div>
           );
         })()}
@@ -3677,8 +4193,20 @@ export default function Home() {
         isOpen={showArtistPicker}
         onClose={() => setShowArtistPicker(false)}
         onSelect={(artist) => {
-          setAttachedArtist(artist);
-          toast({ title: "Seçildi", description: `"${artist.name}" yazarı gönderiye eklendi.` });
+          if (pickerTarget === "main") {
+            setAttachedArtist(artist);
+            toast({ title: "Seçildi", description: `"${artist.name}" yazarı gönderiye eklendi.` });
+          } else if (pickerTarget === "media") {
+            setMediaCommentText(prev => prev ? `${prev.trim()}\n\n📌 **Yazar:** [${artist.name}](/sanatci/${artist.id})` : `📌 **Yazar:** [${artist.name}](/sanatci/${artist.id})`);
+            toast({ title: "Eklendi", description: `"${artist.name}" yoruma eklendi.` });
+          } else if (typeof pickerTarget === "object" && pickerTarget.type === "inline") {
+            const pId = pickerTarget.postId;
+            setNewCommentText(prev => ({
+              ...prev,
+              [pId]: prev[pId] ? `${prev[pId].trim()}\n\n📌 **Yazar:** [${artist.name}](/sanatci/${artist.id})` : `📌 **Yazar:** [${artist.name}](/sanatci/${artist.id})`
+            }));
+            toast({ title: "Eklendi", description: `"${artist.name}" yoruma eklendi.` });
+          }
         }}
       />
 
@@ -3686,8 +4214,20 @@ export default function Home() {
         isOpen={showBookPicker}
         onClose={() => setShowBookPicker(false)}
         onSelect={(book) => {
-          setAttachedBook(book);
-          toast({ title: "Seçildi", description: `"${book.name}" kitabı gönderiye eklendi.` });
+          if (pickerTarget === "main") {
+            setAttachedBook(book);
+            toast({ title: "Seçildi", description: `"${book.name}" kitabı gönderiye eklendi.` });
+          } else if (pickerTarget === "media") {
+            setMediaCommentText(prev => prev ? `${prev.trim()}\n\n📖 **Kitap:** [${book.name}](/eser/${book.id})` : `📖 **Kitap:** [${book.name}](/eser/${book.id})`);
+            toast({ title: "Eklendi", description: `"${book.name}" yoruma eklendi.` });
+          } else if (typeof pickerTarget === "object" && pickerTarget.type === "inline") {
+            const pId = pickerTarget.postId;
+            setNewCommentText(prev => ({
+              ...prev,
+              [pId]: prev[pId] ? `${prev[pId].trim()}\n\n📖 **Kitap:** [${book.name}](/eser/${book.id})` : `📖 **Kitap:** [${book.name}](/eser/${book.id})`
+            }));
+            toast({ title: "Eklendi", description: `"${book.name}" yoruma eklendi.` });
+          }
         }}
       />
 
@@ -3695,8 +4235,20 @@ export default function Home() {
         isOpen={showRoutePicker}
         onClose={() => setShowRoutePicker(false)}
         onSelect={(route) => {
-          setAttachedRoute(route);
-          toast({ title: "Seçildi", description: `"${route.title}" rotası gönderiye eklendi.` });
+          if (pickerTarget === "main") {
+            setAttachedRoute(route);
+            toast({ title: "Seçildi", description: `"${route.title}" rotası gönderiye eklendi.` });
+          } else if (pickerTarget === "media") {
+            setMediaCommentText(prev => prev ? `${prev.trim()}\n\n🗺️ **Rota:** [${route.title}](/rotalar/${route.id})` : `🗺️ **Rota:** [${route.title}](/rotalar/${route.id})`);
+            toast({ title: "Eklendi", description: `"${route.title}" yoruma eklendi.` });
+          } else if (typeof pickerTarget === "object" && pickerTarget.type === "inline") {
+            const pId = pickerTarget.postId;
+            setNewCommentText(prev => ({
+              ...prev,
+              [pId]: prev[pId] ? `${prev[pId].trim()}\n\n🗺️ **Rota:** [${route.title}](/rotalar/${route.id})` : `🗺️ **Rota:** [${route.title}](/rotalar/${route.id})`
+            }));
+            toast({ title: "Eklendi", description: `"${route.title}" yoruma eklendi.` });
+          }
         }}
       />
 
@@ -3704,8 +4256,20 @@ export default function Home() {
         isOpen={showCollectionPicker}
         onClose={() => setShowCollectionPicker(false)}
         onSelect={(col) => {
-          setAttachedCollection(col);
-          toast({ title: "Seçildi", description: `"${col.title}" koleksiyonu gönderiye eklendi.` });
+          if (pickerTarget === "main") {
+            setAttachedCollection(col);
+            toast({ title: "Seçildi", description: `"${col.title}" koleksiyonu gönderiye eklendi.` });
+          } else if (pickerTarget === "media") {
+            setMediaCommentText(prev => prev ? `${prev.trim()}\n\n📁 **Koleksiyon:** [${col.title}](/koleksiyonlar/${col.id})` : `📁 **Koleksiyon:** [${col.title}](/koleksiyonlar/${col.id})`);
+            toast({ title: "Eklendi", description: `"${col.title}" yoruma eklendi.` });
+          } else if (typeof pickerTarget === "object" && pickerTarget.type === "inline") {
+            const pId = pickerTarget.postId;
+            setNewCommentText(prev => ({
+              ...prev,
+              [pId]: prev[pId] ? `${prev[pId].trim()}\n\n📁 **Koleksiyon:** [${col.title}](/koleksiyonlar/${col.id})` : `📁 **Koleksiyon:** [${col.title}](/koleksiyonlar/${col.id})`
+            }));
+            toast({ title: "Eklendi", description: `"${col.title}" yoruma eklendi.` });
+          }
         }}
       />
     </>

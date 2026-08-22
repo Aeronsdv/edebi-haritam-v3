@@ -103,8 +103,9 @@ export async function POST(req: NextRequest) {
       }
 
       // Achievement tracking
+      let unlockedAchievements: any[] = [];
       try {
-        await AchievementManager.trackEvent(userId, 'JOIN_CLUB');
+        unlockedAchievements = await AchievementManager.trackEvent(userId, 'JOIN_CLUB');
       } catch (achErr) {
         console.error("Achievement track error for JOIN_CLUB:", achErr);
       }
@@ -112,6 +113,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         joined: true,
+        unlockedAchievements,
         message: "Kulübe başarıyla katıldın!",
       });
     }

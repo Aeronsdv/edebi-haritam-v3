@@ -28,6 +28,7 @@ import {
   Zap,
 } from "lucide-react";
 import { DailyTasksModal, FormattedDailyTask } from "./DailyTasksModal";
+import { MarqueeText } from "@/components/ui/MarqueeText";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
 
@@ -198,11 +199,13 @@ export function CommunityDailyTasks() {
                             <TaskIcon name={task.icon} size={15} />
                           </div>
 
-                          <div className="flex flex-col min-w-0 flex-1">
+                          <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
                             <div className="flex items-center justify-between gap-1.5">
-                              <h3 className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
-                                {task.title}
-                              </h3>
+                              <div className="flex-1 min-w-0 overflow-hidden">
+                                <MarqueeText as="h3" className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                                  {task.title}
+                                </MarqueeText>
+                              </div>
                               <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 shrink-0">
                                 +{task.points} XP
                               </span>

@@ -1157,3 +1157,9 @@
 .animate-shimmer {
   animation: shimmer 2s ease-in-out infinite;
 }
+
+/* Smooth marquee edge gradient mask */
+.mask-marquee {
+  mask-image: linear-gradient(to right, transparent 0%, black 6px, black calc(100% - 10px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 6px, black calc(100% - 10px), transparent 100%);
+}

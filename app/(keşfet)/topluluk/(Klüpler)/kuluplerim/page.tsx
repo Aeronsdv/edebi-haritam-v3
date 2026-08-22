@@ -198,7 +198,7 @@ function MobileClubMenu({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-neutral-200 bg-white p-4 text-left transition-all hover:bg-neutral-50 shadow-sm dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.98] text-neutral-800 dark:text-white"
+            className="group flex w-full items-center justify-between gap-3 rounded-3xl border-2 border-neutral-200 bg-black/5 p-4 text-left transition-all dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.98] text-neutral-800 dark:text-white"
           >
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
