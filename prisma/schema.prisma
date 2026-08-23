@@ -225,6 +225,8 @@ model User {
   communityCommentBookmarks CommunityPostCommentBookmark[]
   communityCommentReposts   CommunityPostCommentRepost[]
   communityInteractions     UserCommunityInteraction[]
+  customStickers            UserCustomSticker[]
+  customGifs                UserCustomGif[]
 }
 
 model UserStat {
@@ -298,6 +300,7 @@ model Artist {
   collections    Collection[]
   artistViews    ArtistView[]
   communityPosts CommunityPost[]
+  commentAttachedPosts CommunityPostComment[] @relation("CommentAttachedArtist")
 }
 
 model Book {
@@ -326,6 +329,7 @@ model Book {
   collections    Collection[]
   bookViews      BookView[]
   communityPosts CommunityPost[]
+  commentAttachedPosts CommunityPostComment[] @relation("CommentAttachedBook")
 }
 
 model News {
@@ -442,6 +446,7 @@ model Route {
   routeViews     RouteView[]
   collections    Collection[]
   communityPosts CommunityPost[]
+  commentAttachedPosts CommunityPostComment[] @relation("CommentAttachedRoute")
 }
 
 // ===========================================
@@ -467,6 +472,7 @@ model Collection {
   books           Book[]
   collectionViews CollectionView[]
   communityPosts  CommunityPost[]
+  commentAttachedPosts CommunityPostComment[] @relation("CommentAttachedCollection")
 }
 
 // ===========================================
@@ -1143,19 +1149,29 @@ model ClubAnnouncement {
 }
 
 model ClubMessage {
-  id        String   @id @default(cuid())
+  id        String        @id @default(cuid())
   clubId    String
   authorId  String
   content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  replyToId String?
+  mediaUrl  String?
+  mediaType String?       // "IMAGE", "GIF", "STICKER", "FILE"
+  fileName  String?
+  fileSize  Int?
+  fileExt   String?
+  isDeleted Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
 
   // Relations
-  club   Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  club    Club          @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  author  User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  replyTo ClubMessage?  @relation("ClubMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies ClubMessage[] @relation("ClubMessageReplies")
 
   @@index([clubId, createdAt])
   @@index([authorId])
+  @@index([replyToId])
 }
 
 model ClubLibraryWork {
@@ -1505,8 +1521,12 @@ model CommunityPostComment {
   postId          String
   content         String
   authorId        String
-  attachedWorkId  String?
-  attachedEntryId String?
+  attachedWorkId       String?
+  attachedEntryId      String?
+  attachedArtistId     String?
+  attachedBookId       String?
+  attachedRouteId      String?
+  attachedCollectionId String?
   image           String?
   parentId        String?       // Ebeveyn yorumun ID'si (eğer bir yoruma yanıt ise)
   createdAt       DateTime      @default(now())
@@ -1515,6 +1535,10 @@ model CommunityPostComment {
   author          User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
   attachedWork    CommunityLibraryWork?  @relation("CommentAttachedWork", fields: [attachedWorkId], references: [id], onDelete: SetNull)
   attachedEntry   CommunityLibraryEntry? @relation("CommentAttachedEntry", fields: [attachedEntryId], references: [id], onDelete: SetNull)
+  attachedArtist     Artist?                @relation("CommentAttachedArtist", fields: [attachedArtistId], references: [id], onDelete: SetNull)
+  attachedBook       Book?                  @relation("CommentAttachedBook", fields: [attachedBookId], references: [id], onDelete: SetNull)
+  attachedRoute      Route?                 @relation("CommentAttachedRoute", fields: [attachedRouteId], references: [id], onDelete: SetNull)
+  attachedCollection Collection?            @relation("CommentAttachedCollection", fields: [attachedCollectionId], references: [id], onDelete: SetNull)
   poll            CommunityPostCommentPoll?
   
   parent          CommunityPostComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
@@ -1699,3 +1723,29 @@ model UserCommunityInteraction {
   @@index([postId])
   @@index([type])
 }
+
+model UserCustomSticker {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String?
+  url       String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model UserCustomGif {
+  id         String   @id @default(cuid())
+  userId     String
+  title      String?
+  url        String
+  previewUrl String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+

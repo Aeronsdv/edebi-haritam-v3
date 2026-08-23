@@ -48,6 +48,66 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             pageNumber: true,
           },
         },
+        attachedArtist: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            content_tr: true,
+          },
+        },
+        attachedBook: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            artist: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+        attachedRoute: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            markers: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        },
+        attachedCollection: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            banner: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            _count: {
+              select: {
+                books: true,
+                artists: true,
+                routes: true,
+              },
+            },
+          },
+        },
         poll: {
           include: {
             options: {
@@ -122,6 +182,31 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       },
       attachedWork: comment.attachedWork,
       attachedEntry: comment.attachedEntry,
+      attachedArtist: comment.attachedArtist,
+      attachedBook: comment.attachedBook,
+      attachedRoute: comment.attachedRoute
+        ? {
+            id: comment.attachedRoute.id,
+            title: comment.attachedRoute.title,
+            description: comment.attachedRoute.description,
+            markerCount: comment.attachedRoute.markers ? comment.attachedRoute.markers.length : 0,
+            user: comment.attachedRoute.user,
+          }
+        : null,
+      attachedCollection: comment.attachedCollection
+        ? {
+            id: comment.attachedCollection.id,
+            title: comment.attachedCollection.title,
+            description: comment.attachedCollection.description,
+            banner: comment.attachedCollection.banner,
+            itemCount: comment.attachedCollection._count
+              ? (comment.attachedCollection._count.books || 0) +
+                (comment.attachedCollection._count.artists || 0) +
+                (comment.attachedCollection._count.routes || 0)
+              : 0,
+            user: comment.attachedCollection.user,
+          }
+        : null,
       poll: comment.poll
         ? {
             id: comment.poll.id,
@@ -168,10 +253,31 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const userId = session.user.id;
     const { id: postId } = await params;
     const body = await req.json();
-    const { content, image, attachedWorkId, attachedEntryId, poll, parentId } = body;
+    const {
+      content,
+      image,
+      attachedWorkId,
+      attachedEntryId,
+      attachedArtistId,
+      attachedBookId,
+      attachedRouteId,
+      attachedCollectionId,
+      poll,
+      parentId,
+    } = body;
 
-    if ((!content || content.trim() === "") && !image && !poll) {
-      return NextResponse.json({ error: "Yorum içeriği, görsel veya anket gereklidir." }, { status: 400 });
+    if (
+      (!content || content.trim() === "") &&
+      !image &&
+      !poll &&
+      !attachedWorkId &&
+      !attachedEntryId &&
+      !attachedArtistId &&
+      !attachedBookId &&
+      !attachedRouteId &&
+      !attachedCollectionId
+    ) {
+      return NextResponse.json({ error: "Yorum içeriği, görsel, anket veya edebi içerik gereklidir." }, { status: 400 });
     }
 
     // Gönderi var mı kontrol et
@@ -205,6 +311,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           image: image || null,
           attachedWorkId: attachedWorkId || null,
           attachedEntryId: attachedEntryId || null,
+          attachedArtistId: attachedArtistId || null,
+          attachedBookId: attachedBookId || null,
+          attachedRouteId: attachedRouteId || null,
+          attachedCollectionId: attachedCollectionId || null,
           parentId: parentId || null,
         },
       });
@@ -258,6 +368,66 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
               season: true,
               episode: true,
               pageNumber: true,
+            },
+          },
+          attachedArtist: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              content_tr: true,
+            },
+          },
+          attachedBook: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              artist: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+          attachedRoute: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              markers: {
+                select: {
+                  id: true,
+                },
+              },
+            },
+          },
+          attachedCollection: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              banner: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              _count: {
+                select: {
+                  books: true,
+                  artists: true,
+                  routes: true,
+                },
+              },
             },
           },
           poll: {
@@ -331,6 +501,31 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       },
       attachedWork: newComment.attachedWork,
       attachedEntry: newComment.attachedEntry,
+      attachedArtist: newComment.attachedArtist,
+      attachedBook: newComment.attachedBook,
+      attachedRoute: newComment.attachedRoute
+        ? {
+            id: newComment.attachedRoute.id,
+            title: newComment.attachedRoute.title,
+            description: newComment.attachedRoute.description,
+            markerCount: newComment.attachedRoute.markers ? newComment.attachedRoute.markers.length : 0,
+            user: newComment.attachedRoute.user,
+          }
+        : null,
+      attachedCollection: newComment.attachedCollection
+        ? {
+            id: newComment.attachedCollection.id,
+            title: newComment.attachedCollection.title,
+            description: newComment.attachedCollection.description,
+            banner: newComment.attachedCollection.banner,
+            itemCount: newComment.attachedCollection._count
+              ? (newComment.attachedCollection._count.books || 0) +
+                (newComment.attachedCollection._count.artists || 0) +
+                (newComment.attachedCollection._count.routes || 0)
+              : 0,
+            user: newComment.attachedCollection.user,
+          }
+        : null,
       poll: newComment.poll
         ? {
             id: newComment.poll.id,

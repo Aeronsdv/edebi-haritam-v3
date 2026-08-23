@@ -22,6 +22,8 @@ interface PostComposeAIAssistantProps {
   content: string
   setContent: (val: string | ((prev: string) => string)) => void
   disabled?: boolean
+  compact?: boolean
+  position?: "top" | "bottom"
 }
 
 type AIAction = "refine" | "suggest_titles" | "suggest_tags" | "add_quote" | "grammar_check"
@@ -37,6 +39,8 @@ export function PostComposeAIAssistant({
   content,
   setContent,
   disabled = false,
+  compact = false,
+  position = "bottom",
 }: PostComposeAIAssistantProps) {
   const { toast } = useToast()
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -59,8 +63,8 @@ export function PostComposeAIAssistant({
 
     if (!content || !content.trim()) {
       toast({
-        title: "Metin Gerekli",
-        description: "Lütfen önce gönderi kutusuna bir şeyler yazın.",
+        title: "Metin Boş",
+        description: "Lütfen önce geliştirmek istediğiniz bir şeyler yazın.",
         variant: "destructive",
       })
       return
@@ -109,7 +113,7 @@ export function PostComposeAIAssistant({
       setContent(modalState.data)
       toast({ title: "Metin Güncellendi", description: "Gönderi metniniz edebi olarak iyileştirildi." })
     } else {
-      setContent((prev) => `${prev.trim()}\n\n${modalState.data}`)
+      setContent((prev) => `${(typeof prev === "string" ? prev : "").trim()}\n\n${modalState.data}`)
       toast({ title: "Metin Eklendi", description: "İyileştirilmiş metin gönderinize eklendi." })
     }
     setModalState(null)
@@ -117,7 +121,7 @@ export function PostComposeAIAssistant({
 
   const applyTitle = (title: string) => {
     const formattedTitle = title.startsWith("#") ? title : `# ${title}`
-    setContent((prev) => `${formattedTitle}\n\n${prev.trim()}`)
+    setContent((prev) => `${formattedTitle}\n\n${(typeof prev === "string" ? prev : "").trim()}`)
     toast({ title: "Başlık Eklendi", description: `"${title}" başlık olarak eklendi.` })
     setModalState(null)
   }
@@ -129,7 +133,7 @@ export function PostComposeAIAssistant({
       toast({ title: "Zaten Ekli", description: `${hashtag} etiketi zaten gönderinizde mevcut.` })
       return
     }
-    setContent((prev) => `${prev.trim()} ${hashtag}`)
+    setContent((prev) => `${(typeof prev === "string" ? prev : "").trim()} ${hashtag}`)
     toast({ title: "Etiket Eklendi", description: `${hashtag} gönderinize eklendi.` })
   }
 
@@ -142,14 +146,14 @@ export function PostComposeAIAssistant({
     if (!newHashtags) {
       toast({ title: "Bilgi", description: "Önerilen etiketler zaten gönderinizde var." })
     } else {
-      setContent((prev) => `${prev.trim()} ${newHashtags}`)
+      setContent((prev) => `${(typeof prev === "string" ? prev : "").trim()} ${newHashtags}`)
       toast({ title: "Etiketler Eklendi", description: "Tüm etiketler gönderinize eklendi." })
     }
     setModalState(null)
   }
 
   const applyQuote = (quoteStr: string) => {
-    setContent((prev) => `${prev.trim()}\n\n${quoteStr}`)
+    setContent((prev) => `${(typeof prev === "string" ? prev : "").trim()}\n\n${quoteStr}`)
     toast({ title: "Alıntı Eklendi", description: "Edebi alıntı gönderinize iliştirildi." })
     setModalState(null)
   }
@@ -164,33 +168,52 @@ export function PostComposeAIAssistant({
   return (
     <div className="relative inline-block" ref={dropdownRef}>
       {/* Trigger Button */}
-      <button
-        type="button"
-        onClick={() => setDropdownOpen((prev) => !prev)}
-        disabled={disabled}
-        className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold text-[11px] sm:text-xs transition-all border shrink-0 ${
-          dropdownOpen
-            ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20"
-            : "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 hover:from-blue-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-blue-600 dark:text-blue-300 border-blue-500/20 hover:border-blue-500/40"
-        }`}
-      >
-        <Sparkles size={12} className="text-blue-500 animate-pulse shrink-0" />
-        <span className="whitespace-nowrap">🤖 AI<span className="hidden sm:inline"> ile Geliştir</span></span>
-        <ChevronDown
-          size={11}
-          className={`transition-transform duration-200 shrink-0 ${dropdownOpen ? "rotate-180" : ""}`}
-        />
-      </button>
+      {compact ? (
+        <button
+          type="button"
+          onClick={() => setDropdownOpen((prev) => !prev)}
+          disabled={disabled}
+          title="AI ile Geliştir"
+          aria-label="AI ile Geliştir"
+          className={`flex items-center justify-center p-2 rounded-full transition-all border shrink-0 ${
+            dropdownOpen
+              ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20"
+              : "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 hover:from-blue-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-blue-600 dark:text-blue-300 border-blue-500/20 hover:border-blue-500/40"
+          }`}
+        >
+          <Sparkles size={16} className="text-blue-500 animate-pulse" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setDropdownOpen((prev) => !prev)}
+          disabled={disabled}
+          className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold text-[11px] sm:text-xs transition-all border shrink-0 ${
+            dropdownOpen
+              ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20"
+              : "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 hover:from-blue-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-blue-600 dark:text-blue-300 border-blue-500/20 hover:border-blue-500/40"
+          }`}
+        >
+          <Sparkles size={12} className="text-blue-500 animate-pulse shrink-0" />
+          <span className="whitespace-nowrap">🤖 AI<span className="hidden sm:inline"> ile Geliştir</span></span>
+          <ChevronDown
+            size={11}
+            className={`transition-transform duration-200 shrink-0 ${dropdownOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+      )}
 
       {/* Dropdown Menu */}
       <AnimatePresence>
         {dropdownOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.95 }}
+            initial={{ opacity: 0, y: position === "top" ? -8 : 8, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.95 }}
+            exit={{ opacity: 0, y: position === "top" ? -8 : 8, scale: 0.95 }}
             transition={{ duration: 0.15 }}
-            className="absolute left-0 bottom-full mb-2 z-50 w-56 rounded-2xl border border-black/10 dark:border-white/10 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl shadow-xl p-1.5 flex flex-col gap-0.5"
+            className={`absolute left-0 z-50 w-56 rounded-2xl border border-black/10 dark:border-white/10 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl shadow-xl p-1.5 flex flex-col gap-0.5 ${
+              position === "top" ? "bottom-full mb-2" : "top-full mt-2"
+            }`}
           >
             <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-black/5 dark:border-white/5 mb-1 flex items-center justify-between">
               <span>AI Yazı Asistanı</span>

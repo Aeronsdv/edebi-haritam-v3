@@ -39,6 +39,66 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             pageNumber: true,
           },
         },
+        attachedArtist: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            content_tr: true,
+          },
+        },
+        attachedBook: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            artist: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        },
+        attachedRoute: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            markers: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        },
+        attachedCollection: {
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            banner: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            _count: {
+              select: {
+                books: true,
+                artists: true,
+                routes: true,
+              },
+            },
+          },
+        },
         poll: {
           include: {
             options: {
@@ -121,6 +181,66 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
               pageNumber: true,
             },
           },
+          attachedArtist: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              content_tr: true,
+            },
+          },
+          attachedBook: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              artist: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+            },
+          },
+          attachedRoute: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              markers: {
+                select: {
+                  id: true,
+                },
+              },
+            },
+          },
+          attachedCollection: {
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              banner: true,
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
+              _count: {
+                select: {
+                  books: true,
+                  artists: true,
+                  routes: true,
+                },
+              },
+            },
+          },
           poll: {
             include: {
               options: {
@@ -201,6 +321,31 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         author: parentAuthor,
         attachedWork: parentComment.attachedWork,
         attachedEntry: parentComment.attachedEntry,
+        attachedArtist: parentComment.attachedArtist,
+        attachedBook: parentComment.attachedBook,
+        attachedRoute: parentComment.attachedRoute
+          ? {
+              id: parentComment.attachedRoute.id,
+              title: parentComment.attachedRoute.title,
+              description: parentComment.attachedRoute.description,
+              markerCount: parentComment.attachedRoute.markers ? parentComment.attachedRoute.markers.length : 0,
+              user: parentComment.attachedRoute.user,
+            }
+          : null,
+        attachedCollection: parentComment.attachedCollection
+          ? {
+              id: parentComment.attachedCollection.id,
+              title: parentComment.attachedCollection.title,
+              description: parentComment.attachedCollection.description,
+              banner: parentComment.attachedCollection.banner,
+              itemCount: parentComment.attachedCollection._count
+                ? (parentComment.attachedCollection._count.books || 0) +
+                  (parentComment.attachedCollection._count.artists || 0) +
+                  (parentComment.attachedCollection._count.routes || 0)
+                : 0,
+              user: parentComment.attachedCollection.user,
+            }
+          : null,
         poll: pPollData,
         repliesCount: parentComment._count.replies,
         likesCount: parentComment._count.likes,
@@ -246,6 +391,31 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         author,
         attachedWork: comment.attachedWork,
         attachedEntry: comment.attachedEntry,
+        attachedArtist: comment.attachedArtist,
+        attachedBook: comment.attachedBook,
+        attachedRoute: comment.attachedRoute
+          ? {
+              id: comment.attachedRoute.id,
+              title: comment.attachedRoute.title,
+              description: comment.attachedRoute.description,
+              markerCount: comment.attachedRoute.markers ? comment.attachedRoute.markers.length : 0,
+              user: comment.attachedRoute.user,
+            }
+          : null,
+        attachedCollection: comment.attachedCollection
+          ? {
+              id: comment.attachedCollection.id,
+              title: comment.attachedCollection.title,
+              description: comment.attachedCollection.description,
+              banner: comment.attachedCollection.banner,
+              itemCount: comment.attachedCollection._count
+                ? (comment.attachedCollection._count.books || 0) +
+                  (comment.attachedCollection._count.artists || 0) +
+                  (comment.attachedCollection._count.routes || 0)
+                : 0,
+              user: comment.attachedCollection.user,
+            }
+          : null,
         poll: pollData,
         repliesCount: comment._count.replies,
         likesCount: comment._count.likes,

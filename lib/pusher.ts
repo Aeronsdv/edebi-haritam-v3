@@ -1,7 +1,7 @@
 import Pusher from "pusher";
-import { CLUB_CHAT_CHANNEL_PREFIX, CLUB_CHAT_MESSAGE_EVENT } from "@/lib/pusher-constants";
+import { CLUB_CHAT_CHANNEL_PREFIX, CLUB_CHAT_MESSAGE_EVENT, CLUB_CHAT_MESSAGE_DELETED_EVENT } from "@/lib/pusher-constants";
 
-export { CLUB_CHAT_CHANNEL_PREFIX, CLUB_CHAT_MESSAGE_EVENT };
+export { CLUB_CHAT_CHANNEL_PREFIX, CLUB_CHAT_MESSAGE_EVENT, CLUB_CHAT_MESSAGE_DELETED_EVENT };
 
 let pusherServer: Pusher | null = null;
 

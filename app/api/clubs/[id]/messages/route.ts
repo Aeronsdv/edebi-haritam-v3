@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CLUB_CHAT_CHANNEL_PREFIX, CLUB_CHAT_MESSAGE_EVENT, getPusherServer } from "@/lib/pusher";
+import { notifyClubMessageReply, notifyClubMentions } from "@/lib/notifications";
 
 type ClubRole = "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER";
 
@@ -42,9 +43,23 @@ async function getClubAccess(clubId: string, userId: string): Promise<ClubAccess
 function serializeMessage(message: any) {
   return {
     id: message.id,
-    content: message.content,
+    content: message.content || "",
     createdAt: message.createdAt,
+    mediaUrl: message.mediaUrl || null,
+    mediaType: message.mediaType || null,
+    fileName: message.fileName || null,
+    fileSize: message.fileSize || null,
+    fileExt: message.fileExt || null,
     author: message.author,
+    replyTo: message.replyTo
+      ? {
+          id: message.replyTo.id,
+          content: message.replyTo.content,
+          mediaUrl: message.replyTo.mediaUrl || null,
+          mediaType: message.replyTo.mediaType || null,
+          author: message.replyTo.author,
+        }
+      : null,
   };
 }
 
@@ -65,6 +80,15 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       orderBy: { createdAt: "desc" },
       include: {
         author: { select: { id: true, name: true, image: true } },
+        replyTo: {
+          select: {
+            id: true,
+            content: true,
+            mediaUrl: true,
+            mediaType: true,
+            author: { select: { id: true, name: true } },
+          },
+        },
       },
     });
 
@@ -88,14 +112,32 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const body = await req.json();
     const content = typeof body.content === "string" ? body.content.trim() : "";
+    const mediaUrl = typeof body.mediaUrl === "string" && body.mediaUrl.trim() ? body.mediaUrl.trim() : null;
+    const mediaType = typeof body.mediaType === "string" && body.mediaType.trim() ? body.mediaType.trim() : null;
+    const fileName = typeof body.fileName === "string" && body.fileName.trim() ? body.fileName.trim() : null;
+    const fileSize = typeof body.fileSize === "number" ? body.fileSize : null;
+    const fileExt = typeof body.fileExt === "string" && body.fileExt.trim() ? body.fileExt.trim() : null;
+    const replyToId = typeof body.replyToId === "string" && body.replyToId.trim() ? body.replyToId.trim() : null;
     const socketId = typeof body.socketId === "string" && /^\d+\.\d+$/.test(body.socketId) ? body.socketId : undefined;
 
-    if (content.length < 1) {
-      return NextResponse.json({ error: "Mesaj boş olamaz." }, { status: 400 });
+    if (!content && !mediaUrl) {
+      return NextResponse.json({ error: "Mesaj veya medya boş olamaz." }, { status: 400 });
     }
 
-    if (content.length > 1000) {
-      return NextResponse.json({ error: "Mesaj 1000 karakterden kısa olmalı." }, { status: 400 });
+    if (content.length > 2000) {
+      return NextResponse.json({ error: "Mesaj 2000 karakterden kısa olmalı." }, { status: 400 });
+    }
+
+    // Verify replyTo message belongs to the same club if provided
+    let replyTargetAuthorId: string | null = null;
+    if (replyToId) {
+      const parentMessage = await (prisma as any).clubMessage.findUnique({
+        where: { id: replyToId },
+        select: { id: true, clubId: true, authorId: true, content: true },
+      });
+      if (parentMessage && parentMessage.clubId === id) {
+        replyTargetAuthorId = parentMessage.authorId;
+      }
     }
 
     const message = await (prisma as any).clubMessage.create({
@@ -103,9 +145,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         clubId: id,
         authorId: session.user.id,
         content,
+        mediaUrl,
+        mediaType,
+        fileName,
+        fileSize,
+        fileExt,
+        replyToId: replyTargetAuthorId ? replyToId : null,
       },
       include: {
         author: { select: { id: true, name: true, image: true } },
+        replyTo: {
+          select: {
+            id: true,
+            content: true,
+            mediaUrl: true,
+            mediaType: true,
+            author: { select: { id: true, name: true } },
+          },
+        },
       },
     });
 
@@ -127,6 +184,40 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       }
     }
 
+    // Send notifications for reply and mentions
+    try {
+      const clubInfo = await prisma.club.findUnique({
+        where: { id },
+        select: { name: true },
+      });
+      const clubName = clubInfo?.name || "Kulüp";
+      const senderName = session.user.name || "Bir üye";
+
+      // 1. Reply notification (if replying to someone else)
+      if (replyTargetAuthorId && replyTargetAuthorId !== session.user.id) {
+        notifyClubMessageReply({
+          clubId: id,
+          clubName,
+          actorId: session.user.id,
+          actorName: senderName,
+          targetUserId: replyTargetAuthorId,
+          replyContent: content,
+        }).catch((e) => console.error("Club message reply notification error:", e));
+      }
+
+      // 2. Mentions notification
+      notifyClubMentions({
+        clubId: id,
+        clubName,
+        actorId: session.user.id,
+        actorName: senderName,
+        content,
+        excludeUserIds: replyTargetAuthorId ? [replyTargetAuthorId] : [],
+      }).catch((e) => console.error("Club mention notification error:", e));
+    } catch (notifErr) {
+      console.error("Club notification dispatch error:", notifErr);
+    }
+
     // Daily task progress
     try {
       const { progressDailyTask } = await import("@/lib/daily-tasks");
@@ -141,3 +232,4 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Mesaj gönderilirken bir hata oluştu." }, { status: 500 });
   }
 }
+

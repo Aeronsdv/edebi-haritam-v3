@@ -466,4 +466,114 @@ export async function notifyMentionedUsers({
   }
 }
 
+// Kulüp sohbetinde mesaja yanıt verildiğinde bildirim gönder
+export async function notifyClubMessageReply({
+  clubId,
+  clubName,
+  actorId,
+  actorName,
+  targetUserId,
+  replyContent,
+}: {
+  clubId: string
+  clubName: string
+  actorId: string
+  actorName: string
+  targetUserId: string
+  replyContent?: string | null
+}) {
+  try {
+    if (!targetUserId || targetUserId === actorId) return
+
+    const cleanContent = replyContent?.trim() || ''
+    const snippet = cleanContent.length > 50 ? `${cleanContent.substring(0, 50)}...` : cleanContent
+
+    await createNotification({
+      userId: targetUserId,
+      type: NotificationType.COMMENT_REPLIED,
+      title: `${actorName} ${clubName} kulübünde mesajınıza yanıt verdi`,
+      message: snippet ? `${actorName}: "${snippet}"` : `${actorName} mesajınıza bir yanıt yazdı.`,
+      url: `/topluluk/kuluplerim/${clubId}?tab=chat`
+    })
+  } catch (error) {
+    console.error('Error sending club message reply notification:', error)
+  }
+}
+
+// Kulüp sohbetinde @mention etiketlendiğinde kulüp üyelerine bildirim gönder
+export async function notifyClubMentions({
+  clubId,
+  clubName,
+  actorId,
+  actorName,
+  content,
+  excludeUserIds = []
+}: {
+  clubId: string
+  clubName: string
+  actorId: string
+  actorName: string
+  content?: string | null
+  excludeUserIds?: string[]
+}) {
+  if (!content) return
+
+  try {
+    // 1. Kulüp üyelerini ve rollerini al
+    const club = await prisma.club.findUnique({
+      where: { id: clubId },
+      select: {
+        owner: { select: { id: true, name: true, email: true } },
+        vicePresident: { select: { id: true, name: true, email: true } },
+        members: { select: { user: { select: { id: true, name: true, email: true } } } }
+      }
+    })
+
+    if (!club) return
+
+    const allMembers: { id: string; name: string | null; email: string | null }[] = []
+    if (club.owner) allMembers.push(club.owner)
+    if (club.vicePresident && club.vicePresident.id !== club.owner?.id) allMembers.push(club.vicePresident)
+    club.members.forEach((m) => {
+      if (m.user && !allMembers.some((u) => u.id === m.user.id)) {
+        allMembers.push(m.user)
+      }
+    })
+
+    const excluded = new Set([actorId, ...excludeUserIds])
+    const candidateMembers = allMembers.filter((m) => !excluded.has(m.id))
+
+    if (candidateMembers.length === 0) return
+
+    const lowerContent = content.toLowerCase()
+    const targetUserIds: string[] = []
+
+    for (const member of candidateMembers) {
+      const name = member.name?.trim().toLowerCase()
+      const email = member.email?.trim().toLowerCase()
+
+      if (name && (lowerContent.includes(`@${name}`) || (name.includes(' ') && lowerContent.includes(`@${name.replace(/\s+/g, '_')}`)))) {
+        targetUserIds.push(member.id)
+      } else if (email && lowerContent.includes(`@${email}`)) {
+        targetUserIds.push(member.id)
+      }
+    }
+
+    if (targetUserIds.length === 0) return
+
+    const cleanContent = content.trim()
+    const snippet = cleanContent.length > 50 ? `${cleanContent.substring(0, 50)}...` : cleanContent
+
+    await createNotificationsForUsers({
+      userIds: targetUserIds,
+      title: `${actorName} sizi ${clubName} sohbetinde etiketledi`,
+      message: snippet ? `${actorName}: "${snippet}"` : `${actorName} kulüp sohbetinde sizden bahsetti.`,
+      url: `/topluluk/kuluplerim/${clubId}?tab=chat`,
+      type: NotificationType.USER_MENTIONED
+    })
+  } catch (error) {
+    console.error('Error sending club mention notifications:', error)
+  }
+}
+
 

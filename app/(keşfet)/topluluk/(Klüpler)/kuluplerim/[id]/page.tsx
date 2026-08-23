@@ -34,7 +34,7 @@ import {
   User,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { LoginRequired } from "@/components/community/LoginRequired";
 import { AnimatePresence, motion } from "framer-motion";
@@ -381,6 +381,7 @@ function UserStatusPanel({ data, compact = false }: { data: ClubResponse; compac
 export default function ClubDetailPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const { toast } = useToast();
   const clubId = Array.isArray(params.id) ? params.id[0] : params.id;
@@ -388,7 +389,20 @@ export default function ClubDetailPage() {
   const [data, setData] = React.useState<ClubResponse | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<{ message: string; status?: number } | null>(null);
-  const [activeTab, setActiveTab] = React.useState<ActiveTab>("overview");
+  const [activeTab, setActiveTab] = React.useState<ActiveTab>(() => {
+    const tabParam = searchParams.get("tab") as ActiveTab | null;
+    const validTabs: ActiveTab[] = ["overview", "chat", "events", "members", "library", "info", "announcements", "leaderboard"];
+    return tabParam && validTabs.includes(tabParam) ? tabParam : "overview";
+  });
+
+  React.useEffect(() => {
+    const tabParam = searchParams.get("tab") as ActiveTab | null;
+    const validTabs: ActiveTab[] = ["overview", "chat", "events", "members", "library", "info", "announcements", "leaderboard"];
+    if (tabParam && validTabs.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
   const [memberQuery, setMemberQuery] = React.useState("");
   const [memberFilter, setMemberFilter] = React.useState<MemberFilter>("all");
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
