@@ -32,7 +32,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
 import { useAchievementToast } from "@/lib/hooks/useAchievementToast";
-import { LibraryFeedbackModal } from "@/components/library/LibraryFeedbackModal";
+import { LiteraryReaderModal } from "@/components/library/LiteraryReaderModal";
 
 const MDEditor = dynamic(
   () => import("@uiw/react-md-editor").then((mod) => mod.default),
@@ -460,7 +460,6 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
   const [deletingWorkId, setDeletingWorkId] = React.useState<string | null>(null);
   const [followingWorkId, setFollowingWorkId] = React.useState<string | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = React.useState<DeleteConfirmation | null>(null);
-  const [feedbackTarget, setFeedbackTarget] = React.useState<{ title: string; content: string; categoryLabel: string } | null>(null);
   const viewedEntryIdsRef = React.useRef<Set<string>>(new Set());
 
   const ownWorksForCategory = React.useMemo(
@@ -890,138 +889,126 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
     const publishedCount = sortedEntries.filter(isEntryPublishedForDisplay).length;
 
     return (
-      <article key={work.id} className={`flex min-h-[18rem] flex-col rounded-3xl border-2 bg-black/5 p-5 shadow-sm dark:bg-white/5 ${
-        work.isFollowing
-          ? "border-yellow-300/80 ring-2 ring-yellow-500/10 dark:border-yellow-400/30"
-          : hasNewEpisode
-            ? "border-emerald-300/70 ring-2 ring-emerald-500/10 dark:border-emerald-400/30"
+      <article
+        key={work.id}
+        className={`group flex min-h-[17rem] flex-col justify-between rounded-3xl border-2 bg-black/5 p-4 sm:p-5 shadow-xs transition-all hover:border-blue-500/30 dark:bg-white/5 ${
+          work.isFollowing
+            ? "border-yellow-400/60 ring-2 ring-yellow-500/10 dark:border-yellow-400/40"
+            : hasNewEpisode
+            ? "border-emerald-400/60 ring-2 ring-emerald-500/10 dark:border-emerald-400/40"
             : "border-black/5 dark:border-white/5"
-      }`}>
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-              <CategoryIcon category={work.category} size={21} />
-            </div>
-            <div className="min-w-0">
-              <div className="mb-1 flex flex-wrap gap-1.5">
-                <span className="inline-flex rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
-                  {libraryCategoryLabels[work.category]}
-                </span>
-                {work.isFollowing && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-1 text-[11px] font-black text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
-                    <Star size={12} className="fill-current" />
-                    Takipte
-                  </span>
-                )}
-                {hasNewEpisode && <NewBadge label="Yeni bölüm" />}
+        }`}
+      >
+        <div>
+          {/* Card Top: Category, Badges, Entry Count */}
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                <CategoryIcon category={work.category} size={19} />
               </div>
-              <h3 className="line-clamp-2 break-words text-lg font-black leading-snug">{work.title}</h3>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                    {libraryCategoryLabels[work.category]}
+                  </span>
+                  {work.isFollowing && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-[11px] font-black text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
+                      <Star size={11} className="fill-current" />
+                      Takipte
+                    </span>
+                  )}
+                  {hasNewEpisode && <NewBadge label="Yeni bölüm" />}
+                </div>
+              </div>
             </div>
+            <span className="shrink-0 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-bold text-neutral-500 dark:bg-white/10 dark:text-neutral-400">
+              {work.entryCount} {work.category === "POETRY" ? "sayfa" : "bölüm"}
+            </span>
           </div>
-          <span className="shrink-0 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-bold dark:bg-white/10">{work.entryCount}</span>
+
+          {/* Work Title */}
+          <h3 className="line-clamp-2 break-words text-base sm:text-lg font-bold leading-snug text-neutral-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400 transition-colors">
+            {work.title}
+          </h3>
+
+          {/* New episode callout */}
+          {hasNewEpisode && latestNewEntry && (
+            <div className="mt-2.5 rounded-xl bg-emerald-50 p-2.5 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+              <p className="font-bold">Yeni Bölüm: {latestNewEntry.season}. Sezon {latestNewEntry.episode}. Bölüm</p>
+              <p className="mt-0.5 line-clamp-1 opacity-85">{latestNewEntry.title}</p>
+            </div>
+          )}
+
+          {/* Description Preview */}
+          <p className="mt-2 line-clamp-2 text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+            {work.category === "POETRY"
+              ? getVisiblePreview(firstEntry) || "Bu defter henüz ilk şiirini bekliyor."
+              : work.description || firstEntry?.description || getVisiblePreview(firstEntry) || categoryHints[work.category]}
+          </p>
+
+          {work.category === "REVIEW" && work.reviewedSubject && (
+            <div className="mt-2.5 rounded-xl bg-black/5 p-2 text-xs dark:bg-white/5">
+              <span className="font-bold text-neutral-500">İncelenen: </span>
+              <span className="font-semibold">{work.reviewedSubject}</span>
+            </div>
+          )}
         </div>
 
-        {hasNewEpisode && latestNewEntry && (
-          <div className="mb-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
-            <p className="font-black">Yeni bölüm geldi</p>
-            <p className="mt-1 line-clamp-1 text-xs">
-              {latestNewEntry.season}. Sezon {latestNewEntry.episode}. Bölüm · {latestNewEntry.title}
-            </p>
-          </div>
-        )}
-
-        <p className="line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-neutral-600 dark:text-neutral-400">
-          {work.category === "POETRY"
-            ? getVisiblePreview(firstEntry) || "Bu defter henüz ilk şiirini bekliyor."
-            : work.description || firstEntry?.description || getVisiblePreview(firstEntry) || categoryHints[work.category]}
-        </p>
-
-        {work.category === "REVIEW" && work.reviewedSubject && (
-          <div className="mt-3 rounded-2xl bg-black/5 p-3 text-sm dark:bg-white/5">
-            <p className="text-xs font-bold text-neutral-500">İncelenen</p>
-            <p className="mt-1 font-semibold">{work.reviewedSubject}</p>
-          </div>
-        )}
-
-        <div className="mt-auto pt-5">
-          <div className="mb-4 flex items-center justify-between gap-3 text-xs text-neutral-500">
+        {/* Card Bottom: Author & Action Buttons */}
+        <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5">
+          <div className="mb-3 flex items-center justify-between gap-2 text-xs text-neutral-500">
             <div className="flex min-w-0 items-center gap-2">
-              <Avatar user={work.author} />
-              <span className="truncate">{work.author.name || "İsimsiz yazar"}</span>
+              <Avatar user={work.author} className="h-7 w-7 rounded-lg text-[10px]" />
+              <span className="truncate font-medium">{work.author.name || "İsimsiz yazar"}</span>
             </div>
-            <span>{publishedCount} yayın</span>
+            <span className="shrink-0">{publishedCount} yayında</span>
           </div>
 
-          <div className="flex flex-col gap-2">
-            {work.canEdit ? (
-              <>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedWork(work);
-                      setSelectedEntry(sortedEntries[0] || null);
-                    }}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-                  >
-                    <BookOpen size={16} />
-                    Aç
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteWork(work)}
-                    disabled={deletingWorkId === work.id}
-                    className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
-                  >
-                    {deletingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                    Sil
-                  </button>
-                </div>
-                {canFollowWork(work) && (
-                  <button
-                    type="button"
-                    onClick={() => toggleFollowWork(work)}
-                    disabled={followingWorkId === work.id}
-                    className={`inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${
-                      work.isFollowing
-                        ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:hover:bg-yellow-500/25"
-                        : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                    }`}
-                  >
-                    {followingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={work.isFollowing ? "fill-current" : ""} />}
-                    {work.isFollowing ? "Takipte" : "Takip Et"}
-                  </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedWork(work);
+                setSelectedEntry(sortedEntries[0] || null);
+              }}
+              className="flex-1 inline-flex min-h-[42px] h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs sm:text-sm font-bold text-white transition-all hover:bg-blue-700 active:scale-95 shadow-xs"
+            >
+              <BookOpen size={16} />
+              <span>Aç</span>
+            </button>
+
+            {canFollowWork(work) && (
+              <button
+                type="button"
+                onClick={() => toggleFollowWork(work)}
+                disabled={followingWorkId === work.id}
+                aria-label={work.isFollowing ? "Takibi Bırak" : "Takip Et"}
+                className={`inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl transition-all active:scale-95 disabled:opacity-50 ${
+                  work.isFollowing
+                    ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300"
+                    : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 text-neutral-600 dark:text-neutral-300"
+                }`}
+                title={work.isFollowing ? "Takibi Bırak" : "Takip Et"}
+              >
+                {followingWorkId === work.id ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Star size={16} className={work.isFollowing ? "fill-current text-yellow-500" : ""} />
                 )}
-              </>
-            ) : (
-              <div className="flex flex-col gap-2 sm:flex-row">
-                {canFollowWork(work) && (
-                  <button
-                    type="button"
-                    onClick={() => toggleFollowWork(work)}
-                    disabled={followingWorkId === work.id}
-                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${
-                      work.isFollowing
-                        ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:hover:bg-yellow-500/25"
-                        : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                    }`}
-                  >
-                    {followingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={work.isFollowing ? "fill-current" : ""} />}
-                    {work.isFollowing ? "Takipte" : "Takip Et"}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedWork(work);
-                    setSelectedEntry(sortedEntries[0] || null);
-                  }}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-                >
-                  <BookOpen size={16} />
-                  Aç
-                </button>
-              </div>
+              </button>
+            )}
+
+            {work.canEdit && (
+              <button
+                type="button"
+                onClick={() => deleteWork(work)}
+                disabled={deletingWorkId === work.id}
+                aria-label="Sil"
+                className="inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-500/15 dark:text-red-300 transition-all active:scale-95 disabled:opacity-50"
+                title="Sil"
+              >
+                {deletingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+              </button>
             )}
           </div>
         </div>
@@ -1029,440 +1016,176 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
     );
   };
 
-  const renderDetail = () => {
-    if (!selectedWork) return null;
-    const entries = sortEntries(selectedWork.entries);
-    const currentIndex = Math.max(0, entries.findIndex((entry) => entry.id === selectedEntry?.id));
-    const currentEntry = selectedEntry || entries[0] || null;
-    const seasons = Array.from(new Set(entries.map((entry) => entry.season).filter(Boolean))) as number[];
-    const currentSeasonEntries = currentEntry?.season ? entries.filter((entry) => entry.season === currentEntry.season) : [];
-
-    return (
-      <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 px-4 py-4 backdrop-blur-md sm:items-center sm:py-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedWork(null)}>
-        <motion.div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-3xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950" initial={{ opacity: 0, scale: 0.96, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 16 }} onClick={(event) => event.stopPropagation()}>
-          <button type="button" onClick={() => setSelectedWork(null)} aria-label="Modalı kapat" className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-xl bg-black/5 text-neutral-500 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15">
-            <X size={18} />
-          </button>
-
-          <div className="p-5 sm:p-6">
-            <div className="mb-5 flex items-start gap-4 pr-10">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-                <CategoryIcon category={selectedWork.category} size={23} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="mb-2 flex flex-wrap gap-2">
-                  <span className="inline-flex rounded-full bg-black/5 px-3 py-1 text-xs font-bold dark:bg-white/10">{libraryCategoryLabels[selectedWork.category]}</span>
-                  {selectedWork.isFollowing && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-3 py-1 text-xs font-black text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
-                      <Star size={13} className="fill-current" />
-                      Takipte
-                    </span>
-                  )}
-                </div>
-                <h2 className="break-words text-2xl font-black leading-tight">{selectedWork.title}</h2>
-                <p className="mt-1 text-sm text-neutral-500">
-                  {selectedWork.author.name || "İsimsiz yazar"} · {selectedWork.followerCount || 0} takipçi
-                </p>
-              </div>
-              {canFollowWork(selectedWork) && (
-                <button
-                  type="button"
-                  onClick={() => toggleFollowWork(selectedWork)}
-                  disabled={followingWorkId === selectedWork.id}
-                  className={`hidden h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 sm:inline-flex ${
-                    selectedWork.isFollowing
-                      ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:hover:bg-yellow-500/25"
-                      : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                  }`}
-                >
-                  {followingWorkId === selectedWork.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={selectedWork.isFollowing ? "fill-current" : ""} />}
-                  {selectedWork.isFollowing ? "Takipte" : "Takip Et"}
-                </button>
-              )}
-              {selectedWork.canEdit && (
-                <button
-                  type="button"
-                  onClick={() => deleteWork(selectedWork)}
-                  disabled={deletingWorkId === selectedWork.id}
-                  className="hidden h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25 sm:inline-flex"
-                >
-                  {deletingWorkId === selectedWork.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                  {getWorkDeleteLabel(selectedWork.category)}
-                </button>
-              )}
-            </div>
-            {selectedWork.canEdit && (
-              <button
-                type="button"
-                onClick={() => deleteWork(selectedWork)}
-                disabled={deletingWorkId === selectedWork.id}
-                className="mb-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25 sm:hidden"
-              >
-                {deletingWorkId === selectedWork.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                {getWorkDeleteLabel(selectedWork.category)}
-              </button>
-            )}
-            {canFollowWork(selectedWork) && (
-              <button
-                type="button"
-                onClick={() => toggleFollowWork(selectedWork)}
-                disabled={followingWorkId === selectedWork.id}
-                className={`mb-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors disabled:cursor-wait disabled:opacity-60 sm:hidden ${
-                  selectedWork.isFollowing
-                    ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:hover:bg-yellow-500/25"
-                    : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                }`}
-              >
-                {followingWorkId === selectedWork.id ? <Loader2 size={16} className="animate-spin" /> : <Star size={16} className={selectedWork.isFollowing ? "fill-current" : ""} />}
-                {selectedWork.isFollowing ? "Takipte" : "Takip Et"}
-              </button>
-            )}
-
-            {selectedWork.category === "POETRY" ? (
-              <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-                <div className="rounded-3xl bg-black/5 p-3 dark:bg-white/5">
-                  <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                    <p className="text-xs font-black text-neutral-500">Defter Sayfaları</p>
-                    {selectedWork.isOwn && (
-                      <button
-                        type="button"
-                        onClick={() => openAddPoetryPage(selectedWork)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-bold text-white hover:bg-blue-700"
-                      >
-                        <Plus size={13} />
-                        Yeni
-                      </button>
-                    )}
-                  </div>
-
-                  {entries.length > 0 ? (
-                    <div className="grid gap-2">
-                      {entries.map((entry, index) => (
-                        <button
-                          key={entry.id}
-                          type="button"
-                          onClick={() => setSelectedEntry(entry)}
-                          className={`rounded-xl p-3 text-left text-sm transition-colors ${
-                            currentEntry?.id === entry.id ? "bg-blue-600 text-white" : "bg-white/70 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="font-bold">{entry.pageNumber || index + 1}. Sayfa</p>
-                            <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                              {isEntryNew(entry) && <NewBadge />}
-                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${currentEntry?.id === entry.id ? "bg-white/20 text-white" : getEntryStatusClass(entry)}`}>
-                                {getEntryStatusLabel(entry)}
-                              </span>
-                            </div>
-                          </div>
-                          <p className="mt-1 line-clamp-1 text-xs opacity-80">{entry.title}</p>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">Bu defter henüz boş.</div>
-                  )}
-                </div>
-
-                <div className="min-w-0 rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-                  <div className="mx-auto min-h-[28rem] max-w-2xl rounded-2xl bg-white p-6 text-neutral-950 shadow-inner dark:bg-neutral-100">
-                    {currentEntry ? (
-                      <>
-                        <div className="mb-3 flex flex-wrap items-center justify-center gap-3 text-xs font-bold text-neutral-500">
-                          <span>Sayfa {currentEntry.pageNumber || currentIndex + 1}</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Eye size={13} />
-                            {currentEntry.views || 0}
-                          </span>
-                        </div>
-                        <h3 className="mb-6 text-center text-2xl font-black">{currentEntry.title}</h3>
-                        <div data-color-mode="light" className="library-poetry-markdown mx-auto max-w-xl text-center text-base leading-8">
-                          <MarkdownPreview source={getPoetryMarkdownSource(currentEntry.content)} style={{ background: "transparent", color: "inherit", padding: 0 }} />
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex min-h-[22rem] items-center justify-center text-center text-neutral-500">Bu defter henüz boş.</div>
-                    )}
-                  </div>
-                  <div className="mt-4 flex items-center justify-between gap-3">
-                    <button type="button" disabled={currentIndex <= 0} onClick={() => setSelectedEntry(entries[currentIndex - 1])} className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/70 px-4 text-sm font-bold disabled:opacity-40 dark:bg-black/20">
-                      <ChevronLeft size={16} />
-                      Önceki
-                    </button>
-                    {currentEntry && (
-                      <button
-                        type="button"
-                        onClick={() => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] })}
-                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-sm font-bold text-white shadow-md shadow-blue-500/20 transition-all hover:scale-105 active:scale-95"
-                      >
-                        <Bot size={17} />
-                        AI Geri Bildirimi
-                        <Sparkles size={14} className="text-yellow-300" />
-                      </button>
-                    )}
-                    <button type="button" disabled={currentIndex >= entries.length - 1} onClick={() => setSelectedEntry(entries[currentIndex + 1])} className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/70 px-4 text-sm font-bold disabled:opacity-40 dark:bg-black/20">
-                      Sonraki
-                      <ChevronRight size={16} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ) : selectedWork.category === "STORY" || selectedWork.category === "NOVEL" ? (
-              <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-                <div className="rounded-3xl bg-black/5 p-3 dark:bg-white/5">
-                  <div className="mb-3 flex items-center justify-between gap-2 px-1">
-                    <p className="text-xs font-black text-neutral-500">Sezonlar ve Bölümler</p>
-                    {selectedWork.isOwn && (
-                      <button
-                        type="button"
-                        onClick={() => openAddEntryToWork(selectedWork, currentEntry)}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 text-xs font-bold text-white hover:bg-blue-700"
-                      >
-                        <Plus size={13} />
-                        Yeni
-                      </button>
-                    )}
-                  </div>
-
-                  {seasons.length > 0 ? (
-                    seasons.map((season) => (
-                      <div key={season} className="mb-3">
-                        <p className="mb-2 px-2 text-xs font-black text-neutral-500">{season}. Sezon</p>
-                        <div className="grid gap-2">
-                          {entries.filter((entry) => entry.season === season).map((entry) => (
-                            <button
-                              key={entry.id}
-                              type="button"
-                              onClick={() => setSelectedEntry(entry)}
-                              className={`rounded-xl p-3 text-left text-sm transition-colors ${
-                                currentEntry?.id === entry.id ? "bg-blue-600 text-white" : "bg-white/70 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <p className="font-bold">{entry.episode}. Bölüm</p>
-                                <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                                  {isEntryNew(entry) && <NewBadge />}
-                                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${currentEntry?.id === entry.id ? "bg-white/20 text-white" : getEntryStatusClass(entry)}`}>
-                                    {getEntryStatusLabel(entry)}
-                                  </span>
-                                </div>
-                              </div>
-                              <p className="mt-1 line-clamp-1 text-xs opacity-80">{entry.title}</p>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">Henüz bölüm yok.</div>
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <div className="mb-3 rounded-2xl bg-black/5 p-3 dark:bg-white/5">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                      <div className="flex flex-col gap-2 sm:flex-row">
-                        <label className="min-w-0">
-                          <span className="sr-only">Sezon seç</span>
-                          <select
-                            value={currentEntry?.season || ""}
-                            onChange={(event) => {
-                              const nextSeason = Number(event.target.value);
-                              setSelectedEntry(entries.find((entry) => entry.season === nextSeason) || null);
-                            }}
-                            className="h-10 rounded-xl border-2 border-black/5 bg-white/80 px-3 text-sm font-bold outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
-                          >
-                            {seasons.map((season) => (
-                              <option key={season} value={season}>
-                                {season}. Sezon
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-
-                        <label className="min-w-0">
-                          <span className="sr-only">Bölüm seç</span>
-                          <select
-                            value={currentEntry?.id || ""}
-                            onChange={(event) => setSelectedEntry(entries.find((entry) => entry.id === event.target.value) || null)}
-                            className="h-10 max-w-full rounded-xl border-2 border-black/5 bg-white/80 px-3 text-sm font-bold outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
-                          >
-                            {currentSeasonEntries.map((entry) => (
-                              <option key={entry.id} value={entry.id}>
-                                {entry.episode}. Bölüm - {entry.title}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={currentIndex <= 0}
-                          onClick={() => setSelectedEntry(entries[currentIndex - 1])}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/80 px-3 text-sm font-bold disabled:opacity-40 dark:bg-black/20"
-                        >
-                          <ChevronLeft size={16} />
-                          Önceki
-                        </button>
-                        <span className="text-xs font-bold text-neutral-500">
-                          {entries.length ? `${currentIndex + 1}/${entries.length}` : "0/0"}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={currentIndex >= entries.length - 1}
-                          onClick={() => setSelectedEntry(entries[currentIndex + 1])}
-                          className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/80 px-3 text-sm font-bold disabled:opacity-40 dark:bg-black/20"
-                        >
-                          Sonraki
-                          <ChevronRight size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <EntryReader
-                    entry={currentEntry}
-                    episodeLabel={currentEntry ? `${currentEntry.season || 1}. Sezon ${currentEntry.episode || currentIndex + 1}. Bölüm` : undefined}
-                    onEdit={currentEntry?.canEdit ? () => currentEntry && openEditModal(selectedWork, currentEntry) : undefined}
-                    onDelete={currentEntry?.canEdit ? () => currentEntry && deleteEntry(currentEntry.id) : undefined}
-                    deleting={deletingEntryId === currentEntry?.id}
-                    onGetFeedback={currentEntry?.canEdit ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
-                  />
-                </div>
-              </div>
-            ) : (
-              <EntryReader
-                entry={currentEntry}
-                onEdit={currentEntry?.canEdit ? () => currentEntry && openEditModal(selectedWork, currentEntry) : undefined}
-                onDelete={currentEntry?.canEdit ? () => currentEntry && deleteEntry(currentEntry.id) : undefined}
-                deleting={deletingEntryId === currentEntry?.id}
-                onGetFeedback={currentEntry?.canEdit ? () => setFeedbackTarget({ title: currentEntry.title, content: currentEntry.content, categoryLabel: libraryCategoryLabels[selectedWork.category] }) : undefined}
-              />
-            )}
-
-            {selectedWork.category === "POETRY" && currentEntry?.canEdit && (
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => openEditModal(selectedWork, currentEntry)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-                  <Pencil size={16} />
-                  Düzenle
-                </button>
-                <button type="button" onClick={() => deleteEntry(currentEntry.id)} disabled={deletingEntryId === currentEntry.id} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300">
-                  {deletingEntryId === currentEntry.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                  Sil
-                </button>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </motion.div>
-    );
-  };
-
   return (
-    <div className="flex flex-col gap-6 w-full">
-      {/* 1. Kütüphane Başlığı (Üstte, Kart Dışında) */}
-      <div className="w-full flex items-start justify-between px-1">
+    <div className="flex flex-col gap-5 w-full">
+      {/* 1. Header: Balanced Title & Add Content Button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
         <div>
-          <h1 className="text-4xl font-bold">Kulüp Kütüphanesi</h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Üyelerin şiir defterleri, sezonlu hikayeleri, romanları ve yazıları.</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
+            Kulüp Kütüphanesi
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+            Kulüp üyelerinin paylaştığı şiir defterleri, hikayeler, romanlar ve yazılar.
+          </p>
         </div>
         <div>
-          <button type="button" onClick={openCreateModal} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 hover:bg-blue-700 whitespace-nowrap">
-            <Plus size={17} />
-            İçerik Ekle
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 text-sm font-bold text-white transition-all hover:scale-102 active:scale-98 hover:bg-blue-700 shadow-sm"
+          >
+            <Plus size={18} />
+            <span>İçerik Ekle</span>
           </button>
         </div>
       </div>
 
-      {/* 2. Arama & Filtreleme Kısmı (Ayrı Bir Kart) */}
-      <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="flex flex-col md:flex-row gap-3 flex-1 min-w-0">
-            <div className="flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative">
-              <Search className="w-4 h-4 absolute left-3 text-neutral-400" />
-              <input
-                type="text"
-                placeholder="Başlık, yazar, açıklama veya içerikte ara..."
-                className="w-full focus:outline-none bg-transparent transition-all rounded-xl dark:text-white text-neutral-900 text-sm"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                onKeyDown={handleKeyPress}
-                disabled={loading}
-              />
-            </div>
+      {/* 2. Category Navigation Pill Bar (Horizontal Scrollable) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+        <button
+          type="button"
+          onClick={() => setCategoryFilter("all")}
+          className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+            categoryFilter === "all"
+              ? "bg-blue-600 text-white shadow-xs"
+              : "bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
+          }`}
+        >
+          <Library size={15} />
+          <span>Tümü</span>
+          <span className={`ml-1 text-[11px] px-1.5 py-0.2 rounded-md ${categoryFilter === "all" ? "bg-white/20 text-white" : "bg-black/5 dark:bg-white/10"}`}>
+            {works.length}
+          </span>
+        </button>
+
+        {categories.map((catKey) => {
+          const count = works.filter((w) => w.category === catKey).length;
+          const isSelected = categoryFilter === catKey;
+
+          return (
             <button
+              key={catKey}
               type="button"
-              onClick={handleSearch}
-              disabled={loading}
-              className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+              onClick={() => setCategoryFilter(isSelected ? "all" : catKey)}
+              className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                isSelected
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
+              }`}
             >
-              Gönder
+              <CategoryIcon category={catKey} size={15} />
+              <span>{libraryCategoryLabels[catKey]}</span>
+              {count > 0 && (
+                <span className={`ml-1 text-[11px] px-1.5 py-0.2 rounded-md ${isSelected ? "bg-white/20 text-white" : "bg-black/5 dark:bg-white/10"}`}>
+                  {count}
+                </span>
+              )}
             </button>
-            {activeSearch && (
+          );
+        })}
+      </div>
+
+      {/* 3. Search & Filter Bar */}
+      <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-3 sm:p-4 dark:border-white/5 dark:bg-white/5">
+        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
+          {/* Instant Search Bar */}
+          <div className="relative flex-1 w-full">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="text"
+              placeholder="Eser adı, yazar veya içerikte ara..."
+              className="w-full min-h-[44px] h-11 bg-white/80 dark:bg-black/20 rounded-2xl pl-10 pr-10 text-xs sm:text-sm outline-none border border-black/5 dark:border-white/10 focus:border-blue-500/60 dark:text-white text-neutral-900 transition-all placeholder:text-neutral-400"
+              value={searchTerm}
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                setActiveSearch(event.target.value);
+              }}
+              disabled={loading}
+            />
+            {searchTerm && (
               <button
                 type="button"
                 onClick={clearSearch}
-                disabled={loading}
-                className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-neutral-400"
+                aria-label="Aramayı Temizle"
               >
-                Temizle
+                <X size={15} />
               </button>
             )}
           </div>
+
+          {/* Filter Toggle Button */}
           <button
             type="button"
             onClick={() => setFiltersOpen((current) => !current)}
-            className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-all whitespace-nowrap hover:scale-105 active:scale-95 active:rounded-3xl ${
+            className={`w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-bold transition-all ${
               filtersOpen || activeFilterCount > 0
-                ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
-                : "dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10"
+                ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-xs"
+                : "bg-white/80 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30 border border-black/5 dark:border-white/10 text-neutral-700 dark:text-neutral-300"
             }`}
           >
-            <SlidersHorizontal size={17} />
-            Filtreler
+            <SlidersHorizontal size={16} />
+            <span>Filtreler</span>
             {activeFilterCount > 0 && (
-              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] text-white dark:bg-blue-500">
+              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] text-white">
                 {activeFilterCount}
               </span>
             )}
           </button>
         </div>
 
+        {/* Filter Drawer */}
         <AnimatePresence initial={false}>
           {filtersOpen && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-              <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="mt-3 pt-3 border-t border-black/5 dark:border-white/5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label>
-                  <span className="mb-2 flex items-center gap-1.5 text-xs font-black uppercase text-neutral-500">
-                    <Filter size={13} />
-                    Kategori
-                  </span>
-                  <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value as LibraryCategory | "all")} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
-                    <option value="all" className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">Tüm kategoriler</option>
-                    {categories.map((category) => <option key={category} value={category} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{libraryCategoryLabels[category]}</option>)}
+                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Yayın Durumu</span>
+                  <select
+                    value={statusFilter}
+                    onChange={(event) => setStatusFilter(event.target.value as LibraryStatusFilter)}
+                    className="min-h-[44px] h-11 w-full rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-black/30 px-3 text-xs sm:text-sm font-semibold outline-none focus:border-blue-500"
+                  >
+                    {(Object.keys(statusFilterLabels) as LibraryStatusFilter[]).map((status) => (
+                      <option key={status} value={status}>
+                        {statusFilterLabels[status]}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
                 <label>
-                  <span className="mb-2 block text-xs font-black uppercase text-neutral-500">Yayın Durumu</span>
-                  <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as LibraryStatusFilter)} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
-                    {(Object.keys(statusFilterLabels) as LibraryStatusFilter[]).map((status) => <option key={status} value={status} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{statusFilterLabels[status]}</option>)}
+                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Kapsam</span>
+                  <select
+                    value={ownershipFilter}
+                    onChange={(event) => setOwnershipFilter(event.target.value as LibraryOwnershipFilter)}
+                    className="min-h-[44px] h-11 w-full rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-black/30 px-3 text-xs sm:text-sm font-semibold outline-none focus:border-blue-500"
+                  >
+                    {(Object.keys(ownershipFilterLabels) as LibraryOwnershipFilter[]).map((filter) => (
+                      <option key={filter} value={filter}>
+                        {ownershipFilterLabels[filter]}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
                 <label>
-                  <span className="mb-2 block text-xs font-black uppercase text-neutral-500">Kapsam</span>
-                  <select value={ownershipFilter} onChange={(event) => setOwnershipFilter(event.target.value as LibraryOwnershipFilter)} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
-                    {(Object.keys(ownershipFilterLabels) as LibraryOwnershipFilter[]).map((filter) => <option key={filter} value={filter} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{ownershipFilterLabels[filter]}</option>)}
-                  </select>
-                </label>
-
-                <label>
-                  <span className="mb-2 block text-xs font-black uppercase text-neutral-500">Sıralama</span>
-                  <select value={sortFilter} onChange={(event) => setSortFilter(event.target.value as LibrarySortFilter)} className="h-11 w-full rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 px-3 text-sm font-bold outline-none focus:border-blue-500/50 transition-all">
-                    {(Object.keys(sortFilterLabels) as LibrarySortFilter[]).map((filter) => <option key={filter} value={filter} className="dark:bg-neutral-900 bg-white dark:text-neutral-300 text-neutral-700">{sortFilterLabels[filter]}</option>)}
+                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Sıralama</span>
+                  <select
+                    value={sortFilter}
+                    onChange={(event) => setSortFilter(event.target.value as LibrarySortFilter)}
+                    className="min-h-[44px] h-11 w-full rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-black/30 px-3 text-xs sm:text-sm font-semibold outline-none focus:border-blue-500"
+                  >
+                    {(Object.keys(sortFilterLabels) as LibrarySortFilter[]).map((filter) => (
+                      <option key={filter} value={filter}>
+                        {sortFilterLabels[filter]}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </div>
@@ -1470,43 +1193,113 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           )}
         </AnimatePresence>
 
+        {/* Active Filter Badges */}
         {(activeSearch || activeFilterCount > 0) && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-3 pt-3 border-t border-black/5 dark:border-white/5 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-neutral-500">Aktif filtreler:</span>
             {activeSearch && <FilterChip label={`Arama: ${activeSearch}`} onClear={clearSearch} />}
             {categoryFilter !== "all" && <FilterChip label={libraryCategoryLabels[categoryFilter]} onClear={() => setCategoryFilter("all")} />}
             {statusFilter !== "all" && <FilterChip label={statusFilterLabels[statusFilter]} onClear={() => setStatusFilter("all")} />}
             {ownershipFilter !== "all" && <FilterChip label={ownershipFilterLabels[ownershipFilter]} onClear={() => setOwnershipFilter("all")} />}
             {sortFilter !== "updated-desc" && <FilterChip label={sortFilterLabels[sortFilter]} onClear={() => setSortFilter("updated-desc")} />}
-            <button type="button" onClick={resetLibraryFilters} className="rounded-full bg-black/5 px-3 py-1.5 text-xs font-bold text-neutral-600 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15">
-              Temizle
+            <button
+              type="button"
+              onClick={resetLibraryFilters}
+              className="rounded-full bg-black/5 px-3 py-1 text-xs font-bold text-neutral-600 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15"
+            >
+              Hepsini Temizle
             </button>
           </div>
         )}
       </div>
 
-      {error && (
-        <div className="mb-4 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200">
-          <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {/* 4. Eserlerin Listelendiği Alan */}
+      <div className="w-full px-1">
+        {error && (
+          <div className="mb-4 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
 
-      {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3].map((item) => <div key={item} className="h-72 animate-pulse rounded-3xl bg-black/5 dark:bg-white/5" />)}
-        </div>
-      ) : filteredWorks.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filteredWorks.map(renderWorkCard)}</div>
-      ) : (
-        <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/10 text-center dark:border-white/10">
-          <Library size={38} className="text-neutral-400" />
-          <p className="mt-3 font-bold">Kütüphane henüz boş</p>
-          <p className="mt-1 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">İlk şiiri, hikayeyi veya denemeyi ekleyerek kulüp rafını başlatabilirsin.</p>
-        </div>
-      )}
+        {loading ? (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {[1, 2, 3, 4, 5, 6].map((item) => (
+              <div key={item} className="h-64 animate-pulse rounded-3xl bg-black/5 dark:bg-white/5" />
+            ))}
+          </div>
+        ) : filteredWorks.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filteredWorks.map(renderWorkCard)}</div>
+        ) : (
+          <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/10 text-center dark:border-white/10 p-8">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 dark:bg-white/5 text-neutral-400 mb-3">
+              <Library size={30} />
+            </div>
+            <p className="font-bold text-base text-neutral-800 dark:text-neutral-200">Kütüphane henüz boş</p>
+            <p className="mt-1 max-w-sm text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+              İlk şiiri, hikayeyi veya denemeyi ekleyerek kulüp rafını başlatabilirsin.
+            </p>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-blue-700 transition-all"
+            >
+              <Plus size={16} />
+              <span>İlk İçeriği Ekle</span>
+            </button>
+          </div>
+        )}
+      </div>
 
-      <AnimatePresence>{selectedWork && renderDetail()}</AnimatePresence>
+      {/* 5. Literary Reader Modal Component */}
+      <LiteraryReaderModal
+        isOpen={!!selectedWork}
+        onClose={() => {
+          setSelectedWork(null);
+          setSelectedEntry(null);
+        }}
+        work={
+          selectedWork
+            ? {
+                id: selectedWork.id,
+                title: selectedWork.title,
+                category: selectedWork.category,
+                description: selectedWork.description,
+                reviewedSubject: selectedWork.reviewedSubject,
+                author: selectedWork.author,
+                entries: selectedWork.entries,
+                entryCount: selectedWork.entryCount,
+                isOwn: selectedWork.isOwn,
+                canEdit: selectedWork.canEdit,
+                isFollowing: selectedWork.isFollowing,
+                followerCount: selectedWork.followerCount,
+              }
+            : null
+        }
+        initialEntryId={selectedEntry?.id}
+        onToggleFollow={toggleFollowWork}
+        isFollowingLoading={!!followingWorkId}
+        onEditEntry={(w, e) => {
+          const workObj = works.find((item) => item.id === w.id);
+          const entryObj = workObj?.entries.find((item) => item.id === e.id);
+          if (workObj && entryObj) openEditModal(workObj, entryObj);
+        }}
+        onDeleteEntry={(entryId) => deleteEntry(entryId)}
+        isDeletingEntry={!!deletingEntryId}
+        onDeleteWork={(w) => {
+          const workObj = works.find((item) => item.id === w.id);
+          if (workObj) deleteWork(workObj);
+        }}
+        isDeletingWork={!!deletingWorkId}
+        onOpenAddEntry={(w, currentEntry) => {
+          const workObj = works.find((item) => item.id === w.id);
+          if (workObj) {
+            if (workObj.category === "POETRY") openAddPoetryPage(workObj);
+            else openAddEntryToWork(workObj, currentEntry as any);
+          }
+        }}
+      />
+
       {typeof document !== "undefined" &&
         createPortal(<AnimatePresence>{deleteConfirmation && renderDeleteConfirmation()}</AnimatePresence>, document.body)}
 
@@ -1736,200 +1529,8 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           </motion.div>
         )}
       </AnimatePresence>
-
-      {feedbackTarget && (
-        <LibraryFeedbackModal
-          isOpen={!!feedbackTarget}
-          onClose={() => setFeedbackTarget(null)}
-          title={feedbackTarget.title}
-          content={feedbackTarget.content}
-          categoryLabel={feedbackTarget.categoryLabel}
-        />
-      )}
-
-      <style jsx global>{`
-        .library-markdown .wmde-markdown,
-        .library-poetry-markdown .wmde-markdown {
-          background: transparent !important;
-          color: inherit !important;
-          font-family: inherit !important;
-        }
-
-        .library-markdown .wmde-markdown {
-          --color-fg-default: rgb(38 38 38);
-          --color-fg-muted: rgb(82 82 82);
-          --color-canvas-default: transparent;
-          --color-canvas-subtle: rgba(0, 0, 0, 0.04);
-          --color-border-default: rgba(0, 0, 0, 0.12);
-          --color-accent-fg: rgb(37 99 235);
-        }
-
-        .dark .library-markdown .wmde-markdown {
-          --color-fg-default: rgb(229 229 229);
-          --color-fg-muted: rgb(163 163 163);
-          --color-canvas-subtle: rgba(255, 255, 255, 0.08);
-          --color-border-default: rgba(255, 255, 255, 0.14);
-          --color-accent-fg: rgb(147 197 253);
-        }
-
-        .library-poetry-markdown .wmde-markdown {
-          --color-fg-default: rgb(23 23 23);
-          --color-fg-muted: rgb(82 82 82);
-          --color-canvas-default: transparent;
-          --color-canvas-subtle: rgba(0, 0, 0, 0.04);
-          --color-border-default: rgba(0, 0, 0, 0.12);
-          --color-accent-fg: rgb(29 78 216);
-        }
-
-        .library-markdown .wmde-markdown p,
-        .library-poetry-markdown .wmde-markdown p {
-          color: inherit !important;
-          line-height: 1.9;
-        }
-
-        .library-poetry-markdown .wmde-markdown p {
-          margin: 0.35rem 0;
-        }
-
-        .library-markdown .wmde-markdown h1,
-        .library-markdown .wmde-markdown h2,
-        .library-markdown .wmde-markdown h3,
-        .library-markdown .wmde-markdown h4,
-        .library-poetry-markdown .wmde-markdown h1,
-        .library-poetry-markdown .wmde-markdown h2,
-        .library-poetry-markdown .wmde-markdown h3,
-        .library-poetry-markdown .wmde-markdown h4 {
-          color: inherit !important;
-          border-bottom-color: rgba(128, 128, 128, 0.22) !important;
-        }
-
-        .library-markdown .wmde-markdown a,
-        .library-poetry-markdown .wmde-markdown a {
-          color: var(--color-accent-fg) !important;
-          font-weight: 700;
-        }
-
-        .library-markdown .wmde-markdown blockquote,
-        .library-poetry-markdown .wmde-markdown blockquote {
-          color: var(--color-fg-muted) !important;
-          border-left-color: var(--color-border-default) !important;
-          background: var(--color-canvas-subtle);
-          border-radius: 0.75rem;
-          padding: 0.75rem 1rem;
-        }
-
-        .library-markdown .wmde-markdown code,
-        .library-poetry-markdown .wmde-markdown code {
-          color: inherit !important;
-          background: var(--color-canvas-subtle) !important;
-        }
-
-        .library-markdown .wmde-markdown pre,
-        .library-poetry-markdown .wmde-markdown pre {
-          background: var(--color-canvas-subtle) !important;
-          border: 1px solid var(--color-border-default);
-        }
-
-        .library-markdown .wmde-markdown table tr,
-        .library-poetry-markdown .wmde-markdown table tr {
-          background: transparent !important;
-          border-color: var(--color-border-default) !important;
-        }
-
-        .library-markdown .wmde-markdown table th,
-        .library-markdown .wmde-markdown table td,
-        .library-poetry-markdown .wmde-markdown table th,
-        .library-poetry-markdown .wmde-markdown table td {
-          border-color: var(--color-border-default) !important;
-        }
-      `}</style>
     </div>
   );
 }
 
-function EntryReader({
-  entry,
-  episodeLabel,
-  onEdit,
-  onDelete,
-  deleting,
-  onGetFeedback,
-}: {
-  entry: ClubLibraryEntry | null;
-  episodeLabel?: string;
-  onEdit?: () => void;
-  onDelete?: () => void;
-  deleting?: boolean;
-  onGetFeedback?: () => void;
-}) {
-  if (!entry) {
-    return (
-      <div className="flex min-h-[24rem] items-center justify-center rounded-3xl border-2 border-dashed border-black/10 text-center dark:border-white/10">
-        <p className="text-sm text-neutral-500">Henüz içerik yok.</p>
-      </div>
-    );
-  }
 
-  return (
-    <article className="rounded-3xl bg-black/5 p-5 dark:bg-white/5">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {episodeLabel && <span className="rounded-full bg-black/5 px-3 py-1 text-xs font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">{episodeLabel}</span>}
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${getEntryStatusClass(entry)}`}>{getEntryStatusLabel(entry)}</span>
-        {isEntryNew(entry) && <NewBadge />}
-        <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500">
-          <Calendar size={13} />
-          {formatDate(entry.publishedAt || entry.createdAt, true)}
-        </span>
-        <span className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500">
-          <Eye size={13} />
-          {entry.views || 0}
-        </span>
-      </div>
-      <h3 className="break-words text-2xl font-black leading-tight">{entry.title}</h3>
-      {entry.description && <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{entry.description}</p>}
-      <div className="mt-4 flex min-w-0 items-center gap-2 text-xs text-neutral-500">
-        <Avatar user={entry.author} />
-        <span className="truncate">{entry.author.name || "İsimsiz yazar"}</span>
-      </div>
-      <div data-color-mode="auto" className="library-markdown mt-6 text-sm leading-7 text-neutral-800 dark:text-neutral-200">
-        <MarkdownPreview source={entry.content} style={{ background: "transparent", color: "inherit", padding: 0 }} />
-      </div>
-      {entry.fileUrl && (
-        <Link href={entry.fileUrl} target="_blank" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-100 px-4 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-200 dark:bg-blue-500/15 dark:text-blue-300">
-          <FileText size={16} />
-          {entry.fileName || "Dosyayı aç"}
-          {entry.fileSize ? <span className="text-xs opacity-70">({formatFileSize(entry.fileSize)})</span> : null}
-        </Link>
-      )}
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-t border-black/5 pt-4 dark:border-white/5">
-        {onGetFeedback ? (
-          <button
-            type="button"
-            onClick={onGetFeedback}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-sm font-bold text-white shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] hover:from-blue-700 hover:to-indigo-700"
-          >
-            <Bot size={17} />
-            <span>AI Geri Bildirimi Al</span>
-            <Sparkles size={14} className="text-yellow-300" />
-          </button>
-        ) : <div />}
-        {(onEdit || onDelete) && (
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-            {onEdit && (
-              <button type="button" onClick={onEdit} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-                <Pencil size={16} />
-                Düzenle
-              </button>
-            )}
-            {onDelete && (
-              <button type="button" onClick={onDelete} disabled={deleting} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300">
-                {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                Sil
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </article>
-  );
-}

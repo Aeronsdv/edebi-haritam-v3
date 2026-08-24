@@ -4,7 +4,7 @@ import * as React from "react"
 import { useSession, signIn } from "next-auth/react"
 import { 
   ArrowLeft, Heart, MessageCircle, SendHorizontal, Check, BookOpen, 
-  Trash2, Loader2, AlertCircle, Eye, ChevronUp, Clock, ChevronDown, Sparkles,
+  Trash2, Loader2, AlertCircle, Eye, ChevronUp, Clock, ChevronDown, ChevronLeft, ChevronRight, Sparkles,
   Repeat2, Bookmark, Share2, X, Image as ImageIcon, BarChart3, Plus, Library,
   User, Book as BookIcon, MapPin, FolderHeart, Compass, Film
 } from "lucide-react"
@@ -26,7 +26,7 @@ import {
   RoutePickerModal, 
   CollectionPickerModal 
 } from "@/components/community/ContentAttachmentPickers"
-import { AttachedContentCards, AttachedComposerBadges } from "@/components/community/AttachedContentCards"
+import { AttachedContentCards, AttachedComposerBadges, ComposerImagesPreview, PostImagesGrid } from "@/components/community/AttachedContentCards"
 import { MediaPickerPopover } from "@/components/clubs/MediaPickerPopover"
 
 interface PostAuthor {
@@ -70,6 +70,7 @@ interface Post {
   tags: string[]
   poll: PostPoll | null
   image?: string | null
+  images?: string[]
   isBookmarked: boolean
   isReposted: boolean
   repostsCount: number
@@ -85,6 +86,7 @@ interface Comment {
   createdAt: string
   author: PostAuthor
   image?: string | null
+  images?: string[]
   attachedWork?: { id: string; title: string; category: string; description: string | null } | null
   attachedEntry?: { id: string; title: string; season?: number | null; episode?: number | null; pageNumber?: number | null } | null
   attachedArtist?: { id: string; name: string; image: string | null; content_tr?: string | null } | null
@@ -418,9 +420,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const [pollQuestion, setPollQuestion] = React.useState<string>("")
   const [pollOptions, setPollOptions] = React.useState<string[]>(["", ""])
 
-  // Image Upload States for Comment
+  // Image Upload States for Comment (Çoklu görsel - maks 4)
   const [commentOptionsOpen, setCommentOptionsOpen] = React.useState<boolean>(false)
-  const [attachedImage, setAttachedImage] = React.useState<string | null>(null)
+  const [attachedImages, setAttachedImages] = React.useState<string[]>([])
   const [uploadingImage, setUploadingImage] = React.useState<boolean>(false)
   const [gifPickerTarget, setGifPickerTarget] = React.useState<"comment" | "media" | null>(null)
 
@@ -443,6 +445,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const [mobileRightSidebarOpen, setMobileRightSidebarOpen] = React.useState(false)
 
   const [activeMediaPostId, setActiveMediaPostId] = React.useState<string | null>(null)
+  const [activeMediaImageIndex, setActiveMediaImageIndex] = React.useState<number>(0)
   const activeMediaPostIdRef = React.useRef<string | null>(null)
   React.useEffect(() => {
     activeMediaPostIdRef.current = activeMediaPostId
@@ -452,7 +455,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const [mediaCommentText, setMediaCommentText] = React.useState("")
   const [mediaReplyToComment, setMediaReplyToComment] = React.useState<Comment | null>(null)
   
-  // Dedicated states for media modal comment editor
+  // Dedicated states for media modal comment editor (Çoklu görsel - maks 4)
   const [libraryPickerSource, setLibraryPickerSource] = React.useState<"main" | "media">("main")
   const [pickerTarget, setPickerTarget] = React.useState<"main" | "media">("main")
   const [mediaContentDropdown, setMediaContentDropdown] = React.useState<boolean>(false)
@@ -469,7 +472,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   const [mediaShowPollBuilder, setMediaShowPollBuilder] = React.useState<boolean>(false)
   const [mediaPollQuestion, setMediaPollQuestion] = React.useState<string>("")
   const [mediaPollOptions, setMediaPollOptions] = React.useState<string[]>(["", ""])
-  const [mediaAttachedImage, setMediaAttachedImage] = React.useState<string | null>(null)
+  const [mediaAttachedImages, setMediaAttachedImages] = React.useState<string[]>([])
   const [mediaUploadingImage, setMediaUploadingImage] = React.useState<boolean>(false)
   const mediaImageInputRef = React.useRef<HTMLInputElement | null>(null)
 
@@ -508,32 +511,41 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   }, [activeMediaPostId, id, post?.id])
 
   const handleMediaImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    if (mediaAttachedImages.length >= 4) {
+      toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." })
+      return
+    }
+
+    const availableSlots = 4 - mediaAttachedImages.length
+    const filesToUpload = files.slice(0, availableSlots)
 
     setMediaUploadingImage(true)
-    const formDataUpload = new FormData()
-    formDataUpload.append("image", file)
-    formDataUpload.append("entityId", "temp-media-comment-" + Date.now())
-    formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
-    formDataUpload.append("purpose", "COMMENT_IMAGE")
-
     try {
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formDataUpload,
+      const uploadPromises = filesToUpload.map(async (file) => {
+        const formDataUpload = new FormData()
+        formDataUpload.append("image", file)
+        formDataUpload.append("entityId", "temp-media-comment-" + Date.now())
+        formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
+        formDataUpload.append("purpose", "COMMENT_IMAGE")
+
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formDataUpload,
+        })
+        if (!response.ok) throw new Error("Görsel yüklenemedi.")
+        const data = await response.json()
+        return data.url
       })
 
-      if (!response.ok) {
-        throw new Error("Görsel yüklenemedi.")
-      }
-
-      const data = await response.json()
-      if (data.success && data.url) {
-        setMediaAttachedImage(data.url)
+      const uploadedUrls = (await Promise.all(uploadPromises)).filter(Boolean)
+      if (uploadedUrls.length > 0) {
+        setMediaAttachedImages(prev => [...prev, ...uploadedUrls].slice(0, 4))
         toast({
-          title: "Görsel Eklendi",
-          description: "Görsel yoruma başarıyla iliştirildi.",
+          title: "Görseller Eklendi",
+          description: `${uploadedUrls.length} görsel yoruma iliştirildi.`,
         })
       }
     } catch (err: any) {
@@ -544,13 +556,14 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
       })
     } finally {
       setMediaUploadingImage(false)
+      if (mediaImageInputRef.current) mediaImageInputRef.current.value = ""
     }
   }
 
   const handlePublishMediaComment = async (postId: string) => {
     const isTextEmpty = mediaCommentText.trim() === ""
     const isPollActive = mediaShowPollBuilder && mediaPollQuestion.trim() !== ""
-    const hasImage = !!mediaAttachedImage
+    const hasImage = mediaAttachedImages.length > 0
     const hasAttached = !!mediaAttachedWork || !!mediaAttachedEntry || !!mediaAttachedArtist || !!mediaAttachedBook || !!mediaAttachedRoute || !!mediaAttachedCollection
 
     if (isTextEmpty && !isPollActive && !hasImage && !hasAttached) return
@@ -559,12 +572,14 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
       const isCommentFocus = (activeMediaPostId && activeMediaPostId !== post?.id) || !!mediaReplyToComment
       const targetParentId = mediaReplyToComment ? mediaReplyToComment.id : (activeMediaPostId && activeMediaPostId !== post?.id ? activeMediaPostId : null)
       const actualPostId = post?.id || postId
+      const finalMediaImgString = mediaAttachedImages.length === 1 ? mediaAttachedImages[0] : (mediaAttachedImages.length > 1 ? JSON.stringify(mediaAttachedImages) : null)
       const res = await fetch(`/api/community/posts/${actualPostId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           content: mediaCommentText,
-          image: mediaAttachedImage,
+          images: mediaAttachedImages,
+          image: finalMediaImgString,
           attachedWorkId: mediaAttachedWork?.id || null,
           attachedEntryId: mediaAttachedEntry?.id || null,
           attachedArtistId: mediaAttachedArtist?.id || null,
@@ -601,7 +616,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
         setMediaCommentText("")
         setMediaReplyToComment(null)
-        setMediaAttachedImage(null)
+        setMediaAttachedImages([])
         setMediaAttachedWork(null)
         setMediaAttachedEntry(null)
         setMediaAttachedArtist(null)
@@ -953,32 +968,41 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
   }
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    if (attachedImages.length >= 4) {
+      toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." })
+      return
+    }
+
+    const availableSlots = 4 - attachedImages.length
+    const filesToUpload = files.slice(0, availableSlots)
 
     setUploadingImage(true)
-    const formDataUpload = new FormData()
-    formDataUpload.append("image", file)
-    formDataUpload.append("entityId", "temp-comment-" + Date.now())
-    formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
-    formDataUpload.append("purpose", "COMMENT_IMAGE")
-
     try {
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formDataUpload,
+      const uploadPromises = filesToUpload.map(async (file) => {
+        const formDataUpload = new FormData()
+        formDataUpload.append("image", file)
+        formDataUpload.append("entityId", "temp-comment-" + Date.now())
+        formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
+        formDataUpload.append("purpose", "COMMENT_IMAGE")
+
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formDataUpload,
+        })
+        if (!response.ok) throw new Error("Görsel yüklenemedi.")
+        const data = await response.json()
+        return data.url
       })
 
-      if (!response.ok) {
-        throw new Error("Görsel yüklenemedi.")
-      }
-
-      const data = await response.json()
-      if (data.success && data.url) {
-        setAttachedImage(data.url)
+      const uploadedUrls = (await Promise.all(uploadPromises)).filter(Boolean)
+      if (uploadedUrls.length > 0) {
+        setAttachedImages(prev => [...prev, ...uploadedUrls].slice(0, 4))
         toast({
-          title: "Görsel Eklendi",
-          description: "Görsel yoruma başarıyla iliştirildi.",
+          title: "Görseller Eklendi",
+          description: `${uploadedUrls.length} görsel yoruma iliştirildi.`,
         })
       }
     } catch (err: any) {
@@ -989,6 +1013,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
       })
     } finally {
       setUploadingImage(false)
+      if (imageInputRef.current) imageInputRef.current.value = ""
     }
   }
 
@@ -1184,25 +1209,17 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
     }
   }
 
-  const handleShareComment = async (comment: Comment) => {
-    const shareUrl = `${window.location.origin}/topluluk/${id}?focusComment=true`
+  const handleShareComment = (comment: Comment) => {
+    const shareUrl = `${window.location.origin}/topluluk/${comment.id}`
     if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${comment.author.name} Yanıtı`,
-          text: comment.content,
-          url: shareUrl,
-        })
-      } catch (err) {
-        console.error(err)
-      }
+      navigator.share({
+        title: `${comment.author.name} Yorumu`,
+        text: comment.content,
+        url: shareUrl,
+      }).catch(err => console.error(err))
     } else {
-      try {
-        await navigator.clipboard.writeText(shareUrl)
-        toast({ title: "Başarılı", description: "Bağlantı panoya kopyalandı." })
-      } catch (err) {
-        toast({ title: "Hata", description: "Bağlantı kopyalanamadı.", variant: "destructive" })
-      }
+      navigator.clipboard.writeText(shareUrl)
+      toast({ title: "Başarılı", description: "Yorum bağlantısı panoya kopyalandı." })
     }
   }
 
@@ -1210,19 +1227,21 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
     if (!post) return
     const isTextEmpty = commentText.trim() === ""
     const isPollActive = showPollBuilder && pollQuestion.trim() !== ""
-    const hasImage = !!attachedImage
+    const hasImage = attachedImages.length > 0
     const hasAttached = !!attachedWork || !!attachedEntry || !!attachedArtist || !!attachedBook || !!attachedRoute || !!attachedCollection
 
     if (isTextEmpty && !isPollActive && !hasImage && !hasAttached) return
 
     setIsSubmittingComment(true)
     try {
+      const finalImgString = attachedImages.length === 1 ? attachedImages[0] : (attachedImages.length > 1 ? JSON.stringify(attachedImages) : null)
       const res = await fetch(`/api/community/posts/${post.id}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           content: commentText,
-          image: attachedImage,
+          images: attachedImages,
+          image: finalImgString,
           attachedWorkId: attachedWork?.id || null,
           attachedEntryId: attachedEntry?.id || null,
           attachedArtistId: attachedArtist?.id || null,
@@ -1251,7 +1270,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
         }
 
         setCommentText("")
-        setAttachedImage(null)
+        setAttachedImages([])
         setAttachedWork(null)
         setAttachedEntry(null)
         setAttachedArtist(null)
@@ -1286,9 +1305,14 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
         content: foundComment.content,
         createdAt: foundComment.createdAt,
         image: foundComment.image,
+        images: foundComment.images,
         author: foundComment.author,
         attachedWork: foundComment.attachedWork,
         attachedEntry: foundComment.attachedEntry,
+        attachedArtist: foundComment.attachedArtist,
+        attachedBook: foundComment.attachedBook,
+        attachedRoute: foundComment.attachedRoute,
+        attachedCollection: foundComment.attachedCollection,
         poll: foundComment.poll,
         likesCount: foundComment.likesCount || 0,
         isLiked: foundComment.isLiked || false,
@@ -1765,21 +1789,15 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         </div>
                       )}
                       
-                      {focusedItem.image && (
-                        <div 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveMediaPostId(focusedItem.id);
-                          }}
-                          className="rounded-3xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[380px] max-w-[500px] flex items-center justify-center bg-black/5 dark:bg-white/5 relative group/img self-start cursor-zoom-in"
-                        >
-                          <img
-                            src={focusedItem.image}
-                            alt="Görsel"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-[1.01]"
-                          />
-                        </div>
-                      )}
+                      {/* Görseller */}
+                      <PostImagesGrid
+                        images={focusedItem.images}
+                        singleImage={focusedItem.image}
+                        onImageClick={(url, idx) => {
+                          setActiveMediaPostId(focusedItem.id);
+                          setActiveMediaImageIndex(idx || 0);
+                        }}
+                      />
 
                       <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 flex-wrap font-sans">
                         <span>{formatFullDateTime(focusedItem.createdAt)}</span>
@@ -1898,23 +1916,15 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                           ref={imageInputRef}
                           onChange={handleImageUpload}
                           accept="image/*"
+                          multiple
                           className="hidden"
                         />
 
                         {/* Yüklenen Görsel Önizlemesi */}
-                        {attachedImage && (
-                          <div className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[200px] bg-black/5 dark:bg-white/5 flex items-center justify-center group/img self-start max-w-full my-2">
-                            <img src={attachedImage} alt="Yüklenen görsel" className="max-h-[200px] object-contain rounded-2xl" />
-                            <button
-                              type="button"
-                              onClick={() => setAttachedImage(null)}
-                              className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 transition-all "
-                              title="Görseli kaldır"
-                            >
-                              <X size={14} />
-                            </button>
-                          </div>
-                        )}
+                        <ComposerImagesPreview
+                          images={attachedImages}
+                          onRemoveImage={(idx) => setAttachedImages(prev => prev.filter((_, i) => i !== idx))}
+                        />
 
                         {/* Ekli Edebi İçerik Rozetleri */}
                         <AttachedComposerBadges
@@ -1994,7 +2004,11 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             <button
                               type="button"
                               onClick={() => setCommentOptionsOpen(!commentOptionsOpen)}
-                              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black hover:bg-neutral-900 dark:bg-white dark:hover:bg-neutral-100 transition-all font-bold text-xs text-white dark:text-neutral-900 hover:scale-105 active:scale-95 cursor-pointer"
+                              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-all font-bold text-xs hover:scale-105 active:scale-95 cursor-pointer ${
+                                attachedWork || attachedArtist || attachedBook || attachedRoute || attachedCollection || attachedImages.length > 0
+                                  ? "bg-blue-600 text-white"
+                                  : "bg-black hover:bg-neutral-900 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900"
+                              }`}
                             >
                               <Plus size={13} className={`transition-transform duration-200 ${commentOptionsOpen ? "rotate-45" : ""}`} />
                               <span>İçerik Ekle</span>
@@ -2131,29 +2145,18 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                 </>
                               )}
                             </AnimatePresence>
-                          </div>
-
-                          {/* Quick GIF button on comment toolbar */}
-                          <div className="relative">
-                            <button
-                              type="button"
-                              onClick={() => setGifPickerTarget(gifPickerTarget === "comment" ? null : "comment")}
-                              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all font-semibold text-xs ${
-                                attachedImage && (attachedImage.includes(".gif") || attachedImage.includes("giphy") || attachedImage.includes("tenor"))
-                                  ? "bg-purple-600 text-white shadow-sm"
-                                  : "bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200"
-                              }`}
-                            >
-                              <Film size={14} className="text-purple-500" />
-                              <span>GIF</span>
-                            </button>
 
                             {gifPickerTarget === "comment" && (
                               <MediaPickerPopover
                                 isOpen={true}
                                 onClose={() => setGifPickerTarget(null)}
+                                position="top"
                                 onSelectGif={(url) => {
-                                  setAttachedImage(url);
+                                  if (attachedImages.length >= 4) {
+                                    toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." });
+                                    return;
+                                  }
+                                  setAttachedImages(prev => [...prev, url].slice(0, 4));
                                   setGifPickerTarget(null);
                                   toast({ title: "GIF Eklendi", description: "Animasyonlu GIF yorumunuza eklendi." });
                                 }}
@@ -2238,19 +2241,16 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   {renderPostContent(comment.content)}
                                 </div>
 
-                                {/* Ekli Görsel */}
-                                {comment.image && (
-                                  <div 
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setActiveMediaPostId(comment.id);
-                                    }}
-                                    className="rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[250px] max-w-[400px] flex items-center justify-center bg-black/5 dark:bg-white/5 relative group/img self-start cursor-zoom-in mt-2"
-                                  >
-                                    <img
-                                      src={comment.image}
-                                      alt="Yorum görseli"
-                                      className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-[1.01]"
+                                {/* Ekli Görseller */}
+                                {(comment.image || (comment.images && comment.images.length > 0)) && (
+                                  <div className="mt-2">
+                                    <PostImagesGrid
+                                      images={comment.images}
+                                      singleImage={comment.image}
+                                      onImageClick={(url, idx) => {
+                                        setActiveMediaPostId(comment.id);
+                                        setActiveMediaImageIndex(idx || 0);
+                                      }}
                                     />
                                   </div>
                                 )}
@@ -2462,7 +2462,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
           if (!targetPost) return null;
           
           return (
-            <div className="fixed inset-0 z-50 bg-black/85 dark:bg-black/90 backdrop-blur-md flex items-center justify-center overflow-hidden select-none animate-fade-in">
+            <div className="fixed inset-0 z-[100] bg-black/85 dark:bg-black/90 backdrop-blur-md flex items-center justify-center overflow-hidden select-none animate-fade-in">
               
               {/* MOBİL GÖRÜNÜM (md:hidden) -> Dikey, Temiz Akış (Header -> Foto -> Yazı -> Aksiyonlar -> Yorumlar -> Yorum Yazma Kutusu) */}
               <div className="md:hidden flex flex-col w-full h-full bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white select-text">
@@ -2524,16 +2524,34 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
                 {/* 2. Mobil Kaydırılabilir Gövde (Fotoğraf -> Yazı -> Butonlar -> Yorumlar) */}
                 <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
-                  {/* Fotoğraf */}
-                  {targetPost.image && (
-                    <div className="w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-center shadow-sm">
-                      <img 
-                        src={targetPost.image} 
-                        alt="Gönderi görseli" 
-                        className="w-full max-h-[60vh] object-contain"
-                      />
-                    </div>
-                  )}
+                  {/* Fotoğraflar */}
+                  {(() => {
+                    const targetImages: string[] = targetPost.images && targetPost.images.length > 0 
+                      ? targetPost.images 
+                      : (targetPost.image?.startsWith("[") 
+                          ? (() => { try { return JSON.parse(targetPost.image); } catch { return [targetPost.image]; } })() 
+                          : (targetPost.image ? [targetPost.image] : []));
+                    
+                    if (targetImages.length === 0) return null;
+                    return (
+                      <div className="w-full flex flex-col gap-2">
+                        {targetImages.map((imgUrl: string, imgIdx: number) => (
+                          <div key={imgIdx} className="relative w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-center shadow-sm">
+                            <img 
+                              src={imgUrl} 
+                              alt={`Gönderi görseli ${imgIdx + 1}`} 
+                              className="w-full max-h-[60vh] object-contain"
+                            />
+                            {targetImages.length > 1 && (
+                              <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full border border-white/20 shadow-md">
+                                {imgIdx + 1} / {targetImages.length}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {/* Gönderi Metni */}
                   {targetPost.content && (
@@ -2716,9 +2734,16 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             />
                           </div>
 
-                          {comment.image && (
-                            <div className="pl-9 mt-1 max-h-40 rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800">
-                              <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover" />
+                          {(comment.image || (comment.images && comment.images.length > 0)) && (
+                            <div className="pl-9 mt-1">
+                              <PostImagesGrid 
+                                images={comment.images} 
+                                singleImage={comment.image} 
+                                onImageClick={(url, idx) => {
+                                  setActiveMediaPostId(comment.id);
+                                  setActiveMediaImageIndex(idx || 0);
+                                }}
+                              />
                             </div>
                           )}
 
@@ -2792,18 +2817,13 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     </div>
                   )}
 
-                  {mediaAttachedImage && (
-                    <div className="relative rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 max-h-[100px] bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center mb-2 self-start">
-                      <img src={mediaAttachedImage} alt="Görsel" className="max-h-[100px] object-contain rounded-xl" />
-                      <button
-                        type="button"
-                        onClick={() => setMediaAttachedImage(null)}
-                        className="absolute top-1 right-1 bg-black/70 hover:bg-black/90 text-white rounded-full p-1 transition-all"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  )}
+                  {/* Çoklu Görsel Önizleme */}
+                  <div className="mb-2">
+                    <ComposerImagesPreview
+                      images={mediaAttachedImages}
+                      onRemoveImage={(idx) => setMediaAttachedImages(prev => prev.filter((_, i) => i !== idx))}
+                    />
+                  </div>
 
                   {/* Mobil Anket Oluşturucu */}
                   {mediaShowPollBuilder && (
@@ -2895,7 +2915,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     <button
                       type="button"
                       onClick={() => handlePublishMediaComment(targetPost.id)}
-                      disabled={mediaCommentText.trim() === "" && !mediaAttachedImage && !mediaShowPollBuilder}
+                      disabled={mediaCommentText.trim() === "" && mediaAttachedImages.length === 0 && !mediaShowPollBuilder}
                       className="p-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-full transition-all shrink-0"
                     >
                       <SendHorizontal size={16} />
@@ -3004,17 +3024,48 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   <FolderHeart size={13} className="text-neutral-500 shrink-0" />
                                   <span>Koleksiyon Ekle</span>
                                 </button>
+
+                                {/* 6. GIF -> PURPLE */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMediaContentDropdown(false);
+                                    setGifPickerTarget("media");
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                >
+                                  <Film size={13} className="text-purple-500 shrink-0" />
+                                  <span>GIF Ekle</span>
+                                </button>
                               </motion.div>
                             </>
                           )}
                         </AnimatePresence>
+
+                        {gifPickerTarget === "media" && (
+                          <MediaPickerPopover
+                            isOpen={true}
+                            onClose={() => setGifPickerTarget(null)}
+                            position="top"
+                            onSelectGif={(url) => {
+                              if (mediaAttachedImages.length >= 4) {
+                                toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." });
+                                return;
+                              }
+                              setMediaAttachedImages(prev => [...prev, url].slice(0, 4));
+                              setGifPickerTarget(null);
+                              toast({ title: "GIF Eklendi", description: "Animasyonlu GIF yorumunuza eklendi." });
+                            }}
+                            hideStickersTab={true}
+                          />
+                        )}
                       </div>
 
                       <button
                         type="button"
                         onClick={() => mediaImageInputRef.current?.click()}
                         disabled={mediaUploadingImage}
-                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaAttachedImage ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaAttachedImages.length > 0 ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
                       >
                         {mediaUploadingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon size={12} />}
                         <span>Görsel</span>
@@ -3050,13 +3101,81 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     <X size={20} />
                   </button>
                   
-                  {targetPost.image && (
-                    <img 
-                      src={targetPost.image} 
-                      alt="Gönderi görseli" 
-                      className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl transition-transform duration-300"
-                    />
-                  )}
+                  {(() => {
+                    const targetImages: string[] = targetPost.images && targetPost.images.length > 0 
+                      ? targetPost.images 
+                      : (targetPost.image?.startsWith("[") 
+                          ? (() => { try { return JSON.parse(targetPost.image); } catch { return [targetPost.image]; } })() 
+                          : (targetPost.image ? [targetPost.image] : []));
+                    
+                    if (targetImages.length === 0) return null;
+                    const curImg = targetImages[activeMediaImageIndex] || targetImages[0];
+                    return (
+                      <div className="relative w-full h-full flex items-center justify-center">
+                        <img 
+                          src={curImg} 
+                          alt="Gönderi görseli" 
+                          className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl transition-transform duration-300"
+                        />
+
+                        {/* Çoklu Görsel İleri/Geri Okları */}
+                        {targetImages.length > 1 && (
+                          <>
+                            {activeMediaImageIndex > 0 && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaImageIndex(prev => Math.max(0, prev - 1));
+                                }}
+                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                title="Önceki Görsel"
+                              >
+                                <ChevronLeft size={22} />
+                              </button>
+                            )}
+                            {activeMediaImageIndex < targetImages.length - 1 && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaImageIndex(prev => Math.min(targetImages.length - 1, prev + 1));
+                                }}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                title="Sonraki Görsel"
+                              >
+                                <ChevronRight size={22} />
+                              </button>
+                            )}
+
+                            {/* Belirgin Görsel Sayacı & İndikatör (Örn: 2 / 4) */}
+                            <div className="absolute top-4 right-4 flex items-center gap-2.5 bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full z-40 shadow-2xl select-none">
+                              <span className="text-white text-xs font-bold tracking-wide">
+                                {activeMediaImageIndex + 1} / {targetImages.length}
+                              </span>
+                              <div className="w-[1px] h-3.5 bg-white/30" />
+                              <div className="flex items-center gap-1.5">
+                                {targetImages.map((_, dotIdx) => (
+                                  <button
+                                    key={dotIdx}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMediaImageIndex(dotIdx);
+                                    }}
+                                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                                      dotIdx === activeMediaImageIndex ? "bg-white w-5 shadow-xs" : "bg-white/40 hover:bg-white/70 w-2.5"
+                                    }`}
+                                    title={`${dotIdx + 1}. Görsel`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Alt bar: Hızlı etkileşimler */}
                   <div className="absolute bottom-5 left-1/2 transform -translate-x-1/2 bg-white/90 dark:bg-black/75 backdrop-blur-md px-7 py-2.5 rounded-full flex items-center gap-8 border border-neutral-200/80 dark:border-white/15 opacity-95 group-hover:opacity-100 transition-all shadow-2xl">
@@ -3300,16 +3419,17 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                 attachedCollection={comment.attachedCollection}
                               />
 
-                              {comment.image && (
-                                <div 
-                                  className="mt-2 rounded-xl overflow-hidden max-h-40 border border-neutral-200 dark:border-neutral-800"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveMediaPostId(null);
-                                    router.push(`/topluluk/${comment.id}`);
-                                  }}
-                                >
-                                  <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover" />
+                              {/* Ekli Görseller */}
+                              {(comment.image || (comment.images && comment.images.length > 0)) && (
+                                <div className="mt-2">
+                                  <PostImagesGrid 
+                                    images={comment.images} 
+                                    singleImage={comment.image} 
+                                    onImageClick={(url, idx) => {
+                                      setActiveMediaPostId(comment.id);
+                                      setActiveMediaImageIndex(idx || 0);
+                                    }}
+                                  />
                                 </div>
                               )}
 
@@ -3385,18 +3505,13 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                       onRemoveCollection={() => setMediaAttachedCollection(null)}
                     />
 
-                    {mediaAttachedImage && (
-                      <div className="relative rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 max-h-[120px] bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center mb-2 self-start">
-                        <img src={mediaAttachedImage} alt="Yüklenen görsel" className="max-h-[120px] object-contain rounded-xl" />
-                        <button
-                          type="button"
-                          onClick={() => setMediaAttachedImage(null)}
-                          className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-black/90 text-white rounded-full p-1 transition-all"
-                        >
-                          <X size={12} />
-                        </button>
-                      </div>
-                    )}
+                    {/* Çoklu Görsel Önizleme */}
+                    <div className="mb-2">
+                      <ComposerImagesPreview
+                        images={mediaAttachedImages}
+                        onRemoveImage={(idx) => setMediaAttachedImages(prev => prev.filter((_, i) => i !== idx))}
+                      />
+                    </div>
 
                     {/* Masaüstü Anket Oluşturucu */}
                     {mediaShowPollBuilder && (
@@ -3480,7 +3595,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                               mediaAttachedBook ||
                               mediaAttachedRoute ||
                               mediaAttachedCollection
-                                ? "bg-blue-600 text-white"
+                                ? "bg-neutral-800 dark:bg-white text-white dark:text-neutral-900"
                                 : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200"
                             }`}
                           >
@@ -3585,39 +3700,18 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                               </>
                             )}
                           </AnimatePresence>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => mediaImageInputRef.current?.click()}
-                          disabled={mediaUploadingImage}
-                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaAttachedImage ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
-                        >
-                          {mediaUploadingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon size={12} />}
-                          <span>Görsel</span>
-                        </button>
-
-                        {/* Quick GIF Button */}
-                        <div className="relative">
-                          <button
-                            type="button"
-                            onClick={() => setGifPickerTarget(gifPickerTarget === "media" ? null : "media")}
-                            className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${
-                              mediaAttachedImage && (mediaAttachedImage.includes(".gif") || mediaAttachedImage.includes("giphy") || mediaAttachedImage.includes("tenor"))
-                                ? "bg-purple-600 text-white shadow-sm"
-                                : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"
-                            }`}
-                          >
-                            <Film size={12} className="text-purple-500" />
-                            <span>GIF</span>
-                          </button>
 
                           {gifPickerTarget === "media" && (
                             <MediaPickerPopover
                               isOpen={true}
                               onClose={() => setGifPickerTarget(null)}
+                              position="top"
                               onSelectGif={(url) => {
-                                setMediaAttachedImage(url);
+                                if (mediaAttachedImages.length >= 4) {
+                                  toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." });
+                                  return;
+                                }
+                                setMediaAttachedImages(prev => [...prev, url].slice(0, 4));
                                 setGifPickerTarget(null);
                                 toast({ title: "GIF Eklendi", description: "Animasyonlu GIF yorumunuza eklendi." });
                               }}
@@ -3628,8 +3722,18 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
                         <button
                           type="button"
+                          onClick={() => mediaImageInputRef.current?.click()}
+                          disabled={mediaUploadingImage}
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 font-semibold text-[11px] transition-all"
+                        >
+                          {mediaUploadingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon size={12} />}
+                          <span>Görsel</span>
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => setMediaShowPollBuilder(!mediaShowPollBuilder)}
-                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaShowPollBuilder ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-full transition-all font-semibold text-[11px] ${mediaShowPollBuilder ? "bg-blue-600 text-white" : "bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200"}`}
                         >
                           <BarChart3 size={12} />
                           <span>Anket</span>
@@ -3646,7 +3750,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         onClick={() => handlePublishMediaComment(targetPost.id)}
                         disabled={
                           mediaCommentText.trim() === "" &&
-                          !mediaAttachedImage &&
+                          mediaAttachedImages.length === 0 &&
                           !mediaShowPollBuilder &&
                           !mediaAttachedWork &&
                           !mediaAttachedArtist &&
@@ -3663,12 +3767,13 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 </div>
               </div>
 
-              {/* Gizli Görsel Input */}
+              {/* Gizli Görsel Input (Çoklu Seçim) */}
               <input
                 type="file"
                 ref={mediaImageInputRef}
                 onChange={handleMediaImageUpload}
                 accept="image/*"
+                multiple
                 className="hidden"
               />
             </div>

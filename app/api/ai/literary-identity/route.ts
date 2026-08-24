@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { OpenRouter } from '@openrouter/sdk';
+import { LiteraryAnalyzer } from '@/lib/literary-analyzer';
 
 const openRouter = new OpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -76,7 +77,6 @@ export async function GET(request: NextRequest) {
       collectionViews,
       createdRoutes,
       createdCollections,
-      createdPosts,
       allBooks,
       allArtists,
     ] = await Promise.all([
@@ -86,40 +86,80 @@ export async function GET(request: NextRequest) {
       }),
       prisma.bookView.findMany({
         where: { userId },
-        take: 50,
+        take: 100,
         orderBy: { viewedAt: 'desc' },
-        include: { book: { include: { artist: true } } },
+        include: {
+          book: {
+            include: {
+              artist: {
+                select: { id: true, name: true, content_tr: true, content_edb: true },
+              },
+            },
+          },
+        },
       }),
       prisma.artistView.findMany({
         where: { userId },
-        take: 50,
+        take: 100,
         orderBy: { viewedAt: 'desc' },
-        include: { artist: true },
+        include: {
+          artist: {
+            select: { id: true, name: true, content_tr: true, content_edb: true },
+          },
+        },
       }),
       prisma.routeView.findMany({
         where: { userId },
-        take: 30,
+        take: 50,
         orderBy: { viewedAt: 'desc' },
-        include: { route: true },
+        include: {
+          route: {
+            include: {
+              markers: {
+                select: { id: true, title: true, description: true, category: true },
+              },
+            },
+          },
+        },
       }),
       prisma.collectionView.findMany({
         where: { userId },
-        take: 30,
+        take: 50,
         orderBy: { viewedAt: 'desc' },
-        include: { collection: true },
+        include: {
+          collection: {
+            include: {
+              artists: { select: { id: true, name: true } },
+              books: { select: { id: true, name: true, book_type: true } },
+            },
+          },
+        },
       }),
-      prisma.route.count({ where: { userId } }),
-      prisma.collection.count({ where: { userId } }),
-      prisma.communityPost.count({ where: { authorId: userId } }),
+      prisma.route.findMany({
+        where: { userId },
+        include: {
+          markers: {
+            select: { id: true, title: true, description: true, category: true },
+          },
+        },
+      }),
+      prisma.collection.findMany({
+        where: { userId },
+        include: {
+          artists: { select: { id: true, name: true } },
+          books: { select: { id: true, name: true, book_type: true } },
+        },
+      }),
       prisma.book.findMany({
         where: { isPublished: true },
-        take: 20,
-        include: { artist: true },
+        take: 50,
+        include: { artist: { select: { id: true, name: true } } },
         orderBy: { views: 'desc' },
       }),
       prisma.artist.findMany({
         where: { isPublished: true },
-        take: 20,
+        take: 66,
+        select: { id: true, name: true, image: true, views: true },
         orderBy: { views: 'desc' },
       }),
     ]);
@@ -139,170 +179,93 @@ export async function GET(request: NextRequest) {
       viewedArtistIds.size +
       viewedRouteIds.size +
       viewedCollectionIds.size +
-      createdRoutes +
-      createdCollections;
+      createdRoutes.length +
+      createdCollections.length;
 
-    // Analyze genre distribution
-    const rawGenreCounts: Record<string, number> = {};
-    let totalGenreHits = 0;
-
-    bookViews.forEach((bv) => {
-      const rawType = bv.book.book_type || 'Diğer';
-      // Split multiple genres if comma separated (e.g. "Deneme, Makale")
-      const parts = rawType.split(/[,/]/).map((s) => s.trim()).filter(Boolean);
-      parts.forEach((g) => {
-        rawGenreCounts[g] = (rawGenreCounts[g] || 0) + 1;
-        totalGenreHits++;
-      });
+    // Run the rich dynamic Literary Analyzer engine
+    const analysis = LiteraryAnalyzer.analyze({
+      userName: user.name || 'Kitapsever',
+      bookViews,
+      artistViews,
+      collections: createdCollections,
+      collectionViews,
+      routes: createdRoutes,
+      routeViews,
+      allBooks,
+      allArtists,
     });
 
-    // If no viewed books, derive fallback genre hints from artists or created content
-    if (totalGenreHits === 0) {
-      if (artistViews.length > 0) {
-        rawGenreCounts['Şiir'] = 3;
-        rawGenreCounts['Roman'] = 2;
-        totalGenreHits = 5;
-      } else {
-        rawGenreCounts['Şiir'] = 4;
-        rawGenreCounts['Roman'] = 3;
-        rawGenreCounts['Deneme'] = 3;
-        totalGenreHits = 10;
-      }
-    }
+    let {
+      literaryType,
+      favoriteGenre,
+      favoriteEra,
+      topMovement,
+      focusArea,
+      genreBreakdown,
+      aiComment,
+      unexploredSuggestions,
+    } = analysis;
 
-    // Calculate percentage breakdown
-    const genreBreakdown: GenreStat[] = Object.entries(rawGenreCounts)
-      .map(([genre, count]) => ({
-        genre,
-        count,
-        percentage: Math.round((count / totalGenreHits) * 100),
-      }))
-      .sort((a, b) => b.percentage - a.percentage)
-      .slice(0, 5);
-
-    // Adjust top percentage rounding to sum cleanly to ~100
-    const currentSum = genreBreakdown.reduce((acc, curr) => acc + curr.percentage, 0);
-    if (genreBreakdown.length > 0 && currentSum !== 100) {
-      genreBreakdown[0].percentage += 100 - currentSum;
-    }
-
-    const topGenre = genreBreakdown[0]?.genre || 'Şiir';
-
-    // Extract viewed author names & period hints
-    const viewedArtistNames = Array.from(
-      new Set([
-        ...artistViews.map((av) => av.artist.name),
-        ...bookViews.map((bv) => bv.book.artist.name),
-      ])
-    );
-
-    // Unexplored candidates
-    const unvisitedBooks = allBooks.filter((b) => !viewedBookIds.has(b.id));
-    const unvisitedArtists = allArtists.filter((a) => !viewedArtistIds.has(a.id));
-
-    // Fallback static values
-    let literaryType = topGenre === 'Şiir' ? 'Şiir Tutkunu' : topGenre === 'Roman' ? 'Roman Kurdu' : 'Edebi Kaşif';
-    let favoriteEra = 'Cumhuriyet Dönemi';
-    let topMovement = 'Toplumcu Gerçekçi';
-    let focusArea = 'İstanbul Edebiyatı';
-    let aiComment = `${user.name || 'Okur'}, edebiyat haritamızda keyifli bir keşif yolculuğuna başladın! En çok ${topGenre.toLowerCase()} türündeki içeriklerle ilgileniyorsun.`;
-
-    // AI Generation via OpenRouter (with graceful fallback)
-    if (process.env.OPENROUTER_API_KEY) {
+    // Optional OpenRouter AI Refinement (enhances commentary if available)
+    if (process.env.OPENROUTER_API_KEY && analysis.dominantTraits.topArtists.length > 0) {
       try {
-        const prompt = `Sen Edebi Haritam platformunun edebiyat analisti ve AI mentorusun.
-Kullanıcı Adı: "${user.name || 'Kitapsever'}"
-Toplam Keşfedilen İçerik Sayısı: ${totalDiscovered}
-Keşfettiği Sanatçılar: ${viewedArtistNames.slice(0, 8).join(', ') || 'Henüz yeni keşfe başladı'}
-En Çok Okuduğu Türler: ${genreBreakdown.map((g) => `${g.genre} (%${g.percentage})`).join(', ')}
+        const prompt = `Sen Edebi Haritam platformunun usta edebiyat analisti ve AI mentorusun.
+Kullanıcı Adı: "${user.name || 'Okur'}"
+Edebi Unvanı: "${literaryType}"
+Favori Edebi Dönem: "${favoriteEra}"
+Sanatçı Tipi / Akım: "${topMovement}"
+En Sevdiği Tür: "${favoriteGenre}"
+İlgi Alanı: "${focusArea}"
+Sık İncelediği Sanatçılar: ${analysis.dominantTraits.topArtists.join(', ')}
 
 GÖREVİN:
-Aşağıdaki JSON formatında kullanıcının okuma verilerine dayanarak 1 adet benzersiz "Edebi Kimlik" profili oluştur:
+Kullanıcıya özel, 2 cümlelik son derece sıcak, derinlikli ve edebi bir değerlendirme yorumu (aiComment) yaz.
+Cümlelerde kullanıcının sevdiği akıma, ustalara ve edebi dönemine samimi bir övgü yer alsın.
 
-1. literaryType: Kullanıcı için çarpıcı, edebi unvan/tip (ör: "Şiir Tutkunu", "Cumhuriyet Dönemi Kaşifi", "İstanbul Sevdalısı", "Roman Kurdu").
-2. favoriteEra: Baskın edebi dönem (ör: "Cumhuriyet Dönemi", "Garip Akımı", "Servet-i Fünun", "Tanzimat Dönemi", "Milli Edebiyat", "Modern Türk Edebiyatı").
-3. topMovement: İlgi duyduğu sanatçı tipi / edebi akım (ör: "Toplumcu Gerçekçi", "İkinci Yeni", "Mistik / Sezgici", "Bireyin İç Dünyası", "Garip Akımı").
-4. focusArea: Tematik / coğrafi ilgi alanı (ör: "İstanbul Edebiyatı", "Anadolu & Köy Edebiyatı", "Şehir & Yalnızlık", "Tarih & Felsefe").
-5. aiComment: Kullanıcının ilgi duyduğu dönemi/türü öven, sıcak ve samimi 2 cümlelik AI yorumu. Cümlelerden biri henüz keşfetmediği bir usta yazarı (ör: Cahit Sıtkı Tarancı, Sait Faik Abasıyanık, Yahya Kemal Beyatlı vb.) tavsiye etsin.
-
-SADECE aşağıdaki JSON nesnesini döndür (başka açıklama ekleme):
+SADECE aşağıdaki JSON nesnesini döndür:
 {
-  "literaryType": "...",
-  "favoriteEra": "...",
-  "topMovement": "...",
-  "focusArea": "...",
   "aiComment": "..."
 }`;
 
-        let aiResultText = '';
         for (const model of FREE_CHAT_MODELS) {
           try {
-            const completion = await openRouter.chat.send({
-              chatGenerationParams: {
-                model,
-                messages: [{ role: 'user', content: prompt }],
-                temperature: 0.6,
-                maxTokens: 400,
-              },
-            });
-            const resContent = completion.choices[0]?.message?.content?.trim();
+            const completion = await Promise.race([
+              openRouter.chat.send({
+                chatGenerationParams: {
+                  model,
+                  messages: [{ role: 'user', content: prompt }],
+                  temperature: 0.7,
+                  maxTokens: 250,
+                },
+              }),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('Timeout')), 2500)
+              ),
+            ]);
+
+            const resContent = (completion as any)?.choices?.[0]?.message?.content?.trim();
             if (resContent) {
-              aiResultText = resContent;
-              break;
+              const jsonMatch = resContent.match(/\{[\s\S]*\}/);
+              if (jsonMatch) {
+                const parsed = JSON.parse(jsonMatch[0]);
+                if (parsed.aiComment && parsed.aiComment.length > 20) {
+                  aiComment = parsed.aiComment;
+                  break;
+                }
+              }
             }
-          } catch (e) {
+          } catch {
             continue;
           }
         }
-
-        if (aiResultText) {
-          const jsonMatch = aiResultText.match(/\{[\s\S]*\}/);
-          if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            if (parsed.literaryType) literaryType = parsed.literaryType;
-            if (parsed.favoriteEra) favoriteEra = parsed.favoriteEra;
-            if (parsed.topMovement) topMovement = parsed.topMovement;
-            if (parsed.focusArea) focusArea = parsed.focusArea;
-            if (parsed.aiComment) aiComment = parsed.aiComment;
-          }
-        }
-      } catch (err) {
-        console.warn('Literary identity AI generation fallback used:', err);
+      } catch {
+        // Fallback to LiteraryAnalyzer's generated aiComment
       }
-    }
-
-    // Build unexplored suggestions
-    const unexploredSuggestions: UnexploredSuggestion[] = [];
-
-    if (unvisitedArtists.length > 0) {
-      const suggestedArtist = unvisitedArtists[0];
-      unexploredSuggestions.push({
-        id: suggestedArtist.id,
-        title: suggestedArtist.name,
-        subtitle: 'Usta Yazar',
-        type: 'artist',
-        url: `/sanatci/${suggestedArtist.id}`,
-        reason: `${favoriteEra} temsilcilerinden henüz incelemediğin bir usta kalem.`,
-        image: suggestedArtist.image,
-      });
-    }
-
-    if (unvisitedBooks.length > 0) {
-      const suggestedBook = unvisitedBooks[0];
-      unexploredSuggestions.push({
-        id: suggestedBook.id,
-        title: suggestedBook.name,
-        subtitle: `${suggestedBook.artist.name} • ${suggestedBook.book_type || 'Eser'}`,
-        type: 'book',
-        url: `/eser/${suggestedBook.id}`,
-        reason: `${topGenre} türünde ilgini çekebilecek popüler bir edebi yapıt.`,
-        image: suggestedBook.image,
-      });
     }
 
     const data: LiteraryIdentityData = {
       literaryType,
-      favoriteGenre: topGenre,
+      favoriteGenre,
       favoriteEra,
       topMovement,
       focusArea,
@@ -313,8 +276,8 @@ SADECE aşağıdaki JSON nesnesini döndür (başka açıklama ekleme):
       stats: {
         viewedBooksCount: viewedBookIds.size,
         viewedArtistsCount: viewedArtistIds.size,
-        createdRoutesCount: createdRoutes,
-        createdCollectionsCount: createdCollections,
+        createdRoutesCount: createdRoutes.length,
+        createdCollectionsCount: createdCollections.length,
       },
     };
 

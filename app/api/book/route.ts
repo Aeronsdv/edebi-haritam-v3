@@ -9,8 +9,9 @@ export async function GET(req: NextRequest) {
     const isPublished = searchParams.get('isPublished');
     const artistId = searchParams.get('artistId');
     const search = searchParams.get('search') || '';
+    const sortBy = searchParams.get('sortBy') || searchParams.get('sort') || 'a-z';
     const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '8');
+    const limit = parseInt(searchParams.get('limit') || '12');
     const skip = (page - 1) * limit;
     
     const where: Prisma.BookWhereInput = {};
@@ -31,15 +32,39 @@ export async function GET(req: NextRequest) {
         { artist: { name: { contains: search } } }
       ];
     }
+
+    // Build orderBy clause
+    let orderBy: Prisma.BookOrderByWithRelationInput = { name: 'asc' };
+    switch (sortBy) {
+      case 'z-a':
+      case 'name-desc':
+        orderBy = { name: 'desc' };
+        break;
+      case 'popular':
+      case 'views-desc':
+        orderBy = { views: 'desc' };
+        break;
+      case 'newest':
+      case 'date-desc':
+        orderBy = { createdAt: 'desc' };
+        break;
+      case 'oldest':
+      case 'date-asc':
+        orderBy = { createdAt: 'asc' };
+        break;
+      case 'a-z':
+      case 'name-asc':
+      default:
+        orderBy = { name: 'asc' };
+        break;
+    }
     
     const [books, total] = await Promise.all([
       prisma.book.findMany({
         where,
         skip,
         take: limit,
-        orderBy: {
-          name: 'asc'
-        },
+        orderBy,
         include: { artist: true }
       }),
       prisma.book.count({
@@ -70,7 +95,7 @@ export async function GET(req: NextRequest) {
         currentPage: 1,
         hasMore: false,
         page: 1,
-        limit: 8
+        limit: 12
       },
       error: 'Kitaplar listelenirken bir hata oluştu' 
     }, { status: 500 });

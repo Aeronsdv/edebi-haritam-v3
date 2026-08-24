@@ -25,6 +25,39 @@ export interface QuizQuestion {
   difficulty: 'Kolay' | 'Orta' | 'Zor';
 }
 
+export function shuffleQuestionOptions<T extends { options: string[]; correctIndex: number }>(question: T): T {
+  if (!Array.isArray(question.options) || question.options.length <= 1) {
+    return question;
+  }
+
+  const validCorrectIndex =
+    typeof question.correctIndex === 'number' &&
+    question.correctIndex >= 0 &&
+    question.correctIndex < question.options.length
+      ? question.correctIndex
+      : 0;
+
+  // Pair each option with whether it is the correct answer
+  const paired = question.options.map((opt, idx) => ({
+    text: opt,
+    isCorrect: idx === validCorrectIndex,
+  }));
+
+  // Fisher-Yates shuffle algorithm
+  for (let i = paired.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [paired[i], paired[j]] = [paired[j], paired[i]];
+  }
+
+  const newCorrectIndex = paired.findIndex((p) => p.isCorrect);
+
+  return {
+    ...question,
+    options: paired.map((p) => p.text),
+    correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : 0,
+  };
+}
+
 const FALLBACK_QUESTIONS: QuizQuestion[] = [
   {
     id: 'fb-1',
@@ -46,9 +79,9 @@ const FALLBACK_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 'fb-3',
-    question: '"İnce Memed" roman serisiyle tanınan yazarımız kimdir?',
-    options: ['Orhan Kemal', 'Yaşar Kemal', 'Kemal Tahir', 'Sabahattin Ali'],
-    correctIndex: 1,
+    question: '"İnce Memed" roman serisiyle tanınan usta yazarımız kimdir?',
+    options: ['Yaşar Kemal', 'Orhan Kemal', 'Kemal Tahir', 'Sabahattin Ali'],
+    correctIndex: 0,
     explanation: 'Yaşar Kemal, Çukurova insanının yaşamını ve destansı başkaldırısını anlatan İnce Memed serisinin dünyaca ünlü yazarıdır.',
     category: 'Cumhuriyet Dönemi',
     difficulty: 'Kolay',
@@ -64,12 +97,57 @@ const FALLBACK_QUESTIONS: QuizQuestion[] = [
   },
   {
     id: 'fb-5',
-    question: 'Türk edebiyatında "Tutunamayanlar" romanı ile tanınan yazar kimdir?',
+    question: 'Türk edebiyatında "Tutunamayanlar" romanı ile tanınan öncü yazar kimdir?',
     options: ['Yusuf Atılgan', 'Oğuz Atay', 'Bilge Karasu', 'Adalet Ağaoğlu'],
     correctIndex: 1,
     explanation: 'Oğuz Atay, 1971 yılında yayımlanan Tutunamayanlar romanı ile Türk edebiyatında postmodern anlatının öncülerindendir.',
-    category: 'Modern/Postmodern Roman',
+    category: 'Modern Roman',
     difficulty: 'Orta',
+  },
+  {
+    id: 'fb-6',
+    question: '"Kürk Mantolu Madonna" ve "Kuyucaklı Yusuf" adlı ölümsüz eserlerin yazarı kimdir?',
+    options: ['Sabahattin Ali', 'Sait Faik Abasıyanık', 'Memduh Şevket Esendal', 'Cevat Şakir Kabaağaçlı'],
+    correctIndex: 0,
+    explanation: 'Sabahattin Ali, insan ruhunun derinliklerini ve toplumsal gerçekleri güçlü bir realizmle kaleme almıştır.',
+    category: 'Cumhuriyet Dönemi',
+    difficulty: 'Kolay',
+  },
+  {
+    id: 'fb-7',
+    question: '"Aylak Adam" ve "Anayurt Oteli" romanlarının yazarı kimdir?',
+    options: ['Yusuf Atılgan', 'Peyami Safa', 'Haldun Taner', 'Kemal Bilbaşar'],
+    correctIndex: 0,
+    explanation: 'Yusuf Atılgan, yabancılaşma ve yalnızlık temalarını işleyen modern Türk edebiyatının kilometre taşlarındandır.',
+    category: 'Modern Roman',
+    difficulty: 'Orta',
+  },
+  {
+    id: 'fb-8',
+    question: 'Türk edebiyatında "Çalıkuşu" ve "Yaprak Dökümü" romanlarıyla geniş kitlelere ulaşan yazar kimdir?',
+    options: ['Reşat Nuri Güntekin', 'Yakup Kadri Karaosmanoğlu', 'Halide Edib Adıvar', 'Refik Halit Karay'],
+    correctIndex: 0,
+    explanation: 'Reşat Nuri Güntekin, Anadolu insanını ve toplumsal dönüşümü sade bir Türkçe ile romanlarına taşımıştır.',
+    category: 'Milli Edebiyat',
+    difficulty: 'Kolay',
+  },
+  {
+    id: 'fb-9',
+    question: '"Yaban" ve "Kiralık Konak" romanlarında Türk toplumunun kuşak ve zihniyet çatışmalarını işleyen yazar kimdir?',
+    options: ['Yakup Kadri Karaosmanoğlu', 'Falih Rıfkı Atay', 'Ruşen Eşref Ünaydın', 'Nurullah Ataç'],
+    correctIndex: 0,
+    explanation: 'Yakup Kadri Karaosmanoğlu, Tanzimat\'tan Cumhuriyet\'e uzanan Türk toplumundaki değişimleri nehir romanlar halinde yazmıştır.',
+    category: 'Milli Edebiyat',
+    difficulty: 'Orta',
+  },
+  {
+    id: 'fb-10',
+    question: 'Divan edebiyatında "Şikâyetnâme" ve "Leylâ vü Mecnûn" mesnevisi ile tanınan büyük şair kimdir?',
+    options: ['Fuzûlî', 'Bâkî', 'Nedîm', 'Şeyh Gâlib'],
+    correctIndex: 0,
+    explanation: 'Fuzûlî, 16. yüzyıl Divan edebiyatının lirik ve tasavvufi şiir alanındaki en kudretli üstadıdır.',
+    category: 'Divan Edebiyatı',
+    difficulty: 'Zor',
   },
 ];
 
@@ -221,8 +299,8 @@ Aşağıdaki JSON yapısında (YALNIZCA geçerli bir JSON objesi olarak, sohbet 
     {
       "id": "q1",
       "question": "\"Vatan Yahut Silistre\" adlı eserin yazarı kimdir?",
-      "options": ["Namık Kemal", "Ziya Paşa", "Şinasi", "Ahmet Mithat Efendi"],
-      "correctIndex": 0,
+      "options": ["Ziya Paşa", "Şinasi", "Namık Kemal", "Ahmet Mithat Efendi"],
+      "correctIndex": 2,
       "explanation": "Namık Kemal, Tanzimat döneminin en önemli tiyatro yazarlarındandır. Bu eser sahnede sergilenen ilk tiyatro eseridir.",
       "category": "Tanzimat Edebiyatı",
       "difficulty": "Orta"
@@ -232,14 +310,15 @@ Aşağıdaki JSON yapısında (YALNIZCA geçerli bir JSON objesi olarak, sohbet 
 
 KURALLAR:
 1. "options" dizisi TAM OLARAK 4 seçeneğe sahip olmalıdır.
-2. "correctIndex" 0, 1, 2 veya 3 tamsayısı olmalıdır.
-3. "explanation" (AI Açıklama) kısmı sorunun doğru cevabını ve detay bilgisini 2 cümleyle açıklasın.
-4. "difficulty" değeri "Kolay", "Orta" veya "Zor" olmalıdır.`;
+2. "correctIndex" (0, 1, 2 veya 3) doğru cevabın "options" listesindeki gerçek indeksini belirtir.
+3. ŞIK DAĞILIMI (ÇOK ÖNEMLİ): Doğru cevapların şıklara (A: 0, B: 1, C: 2, D: 3) dağılımı mutlaka rastgele ve dengeli olmalıdır. Asla tüm soruların cevabını hep A (0) veya hep B (1) yapma. Farklı sorularda doğru şıkkı C (2) veya D (3) yap.
+4. "explanation" (AI Açıklama) kısmı sorunun doğru cevabını ve detay bilgisini 2 cümleyle açıklasın.
+5. "difficulty" değeri "Kolay", "Orta" veya "Zor" olmalıdır.`;
 
     const userPrompt = `Veritabanı İçerik Örnekleri:
 ${JSON.stringify(contextData, null, 2)}
 
-5 soruluk edebi quiz üret.`;
+5 soruluk edebi quiz üret. Doğru şıkları A, B, C, D seçeneklerine dengeli dağıt.`;
 
     let aiResultText = '';
 
@@ -263,7 +342,7 @@ ${JSON.stringify(contextData, null, 2)}
                 { role: 'system', content: systemPrompt },
                 { role: 'user', content: userPrompt },
               ],
-              temperature: 0.6,
+              temperature: 0.7,
               max_tokens: 1800,
               response_format: { type: 'json_object' },
             }),
@@ -289,15 +368,23 @@ ${JSON.stringify(contextData, null, 2)}
     const parsedData = cleanAndParseJson(aiResultText);
 
     if (parsedData && Array.isArray(parsedData.questions) && parsedData.questions.length >= 3) {
-      const validatedQuestions: QuizQuestion[] = parsedData.questions.map((q: any, idx: number) => ({
-        id: q.id || `ai-q-${idx + 1}`,
-        question: q.question || 'Edebi soru',
-        options: Array.isArray(q.options) && q.options.length === 4 ? q.options : ['A', 'B', 'C', 'D'],
-        correctIndex: typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex <= 3 ? q.correctIndex : 0,
-        explanation: q.explanation || 'Doğru cevap edebi bilgi birikiminize katkı sağlar.',
-        category: q.category || 'Genel Edebiyat',
-        difficulty: ['Kolay', 'Orta', 'Zor'].includes(q.difficulty) ? q.difficulty : 'Orta',
-      }));
+      const validatedQuestions: QuizQuestion[] = parsedData.questions.map((q: any, idx: number) => {
+        const rawQuestion: QuizQuestion = {
+          id: q.id || `ai-q-${idx + 1}`,
+          question: q.question || 'Edebi soru',
+          options: Array.isArray(q.options) && q.options.length === 4 ? q.options : ['A', 'B', 'C', 'D'],
+          correctIndex:
+            typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex <= 3
+              ? q.correctIndex
+              : 0,
+          explanation: q.explanation || 'Doğru cevap edebi bilgi birikiminize katkı sağlar.',
+          category: q.category || 'Genel Edebiyat',
+          difficulty: ['Kolay', 'Orta', 'Zor'].includes(q.difficulty) ? q.difficulty : 'Orta',
+        };
+
+        // Shuffle options so correct answer is randomly distributed across A, B, C, D
+        return shuffleQuestionOptions(rawQuestion);
+      });
 
       return NextResponse.json({
         success: true,
@@ -306,17 +393,23 @@ ${JSON.stringify(contextData, null, 2)}
       });
     }
 
-    // Always fallback instantly if AI failed or timed out
+    // Fallback: Pick 5 random questions from pool and shuffle their options
+    const shuffledPool = [...FALLBACK_QUESTIONS].sort(() => Math.random() - 0.5);
+    const selectedFallback = shuffledPool.slice(0, 5).map(shuffleQuestionOptions);
+
     return NextResponse.json({
       success: true,
-      questions: FALLBACK_QUESTIONS,
+      questions: selectedFallback,
       isAiGenerated: false,
     });
   } catch (error) {
     console.error('Quiz generation error:', error);
+    const shuffledPool = [...FALLBACK_QUESTIONS].sort(() => Math.random() - 0.5);
+    const selectedFallback = shuffledPool.slice(0, 5).map(shuffleQuestionOptions);
+
     return NextResponse.json({
       success: true,
-      questions: FALLBACK_QUESTIONS,
+      questions: selectedFallback,
       isAiGenerated: false,
     });
   }

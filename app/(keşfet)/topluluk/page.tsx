@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useSession, signIn } from "next-auth/react"
 import { 
-  PencilLine, Eye, Sparkles, ChevronUp, ChevronDown, ChartLine, 
+  PencilLine, Eye, Sparkles, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ChartLine, 
   SendHorizontal, Hash, Image as ImageIcon, Compass, Megaphone, 
   FolderKanban, Settings, Heart, Repeat2, MessageCircle, Bookmark, 
   Share2, BarChart3, Plus, X, Check, BookOpen, Trash2, Library,
@@ -25,7 +25,7 @@ import {
   RoutePickerModal,
   CollectionPickerModal,
 } from "@/components/community/ContentAttachmentPickers"
-import { AttachedContentCards, AttachedComposerBadges } from "@/components/community/AttachedContentCards"
+import { AttachedContentCards, AttachedComposerBadges, ComposerImagesPreview, PostImagesGrid } from "@/components/community/AttachedContentCards"
 import { formatRelativeTime } from "@/lib/utils"
 import { libraryCategoryLabels } from "@/lib/community-library-types"
 import { PostMarkdownContent } from "@/components/community/PostMarkdownContent"
@@ -103,6 +103,7 @@ interface Post {
   tags: string[]
   poll: PostPoll | null
   image?: string | null
+  images?: string[]
   isBookmarked: boolean
   isReposted: boolean
   repostsCount: number
@@ -121,6 +122,7 @@ interface Comment {
   createdAt: string
   author: PostAuthor
   image?: string | null
+  images?: string[]
   attachedWork?: { id: string; title: string; category: string; description: string | null } | null
   attachedEntry?: { id: string; title: string; season?: number | null; episode?: number | null; pageNumber?: number | null } | null
   attachedArtist?: { id: string; name: string; image: string | null; content_tr?: string | null } | null
@@ -524,8 +526,8 @@ export default function Home() {
   const [mentionSuggestions, setMentionSuggestions] = React.useState<any[]>([])
   const [mentionStartPos, setMentionStartPos] = React.useState<number>(0)
 
-  // Görsel yükleme stateleri
-  const [attachedImage, setAttachedImage] = React.useState<string | null>(null)
+  // Görsel yükleme stateleri (Çoklu görsel - maks 4)
+  const [attachedImages, setAttachedImages] = React.useState<string[]>([])
   const [uploadingImage, setUploadingImage] = React.useState<boolean>(false)
   const imageInputRef = React.useRef<HTMLInputElement>(null)
 
@@ -538,8 +540,8 @@ export default function Home() {
   const [showCommentInput, setShowCommentInput] = React.useState<{ [postId: string]: boolean }>({})
   const [newCommentText, setNewCommentText] = React.useState<{ [postId: string]: string }>({})
 
-  // Comment draft attachment states mapped by postId
-  const [commentAttachedImage, setCommentAttachedImage] = React.useState<Record<string, string | null>>({})
+  // Comment draft attachment states mapped by postId (Çoklu görsel - maks 4)
+  const [commentAttachedImages, setCommentAttachedImages] = React.useState<Record<string, string[]>>({})
   const [commentUploadingImage, setCommentUploadingImage] = React.useState<Record<string, boolean>>({})
   const [commentShowPollBuilder, setCommentShowPollBuilder] = React.useState<Record<string, boolean>>({})
   const [commentPollQuestion, setCommentPollQuestion] = React.useState<Record<string, string>>({})
@@ -556,6 +558,7 @@ export default function Home() {
   const commentImageInputRef = React.useRef<HTMLInputElement>(null)
 
   const [activeMediaPostId, setActiveMediaPostId] = React.useState<string | null>(null)
+  const [activeMediaImageIndex, setActiveMediaImageIndex] = React.useState<number>(0)
   const [mediaComments, setMediaComments] = React.useState<Comment[]>([])
   const [loadingMediaComments, setLoadingMediaComments] = React.useState(false)
   const [mediaCommentText, setMediaCommentText] = React.useState("")
@@ -574,7 +577,7 @@ export default function Home() {
   const [mediaShowPollBuilder, setMediaShowPollBuilder] = React.useState<boolean>(false)
   const [mediaPollQuestion, setMediaPollQuestion] = React.useState<string>("")
   const [mediaPollOptions, setMediaPollOptions] = React.useState<string[]>(["", ""])
-  const [mediaAttachedImage, setMediaAttachedImage] = React.useState<string | null>(null)
+  const [mediaAttachedImages, setMediaAttachedImages] = React.useState<string[]>([])
   const [mediaUploadingImage, setMediaUploadingImage] = React.useState<boolean>(false)
   const mediaImageInputRef = React.useRef<HTMLInputElement | null>(null)
 
@@ -621,40 +624,77 @@ export default function Home() {
 
   const getMediaTargetPost = () => {
     if (!activeMediaPostId) return null
-    const foundPost = posts.find(p => p.id === activeMediaPostId)
+    const foundPost = posts.find(p => p.id === activeMediaPostId || p.repostOf?.id === activeMediaPostId)
     if (foundPost) {
+      if (foundPost.repostOf && foundPost.repostOf.id === activeMediaPostId) {
+        return foundPost.repostOf
+      }
       return foundPost.repostOf || foundPost
+    }
+    const foundComment = mediaComments.find(c => c.id === activeMediaPostId)
+    if (foundComment) {
+      return {
+        id: foundComment.id,
+        content: foundComment.content,
+        createdAt: foundComment.createdAt,
+        image: foundComment.image,
+        images: foundComment.images,
+        author: foundComment.author,
+        attachedWork: foundComment.attachedWork,
+        attachedEntry: foundComment.attachedEntry,
+        attachedArtist: foundComment.attachedArtist,
+        attachedBook: foundComment.attachedBook,
+        attachedRoute: foundComment.attachedRoute,
+        attachedCollection: foundComment.attachedCollection,
+        poll: foundComment.poll,
+        likesCount: foundComment.likesCount || 0,
+        isLiked: foundComment.isLiked || false,
+        commentsCount: foundComment.repliesCount || 0,
+        isBookmarked: foundComment.isBookmarked || false,
+        isReposted: foundComment.isReposted || false,
+        repostsCount: foundComment.repostsCount || 0,
+        isComment: true,
+      } as any as Post
     }
     return null
   }
 
   const handleMediaImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    if (mediaAttachedImages.length >= 4) {
+      toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." })
+      return
+    }
+
+    const availableSlots = 4 - mediaAttachedImages.length
+    const filesToUpload = files.slice(0, availableSlots)
 
     setMediaUploadingImage(true)
-    const formDataUpload = new FormData()
-    formDataUpload.append("image", file)
-    formDataUpload.append("entityId", "temp-media-comment-" + Date.now())
-    formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
-    formDataUpload.append("purpose", "COMMENT_IMAGE")
-
     try {
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formDataUpload,
+      const uploadPromises = filesToUpload.map(async (file) => {
+        const formDataUpload = new FormData()
+        formDataUpload.append("image", file)
+        formDataUpload.append("entityId", "temp-media-comment-" + Date.now())
+        formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
+        formDataUpload.append("purpose", "COMMENT_IMAGE")
+
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formDataUpload,
+        })
+        if (!response.ok) throw new Error("Görsel yüklenemedi.")
+        const data = await response.json()
+        return data.url
       })
 
-      if (!response.ok) {
-        throw new Error("Görsel yüklenemedi.")
-      }
-
-      const data = await response.json()
-      if (data.success && data.url) {
-        setMediaAttachedImage(data.url)
+      const uploadedUrls = (await Promise.all(uploadPromises)).filter(Boolean)
+      if (uploadedUrls.length > 0) {
+        setMediaAttachedImages(prev => [...prev, ...uploadedUrls].slice(0, 4))
         toast({
-          title: "Görsel Eklendi",
-          description: "Görsel yoruma başarıyla iliştirildi.",
+          title: "Görseller Eklendi",
+          description: `${uploadedUrls.length} görsel yoruma iliştirildi.`,
         })
       }
     } catch (err: any) {
@@ -665,6 +705,7 @@ export default function Home() {
       })
     } finally {
       setMediaUploadingImage(false)
+      if (mediaImageInputRef.current) mediaImageInputRef.current.value = ""
     }
   }
 
@@ -689,7 +730,7 @@ export default function Home() {
   const handlePublishMediaComment = async (postId: string) => {
     const isTextEmpty = mediaCommentText.trim() === ""
     const isPollActive = mediaShowPollBuilder && mediaPollQuestion.trim() !== ""
-    const hasImage = !!mediaAttachedImage
+    const hasImage = mediaAttachedImages.length > 0
     const hasAttached = !!mediaAttachedWork || !!mediaAttachedEntry || !!mediaAttachedArtist || !!mediaAttachedBook || !!mediaAttachedRoute || !!mediaAttachedCollection
 
     if (isTextEmpty && !isPollActive && !hasImage && !hasAttached) return
@@ -706,7 +747,8 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           content: mediaCommentText,
-          image: mediaAttachedImage,
+          images: mediaAttachedImages,
+          image: mediaAttachedImages.length === 1 ? mediaAttachedImages[0] : (mediaAttachedImages.length > 1 ? JSON.stringify(mediaAttachedImages) : null),
           attachedWorkId: mediaAttachedWork?.id || null,
           attachedEntryId: mediaAttachedEntry?.id || null,
           attachedArtistId: mediaAttachedArtist?.id || null,
@@ -725,7 +767,7 @@ export default function Home() {
         setMediaComments(prev => [data.comment, ...prev])
         setMediaCommentText("")
         setMediaReplyToComment(null)
-        setMediaAttachedImage(null)
+        setMediaAttachedImages([])
         setMediaAttachedWork(null)
         setMediaAttachedEntry(null)
         setMediaAttachedArtist(null)
@@ -1160,51 +1202,64 @@ export default function Home() {
     }
   }
 
-  // Görsel yükleme işlemi
+  // Görsel yükleme işlemi (Çoklu görsel - maks 4)
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    if (attachedImages.length >= 4) {
+      toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz.", variant: "default" })
+      return
+    }
+
+    const availableSlots = 4 - attachedImages.length
+    const filesToUpload = files.slice(0, availableSlots)
 
     setUploadingImage(true)
-    const formDataUpload = new FormData()
-    formDataUpload.append("image", file)
-    formDataUpload.append("entityId", "temp-post-" + Date.now())
-    formDataUpload.append("entityType", "COMMUNITY_POST")
-    formDataUpload.append("purpose", "POST_IMAGE")
-
     try {
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formDataUpload,
+      const uploadPromises = filesToUpload.map(async (file) => {
+        const formDataUpload = new FormData()
+        formDataUpload.append("image", file)
+        formDataUpload.append("entityId", "temp-post-" + Date.now())
+        formDataUpload.append("entityType", "COMMUNITY_POST")
+        formDataUpload.append("purpose", "POST_IMAGE")
+
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formDataUpload,
+        })
+
+        if (!response.ok) {
+          throw new Error("Görsel yüklenemedi.")
+        }
+
+        const data = await response.json()
+        return data.url
       })
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Görsel yüklenirken hata oluştu.")
-      }
-
-      const data = await response.json()
-      if (data.success) {
-        setAttachedImage(data.url)
-        toast({ title: "Başarılı", description: "Görsel gönderiye eklendi." })
-      } else {
-        toast({ title: "Hata", description: data.error || "Görsel yüklenemedi.", variant: "destructive" })
+      const uploadedUrls = (await Promise.all(uploadPromises)).filter(Boolean)
+      if (uploadedUrls.length > 0) {
+        setAttachedImages((prev) => [...prev, ...uploadedUrls].slice(0, 4))
+        toast({ title: "Başarılı", description: `${uploadedUrls.length} görsel gönderiye eklendi.` })
       }
     } catch (error: any) {
       toast({ title: "Hata", description: error.message || "Görsel yüklenirken bir hata oluştu.", variant: "destructive" })
     } finally {
       setUploadingImage(false)
+      if (imageInputRef.current) imageInputRef.current.value = ""
     }
   }
 
   // Paylaşma işlemi
   const handlePublishPost = async () => {
-    if (!content.trim() && !showPollBuilder && !attachedImage) {
-      toast({ title: "Uyarı", description: "Gönderi içeriği, görsel veya anket eklemelisiniz.", variant: "default" })
+    if (!content.trim() && !showPollBuilder && attachedImages.length === 0 && !attachedWork && !attachedArtist && !attachedBook && !attachedRoute && !attachedCollection) {
+      toast({ title: "Uyarı", description: "Gönderi içeriği, görsel, anket veya edebi içerik eklemelisiniz.", variant: "default" })
       return
     }
 
     setIsSubmitting(true)
+
+    const finalImageString = attachedImages.length === 1 ? attachedImages[0] : (attachedImages.length > 1 ? JSON.stringify(attachedImages) : null)
 
     const payload = {
       content,
@@ -1220,7 +1275,8 @@ export default function Home() {
         question: pollQuestion,
         options: pollOptions.filter(o => o.trim() !== "")
       } : null,
-      image: attachedImage || null
+      images: attachedImages,
+      image: finalImageString
     }
 
     try {
@@ -1281,7 +1337,8 @@ export default function Home() {
               totalVotes: 0,
               userVoteOptionId: null,
             } : null,
-            image: attachedImage || null,
+            image: finalImageString,
+            images: attachedImages,
             isBookmarked: false,
             isReposted: false,
             repostsCount: 0,
@@ -1297,7 +1354,7 @@ export default function Home() {
         setShowPollBuilder(false)
         setPollQuestion("")
         setPollOptions(["", ""])
-        setAttachedImage(null)
+        setAttachedImages([])
         fetchTrendingTags()
       } else {
         toast({ title: "Hata", description: data.error || "Gönderi paylaşılamadı.", variant: "destructive" })
@@ -1447,32 +1504,49 @@ export default function Home() {
   }
 
   const handleCommentImageUpload = async (postId: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    const currentImages = commentAttachedImages[postId] || []
+    if (currentImages.length >= 4) {
+      toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." })
+      return
+    }
+
+    const availableSlots = 4 - currentImages.length
+    const filesToUpload = files.slice(0, availableSlots)
 
     setCommentUploadingImage(prev => ({ ...prev, [postId]: true }))
-    const formDataUpload = new FormData()
-    formDataUpload.append("image", file)
-    formDataUpload.append("entityId", "temp-comment-" + Date.now())
-    formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
-    formDataUpload.append("purpose", "COMMENT_IMAGE")
-
     try {
-      const response = await fetch("/api/upload", {
-        method: "POST",
-        body: formDataUpload,
+      const uploadPromises = filesToUpload.map(async (file) => {
+        const formDataUpload = new FormData()
+        formDataUpload.append("image", file)
+        formDataUpload.append("entityId", "temp-comment-" + Date.now())
+        formDataUpload.append("entityType", "COMMUNITY_POST_COMMENT")
+        formDataUpload.append("purpose", "COMMENT_IMAGE")
+
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formDataUpload,
+        })
+
+        if (!response.ok) {
+          throw new Error("Görsel yüklenemedi.")
+        }
+
+        const data = await response.json()
+        return data.url
       })
 
-      if (!response.ok) {
-        throw new Error("Görsel yüklenemedi.")
-      }
-
-      const data = await response.json()
-      if (data.success && data.url) {
-        setCommentAttachedImage(prev => ({ ...prev, [postId]: data.url }))
+      const uploadedUrls = (await Promise.all(uploadPromises)).filter(Boolean)
+      if (uploadedUrls.length > 0) {
+        setCommentAttachedImages(prev => ({
+          ...prev,
+          [postId]: [...(prev[postId] || []), ...uploadedUrls].slice(0, 4)
+        }))
         toast({
-          title: "Görsel Eklendi",
-          description: "Görsel yoruma başarıyla iliştirildi.",
+          title: "Görseller Eklendi",
+          description: `${uploadedUrls.length} görsel yoruma iliştirildi.`,
         })
       }
     } catch (err: any) {
@@ -1483,6 +1557,7 @@ export default function Home() {
       })
     } finally {
       setCommentUploadingImage(prev => ({ ...prev, [postId]: false }))
+      if (commentImageInputRef.current) commentImageInputRef.current.value = ""
     }
   }
 
@@ -1530,7 +1605,7 @@ export default function Home() {
   const handlePublishComment = async (targetPost: Post, parentFeedPostId: string) => {
     const keyId = targetPost.id
     const content = newCommentText[keyId] || ""
-    const img = commentAttachedImage[keyId] || null
+    const imgs = commentAttachedImages[keyId] || []
     const work = commentAttachedWork[keyId] || null
     const entry = commentAttachedEntry[keyId] || null
     const artist = commentAttachedArtist[keyId] || null
@@ -1543,7 +1618,7 @@ export default function Home() {
 
     const isTextEmpty = content.trim() === ""
     const isPollActive = pollActive && pollQ.trim() !== ""
-    const hasImage = !!img
+    const hasImage = imgs.length > 0
     const hasAttached = !!work || !!entry || !!artist || !!book || !!route || !!col
 
     if (isTextEmpty && !isPollActive && !hasImage && !hasAttached) return
@@ -1559,7 +1634,8 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           content,
-          image: img,
+          images: imgs,
+          image: imgs.length === 1 ? imgs[0] : (imgs.length > 1 ? JSON.stringify(imgs) : null),
           attachedWorkId: work?.id || null,
           attachedEntryId: entry?.id || null,
           attachedArtistId: artist?.id || null,
@@ -1602,7 +1678,7 @@ export default function Home() {
         }))
         setNewCommentText(prev => ({ ...prev, [keyId]: "" }))
         setShowCommentInput(prev => ({ ...prev, [keyId]: false }))
-        setCommentAttachedImage(prev => ({ ...prev, [keyId]: null }))
+        setCommentAttachedImages(prev => ({ ...prev, [keyId]: [] }))
         setCommentAttachedWork(prev => ({ ...prev, [keyId]: null }))
         setCommentAttachedEntry(prev => ({ ...prev, [keyId]: null }))
         setCommentAttachedArtist(prev => ({ ...prev, [keyId]: null }))
@@ -1877,29 +1953,21 @@ export default function Home() {
                         </AnimatePresence>
                       </div>
 
-                      {/* Görsel Yükleme Butonu ve Gizli Input */}
+                      {/* Görsel Yükleme Butonu ve Gizli Input (Çoklu Seçim) */}
                       <input
                         type="file"
                         ref={imageInputRef}
                         onChange={handleImageUpload}
                         accept="image/*"
+                        multiple
                         className="hidden"
                       />
 
-                      {/* Yüklenen Görsel Önizlemesi */}
-                      {attachedImage && (
-                        <div className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[300px] bg-black/5 dark:bg-white/5 flex items-center justify-center group/img self-start max-w-full">
-                          <img src={attachedImage} alt="Yüklenen görsel" className="max-h-[300px] object-contain rounded-2xl" />
-                          <button
-                            type="button"
-                            onClick={() => setAttachedImage(null)}
-                            className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 transition-all "
-                            title="Görseli kaldır"
-                          >
-                            <X size={14} />
-                          </button>
-                        </div>
-                      )}
+                      {/* Yüklenen Görseller Önizlemesi (Çoklu Görsel) */}
+                      <ComposerImagesPreview
+                        images={attachedImages}
+                        onRemoveImage={(idx) => setAttachedImages(prev => prev.filter((_, i) => i !== idx))}
+                      />
 
                       {/* Ekli Edebi İçerik Önizlemesi */}
                       <AttachedComposerBadges
@@ -2005,7 +2073,6 @@ export default function Home() {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      clearAllAttachments();
                                       setShowContentDropdown(false);
                                       setPickerTarget("main");
                                       setLibraryPickerActiveCommentPostId(null);
@@ -2023,7 +2090,6 @@ export default function Home() {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      clearAllAttachments();
                                       setShowContentDropdown(false);
                                       setPickerTarget("main");
                                       setShowArtistPicker(true);
@@ -2040,7 +2106,6 @@ export default function Home() {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      clearAllAttachments();
                                       setShowContentDropdown(false);
                                       setPickerTarget("main");
                                       setShowBookPicker(true);
@@ -2057,7 +2122,6 @@ export default function Home() {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      clearAllAttachments();
                                       setShowContentDropdown(false);
                                       setPickerTarget("main");
                                       setShowRoutePicker(true);
@@ -2074,7 +2138,6 @@ export default function Home() {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      clearAllAttachments();
                                       setShowContentDropdown(false);
                                       setPickerTarget("main");
                                       setShowCollectionPicker(true);
@@ -2111,10 +2174,10 @@ export default function Home() {
                             type="button"
                             onClick={() => imageInputRef.current?.click()}
                             disabled={uploadingImage}
-                            title="Görsel Ekle"
+                            title="Görsel Ekle (Maks 4)"
                             aria-label="Görsel Ekle"
                             className={`flex items-center justify-center p-2 rounded-full transition-all ${
-                              attachedImage
+                              attachedImages.length > 0
                                 ? "bg-blue-600 text-white shadow-sm"
                                 : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"
                             }`}
@@ -2134,7 +2197,7 @@ export default function Home() {
                               title="GIF Ekle"
                               aria-label="GIF Ekle"
                               className={`flex items-center justify-center p-2 rounded-full transition-all ${
-                                (attachedImage && (attachedImage.includes(".gif") || attachedImage.includes("giphy") || attachedImage.includes("tenor"))) || gifPickerTarget === "main"
+                                attachedImages.some(img => img.includes(".gif") || img.includes("giphy") || img.includes("tenor")) || gifPickerTarget === "main"
                                   ? "bg-blue-600 text-white shadow-sm"
                                   : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"
                               }`}
@@ -2148,7 +2211,11 @@ export default function Home() {
                                 onClose={() => setGifPickerTarget(null)}
                                 position="bottom"
                                 onSelectGif={(url) => {
-                                  setAttachedImage(url);
+                                  if (attachedImages.length >= 4) {
+                                    toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." });
+                                    return;
+                                  }
+                                  setAttachedImages(prev => [...prev, url].slice(0, 4));
                                   setGifPickerTarget(null);
                                   toast({ title: "GIF Eklendi", description: "Animasyonlu GIF gönderinize eklendi." });
                                 }}
@@ -2375,22 +2442,15 @@ export default function Home() {
 
                               
 
-                              {/* Görsel */}
-                              {targetPost.image && (
-                                <div 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveMediaPostId(post.id);
-                                  }}
-                                  className="rounded-2xl overflow-hidden border border-black/5 dark:border-white/5 max-h-[280px] max-w-[320px] sm:max-w-[400px] flex items-center justify-center bg-black/5 dark:bg-white/5 relative group/img self-start cursor-zoom-in"
-                                >
-                                  <img
-                                    src={targetPost.image}
-                                    alt="Gönderi görseli"
-                                    className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-[1.01]"
-                                  />
-                                </div>
-                              )}
+                              {/* Görseller */}
+                              <PostImagesGrid
+                                images={targetPost.images}
+                                singleImage={targetPost.image}
+                                onImageClick={(url, idx) => {
+                                  setActiveMediaPostId(targetPost.id || post.id);
+                                  setActiveMediaImageIndex(idx || 0);
+                                }}
+                              />
 
                               {/* Ekli Edebi İçerik Kartları */}
                               <AttachedContentCards
@@ -2545,20 +2605,14 @@ export default function Home() {
                                     autoFocus
                                   />
 
-                                  {/* Görsel Önizleme */}
-                                  {commentAttachedImage[targetPost.id] && (
-                                    <div className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[150px] bg-black/5 dark:bg-white/5 flex items-center justify-center group/img self-start max-w-full my-1">
-                                      <img src={commentAttachedImage[targetPost.id]!} alt="Yüklenen görsel" className="max-h-[150px] object-contain rounded-2xl" />
-                                      <button
-                                        type="button"
-                                        onClick={() => setCommentAttachedImage(prev => ({ ...prev, [targetPost.id]: null }))}
-                                        className="absolute top-2 right-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1 transition-all "
-                                        title="Görseli kaldır"
-                                      >
-                                        <X size={12} />
-                                      </button>
-                                    </div>
-                                  )}
+                                  {/* Görseller Önizleme (Çoklu Görsel) */}
+                                  <ComposerImagesPreview
+                                    images={commentAttachedImages[targetPost.id] || []}
+                                    onRemoveImage={(idx) => setCommentAttachedImages(prev => ({
+                                      ...prev,
+                                      [targetPost.id]: (prev[targetPost.id] || []).filter((_, i) => i !== idx)
+                                    }))}
+                                  />
 
                                   {/* Ekli Edebi İçerik Rozetleri */}
                                   <AttachedComposerBadges
@@ -2758,6 +2812,28 @@ export default function Home() {
                                             </>
                                           )}
                                         </AnimatePresence>
+
+                                        {typeof gifPickerTarget === "object" && gifPickerTarget?.type === "inline" && gifPickerTarget?.postId === targetPost.id && (
+                                          <MediaPickerPopover
+                                            isOpen={true}
+                                            onClose={() => setGifPickerTarget(null)}
+                                            position="top"
+                                            onSelectGif={(url) => {
+                                              const pId = targetPost.id;
+                                              if ((commentAttachedImages[pId] || []).length >= 4) {
+                                                toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." });
+                                                return;
+                                              }
+                                              setCommentAttachedImages(prev => ({
+                                                ...prev,
+                                                [pId]: [...(prev[pId] || []), url].slice(0, 4)
+                                              }));
+                                              setGifPickerTarget(null);
+                                              toast({ title: "GIF Eklendi", description: "Animasyonlu GIF yorumunuza eklendi." });
+                                            }}
+                                            hideStickersTab={true}
+                                          />
+                                        )}
                                       </div>
 
                                       <button
@@ -2767,7 +2843,7 @@ export default function Home() {
                                           commentImageInputRef.current?.click();
                                         }}
                                         disabled={commentUploadingImage[targetPost.id]}
-                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${commentAttachedImage[targetPost.id] ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
+                                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${(commentAttachedImages[targetPost.id] || []).length > 0 ? "bg-blue-600 text-white" : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"}`}
                                       >
                                         {commentUploadingImage[targetPost.id] ? (
                                           <Loader2 className="w-2.5 h-2.5 animate-spin" />
@@ -2776,38 +2852,6 @@ export default function Home() {
                                         )}
                                         <span>{commentUploadingImage[targetPost.id] ? "..." : "Görsel"}</span>
                                       </button>
-
-                                      {/* GIF Ekle Butonu */}
-                                      <div className="relative">
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            const isTarget = typeof gifPickerTarget === "object" && gifPickerTarget?.type === "inline" && gifPickerTarget?.postId === targetPost.id;
-                                            setGifPickerTarget(isTarget ? null : { type: "inline", postId: targetPost.id });
-                                          }}
-                                          className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${
-                                            commentAttachedImage[targetPost.id] && (commentAttachedImage[targetPost.id]!.includes(".gif") || commentAttachedImage[targetPost.id]!.includes("giphy") || commentAttachedImage[targetPost.id]!.includes("tenor"))
-                                              ? "bg-purple-600 text-white"
-                                              : "dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-700 dark:text-neutral-200"
-                                          }`}
-                                        >
-                                          <Film size={12} className="text-purple-500" />
-                                          <span>GIF</span>
-                                        </button>
-
-                                        {typeof gifPickerTarget === "object" && gifPickerTarget?.type === "inline" && gifPickerTarget?.postId === targetPost.id && (
-                                          <MediaPickerPopover
-                                            isOpen={true}
-                                            onClose={() => setGifPickerTarget(null)}
-                                            onSelectGif={(url) => {
-                                              setCommentAttachedImage(prev => ({ ...prev, [targetPost.id]: url }));
-                                              setGifPickerTarget(null);
-                                              toast({ title: "GIF Eklendi", description: "Animasyonlu GIF yorumunuza eklendi." });
-                                            }}
-                                            hideStickersTab={true}
-                                          />
-                                        )}
-                                      </div>
 
                                       <button
                                         type="button"
@@ -2830,10 +2874,9 @@ export default function Home() {
                                     <button
                                       type="button"
                                       onClick={() => handlePublishComment(targetPost, post.id)}
-                                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-1.5 rounded-full text-xs flex items-center gap-1 transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0 ml-auto"
+                                      className="px-3.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-semibold text-xs transition-colors"
                                     >
-                                      <span>Yanıtla</span>
-                                      <SendHorizontal size={11} />
+                                      Yanıtla
                                     </button>
                                   </div>
                                 </div>
@@ -2924,7 +2967,7 @@ export default function Home() {
           if (!targetPost) return null;
           
           return (
-            <div className="fixed inset-0 z-50 bg-black/85 dark:bg-black/90 backdrop-blur-md flex items-center justify-center overflow-hidden select-none animate-fade-in">
+            <div className="fixed inset-0 z-[100] bg-black/85 dark:bg-black/90 backdrop-blur-md flex items-center justify-center overflow-hidden select-none animate-fade-in">
               
               {/* MOBİL GÖRÜNÜM (md:hidden) -> Dikey, Temiz Akış (Header -> Foto -> Yazı -> Aksiyonlar -> Yorumlar -> Yorum Yazma Kutusu) */}
               <div className="md:hidden flex flex-col w-full h-full bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white select-text">
@@ -2980,16 +3023,34 @@ export default function Home() {
 
                 {/* 2. Mobil Kaydırılabilir Gövde (Fotoğraf -> Yazı -> Butonlar -> Yorumlar) */}
                 <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 space-y-4">
-                  {/* Fotoğraf */}
-                  {targetPost.image && (
-                    <div className="w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-center shadow-sm">
-                      <img 
-                        src={targetPost.image} 
-                        alt="Gönderi görseli" 
-                        className="w-full max-h-[60vh] object-contain"
-                      />
-                    </div>
-                  )}
+                  {/* Fotoğraflar */}
+                  {(() => {
+                    const targetImages: string[] = targetPost.images && targetPost.images.length > 0 
+                      ? targetPost.images 
+                      : (targetPost.image?.startsWith("[") 
+                          ? (() => { try { return JSON.parse(targetPost.image); } catch { return [targetPost.image]; } })() 
+                          : (targetPost.image ? [targetPost.image] : []));
+                    
+                    if (targetImages.length === 0) return null;
+                    return (
+                      <div className="w-full flex flex-col gap-2">
+                        {targetImages.map((imgUrl: string, imgIdx: number) => (
+                          <div key={imgIdx} className="relative w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-center shadow-sm">
+                            <img 
+                              src={imgUrl} 
+                              alt={`Gönderi görseli ${imgIdx + 1}`} 
+                              className="w-full max-h-[60vh] object-contain"
+                            />
+                            {targetImages.length > 1 && (
+                              <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full border border-white/20 shadow-md">
+                                {imgIdx + 1} / {targetImages.length}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
                   {/* Gönderi Metni */}
                   {targetPost.content && (
@@ -3027,104 +3088,76 @@ export default function Home() {
                   {/* Tarih ve Görüntülenme */}
                   <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-2 border-t border-neutral-200 dark:border-neutral-800 font-sans">
                     <span>{formatFullDateTime(targetPost.createdAt)}</span>
-                    <span className="text-neutral-400 dark:text-neutral-600 font-bold">·</span>
+                    <span>·</span>
                     <span className="font-bold text-neutral-800 dark:text-neutral-200">
                       {formatCount(targetPost.views || 0)}
                     </span>
                     <span>Görüntülenme</span>
                   </div>
 
-                  {/* Aksiyon Butonları Çubuğu */}
-                  <div className="flex items-center justify-between px-2 py-3 border-y border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400">
-                    {/* Beğeni */}
+                  {/* Aksiyon İstatistikleri */}
+                  <div className="flex items-center justify-around py-2 border-y border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs">
                     <button
                       type="button"
                       onClick={() => handleLikePost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center gap-1 text-xs font-semibold ${targetPost.isLiked ? "text-red-500" : "hover:text-red-500"}`}
+                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isLiked ? "text-red-500 font-bold" : "hover:text-red-500"}`}
                     >
                       <Heart className={`w-4 h-4 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
-                      <span>{formatCount(targetPost.likesCount || 0)}</span>
+                      <span>{targetPost.likesCount || 0}</span>
                     </button>
-
-                    {/* Yorum */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const el = document.getElementById("mobile-media-comment-input");
-                        if (el) el.focus();
-                      }}
-                      className="flex items-center gap-1 text-xs font-semibold hover:text-blue-500"
-                    >
+                    <div className="flex items-center gap-1.5 font-medium">
                       <MessageCircle className="w-4 h-4" />
-                      <span>{formatCount(targetPost.commentsCount || 0)}</span>
-                    </button>
-
-                    {/* Repost */}
+                      <span>{targetPost.commentsCount || 0}</span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => handleRepostPost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center gap-1 text-xs font-semibold ${targetPost.isReposted ? "text-emerald-500" : "hover:text-emerald-500"}`}
+                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isReposted ? "text-green-500 font-bold" : "hover:text-green-500"}`}
                     >
-                      <Repeat2 className={`w-4 h-4 ${targetPost.isReposted ? "text-emerald-500" : ""}`} />
-                      <span>{formatCount(targetPost.repostsCount || 0)}</span>
+                      <Repeat2 className="w-4 h-4" />
+                      <span>{targetPost.repostsCount || 0}</span>
                     </button>
-
-                    {/* Bookmark */}
                     <button
                       type="button"
                       onClick={() => handleBookmarkPost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center text-xs font-semibold ${targetPost.isBookmarked ? "text-amber-500" : "hover:text-amber-500"}`}
+                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isBookmarked ? "text-yellow-500 font-bold" : "hover:text-yellow-500"}`}
                     >
-                      <Bookmark className={`w-4 h-4 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
-                    </button>
-
-                    {/* Paylaş */}
-                    <button
-                      type="button"
-                      onClick={() => handleSharePost(targetPost)}
-                      className="flex items-center text-xs font-semibold hover:text-blue-500"
-                    >
-                      <Share2 className="w-4 h-4" />
+                      <Bookmark className={`w-4 h-4 ${targetPost.isBookmarked ? "fill-yellow-500 text-yellow-500" : ""}`} />
                     </button>
                   </div>
 
-                  {/* Yanıtlar Bölümü */}
-                  <div className="space-y-3 pt-1">
-                    <div className="flex items-center justify-between">
-                      <h5 className="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-                        Yanıtlar ({mediaComments.length})
-                      </h5>
-                    </div>
-
+                  {/* Yorumlar Listesi (Mobil) */}
+                  <div className="space-y-3 pt-2">
+                    <h5 className="text-xs font-bold text-neutral-500 uppercase tracking-wider">Yanıtlar ({mediaComments.length})</h5>
                     {loadingMediaComments ? (
-                      <div className="flex items-center justify-center py-6 gap-2 text-xs text-neutral-500">
-                        <Loader2 className="w-4 h-4 animate-spin text-blue-500" />
-                        <span>Yanıtlar yükleniyor...</span>
+                      <div className="flex justify-center py-6">
+                        <Loader2 className="w-5 h-5 animate-spin text-neutral-400" />
                       </div>
                     ) : mediaComments.length > 0 ? (
                       mediaComments.map((comment) => (
-                        <div 
-                          key={comment.id}
-                          className="p-3 rounded-2xl bg-neutral-50/70 dark:bg-neutral-900/40 border border-neutral-200/60 dark:border-neutral-800 space-y-2 cursor-pointer hover:bg-neutral-100/80 dark:hover:bg-neutral-900/70 transition-colors"
-                          onClick={() => {
-                            setActiveMediaPostId(null);
-                            router.push(`/topluluk/${comment.id}`);
-                          }}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
-                              {comment.author.image ? (
-                                <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
-                                  {comment.author.name.substring(0, 2).toUpperCase()}
-                                </div>
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <span className="text-xs font-bold text-neutral-900 dark:text-white truncate block">
-                                {shortenName(comment.author.name)}
-                              </span>
+                        <div key={comment.id} className="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200/60 dark:border-neutral-800/60 flex flex-col gap-1.5">
+                          <div className="flex items-center justify-between">
+                            <div 
+                              onClick={() => {
+                                setActiveMediaPostId(null);
+                                router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
+                              }}
+                              className="flex items-center gap-2 cursor-pointer hover:opacity-85"
+                            >
+                              <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
+                                {comment.author.image ? (
+                                  <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                    {comment.author.name.substring(0, 2).toUpperCase()}
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <span className="text-xs font-bold text-neutral-900 dark:text-white truncate block">
+                                  {shortenName(comment.author.name)}
+                                </span>
+                              </div>
                             </div>
                             <span className="text-[10px] text-neutral-400">
                               {formatRelativeTime(comment.createdAt)}
@@ -3148,9 +3181,16 @@ export default function Home() {
                             />
                           </div>
 
-                          {comment.image && (
-                            <div className="pl-9 mt-1 max-h-40 rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800">
-                              <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover" />
+                          {(comment.image || (comment.images && comment.images.length > 0)) && (
+                            <div className="pl-9 mt-1">
+                              <PostImagesGrid 
+                                images={comment.images} 
+                                singleImage={comment.image} 
+                                onImageClick={(url, idx) => {
+                                  setActiveMediaPostId(comment.id);
+                                  setActiveMediaImageIndex(idx || 0);
+                                }}
+                              />
                             </div>
                           )}
 
@@ -3224,18 +3264,13 @@ export default function Home() {
                     </div>
                   )}
 
-                  {mediaAttachedImage && (
-                    <div className="relative rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 max-h-[100px] bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center mb-2 self-start">
-                      <img src={mediaAttachedImage} alt="Görsel" className="max-h-[100px] object-contain rounded-xl" />
-                      <button
-                        type="button"
-                        onClick={() => setMediaAttachedImage(null)}
-                        className="absolute top-1 right-1 bg-black/70 hover:bg-black/90 text-white rounded-full p-1 transition-all"
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
-                  )}
+                  {/* Çoklu Görsel Önizleme */}
+                  <div className="mb-2">
+                    <ComposerImagesPreview
+                      images={mediaAttachedImages}
+                      onRemoveImage={(idx) => setMediaAttachedImages(prev => prev.filter((_, i) => i !== idx))}
+                    />
+                  </div>
 
                   {/* Mobil Anket Oluşturucu */}
                   {mediaShowPollBuilder && (
@@ -3327,7 +3362,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => handlePublishMediaComment(targetPost.id)}
-                      disabled={mediaCommentText.trim() === "" && !mediaAttachedImage && !mediaShowPollBuilder}
+                      disabled={mediaCommentText.trim() === "" && mediaAttachedImages.length === 0 && !mediaShowPollBuilder}
                       className="p-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-full transition-all shrink-0"
                     >
                       <SendHorizontal size={16} />
@@ -3436,17 +3471,48 @@ export default function Home() {
                                   <FolderHeart size={13} className="text-neutral-500 shrink-0" />
                                   <span>Koleksiyon Ekle</span>
                                 </button>
+
+                                {/* 6. GIF -> PURPLE */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setMediaContentDropdown(false);
+                                    setGifPickerTarget("media");
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                >
+                                  <Film size={13} className="text-purple-500 shrink-0" />
+                                  <span>GIF Ekle</span>
+                                </button>
                               </motion.div>
                             </>
                           )}
                         </AnimatePresence>
+
+                        {gifPickerTarget === "media" && (
+                          <MediaPickerPopover
+                            isOpen={true}
+                            onClose={() => setGifPickerTarget(null)}
+                            position="top"
+                            onSelectGif={(url) => {
+                              if (mediaAttachedImages.length >= 4) {
+                                toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." });
+                                return;
+                              }
+                              setMediaAttachedImages(prev => [...prev, url].slice(0, 4));
+                              setGifPickerTarget(null);
+                              toast({ title: "GIF Eklendi", description: "Animasyonlu GIF yorumunuza eklendi." });
+                            }}
+                            hideStickersTab={true}
+                          />
+                        )}
                       </div>
 
                       <button
                         type="button"
                         onClick={() => mediaImageInputRef.current?.click()}
                         disabled={mediaUploadingImage}
-                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaAttachedImage ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all font-semibold text-[11px] ${mediaAttachedImages.length > 0 ? "bg-blue-600 text-white" : "bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"}`}
                       >
                         {mediaUploadingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon size={12} />}
                         <span>Görsel</span>
@@ -3482,13 +3548,81 @@ export default function Home() {
                     <X size={20} />
                   </button>
                   
-                  {targetPost.image && (
-                    <img 
-                      src={targetPost.image} 
-                      alt="Gönderi görseli" 
-                      className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl transition-transform duration-300"
-                    />
-                  )}
+                  {(() => {
+                    const targetImages: string[] = targetPost.images && targetPost.images.length > 0 
+                      ? targetPost.images 
+                      : (targetPost.image?.startsWith("[") 
+                          ? (() => { try { return JSON.parse(targetPost.image); } catch { return [targetPost.image]; } })() 
+                          : (targetPost.image ? [targetPost.image] : []));
+                    
+                    if (targetImages.length === 0) return null;
+                    const curImg = targetImages[activeMediaImageIndex] || targetImages[0];
+                    return (
+                      <div className="relative w-full h-full flex items-center justify-center">
+                        <img 
+                          src={curImg} 
+                          alt="Gönderi görseli" 
+                          className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl transition-transform duration-300"
+                        />
+
+                        {/* Çoklu Görsel İleri/Geri Okları */}
+                        {targetImages.length > 1 && (
+                          <>
+                            {activeMediaImageIndex > 0 && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaImageIndex(prev => Math.max(0, prev - 1));
+                                }}
+                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                title="Önceki Görsel"
+                              >
+                                <ChevronLeft size={22} />
+                              </button>
+                            )}
+                            {activeMediaImageIndex < targetImages.length - 1 && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveMediaImageIndex(prev => Math.min(targetImages.length - 1, prev + 1));
+                                }}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                title="Sonraki Görsel"
+                              >
+                                <ChevronRight size={22} />
+                              </button>
+                            )}
+
+                            {/* Belirgin Görsel Sayacı & İndikatör (Örn: 2 / 4) */}
+                            <div className="absolute top-4 right-4 flex items-center gap-2.5 bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full z-40 shadow-2xl select-none">
+                              <span className="text-white text-xs font-bold tracking-wide">
+                                {activeMediaImageIndex + 1} / {targetImages.length}
+                              </span>
+                              <div className="w-[1px] h-3.5 bg-white/30" />
+                              <div className="flex items-center gap-1.5">
+                                {targetImages.map((_, dotIdx) => (
+                                  <button
+                                    key={dotIdx}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setActiveMediaImageIndex(dotIdx);
+                                    }}
+                                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                                      dotIdx === activeMediaImageIndex ? "bg-white w-5 shadow-xs" : "bg-white/40 hover:bg-white/70 w-2.5"
+                                    }`}
+                                    title={`${dotIdx + 1}. Görsel`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {/* Alt bar: Hızlı etkileşimler */}
                   <div className="absolute bottom-5 left-1/2 transform -translate-x-1/2 bg-white/90 dark:bg-black/75 backdrop-blur-md px-7 py-2.5 rounded-full flex items-center gap-8 border border-neutral-200/80 dark:border-white/15 opacity-95 group-hover:opacity-100 transition-all shadow-2xl">
@@ -3511,97 +3645,78 @@ export default function Home() {
                       />
                     </button>
 
-                    {/* Yorum */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const el = document.getElementById("media-comment-input");
-                        if (el) el.focus();
-                      }}
-                      className="flex items-center gap-1 text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
-                    >
+                    {/* Yorumlar */}
+                    <div className="flex items-center gap-1 text-neutral-600 dark:text-white/80 select-none">
                       <MessageCircle className="w-4 h-4" />
-                      <AnimatedCounter 
-                        count={targetPost.commentsCount || 0} 
-                        className="text-xs font-bold font-sans text-neutral-600 dark:text-white/80 font-bold"
-                        containerClass="h-4"
-                      />
-                    </button>
+                      <span className="text-xs font-bold font-sans">{targetPost.commentsCount || 0}</span>
+                    </div>
 
-                    {/* Repost */}
+                    {/* Yeniden Paylaş */}
                     <button
                       type="button"
                       onClick={() => handleRepostPost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isReposted ? "text-emerald-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
+                      className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isReposted ? "text-green-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
                     >
                       <Repeat2 className="w-4 h-4" />
-                      <AnimatedCounter 
-                        count={targetPost.repostsCount || 0} 
-                        className={`text-xs font-bold font-sans ${targetPost.isReposted ? "text-emerald-500 font-bold" : "text-neutral-600 dark:text-white/80 font-bold"}`}
-                        containerClass="h-4"
-                      />
+                      <span className="text-xs font-bold font-sans">{targetPost.repostsCount || 0}</span>
                     </button>
 
-                    {/* Yer İşareti */}
+                    {/* Kaydet */}
                     <button
                       type="button"
                       onClick={() => handleBookmarkPost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center transition-colors cursor-pointer ${targetPost.isBookmarked ? "text-amber-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
+                      className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isBookmarked ? "text-yellow-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
                     >
-                      <Bookmark className={`w-4 h-4 ${targetPost.isBookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
-                    </button>
-
-                    {/* Paylaş */}
-                    <button
-                      type="button"
-                      onClick={() => handleSharePost(targetPost)}
-                      className="flex items-center transition-colors cursor-pointer text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"
-                      title="Paylaş"
-                    >
-                      <Share2 className="w-4 h-4" />
+                      <Bookmark className={`w-4 h-4 ${targetPost.isBookmarked ? "fill-yellow-500 text-yellow-500" : ""}`} />
                     </button>
                   </div>
                 </div>
 
-                {/* Sağ Taraf: Detaylar, Yazı ve Yorumlar */}
-                <div className="w-[430px] lg:w-[470px] bg-white dark:bg-neutral-950 border-l border-neutral-200 dark:border-neutral-800 flex flex-col select-text overflow-hidden shrink-0">
-                  {/* Header & Post İçeriği */}
-                  <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 shrink-0 max-h-[45%] overflow-y-auto space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div 
-                        onClick={() => {
-                          setActiveMediaPostId(null);
-                          router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
-                        }}
-                        className="flex items-center gap-3 cursor-pointer hover:opacity-85"
-                      >
-                        <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20">
-                          {targetPost.author.image ? (
-                            <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
-                              {targetPost.author.name.substring(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
-                          <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">@{targetPost.author.username}</p>
-                        </div>
+                {/* Sağ Taraf: Detaylar ve Yorumlar Bölümü */}
+                <div className="w-[420px] bg-white dark:bg-neutral-950 flex flex-col border-l border-neutral-200 dark:border-neutral-800 z-10 shrink-0">
+                  {/* Başlık / Yazar Bilgisi */}
+                  <div className="p-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0">
+                    <div 
+                      onClick={() => {
+                        setActiveMediaPostId(null);
+                        router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
+                      }}
+                      className="flex items-center gap-3 cursor-pointer hover:opacity-85"
+                    >
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
+                        {targetPost.author.image ? (
+                          <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                            {targetPost.author.name.substring(0, 2).toUpperCase()}
+                          </div>
+                        )}
                       </div>
-
-                      <button 
-                        onClick={() => setActiveMediaPostId(null)}
-                        className="p-1.5 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
-                        title="Kapat"
-                      >
-                        <X size={18} />
-                      </button>
+                      <div>
+                        <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">
+                          {shortenName(targetPost.author.name)}
+                        </h4>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          @{targetPost.author.username}
+                        </p>
+                      </div>
                     </div>
 
-                    {/* Metin İçeriği */}
+                    <button
+                      type="button"
+                      onClick={() => handleSharePost(targetPost)}
+                      className="p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 transition-colors"
+                      title="Paylaş"
+                    >
+                      <Share2 size={16} />
+                    </button>
+                  </div>
+
+                  {/* Yorumlar Listesi (Masaüstü) */}
+                  <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {/* Postun metni ve ekli içerikleri */}
                     {targetPost.content && (
-                      <div className="text-[13.5px] text-neutral-900 dark:text-neutral-100 font-sans leading-relaxed break-words">
+                      <div className="text-sm leading-relaxed text-neutral-900 dark:text-neutral-100 font-sans border-b border-neutral-200 dark:border-neutral-800 pb-3">
                         {renderPostContent(targetPost.content)}
                       </div>
                     )}
@@ -3619,11 +3734,11 @@ export default function Home() {
 
                     {/* Anket */}
                     {targetPost.poll && (
-                      <div className="p-3 bg-neutral-50 dark:bg-neutral-900/60 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
+                      <div className="p-3.5 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
                         <p className="font-bold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
                         <div className="flex flex-col gap-1.5">
                           {targetPost.poll.options.map((opt: any) => (
-                            <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                            <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">
                               <span>{opt.label}</span>
                               <span>%{opt.percentage}</span>
                             </div>
@@ -3632,28 +3747,17 @@ export default function Home() {
                       </div>
                     )}
 
-                    {/* Tarih ve Görüntülenme */}
-                    <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-2.5 border-t border-neutral-200 dark:border-neutral-800 font-sans">
-                      <span>{formatFullDateTime(targetPost.createdAt)}</span>
-                      <span className="text-neutral-400 dark:text-neutral-600 font-bold">·</span>
-                      <span className="font-bold text-neutral-900 dark:text-white">
-                        {formatCount(targetPost.views || 0)}
-                      </span>
-                      <span>Görüntülenme</span>
+                    <div className="text-[11px] text-neutral-400 font-sans">
+                      {formatFullDateTime(targetPost.createdAt)}
                     </div>
-                  </div>
 
-                  {/* Yanıtlar Listesi */}
-                  <div className="flex-1 overflow-y-auto p-4 space-y-2">
-                    <div className="flex items-center justify-between mb-2">
-                      <h5 className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Yanıtlar</h5>
-                      <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full">{mediaComments.length}</span>
+                    <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3">
+                      <h5 className="text-xs font-bold text-neutral-500 uppercase tracking-wider mb-3">Yanıtlar ({mediaComments.length})</h5>
                     </div>
 
                     {loadingMediaComments ? (
-                      <div className="flex flex-col items-center justify-center py-12 gap-3">
-                        <Loader2 className="w-6 h-6 animate-spin text-blue-500" />
-                        <span className="text-xs text-neutral-500">Yanıtlar yükleniyor...</span>
+                      <div className="flex justify-center py-6">
+                        <Loader2 className="w-5 h-5 animate-spin text-neutral-400" />
                       </div>
                     ) : mediaComments.length > 0 ? (
                       mediaComments.map((comment) => (
@@ -3670,7 +3774,7 @@ export default function Home() {
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setActiveMediaPostId(null);
-                                router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
+                                router.push(`/kullanicilar/${comment.author.id}`);
                               }}
                               className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 hover:opacity-85 cursor-pointer"
                             >
@@ -3687,7 +3791,7 @@ export default function Home() {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setActiveMediaPostId(null);
-                                  router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
+                                  router.push(`/kullanicilar/${comment.author.id}`);
                                 }}
                                 className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
                               >
@@ -3708,16 +3812,16 @@ export default function Home() {
                                 attachedCollection={comment.attachedCollection}
                               />
 
-                              {comment.image && (
-                                <div 
-                                  className="mt-2 rounded-xl overflow-hidden max-h-40 border border-neutral-200 dark:border-neutral-800"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setActiveMediaPostId(null);
-                                    router.push(`/topluluk/${comment.id}`);
-                                  }}
-                                >
-                                  <img src={comment.image} alt="Yanıt görseli" className="w-full h-full object-cover" />
+                              {(comment.image || (comment.images && comment.images.length > 0)) && (
+                                <div className="mt-2">
+                                  <PostImagesGrid 
+                                    images={comment.images} 
+                                    singleImage={comment.image}
+                                    onImageClick={(url, idx) => {
+                                      setActiveMediaPostId(comment.id);
+                                      setActiveMediaImageIndex(idx || 0);
+                                    }}
+                                  />
                                 </div>
                               )}
 
@@ -3793,18 +3897,13 @@ export default function Home() {
                       onRemoveCollection={() => setMediaAttachedCollection(null)}
                     />
 
-                    {mediaAttachedImage && (
-                      <div className="relative rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 max-h-[120px] bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center mb-2 self-start">
-                        <img src={mediaAttachedImage} alt="Yüklenen görsel" className="max-h-[120px] object-contain rounded-xl" />
-                        <button
-                          type="button"
-                          onClick={() => setMediaAttachedImage(null)}
-                          className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-black/90 text-white rounded-full p-1 transition-all"
-                        >
-                          <X size={12} />
-                        </button>
-                      </div>
-                    )}
+                    {/* Çoklu Görsel Önizleme */}
+                    <div className="mb-2">
+                      <ComposerImagesPreview
+                        images={mediaAttachedImages}
+                        onRemoveImage={(idx) => setMediaAttachedImages(prev => prev.filter((_, i) => i !== idx))}
+                      />
+                    </div>
 
                     {/* Masaüstü Anket Oluşturucu */}
                     {mediaShowPollBuilder && (
@@ -3976,10 +4075,41 @@ export default function Home() {
                                     <FolderHeart size={13} className="text-neutral-500 shrink-0" />
                                     <span>Koleksiyon Ekle</span>
                                   </button>
+
+                                  {/* 6. GIF -> PURPLE */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMediaContentDropdown(false);
+                                      setGifPickerTarget("media");
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                  >
+                                    <Film size={13} className="text-purple-500 shrink-0" />
+                                    <span>GIF Ekle</span>
+                                  </button>
                                 </motion.div>
                               </>
                             )}
                           </AnimatePresence>
+
+                          {gifPickerTarget === "media" && (
+                            <MediaPickerPopover
+                              isOpen={true}
+                              onClose={() => setGifPickerTarget(null)}
+                              position="top"
+                              onSelectGif={(url) => {
+                                if (mediaAttachedImages.length >= 4) {
+                                  toast({ title: "Limit", description: "En fazla 4 görsel ekleyebilirsiniz." });
+                                  return;
+                                }
+                                setMediaAttachedImages(prev => [...prev, url].slice(0, 4));
+                                setGifPickerTarget(null);
+                                toast({ title: "GIF Eklendi", description: "Animasyonlu GIF yorumunuza eklendi." });
+                              }}
+                              hideStickersTab={true}
+                            />
+                          )}
                         </div>
 
                         <button
@@ -4012,7 +4142,7 @@ export default function Home() {
                         onClick={() => handlePublishMediaComment(targetPost.id)}
                         disabled={
                           mediaCommentText.trim() === "" &&
-                          !mediaAttachedImage &&
+                          mediaAttachedImages.length === 0 &&
                           !mediaShowPollBuilder &&
                           !mediaAttachedWork &&
                           !mediaAttachedArtist &&
@@ -4029,12 +4159,13 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Gizli Görsel Input */}
+              {/* Gizli Görsel Input (Çoklu Seçim) */}
               <input
                 type="file"
                 ref={mediaImageInputRef}
                 onChange={handleMediaImageUpload}
                 accept="image/*"
+                multiple
                 className="hidden"
               />
             </div>

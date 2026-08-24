@@ -22,6 +22,7 @@ export type AdminPostComment = {
   id: string;
   content: string;
   image: string | null;
+  images?: string[];
   createdAt: string;
   author: AdminPostUser;
   _count?: {
@@ -59,6 +60,7 @@ export type AdminPostItem = {
   attachedEntryId: string | null;
   clubId: string | null;
   image: string | null;
+  images?: string[];
   repostOfId: string | null;
   views: number;
   createdAt: string;
@@ -314,6 +316,19 @@ export default async function AdminPostsPage() {
     },
   });
 
+  const parseImages = (raw: string | null): string[] => {
+    if (!raw) return [];
+    if (raw.startsWith('[') && raw.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter(Boolean);
+      } catch {
+        return [raw];
+      }
+    }
+    return [raw];
+  };
+
   const serializedPosts: AdminPostItem[] = posts.map((post: any) => ({
     id: post.id,
     content: post.content,
@@ -323,6 +338,7 @@ export default async function AdminPostsPage() {
     attachedEntryId: post.attachedEntryId,
     clubId: post.clubId,
     image: post.image,
+    images: parseImages(post.image),
     repostOfId: post.repostOfId,
     views: post.views || 0,
     createdAt: post.createdAt.toISOString(),
@@ -361,6 +377,7 @@ export default async function AdminPostsPage() {
       id: c.id,
       content: c.content,
       image: c.image,
+      images: parseImages(c.image),
       createdAt: c.createdAt.toISOString(),
       author: c.author,
       _count: c._count,

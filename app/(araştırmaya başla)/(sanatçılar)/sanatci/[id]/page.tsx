@@ -59,9 +59,9 @@ function MapBounds({ markers }: { markers: MarkerData[] }) {
   const map = useMap();
 
   useEffect(() => {
-    if (markers.length > 0) {
+    if (markers && markers.length > 0) {
       const bounds = L.latLngBounds(markers.map(marker => [marker.lat, marker.lng]));
-      map.fitBounds(bounds);
+      map.fitBounds(bounds, { padding: [50, 50] });
     }
   }, [markers, map]);
 
@@ -69,31 +69,51 @@ function MapBounds({ markers }: { markers: MarkerData[] }) {
 }
 
 // Kategori simgeleri
-const getCategoryIcon = (category: MarkerCategory, size: [number, number] = [25, 25]) => {
-  const iconMap: Record<MarkerCategory, L.Icon> = {
-    [MarkerCategory.LIVING_PLACE]: L.icon({
-      iconUrl: '/icons/home.svg',
-      iconSize: size,
-    }),
-    [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
-      iconUrl: '/icons/student.svg',
-      iconSize: size,
-    }),
-    [MarkerCategory.WORKING_PLACE]: L.icon({
-      iconUrl: '/icons/briefcase.svg',
-      iconSize: size,
-    }),
-    [MarkerCategory.EDUCATION_GIVEN]: L.icon({
-      iconUrl: '/icons/teacher.svg',
-      iconSize: size,
-    }),
-    [MarkerCategory.BURIAL_PLACE]: L.icon({
-      iconUrl: '/icons/tombstone.svg',
-      iconSize: size,
-    }),
-  };
+const categoryIcons: Record<MarkerCategory, L.Icon> = {
+  [MarkerCategory.LIVING_PLACE]: L.icon({
+    iconUrl: '/icons/home.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.BURIAL_PLACE]: L.icon({
+    iconUrl: '/icons/tombstone.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.WORKING_PLACE]: L.icon({
+    iconUrl: '/icons/briefcase.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
+    iconUrl: '/icons/student.svg',
+    iconSize: [30, 30],
+  }),
+  [MarkerCategory.EDUCATION_GIVEN]: L.icon({
+    iconUrl: '/icons/teacher.svg',
+    iconSize: [30, 30],
+  }),
+};
 
-  return iconMap[category] || iconMap[MarkerCategory.LIVING_PLACE];
+const categoryLabels: Record<string, string> = {
+  LIVING_PLACE: 'Yaşadığı Yer',
+  BURIAL_PLACE: 'Defnedildiği Yer',
+  WORKING_PLACE: 'Çalıştığı Yer',
+  EDUCATION_RECEIVED: 'Eğitim Aldığı Yer',
+  EDUCATION_GIVEN: 'Eğitim Verdiği Yer',
+};
+
+const categoryLabelsEn: Record<string, string> = {
+  LIVING_PLACE: 'Living Place',
+  BURIAL_PLACE: 'Burial Place',
+  WORKING_PLACE: 'Working Place',
+  EDUCATION_RECEIVED: 'Education Received',
+  EDUCATION_GIVEN: 'Education Given',
+};
+
+const categoryBadgeStyles: Record<string, string> = {
+  LIVING_PLACE: 'dark:bg-blue-500/20 bg-blue-100 dark:text-blue-300 text-blue-700 dark:border-blue-500/30 border-blue-200',
+  BURIAL_PLACE: 'dark:bg-neutral-500/20 bg-neutral-200 dark:text-neutral-300 text-neutral-700 dark:border-neutral-500/30 border-neutral-300',
+  WORKING_PLACE: 'dark:bg-emerald-500/20 bg-emerald-100 dark:text-emerald-300 text-emerald-700 dark:border-emerald-500/30 border-emerald-200',
+  EDUCATION_RECEIVED: 'dark:bg-purple-500/20 bg-purple-100 dark:text-purple-300 text-purple-700 dark:border-purple-500/30 border-purple-200',
+  EDUCATION_GIVEN: 'dark:bg-amber-500/20 bg-amber-100 dark:text-amber-300 text-amber-700 dark:border-amber-500/30 border-amber-200',
 };
 
 interface MapLocation {
@@ -112,7 +132,8 @@ interface MarkerData {
   lat: number;
   lng: number;
   category: MarkerCategory;
-  artistId: string;
+  image?: string;
+  artistId?: string;
 }
 
 interface Artist {
@@ -171,7 +192,7 @@ export default function ArtistDetailPage() {
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const aboutContentRef = useRef<HTMLDivElement>(null);
   const literaryContentRef = useRef<HTMLDivElement>(null);
-  const { incrementArtistView } = useViewIncrement();
+  const { incrementArtistView, incrementMarkerView } = useViewIncrement();
   const { toast } = useToast();
 
   // Vurgulanan metni görünür yapacak scroll fonksiyonu
@@ -601,48 +622,74 @@ export default function ArtistDetailPage() {
               )}
 
               {/* Harita iframe */}
-              <div className="rounded-3xl overflow-hidden ">
+              <div className="rounded-3xl overflow-hidden">
                 <MapContainer
                   center={artist.markers.length > 0 ? [artist.markers[0].lat, artist.markers[0].lng] : [41.1, 29]}
                   zoom={10}
-                  className="w-full h-64"
+                  className="w-full h-64 z-0 rounded-3xl"
+                  preferCanvas={true}
+                  zoomControl={true}
+                  scrollWheelZoom={true}
                 >
-
                   <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    maxZoom={18}
+                    tileSize={256}
+                    updateWhenIdle={false}
+                    updateWhenZooming={false}
+                    keepBuffer={2}
                   />
 
                   {artist.markers.map((marker, index) => (
                     <Marker
                       key={marker.id || index}
                       position={[marker.lat, marker.lng]}
-                      icon={getCategoryIcon(marker.category, [35, 35])}
+                      icon={categoryIcons[marker.category] || categoryIcons[MarkerCategory.LIVING_PLACE]}
+                      eventHandlers={{
+                        click: () => {
+                          if (marker.id) incrementMarkerView(marker.id);
+                        },
+                      }}
                     >
-                      <Tooltip permanent direction="bottom" className="text-xs font-semibold whitespace-nowrap">
+                      <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
                         {marker.title}
                       </Tooltip>
                       <Popup>
-                        <div className="w-72">
-                          <h3 className="font-bold text-base mb-2 dark:text-gray-800 break-words line-clamp-2">{marker.title}</h3>
-                          <p className="text-sm text-gray-600 mb-2 break-words line-clamp-3">{marker.description}</p>
-                          {showTurkish ? (
-                            <div className="text-xs text-gray-500">
-                              {marker.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
-                              {marker.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
-                              {marker.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
-                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
-                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
+                        <div className="w-[270px] font-sans overflow-hidden">
+                          {/* Visual Header Image if exists */}
+                          {marker.image ? (
+                            <div className="relative w-full h-32 bg-neutral-100 dark:bg-neutral-900 overflow-hidden">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={marker.image}
+                                alt={marker.title}
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                              <span className={`absolute bottom-2 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md ${categoryBadgeStyles[marker.category] || 'bg-blue-500/20 text-blue-600'}`}>
+                                {showTurkish ? (categoryLabels[marker.category] || marker.category) : (categoryLabelsEn[marker.category] || marker.category)}
+                              </span>
                             </div>
                           ) : (
-                            <div className="text-xs text-gray-500">
-                              {marker.category === MarkerCategory.LIVING_PLACE && "Living Place"}
-                              {marker.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
-                              {marker.category === MarkerCategory.WORKING_PLACE && "Working Place"}
-                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
-                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
+                            <div className="pt-3.5 px-3.5 pb-1 flex items-center justify-between">
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${categoryBadgeStyles[marker.category] || 'bg-blue-500/20 text-blue-600'}`}>
+                                {showTurkish ? (categoryLabels[marker.category] || marker.category) : (categoryLabelsEn[marker.category] || marker.category)}
+                              </span>
                             </div>
                           )}
+
+                          {/* Details Section */}
+                          <div className="p-3.5 space-y-1.5">
+                            <h3 className="text-sm font-bold text-neutral-900 dark:text-white leading-snug tracking-tight">
+                              {marker.title}
+                            </h3>
+                            {marker.description && (
+                              <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-3">
+                                {marker.description}
+                              </p>
+                            )}
+                          </div>
                         </div>
                       </Popup>
                     </Marker>
@@ -1043,42 +1090,69 @@ export default function ArtistDetailPage() {
                 <MapContainer
                   center={artist.markers.length > 0 ? [artist.markers[0].lat, artist.markers[0].lng] : [39.9334, 32.8597]}
                   zoom={10}
-                  className="w-full h-[400px] z-0"
+                  className="w-full h-[400px] z-0 rounded-3xl"
+                  preferCanvas={true}
+                  zoomControl={true}
+                  scrollWheelZoom={true}
                 >
                   <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    maxZoom={18}
+                    tileSize={256}
+                    updateWhenIdle={false}
+                    updateWhenZooming={false}
+                    keepBuffer={2}
                   />
                   {artist.markers.map((marker, index) => (
                     <Marker
                       key={marker.id || index}
                       position={[marker.lat, marker.lng]}
-                      icon={getCategoryIcon(marker.category, [35, 35])}
+                      icon={categoryIcons[marker.category] || categoryIcons[MarkerCategory.LIVING_PLACE]}
+                      eventHandlers={{
+                        click: () => {
+                          if (marker.id) incrementMarkerView(marker.id);
+                        },
+                      }}
                     >
-                      <Tooltip permanent direction="bottom" className="!text-xs font-semibold whitespace-nowrap rounded-3xl">
+                      <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
                         {marker.title}
                       </Tooltip>
                       <Popup>
-                        <div className="w-72">
-                          <h3 className="font-bold text-base mb-2 dark:text-gray-800 break-words line-clamp-2">{marker.title}</h3>
-                          <p className="text-sm text-gray-600 mb-2 break-words line-clamp-3">{marker.description}</p>
-                          {showTurkish ? (
-                            <div className="text-xs text-gray-500">
-                              {marker.category === MarkerCategory.LIVING_PLACE && "Yaşadığı Yer"}
-                              {marker.category === MarkerCategory.BURIAL_PLACE && "Mezar Yeri"}
-                              {marker.category === MarkerCategory.WORKING_PLACE && "Çalıştığı Yer"}
-                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Eğitim Aldığı Yer"}
-                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Eğitim Verdiği Yer"}
+                        <div className="w-[270px] font-sans overflow-hidden">
+                          {/* Visual Header Image if exists */}
+                          {marker.image ? (
+                            <div className="relative w-full h-32 bg-neutral-100 dark:bg-neutral-900 overflow-hidden">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={marker.image}
+                                alt={marker.title}
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                              <span className={`absolute bottom-2 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md ${categoryBadgeStyles[marker.category] || 'bg-blue-500/20 text-blue-600'}`}>
+                                {showTurkish ? (categoryLabels[marker.category] || marker.category) : (categoryLabelsEn[marker.category] || marker.category)}
+                              </span>
                             </div>
                           ) : (
-                            <div className="text-xs text-gray-500">
-                              {marker.category === MarkerCategory.LIVING_PLACE && "Living Place"}
-                              {marker.category === MarkerCategory.BURIAL_PLACE && "Burial Place"}
-                              {marker.category === MarkerCategory.WORKING_PLACE && "Working Place"}
-                              {marker.category === MarkerCategory.EDUCATION_RECEIVED && "Education Received"}
-                              {marker.category === MarkerCategory.EDUCATION_GIVEN && "Education Given"}
+                            <div className="pt-3.5 px-3.5 pb-1 flex items-center justify-between">
+                              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${categoryBadgeStyles[marker.category] || 'bg-blue-500/20 text-blue-600'}`}>
+                                {showTurkish ? (categoryLabels[marker.category] || marker.category) : (categoryLabelsEn[marker.category] || marker.category)}
+                              </span>
                             </div>
                           )}
+
+                          {/* Details Section */}
+                          <div className="p-3.5 space-y-1.5">
+                            <h3 className="text-sm font-bold text-neutral-900 dark:text-white leading-snug tracking-tight">
+                              {marker.title}
+                            </h3>
+                            {marker.description && (
+                              <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed line-clamp-3">
+                                {marker.description}
+                              </p>
+                            )}
+                          </div>
                         </div>
                       </Popup>
                     </Marker>

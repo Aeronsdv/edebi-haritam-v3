@@ -1289,11 +1289,11 @@ export default function ClubDetailPage() {
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2">
-                        <button onClick={() => setActiveTab("members")} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+                        <button onClick={() => setActiveTab("members")} className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition-all hover:bg-blue-700 hover:scale-105 active:scale-95 shadow-xs">
                           <Users size={17} />
                           Üyelere Bak
                         </button>
-                        <button onClick={() => setActiveTab("info")} className="inline-flex items-center gap-2 rounded-xl bg-black/5 px-4 py-2.5 text-sm font-bold dark:bg-white/5 transition-all hover:scale-105 active:scale-95 active:rounded-3xl">
+                        <button onClick={() => setActiveTab("info")} className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-black/5 px-4 py-2.5 text-xs sm:text-sm font-bold text-neutral-700 dark:text-neutral-300 dark:bg-white/5 transition-all hover:scale-105 active:scale-95">
                           <Info size={17} />
                           Bilgi
                         </button>

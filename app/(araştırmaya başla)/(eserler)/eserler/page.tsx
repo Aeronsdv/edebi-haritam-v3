@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -16,9 +16,9 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@/components/ui/popover";
 
-interface Book {
+interface BookItem {
   id: string;
   name: string;
   image: string | null;
@@ -53,24 +53,33 @@ interface PaginationData {
 }
 
 interface BooksResponse {
-  books: Book[];
+  books: BookItem[];
   pagination: PaginationData;
 }
 
 type SortOption = 'popular' | 'a-z' | 'z-a' | 'newest';
 
 export default function BooksPage() {
-  const [books, setBooks] = useState<Book[]>([]);
+  const [books, setBooks] = useState<BookItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState<PaginationData | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('a-z');
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeSearch, setActiveSearch] = useState(''); // Aktif arama terimi
+  const [activeSearch, setActiveSearch] = useState('');
   const [showGoogleBooksModal, setShowGoogleBooksModal] = useState(false);
+  const [isDesktopSortOpen, setIsDesktopSortOpen] = useState(false);
+  const [isMobileSortOpen, setIsMobileSortOpen] = useState(false);
 
-  const fetchBooks = async (page: number = 1, append: boolean = false, searchQuery: string = activeSearch) => {
+  const observerTarget = useRef<HTMLDivElement | null>(null);
+
+  const fetchBooks = useCallback(async (
+    page: number = 1,
+    append: boolean = false,
+    searchQuery: string = activeSearch,
+    sort: SortOption = sortBy
+  ) => {
     try {
       if (!append) {
         setLoading(true);
@@ -79,7 +88,8 @@ export default function BooksPage() {
       }
       
       const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
-      const response = await fetch(`/api/book?page=${page}&limit=8${searchParam}`);
+      const sortParam = `&sortBy=${encodeURIComponent(sort)}`;
+      const response = await fetch(`/api/book?isPublished=true&page=${page}&limit=12${searchParam}${sortParam}`);
       
       if (!response.ok) {
         throw new Error('Kitaplar yüklenirken bir hata oluştu');
@@ -102,7 +112,6 @@ export default function BooksPage() {
       setPagination(data.pagination || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Bir hata oluştu');
-      // Set empty arrays in case of error
       if (!append) {
         setBooks([]);
         setPagination(null);
@@ -111,59 +120,72 @@ export default function BooksPage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  };
+  }, [activeSearch, sortBy]);
 
-  const loadMore = () => {
-    if (!loadingMore && pagination?.hasMore) {
-      fetchBooks(pagination.currentPage + 1, true);
+  // Initial load
+  useEffect(() => {
+    fetchBooks(1, false, '', 'a-z');
+  }, []);
+
+  // Sort change handler
+  const handleSortChange = (newSort: SortOption) => {
+    if (newSort === sortBy) {
+      setIsDesktopSortOpen(false);
+      setIsMobileSortOpen(false);
+      return;
     }
+    setSortBy(newSort);
+    setIsDesktopSortOpen(false);
+    setIsMobileSortOpen(false);
+    setBooks([]);
+    setPagination(null);
+    fetchBooks(1, false, activeSearch, newSort);
   };
 
-  // Arama fonksiyonu - Enter tuşuna basıldığında çalışır
+  // Search function - triggered on button click or Enter key
   const handleSearch = () => {
     setActiveSearch(searchTerm);
     setBooks([]);
     setPagination(null);
-    fetchBooks(1, false, searchTerm);
+    fetchBooks(1, false, searchTerm, sortBy);
   };
 
-  // Enter tuşu event handler
+  // Enter key event handler
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleSearch();
     }
   };
 
-  // Aramayı temizle
+  // Clear search
   const clearSearch = () => {
     setSearchTerm('');
     setActiveSearch('');
     setBooks([]);
     setPagination(null);
-    fetchBooks(1, false, '');
+    fetchBooks(1, false, '', sortBy);
   };
 
+  // Infinite scroll observer
   useEffect(() => {
-    fetchBooks(1);
-  }, []);
+    const target = observerTarget.current;
+    if (!target) return;
 
-  // Sadece sıralama işlemi (arama artık server-side)
-  const getSortedBooks = () => {
-    switch (sortBy) {
-      case 'popular':
-        return [...books].sort((a, b) => (b.views || 0) - (a.views || 0));
-      case 'a-z':
-        return [...books].sort((a, b) => a.name.localeCompare(b.name));
-      case 'z-a':
-        return [...books].sort((a, b) => b.name.localeCompare(a.name));
-      case 'newest':
-        return [...books].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      default:
-        return books;
-    }
-  };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && pagination?.hasMore && !loading && !loadingMore) {
+          fetchBooks(pagination.currentPage + 1, true, activeSearch, sortBy);
+        }
+      },
+      { threshold: 0.1, rootMargin: '200px' }
+    );
 
-  const sortedBooks = getSortedBooks();
+    observer.observe(target);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [pagination?.hasMore, pagination?.currentPage, loading, loadingMore, activeSearch, sortBy, fetchBooks]);
 
   const sortLabels: Record<string, string> = {
     'popular': 'En Çok Görüntülenen',
@@ -230,7 +252,7 @@ export default function BooksPage() {
                       className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      onKeyPress={handleKeyPress}
+                      onKeyDown={handleKeyPress}
                       disabled={loading}
                     />
                   </div>
@@ -251,7 +273,7 @@ export default function BooksPage() {
                     </button>
                   )}
                   
-                  <Popover>
+                  <Popover open={isDesktopSortOpen} onOpenChange={setIsDesktopSortOpen}>
                     <PopoverTrigger asChild>
                       <Button
                         variant="default"
@@ -267,7 +289,7 @@ export default function BooksPage() {
                         {Object.entries(sortLabels).map(([value, label]) => (
                           <button
                             key={value}
-                            onClick={() => setSortBy(value as SortOption)}
+                            onClick={() => handleSortChange(value as SortOption)}
                             className={`w-full text-left px-3 py-2 rounded-xl text-sm transition-all ${
                               sortBy === value 
                                 ? 'bg-blue-600 text-white' 
@@ -286,9 +308,6 @@ export default function BooksPage() {
 
             {/* Mobile Layout */}
             <div className='flex md:hidden flex-col gap-4'>
-              {/* Web'de Ara Butonu - Mobile */}
-              
-
               {/* Arama Çubuğu - Mobile */}
               <div className='dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1'>
                 <div className="flex flex-col gap-3">
@@ -298,7 +317,7 @@ export default function BooksPage() {
                         <TooltipTrigger asChild>
                           <button
                             onClick={() => setShowGoogleBooksModal(true)}
-                            className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 rounded-xl hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all "
+                            className="flex items-center justify-center px-6 dark:bg-white/5 bg-black/5 rounded-xl hover:dark:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
                           >
                             <Globe className="w-6 h-6 text-blue-600" />
                           </button>
@@ -316,7 +335,7 @@ export default function BooksPage() {
                         className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        onKeyPress={handleKeyPress}
+                        onKeyDown={handleKeyPress}
                         disabled={loading}
                       />
                     </div>
@@ -338,7 +357,7 @@ export default function BooksPage() {
                     </button>
                   )}
                   
-                  <Popover>
+                  <Popover open={isMobileSortOpen} onOpenChange={setIsMobileSortOpen}>
                     <PopoverTrigger asChild>
                       <Button
                         variant="default"
@@ -354,7 +373,7 @@ export default function BooksPage() {
                         {Object.entries(sortLabels).map(([value, label]) => (
                           <button
                             key={value}
-                            onClick={() => setSortBy(value as SortOption)}
+                            onClick={() => handleSortChange(value as SortOption)}
                             className={`w-full text-left px-3 py-2 rounded-md text-sm transition-all ${
                               sortBy === value 
                                 ? 'bg-blue-600 text-white' 
@@ -374,7 +393,7 @@ export default function BooksPage() {
             <div>
                 {loading ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                      {Array.from({ length: 4 }).map((_, index) => (
+                      {Array.from({ length: 8 }).map((_, index) => (
                         <BookSkeleton key={index} />
                       ))}
                     </div>
@@ -383,7 +402,7 @@ export default function BooksPage() {
                       <CircleAlert size={20} />
                       {error}
                     </div>
-                ) : sortedBooks.length === 0 ? (
+                ) : books.length === 0 ? (
                     <div className="text-center py-10">
                       <Book className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                       <h3 className="text-xl font-semibold mb-2">
@@ -398,9 +417,9 @@ export default function BooksPage() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                      {sortedBooks.map((book) => (
+                      {books.map((book) => (
                         <Link href={`/eser/${book.id}`} key={book.id}>
-                          <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 max-sm:w-full rounded-3xl flex flex-col hover:scale-105 transition-all">
+                          <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 max-sm:w-full rounded-3xl flex flex-col hover:scale-105 transition-all list-none">
                             <div className="relative h-[400px] md:h-[300px] lg:h-[400px] w-full">
                               {book.image ? (
                                 <Image
@@ -422,7 +441,7 @@ export default function BooksPage() {
 
                             <div className="px-1">
                               <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">{book.name}</h3>
-                              <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{book.artist.name}</p>
+                              <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">{book.artist?.name}</p>
                             </div>
                           </li>
                         </Link>
@@ -430,25 +449,16 @@ export default function BooksPage() {
                     </div>
                 )}
 
-                {/* Load More Section */}
+                {/* Infinite Scroll Loading Sentinel & Loader */}
                 {pagination?.hasMore && (
-                  <div className="flex justify-center mt-8">
-                    <Button 
-                      onClick={loadMore}
-                      disabled={loadingMore}
-                      className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl px-8 py-2"
-                    >
-                      {loadingMore ? "Yükleniyor..." : "Daha Fazla Yükle"}
-                    </Button>
-                  </div>
-                )}
-
-                {/* Loading More Animation */}
-                {loadingMore && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-6">
-                    {[1, 2, 3, 4].map((i) => (
-                      <BookSkeleton key={`loading-${i}`} />
-                    ))}
+                  <div ref={observerTarget} className="w-full py-4 flex justify-center items-center">
+                    {loadingMore && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 w-full mt-2">
+                        {[1, 2, 3, 4].map((i) => (
+                          <BookSkeleton key={`loading-${i}`} />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
             </div>

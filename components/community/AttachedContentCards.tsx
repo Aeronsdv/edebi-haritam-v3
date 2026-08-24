@@ -450,3 +450,239 @@ export function AttachedComposerBadges({
     </div>
   );
 }
+
+// =========================================================================
+// GÖNDERİ / YORUM YAZMA KUTUSU İÇİN ÇOKLU GÖRSEL ÖNİZLEMESİ (COMPOSER IMAGES PREVIEW)
+// =========================================================================
+interface ComposerImagesPreviewProps {
+  images: string[];
+  onRemoveImage: (index: number) => void;
+  maxImages?: number;
+  className?: string;
+}
+
+export function ComposerImagesPreview({
+  images,
+  onRemoveImage,
+  maxImages = 4,
+  className = "",
+}: ComposerImagesPreviewProps) {
+  if (!images || images.length === 0) return null;
+
+  return (
+    <div className={`mt-2 mb-3 ${className}`}>
+      <div className="flex items-center justify-between mb-1.5 px-0.5">
+        <span className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+          Eklenen Görseller ({images.length}/{maxImages})
+        </span>
+      </div>
+
+      <div
+        className={`grid gap-2 ${
+          images.length === 1
+            ? "grid-cols-1 max-w-md"
+            : images.length === 2
+            ? "grid-cols-2"
+            : images.length === 3
+            ? "grid-cols-3"
+            : "grid-cols-2 sm:grid-cols-4"
+        }`}
+      >
+        {images.map((imgUrl, idx) => (
+          <div
+            key={idx}
+            className="relative group rounded-2xl overflow-hidden aspect-[4/3] bg-neutral-100 dark:bg-neutral-900 border border-black/5 dark:border-white/10 shadow-sm"
+          >
+            <img
+              src={imgUrl}
+              alt={`Eklenen Görsel ${idx + 1}`}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            {/* Karartma overlay & Silme butonu */}
+            <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none" />
+            <button
+              type="button"
+              onClick={() => onRemoveImage(idx)}
+              className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 hover:bg-red-600 text-white shadow-lg backdrop-blur-md transition-all hover:scale-110 active:scale-95"
+              title="Görseli Kaldır"
+            >
+              <X size={14} />
+            </button>
+            <div className="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] font-bold text-white">
+              {idx + 1}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// =========================================================================
+// AKIŞ VE YORUMLAR İÇİN TWITTER / X TARZI ÇOKLU GÖRSEL IZGARASI (POST IMAGES GRID)
+// =========================================================================
+interface PostImagesGridProps {
+  images?: string[] | null;
+  singleImage?: string | null;
+  onImageClick?: (imageUrl: string, index: number) => void;
+  className?: string;
+}
+
+export function PostImagesGrid({
+  images,
+  singleImage,
+  onImageClick,
+  className = "",
+}: PostImagesGridProps) {
+  // Normalize images list
+  let finalImages: string[] = [];
+  if (Array.isArray(images) && images.length > 0) {
+    finalImages = images.filter(Boolean);
+  } else if (singleImage) {
+    if (singleImage.startsWith("[") && singleImage.endsWith("]")) {
+      try {
+        const parsed = JSON.parse(singleImage);
+        if (Array.isArray(parsed)) finalImages = parsed.filter(Boolean);
+      } catch {
+        finalImages = [singleImage];
+      }
+    } else {
+      finalImages = [singleImage];
+    }
+  }
+
+  if (finalImages.length === 0) return null;
+
+  const count = finalImages.length;
+
+  // 1 Görsel: Tekil kompakt kart
+  if (count === 1) {
+    return (
+      <div 
+        onClick={(e) => e.stopPropagation()} 
+        className={`mt-2 rounded-2xl overflow-hidden border border-black/5 dark:border-white/10 bg-neutral-100 dark:bg-neutral-900 max-w-md sm:max-w-lg ${className}`}
+      >
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            onImageClick?.(finalImages[0], 0);
+          }}
+          className="relative max-h-[260px] sm:max-h-[300px] cursor-zoom-in group flex items-center justify-center overflow-hidden bg-black/5 dark:bg-white/5"
+        >
+          <img
+            src={finalImages[0]}
+            alt="Gönderi görseli"
+            className="w-full h-full max-h-[260px] sm:max-h-[300px] object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+          />
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-200" />
+        </div>
+      </div>
+    );
+  }
+
+  // 2 Görsel: Yan yana 2 eşit kompakt sütun
+  if (count === 2) {
+    return (
+      <div 
+        onClick={(e) => e.stopPropagation()} 
+        className={`mt-2 grid grid-cols-2 gap-1.5 rounded-2xl overflow-hidden border border-black/5 dark:border-white/10 max-h-[190px] sm:max-h-[220px] max-w-lg aspect-[16/9] sm:aspect-[2/1] bg-neutral-100 dark:bg-neutral-900 ${className}`}
+      >
+        {finalImages.slice(0, 2).map((img, idx) => (
+          <div
+            key={idx}
+            onClick={(e) => {
+              e.stopPropagation();
+              onImageClick?.(img, idx);
+            }}
+            className="relative h-full w-full overflow-hidden cursor-zoom-in group"
+          >
+            <img
+              src={img}
+              alt={`Görsel ${idx + 1}`}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // 3 Görsel: Sol 1 büyük + Sağ 2 küçük
+  if (count === 3) {
+    return (
+      <div 
+        onClick={(e) => e.stopPropagation()} 
+        className={`mt-2 grid grid-cols-2 gap-1.5 rounded-2xl overflow-hidden border border-black/5 dark:border-white/10 max-h-[200px] sm:max-h-[230px] max-w-lg aspect-[16/9] sm:aspect-[2/1] bg-neutral-100 dark:bg-neutral-900 ${className}`}
+      >
+        {/* Sol Büyük Görsel */}
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            onImageClick?.(finalImages[0], 0);
+          }}
+          className="relative h-full w-full overflow-hidden cursor-zoom-in group"
+        >
+          <img
+            src={finalImages[0]}
+            alt="Görsel 1"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
+        </div>
+
+        {/* Sağ 2 Küçük Görsel */}
+        <div className="grid grid-rows-2 gap-1.5 h-full">
+          {finalImages.slice(1, 3).map((img, idx) => (
+            <div
+              key={idx + 1}
+              onClick={(e) => {
+                e.stopPropagation();
+                onImageClick?.(img, idx + 1);
+              }}
+              className="relative h-full w-full overflow-hidden cursor-zoom-in group"
+            >
+              <img
+                src={img}
+                alt={`Görsel ${idx + 2}`}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // 4 veya daha fazla Görsel: 2x2 Kompakt Izgara
+  return (
+    <div 
+      onClick={(e) => e.stopPropagation()} 
+      className={`mt-2 grid grid-cols-2 grid-rows-2 gap-1.5 rounded-2xl overflow-hidden border border-black/5 dark:border-white/10 h-[220px] sm:h-[260px] max-w-lg aspect-[16/10] sm:aspect-[16/9] bg-neutral-100 dark:bg-neutral-900 ${className}`}
+    >
+      {finalImages.slice(0, 4).map((img, idx) => (
+        <div
+          key={idx}
+          onClick={(e) => {
+            e.stopPropagation();
+            onImageClick?.(img, idx);
+          }}
+          className="relative h-full w-full overflow-hidden cursor-zoom-in group bg-black/5 dark:bg-white/5"
+        >
+          <img
+            src={img}
+            alt={`Görsel ${idx + 1}`}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
+          {idx === 3 && count > 4 && (
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center">
+              <span className="text-white font-black text-xl">+{count - 4}</span>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}

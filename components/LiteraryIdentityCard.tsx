@@ -290,6 +290,28 @@ export function LiteraryIdentityCard({
             <p className="text-base font-bold dark:text-white text-neutral-900">{focusArea}</p>
           </div>
         </div>
+
+        {/* Kişisel Edebi Değerlendirme & AI Yorumu - Sadece profil sahibine gösterilir */}
+        {aiComment && isOwnProfile && (
+          <div className="p-4 sm:p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-md flex items-start gap-3.5">
+            <div
+              style={buttonStyle}
+              className="p-2.5 rounded-2xl shrink-0 shadow-md mt-0.5"
+            >
+              <Quote className="w-4 h-4" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider dark:text-neutral-300 text-neutral-700">
+                  Edebi Analiz & Değerlendirme
+                </span>
+              </div>
+              <p className="text-sm font-medium dark:text-neutral-200 text-neutral-800 leading-relaxed italic">
+                &ldquo;{aiComment}&rdquo;
+              </p>
+            </div>
+          </div>
+        )}
       </motion.div>
 
       {/* STATISTICAL CHARTS & GENRE BREAKDOWN */}

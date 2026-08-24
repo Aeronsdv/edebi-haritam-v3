@@ -8,6 +8,19 @@ import { AchievementManager } from "@/lib/achievements/manager";
 
 export const dynamic = "force-dynamic";
 
+function parseImages(rawImage: string | null): string[] {
+  if (!rawImage) return [];
+  if (rawImage.startsWith("[") && rawImage.endsWith("]")) {
+    try {
+      const parsed = JSON.parse(rawImage);
+      if (Array.isArray(parsed)) return parsed.filter(Boolean);
+    } catch {
+      return [rawImage];
+    }
+  }
+  return [rawImage];
+}
+
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await getServerSession(authOptions);
@@ -174,6 +187,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       content: comment.content,
       createdAt: comment.createdAt,
       image: comment.image,
+      images: parseImages(comment.image),
       author: {
         id: comment.author.id,
         name: comment.author.name || "Edebi Haritam Üyesi",
@@ -256,6 +270,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const {
       content,
       image,
+      images,
       attachedWorkId,
       attachedEntryId,
       attachedArtistId,
@@ -266,9 +281,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       parentId,
     } = body;
 
+    let finalImage: string | null = null;
+    if (Array.isArray(images) && images.length > 0) {
+      const validImages = images.filter((img: any) => typeof img === "string" && img.trim() !== "");
+      if (validImages.length === 1) {
+        finalImage = validImages[0];
+      } else if (validImages.length > 1) {
+        finalImage = JSON.stringify(validImages);
+      }
+    } else if (image && typeof image === "string" && image.trim() !== "") {
+      finalImage = image;
+    }
+
     if (
       (!content || content.trim() === "") &&
-      !image &&
+      !finalImage &&
       !poll &&
       !attachedWorkId &&
       !attachedEntryId &&
@@ -308,7 +335,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           postId,
           content: content || "",
           authorId: userId,
-          image: image || null,
+          image: finalImage,
           attachedWorkId: attachedWorkId || null,
           attachedEntryId: attachedEntryId || null,
           attachedArtistId: attachedArtistId || null,
@@ -493,6 +520,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       content: newComment.content,
       createdAt: newComment.createdAt,
       image: newComment.image,
+      images: parseImages(newComment.image),
       author: {
         id: newComment.author.id,
         name: newComment.author.name || "Edebi Haritam Üyesi",

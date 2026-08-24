@@ -330,24 +330,29 @@ export default function KuluplerPage() {
             <div className="flex flex-col gap-4">
               <div className="w-full flex items-start justify-between gap-4 max-md:flex-col max-md:items-stretch">
                 <div className="min-w-0">
-                  <h1 className="text-4xl font-bold max-sm:text-3xl">Kulüpleri Keşfet</h1>
-                  <p className="text-sm dark:text-neutral-400 text-neutral-500 max-w-xl mt-1">
+                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
+                    Kulüpleri Keşfet
+                  </h1>
+                  <p className="text-xs sm:text-sm dark:text-neutral-400 text-neutral-500 max-w-xl mt-1">
                     İlgi alanlarına uygun kulüplere katıl, sohbet odalarında tartışmalara dahil ol, rozet kazan ve kulübünü liderliğe taşı!
                   </p>
                 </div>
-                <Link href="/topluluk/kulupler/olustur" className="flex shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 font-semibold text-white transition-all hover:scale-105 active:scale-95 active:rounded-3xl dark:bg-white dark:text-neutral-900 max-md:w-full">
+                <Link
+                  href="/topluluk/kulupler/olustur"
+                  className="flex shrink-0 min-h-[44px] whitespace-nowrap items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-5 py-2.5 text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 dark:bg-white dark:text-neutral-900 max-md:w-full shadow-sm"
+                >
                   Kulüp Kur
                 </Link>
               </div>
 
               <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" size={20} />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
                 <input
                   type="text"
                   placeholder="Kulüp adı, kategori veya yönetici ara..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-black/5 dark:bg-white/5 border-2 border-black/5 dark:border-white/5 rounded-2xl py-3 pl-12 pr-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-500 focus:border-blue-500/50 transition-colors"
+                  className="w-full min-h-[44px] bg-black/5 dark:bg-white/5 border-2 border-black/5 dark:border-white/5 rounded-2xl py-2.5 pl-11 pr-4 outline-none text-xs sm:text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
                 />
               </div>
             </div>
@@ -367,27 +372,31 @@ export default function KuluplerPage() {
                   const privacy = getPrivacyMeta(club.privacy);
                   const fillRate = getFillRate(club);
                   return (
-                    <article key={club.id} className="group overflow-hidden rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 transition-all">
+                    <article key={club.id} className="group overflow-hidden rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 transition-all hover:border-blue-500/30">
 
-                      <div className="p-6 flex flex-col gap-5 max-sm:p-4">
-                        <div className="flex items-start justify-between gap-5 max-sm:flex-col">
-                          <div className="flex min-w-0 gap-4 max-sm:w-full max-sm:gap-3">
+                      <div className="p-5 sm:p-6 flex flex-col gap-4 sm:gap-5">
+                        <div className="flex items-start justify-between gap-4 max-sm:flex-col">
+                          <div className="flex min-w-0 gap-3 sm:gap-4 max-sm:w-full">
                             {club.logo ? (
-                              <img src={club.logo} alt={club.name} className="w-16 h-16 rounded-2xl object-cover shrink-0 max-sm:h-14 max-sm:w-14" />
+                              <img src={club.logo} alt={club.name} className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover shrink-0" />
                             ) : (
-                              <div className="w-16 h-16 rounded-2xl dark:bg-white/5 bg-black/5 flex items-center justify-center dark:text-white shrink-0 max-sm:h-14 max-sm:w-14">
-                                <Users size={28} />
+                              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl dark:bg-white/5 bg-black/5 flex items-center justify-center dark:text-white shrink-0">
+                                <Users size={26} />
                               </div>
                             )}
-                            <div className="flex flex-col gap-2 min-w-0">
+                            <div className="flex flex-col gap-1.5 min-w-0">
                               <div>
                                 <div className="flex min-w-0 items-center gap-2 flex-wrap">
-                                  <h2 className="min-w-0 max-w-full truncate text-2xl font-bold text-neutral-900 dark:text-white group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition-colors max-sm:text-xl">{club.name}</h2>
+                                  <h2 className="min-w-0 max-w-full truncate text-lg sm:text-xl font-bold text-neutral-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                                    {club.name}
+                                  </h2>
                                   {club.category && (
-                                    <span className="max-w-full truncate px-2.5 py-1 bg-black/5 dark:bg-white/5 rounded-lg text-xs text-neutral-500 dark:text-neutral-400 font-medium">#{club.category}</span>
+                                    <span className="max-w-full truncate px-2.5 py-0.5 bg-black/5 dark:bg-white/5 rounded-lg text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">
+                                      #{club.category}
+                                    </span>
                                   )}
                                 </div>
-                                <div className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-yellow-50 px-2.5 py-1 text-xs font-semibold text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-300">
+                                <div className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-yellow-50 px-2.5 py-0.5 text-xs font-semibold text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-300">
                                   <Trophy size={13} className="shrink-0" />
                                   <span className="truncate">{club.points.toLocaleString("tr-TR")} kulüp puanı</span>
                                 </div>
@@ -395,100 +404,98 @@ export default function KuluplerPage() {
                             </div>
                           </div>
 
-                          <div className="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-stretch">
+                          <div className="flex flex-col items-end gap-1.5 max-sm:w-full max-sm:items-stretch">
                             {club.userStatus === "OWNER" || club.userStatus === "VICE_PRESIDENT" ? (
-                              <Link href={`/topluluk/kuluplerim/yonet/${club.id}`} className="bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 active:rounded-3xl flex items-center justify-center gap-2">
-                                <Settings size={18} />
+                              <Link href={`/topluluk/kuluplerim/yonet/${club.id}`} className="min-h-[42px] bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-xs">
+                                <Settings size={16} />
                                 Yönet
                               </Link>
                             ) : club.userStatus === "MEMBER" ? (
-                              <Link href={`/topluluk/kuluplerim/${club.id}`} className="bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 active:rounded-3xl flex items-center justify-center gap-1">
+                              <Link href={`/topluluk/kuluplerim/${club.id}`} className="min-h-[42px] bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-1 shadow-xs">
                                 Kulübe git
-                                <ChevronRight size={18} />
+                                <ChevronRight size={16} />
                               </Link>
                             ) : joinedClubs.has(club.id) ? (
-                              <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2">
-                                <CheckCircle2 size={18} />
+                              <span className="min-h-[42px] bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-2">
+                                <CheckCircle2 size={16} />
                                 {joinedClubs.get(club.id) ? "Katıldın" : "Başvuruldu"}
                               </span>
                             ) : club.privacy === "acik" ? (
                               <button
                                 onClick={() => handleJoinRequest(club.id)}
                                 disabled={joiningClubId === club.id}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait"
+                                className="min-h-[42px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait shadow-xs"
                               >
                                 {joiningClubId === club.id ? (
-                                  <><Loader2 size={18} className="animate-spin" /> Katılıyor...</>
+                                  <><Loader2 size={16} className="animate-spin" /> Katılıyor...</>
                                 ) : (
-                                  <><UserPlus size={18} /> Katıl</>
+                                  <><UserPlus size={16} /> Katıl</>
                                 )}
                               </button>
                             ) : club.privacy !== "kapali" ? (
                               <button
                                 onClick={() => handleJoinRequest(club.id)}
                                 disabled={joiningClubId === club.id}
-                                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait"
+                                className="min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait shadow-xs"
                               >
                                 {joiningClubId === club.id ? (
-                                  <><Loader2 size={18} className="animate-spin" /> Gönderiliyor...</>
+                                  <><Loader2 size={16} className="animate-spin" /> Gönderiliyor...</>
                                 ) : (
-                                  <><FileSignature size={18} /> Başvuru Yap</>
+                                  <><FileSignature size={16} /> Başvuru Yap</>
                                 )}
                               </button>
                             ) : (
-                              <button className="bg-black/10 dark:bg-white/10 text-neutral-700 dark:text-neutral-300 font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 cursor-not-allowed" disabled>
-                                <Lock size={18} />
+                              <button className="min-h-[42px] bg-black/10 dark:bg-white/10 text-neutral-700 dark:text-neutral-300 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 cursor-not-allowed" disabled>
+                                <Lock size={16} />
                                 Kapalı
                               </button>
                             )}
-                            <span className="text-xs text-neutral-500 max-sm:text-center">{privacy.action}</span>
+                            <span className="text-[11px] text-neutral-500 max-sm:text-center">{privacy.action}</span>
                           </div>
                         </div>
 
-                        <p className="text-base text-neutral-700 dark:text-neutral-300 leading-relaxed line-clamp-2">
+                        <p className="text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed line-clamp-2">
                           {club.description}
                         </p>
 
                         <div className="grid grid-cols-3 gap-3 max-lg:grid-cols-2 max-sm:grid-cols-1">
-                          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-4">
+                          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-3.5 sm:p-4">
                             <div className="flex items-center justify-between gap-3">
                               <div className="text-xs font-semibold dark:text-neutral-400 text-neutral-500">Üye</div>
-                              <span className="w-8 h-8 rounded-xl bg-violet-500/20 backdrop-blur flex items-center justify-center">
-                                <Users className="dark:text-violet-200 text-violet-700" size={16} />
+                              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-violet-500/20 backdrop-blur flex items-center justify-center">
+                                <Users className="dark:text-violet-200 text-violet-700" size={15} />
                               </span>
                             </div>
-                            <p className="mt-3 text-2xl font-black tracking-tight">{club._count.members}</p>
-                            <p className="text-xs dark:text-neutral-400 text-neutral-500">Toplulukta aktif kişi</p>
+                            <p className="mt-2 sm:mt-3 text-xl sm:text-2xl font-black tracking-tight">{club._count.members}</p>
+                            <p className="text-[11px] dark:text-neutral-400 text-neutral-500">Toplulukta aktif kişi</p>
                           </div>
 
-                          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-4">
+                          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-3.5 sm:p-4">
                             <div className="flex items-center justify-between gap-3">
                               <div className="text-xs font-semibold dark:text-neutral-400 text-neutral-500">Kapasite</div>
-                              <span className="w-8 h-8 rounded-xl bg-blue-500/20 backdrop-blur flex items-center justify-center">
-                                <Calendar className="dark:text-blue-200 text-blue-700" size={16} />
+                              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-blue-500/20 backdrop-blur flex items-center justify-center">
+                                <Calendar className="dark:text-blue-200 text-blue-700" size={15} />
                               </span>
                             </div>
-                            <p className="mt-3 text-2xl font-black tracking-tight">{club.capacity}</p>
-                            <p className="text-xs dark:text-neutral-400 text-neutral-500">{Math.max(club.capacity - club._count.members, 0)} boş yer</p>
+                            <p className="mt-2 sm:mt-3 text-xl sm:text-2xl font-black tracking-tight">{club.capacity}</p>
+                            <p className="text-[11px] dark:text-neutral-400 text-neutral-500">{Math.max(club.capacity - club._count.members, 0)} boş yer</p>
                           </div>
 
-                          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-4">
+                          <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-3.5 sm:p-4">
                             <div className="flex items-center justify-between gap-3">
                               <div className="text-xs font-semibold dark:text-neutral-400 text-neutral-500">Doluluk</div>
-                              <span className="w-8 h-8 rounded-xl bg-orange-500/20 backdrop-blur flex items-center justify-center">
-                                <Gauge className="dark:text-orange-200 text-orange-700" size={16} />
+                              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-500/20 backdrop-blur flex items-center justify-center">
+                                <Gauge className="dark:text-orange-200 text-orange-700" size={15} />
                               </span>
                             </div>
-                            <p className="mt-3 text-2xl font-black tracking-tight">{fillRate}%</p>
+                            <p className="mt-2 sm:mt-3 text-xl sm:text-2xl font-black tracking-tight">{fillRate}%</p>
                             <div className="mt-2 flex flex-row gap-1 w-full">
-                              {/* Dolu bar */}
                               <div
-                                className="h-2 rounded-full bg-blue-500 transition-all"
+                                className="h-1.5 sm:h-2 rounded-full bg-blue-500 transition-all"
                                 style={{ width: `${fillRate}%` }}
                               />
-                              {/* Boş bar */}
                               <div
-                                className="h-2 rounded-full bg-black/10 dark:bg-white/10 transition-all"
+                                className="h-1.5 sm:h-2 rounded-full bg-black/10 dark:bg-white/10 transition-all"
                                 style={{ width: `${100 - fillRate}%` }}
                               />
                             </div>

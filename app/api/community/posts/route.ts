@@ -16,6 +16,19 @@ function extractTags(text: string): string[] {
   return Array.from(new Set(matches.map((tag) => tag.substring(1))));
 }
 
+export function parseImages(rawImage: string | null): string[] {
+  if (!rawImage) return [];
+  if (rawImage.startsWith("[") && rawImage.endsWith("]")) {
+    try {
+      const parsed = JSON.parse(rawImage);
+      if (Array.isArray(parsed)) return parsed.filter(Boolean);
+    } catch {
+      return [rawImage];
+    }
+  }
+  return [rawImage];
+}
+
 export async function GET(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -652,6 +665,7 @@ export async function GET(req: NextRequest) {
         } : null,
         club: post.club,
         image: post.image,
+        images: parseImages(post.image),
         likesCount: post.likes.length,
         isLiked: post.likes.some((l: any) => l.userId === currentUserId),
         commentsCount: post.comments.length,
@@ -682,6 +696,7 @@ export async function GET(req: NextRequest) {
             category: post.repostOf.category,
             createdAt: post.repostOf.createdAt,
             image: post.repostOf.image,
+            images: parseImages(post.repostOf.image),
             author: {
               id: post.repostOf.author.id,
               name: post.repostOf.author.name || "Edebi Haritam Üyesi",
@@ -978,6 +993,7 @@ export async function GET(req: NextRequest) {
         attachedEntry: null,
         club: null,
         image: null,
+        images: [],
         likesCount: 0,
         isLiked: false,
         commentsCount: 0,
@@ -992,6 +1008,7 @@ export async function GET(req: NextRequest) {
           category: "KESFET",
           createdAt: comment.createdAt,
           image: comment.image,
+          images: parseImages(comment.image),
           isComment: true,
           postId: comment.postId,
           replyToUsername,
@@ -1118,11 +1135,24 @@ export async function POST(req: NextRequest) {
       attachedCollectionId,
       clubId,
       poll,
-      image
+      image,
+      images
     } = body;
 
-    if (!content && !poll && !image) {
-      return NextResponse.json({ error: "Gönderi içeriği, görsel veya anket alanı gereklidir." }, { status: 400 });
+    let finalImage: string | null = null;
+    if (Array.isArray(images) && images.length > 0) {
+      const validImages = images.filter((img: any) => typeof img === "string" && img.trim() !== "");
+      if (validImages.length === 1) {
+        finalImage = validImages[0];
+      } else if (validImages.length > 1) {
+        finalImage = JSON.stringify(validImages);
+      }
+    } else if (image && typeof image === "string" && image.trim() !== "") {
+      finalImage = image;
+    }
+
+    if (!content && !poll && !finalImage && !attachedWorkId && !attachedArtistId && !attachedBookId && !attachedRouteId && !attachedCollectionId) {
+      return NextResponse.json({ error: "Gönderi içeriği, görsel, anket veya edebi içerik gereklidir." }, { status: 400 });
     }
 
     // Yetki Kontrolleri
@@ -1173,7 +1203,7 @@ export async function POST(req: NextRequest) {
           attachedRouteId: attachedRouteId || null,
           attachedCollectionId: attachedCollectionId || null,
           clubId: clubId || null,
-          image: image || null,
+          image: finalImage,
         },
       });
 
@@ -1210,11 +1240,12 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // 4. Eğer bir resim eklenmişse, Image tablosundaki kaydının entityId'sini gerçek post.id ile güncelle
-      if (image) {
+      // 4. Görseller Image tablosunda varsa entityId'sini post.id ile güncelle
+      const imagesToUpdate = Array.isArray(images) && images.length > 0 ? images : image ? [image] : [];
+      if (imagesToUpdate.length > 0) {
         await tx.image.updateMany({
           where: {
-            url: image,
+            url: { in: imagesToUpdate },
             entityType: "COMMUNITY_POST",
             purpose: "POST_IMAGE",
           },

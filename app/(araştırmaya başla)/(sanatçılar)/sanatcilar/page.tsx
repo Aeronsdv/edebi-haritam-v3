@@ -1,16 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Book, Eye, PencilLine, Search, X, SlidersHorizontal, ArrowUpDown, ChevronDown } from 'lucide-react';
+import { Book, Eye, PencilLine, Search, ArrowUpDown, ChevronDown } from 'lucide-react';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@/components/ui/popover";
 
 interface Artist {
   id: string;
@@ -58,12 +57,19 @@ export default function ArtistsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState<PaginationData | null>(null);
-  const [filter, ] = useState<'all' | 'published'>('published');
   const [sortBy, setSortBy] = useState<SortOption>('a-z');
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeSearch, setActiveSearch] = useState(''); // Aktif arama terimi
+  const [activeSearch, setActiveSearch] = useState('');
+  const [isSortOpen, setIsSortOpen] = useState(false);
 
-  const fetchArtists = async (page: number = 1, append: boolean = false, searchQuery: string = activeSearch) => {
+  const observerTarget = useRef<HTMLDivElement | null>(null);
+
+  const fetchArtists = useCallback(async (
+    page: number = 1,
+    append: boolean = false,
+    searchQuery: string = activeSearch,
+    sort: SortOption = sortBy
+  ) => {
     try {
       if (!append) {
         setLoading(true);
@@ -72,7 +78,8 @@ export default function ArtistsPage() {
       }
       
       const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
-      const response = await fetch(`/api/artist?isPublished=true&page=${page}&limit=6${searchParam}`);
+      const sortParam = `&sortBy=${encodeURIComponent(sort)}`;
+      const response = await fetch(`/api/artist?isPublished=true&page=${page}&limit=12${searchParam}${sortParam}`);
       
       if (!response.ok) {
         throw new Error('Sanatçılar yüklenirken bir hata oluştu');
@@ -95,7 +102,6 @@ export default function ArtistsPage() {
       setPagination(data.pagination || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Bir hata oluştu');
-      // Set empty arrays in case of error
       if (!append) {
         setArtists([]);
         setPagination(null);
@@ -104,57 +110,70 @@ export default function ArtistsPage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  };
+  }, [activeSearch, sortBy]);
 
-  const loadMore = () => {
-    if (!loadingMore && pagination?.hasMore) {
-      fetchArtists(pagination.currentPage + 1, true);
+  // Initial load
+  useEffect(() => {
+    fetchArtists(1, false, '', 'a-z');
+  }, []);
+
+  // Sort change handler
+  const handleSortChange = (newSort: SortOption) => {
+    if (newSort === sortBy) {
+      setIsSortOpen(false);
+      return;
     }
+    setSortBy(newSort);
+    setIsSortOpen(false);
+    setArtists([]);
+    setPagination(null);
+    fetchArtists(1, false, activeSearch, newSort);
   };
 
-  // Arama fonksiyonu - Enter tuşuna basıldığında çalışır
+  // Search function - triggered on button click or Enter key
   const handleSearch = () => {
     setActiveSearch(searchTerm);
     setArtists([]);
     setPagination(null);
-    fetchArtists(1, false, searchTerm);
+    fetchArtists(1, false, searchTerm, sortBy);
   };
 
-  // Enter tuşu event handler
+  // Enter key event handler
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       handleSearch();
     }
   };
 
-  // Aramayı temizle
+  // Clear search
   const clearSearch = () => {
     setSearchTerm('');
     setActiveSearch('');
     setArtists([]);
     setPagination(null);
-    fetchArtists(1, false, '');
+    fetchArtists(1, false, '', sortBy);
   };
 
+  // Infinite scroll observer
   useEffect(() => {
-    fetchArtists(1);
-  }, [filter]);
+    const target = observerTarget.current;
+    if (!target) return;
 
-  // Sadece sıralama işlemi (arama artık server-side)
-  const getSortedArtists = () => {
-    switch (sortBy) {
-      case 'popular':
-        return [...artists].sort((a, b) => (b.views || 0) - (a.views || 0));
-      case 'a-z':
-        return [...artists].sort((a, b) => a.name.localeCompare(b.name));
-      case 'z-a':
-        return [...artists].sort((a, b) => b.name.localeCompare(a.name));
-      default:
-        return artists;
-    }
-  };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && pagination?.hasMore && !loading && !loadingMore) {
+          fetchArtists(pagination.currentPage + 1, true, activeSearch, sortBy);
+        }
+      },
+      { threshold: 0.1, rootMargin: '200px' }
+    );
 
-  const sortedArtists = getSortedArtists();
+    observer.observe(target);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [pagination?.hasMore, pagination?.currentPage, loading, loadingMore, activeSearch, sortBy, fetchArtists]);
 
   const sortLabels: Record<string, string> = {
     'popular': 'En Çok Görüntülenen',
@@ -206,13 +225,13 @@ export default function ArtistsPage() {
                     <input
                       type="text"
                       placeholder="Sanatçılarda ara..."
-                      className="w-full focus:outline-none  transition-all rounded-xl dark:text-white text-neutral-900"
+                      className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      onKeyPress={handleKeyPress}
+                      onKeyDown={handleKeyPress}
                       disabled={loading}
                     />
-                    </div>
+                  </div>
                   <button
                     onClick={handleSearch}
                     disabled={loading}
@@ -224,13 +243,13 @@ export default function ArtistsPage() {
                     <button
                       onClick={clearSearch}
                       disabled={loading}
-                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium  dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Temizle
                     </button>
                   )}
                   
-                  <Popover>
+                  <Popover open={isSortOpen} onOpenChange={setIsSortOpen}>
                     <PopoverTrigger asChild>
                       <Button
                         variant="default"
@@ -246,7 +265,7 @@ export default function ArtistsPage() {
                         {Object.entries(sortLabels).map(([value, label]) => (
                           <button
                             key={value}
-                            onClick={() => setSortBy(value as SortOption)}
+                            onClick={() => handleSortChange(value as SortOption)}
                             className={`w-full text-left px-3 py-2 rounded-md text-sm transition-all ${
                               sortBy === value 
                                 ? 'bg-blue-600 text-white' 
@@ -266,7 +285,7 @@ export default function ArtistsPage() {
             <div>
                 {loading ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {Array.from({ length: 3 }).map((_, index) => (
+                      {Array.from({ length: 6 }).map((_, index) => (
                         <ArtistSkeleton key={index} />
                       ))}
                     </div>
@@ -274,7 +293,7 @@ export default function ArtistsPage() {
                     <div className="bg-red-500/10 text-red-600 px-6 py-3 rounded-xl">
                       {error}
                     </div>
-                ) : sortedArtists.length === 0 ? (
+                ) : artists.length === 0 ? (
                     <div className="text-center py-10">
                       <PencilLine className="w-12 h-12 mx-auto mb-4 text-blue-500" />
                       <h3 className="text-xl font-semibold mb-2">
@@ -289,7 +308,7 @@ export default function ArtistsPage() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {sortedArtists.map((artist) => (
+                      {artists.map((artist) => (
                         <Link href={`/sanatci/${artist.id}`} key={artist.id} className="block h-full">
                           <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full flex flex-col">
                             <div className="relative h-48 w-full shrink-0">
@@ -335,25 +354,16 @@ export default function ArtistsPage() {
                     </div>
                 )}
 
-                {/* Load More Section */}
+                {/* Infinite Scroll Loading Sentinel & Loader */}
                 {pagination?.hasMore && (
-                  <div className="flex justify-center mt-8">
-                    <Button 
-                      onClick={loadMore}
-                      disabled={loadingMore}
-                      className="dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 rounded-xl px-8 py-2"
-                    >
-                      {loadingMore ? "Yükleniyor..." : "Daha Fazla Yükle"}
-                    </Button>
-                  </div>
-                )}
-
-                {/* Loading More Animation */}
-                {loadingMore && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
-                    {[1, 2, 3].map((i) => (
-                      <ArtistSkeleton key={`loading-${i}`} />
-                    ))}
+                  <div ref={observerTarget} className="w-full py-4 flex justify-center items-center">
+                    {loadingMore && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full mt-2">
+                        {[1, 2, 3].map((i) => (
+                          <ArtistSkeleton key={`loading-${i}`} />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
             </div>

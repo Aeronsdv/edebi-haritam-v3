@@ -51,6 +51,39 @@ interface QuizResultPayload {
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
+function shuffleQuestionOptions<T extends { options: string[]; correctIndex: number }>(question: T): T {
+  if (!Array.isArray(question.options) || question.options.length <= 1) {
+    return question;
+  }
+
+  const validCorrectIndex =
+    typeof question.correctIndex === 'number' &&
+    question.correctIndex >= 0 &&
+    question.correctIndex < question.options.length
+      ? question.correctIndex
+      : 0;
+
+  // Pair each option with whether it is the correct answer
+  const paired = question.options.map((opt, idx) => ({
+    text: opt,
+    isCorrect: idx === validCorrectIndex,
+  }));
+
+  // Fisher-Yates shuffle
+  for (let i = paired.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [paired[i], paired[j]] = [paired[j], paired[i]];
+  }
+
+  const newCorrectIndex = paired.findIndex((p) => p.isCorrect);
+
+  return {
+    ...question,
+    options: paired.map((p) => p.text),
+    correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : 0,
+  };
+}
+
 const REPLACEMENT_QUESTIONS_POOL: QuizQuestion[] = [
   {
     id: 'rep-1',
@@ -77,6 +110,24 @@ const REPLACEMENT_QUESTIONS_POOL: QuizQuestion[] = [
     correctIndex: 0,
     explanation: 'Ahmet Haşim, saf şiir anlayışının ve akşam hüznünün edebiyatımızdaki en büyük ustalarındandır.',
     category: 'Fecr-i Âti',
+    difficulty: 'Orta',
+  },
+  {
+    id: 'rep-4',
+    question: '"Mai ve Siyah" ile "Aşk-ı Memnu" romanlarının yazarı kimdir?',
+    options: ['Halit Ziya Uşaklıgil', 'Mehmet Rauf', 'Hüseyin Cahit Yalçın', 'Ahmet Hikmet Müftüoğlu'],
+    correctIndex: 0,
+    explanation: 'Halit Ziya Uşaklıgil, Türk edebiyatında Batılı anlamda ilk yetkin ve kusursuz roman örneklerini vermiştir.',
+    category: 'Servet-i Fünun',
+    difficulty: 'Kolay',
+  },
+  {
+    id: 'rep-5',
+    question: '"Sözde Kızlar" ve "Dokuzuncu Hariciye Koğuşu" romanlarıyla tanınan yazar kimdir?',
+    options: ['Peyami Safa', 'Ahmet Hamdi Tanpınar', 'Refik Halit Karay', 'Yakup Kadri Karaosmanoğlu'],
+    correctIndex: 0,
+    explanation: 'Peyami Safa, psikolojik tahlilleri ve Doğu-Batı sentezini romanlarında derinlemesine incelemiştir.',
+    category: 'Cumhuriyet Dönemi',
     difficulty: 'Orta',
   },
 ];
@@ -278,13 +329,14 @@ export default function QuizPage() {
     if (questions.length === 0) return;
     const replacement =
       REPLACEMENT_QUESTIONS_POOL[Math.floor(Math.random() * REPLACEMENT_QUESTIONS_POOL.length)];
+    const shuffledReplacement = shuffleQuestionOptions(replacement);
 
     setQuestions((prevQuestions) => {
       const updated = [...prevQuestions];
       updated[currentIndex] = {
-        ...replacement,
+        ...shuffledReplacement,
         id: `swapped-${Date.now()}`,
-        question: `[DEĞİŞTİRİLDİ 🔄] ${replacement.question}`,
+        question: `[DEĞİŞTİRİLDİ 🔄] ${shuffledReplacement.question}`,
       };
       return updated;
     });

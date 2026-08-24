@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import {
   Search,
   Sparkles,
@@ -81,6 +82,17 @@ export function MediaPickerPopover({
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   
   const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  const [isMounted, setIsMounted] = React.useState(false);
+  const [isMobileScreen, setIsMobileScreen] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsMounted(true);
+    const checkMobile = () => setIsMobileScreen(window.innerWidth < 640);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   // Synchronize initialTab
   React.useEffect(() => {
@@ -199,50 +211,42 @@ export function MediaPickerPopover({
 
   if (!isOpen) return null;
 
-  return (
+  const contentUI = (
     <>
-      <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div
-        className={`absolute z-50 overflow-hidden rounded-3xl border-2 border-black/10 bg-white shadow-2xl dark:border-white/15 dark:bg-neutral-900 ${
-          position === "bottom"
-            ? "top-full left-0 mt-2 w-[calc(100vw-2.5rem)] max-w-sm sm:max-w-md sm:w-[26rem] animate-in fade-in slide-in-from-top-2 duration-150"
-            : "bottom-full left-2.5 right-2.5 mb-2 sm:left-4 sm:right-auto sm:w-[26rem] animate-in fade-in slide-in-from-bottom-2 duration-150"
-        }`}
-      >
-        {/* Header with Tabs */}
-        <div className="flex items-center justify-between border-b border-black/5 p-2 dark:border-white/10">
-          {showStickers ? (
-            <div className="flex items-center gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/10">
-              <button
-                type="button"
-                onClick={() => setActiveTab("gifs")}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
-                  activeTab === "gifs"
-                    ? "bg-white text-purple-600 shadow-sm dark:bg-neutral-800 dark:text-purple-400"
-                    : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
-                }`}
-              >
-                <Film size={13} />
-                <span>GIFler</span>
-              </button>
+      {/* Header with Tabs */}
+      <div className="flex items-center justify-between border-b border-black/5 p-2 dark:border-white/10 shrink-0">
+        {showStickers ? (
+          <div className="flex items-center gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/10">
+            <button
+              type="button"
+              onClick={() => setActiveTab("gifs")}
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                activeTab === "gifs"
+                  ? "bg-white text-purple-600 shadow-sm dark:bg-neutral-800 dark:text-purple-400"
+                  : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+              }`}
+            >
+              <Film size={13} />
+              <span>GIFler</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("stickers")}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
-                  activeTab === "stickers"
-                    ? "bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400"
-                    : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
-                }`}
-              >
-                <Smile size={13} />
-                <span>Çıkartmalar</span>
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 px-2 py-1 font-bold text-xs text-purple-600 dark:text-purple-400">
-              <Film size={15} />
-              <span>GIF Arama & Seçici</span>
+            <button
+              type="button"
+              onClick={() => setActiveTab("stickers")}
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                activeTab === "stickers"
+                  ? "bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400"
+                  : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
+              }`}
+            >
+              <Smile size={13} />
+              <span>Çıkartmalar</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 px-2 py-1 font-bold text-xs text-purple-600 dark:text-purple-400">
+            <Film size={15} />
+            <span>GIF Arama & Seçici</span>
           </div>
         )}
 
@@ -258,11 +262,12 @@ export function MediaPickerPopover({
 
       {/* GIF Tab Content */}
       {activeTab === "gifs" && (
-        <div className="flex flex-col p-3">
+        <div className="flex flex-col p-3 overflow-hidden w-full max-w-full min-w-0 box-border">
           {/* Search bar */}
-          <div className="relative mb-2.5">
+          <div className="relative mb-2.5 shrink-0 w-full max-w-full min-w-0">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
             <input
+              ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => {
@@ -270,21 +275,21 @@ export function MediaPickerPopover({
                 setSelectedCategory(null);
               }}
               placeholder="GIF ara... (kitap, alkış, düşünce...)"
-              className="w-full rounded-xl border border-black/10 bg-black/5 py-2 pl-8 pr-3 text-xs outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5"
+              className="w-full box-border rounded-xl border border-black/10 bg-black/5 py-2 pl-8 pr-3 text-xs outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5 text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400"
             />
           </div>
 
           {/* Custom Saved GIFs Section */}
           {!searchQuery.trim() && !selectedCategory && customGifs.length > 0 && (
-            <div className="mb-2.5 border-b border-black/5 dark:border-white/10 pb-2.5">
+            <div className="mb-2.5 border-b border-black/5 dark:border-white/10 pb-2.5 shrink-0 w-full max-w-full min-w-0">
               <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                 Kaydedilen GIF&apos;lerim ({customGifs.length})
               </p>
-              <div className="grid grid-cols-3 gap-2 max-h-32 overflow-y-auto pr-1">
+              <div className="grid grid-cols-3 gap-2 max-h-28 sm:max-h-32 overflow-y-auto pr-1 w-full max-w-full min-w-0">
                 {customGifs.map((gif) => (
                   <div
                     key={gif.id}
-                    className="group relative flex h-20 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-95 transition-all dark:bg-white/5 cursor-pointer"
+                    className="group relative flex h-20 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-95 transition-all dark:bg-white/5 cursor-pointer min-w-0"
                     onClick={() => onSelectGif(gif.url)}
                   >
                     <img
@@ -313,7 +318,7 @@ export function MediaPickerPopover({
           )}
 
           {/* Categories */}
-          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar shrink-0 w-full max-w-full min-w-0">
             {GIF_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
@@ -334,9 +339,9 @@ export function MediaPickerPopover({
           </div>
 
           {/* GIF Grid */}
-          <div className="grid h-56 grid-cols-3 gap-2 overflow-y-auto pr-1">
+          <div className="grid h-64 sm:h-56 grid-cols-3 gap-2 overflow-y-auto pr-1 w-full max-w-full min-w-0">
             {loadingGifs ? (
-              <div className="col-span-3 flex h-full items-center justify-center">
+              <div className="col-span-3 flex h-full items-center justify-center py-10">
                 <Loader2 size={24} className="animate-spin text-purple-500" />
               </div>
             ) : gifs.length > 0 ? (
@@ -345,7 +350,7 @@ export function MediaPickerPopover({
                   key={gif.id}
                   type="button"
                   onClick={() => onSelectGif(gif.url)}
-                  className="group relative flex h-24 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-95 transition-all dark:bg-white/5"
+                  className="group relative flex h-24 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-95 transition-all dark:bg-white/5 min-w-0"
                 >
                   <img
                     src={gif.previewUrl || gif.url}
@@ -369,7 +374,7 @@ export function MediaPickerPopover({
           </div>
 
           {/* GIPHY Attribution */}
-          <div className="mt-2 flex items-center justify-between border-t border-black/5 dark:border-white/10 pt-1.5 px-0.5 text-[10px] text-neutral-400">
+          <div className="mt-2 flex items-center justify-between border-t border-black/5 dark:border-white/10 pt-1.5 px-0.5 text-[10px] text-neutral-400 shrink-0 w-full max-w-full min-w-0">
             <span>GIF Arama & Trendler</span>
             <span className="font-black tracking-wider uppercase text-purple-500/80">Powered by GIPHY</span>
           </div>
@@ -378,7 +383,7 @@ export function MediaPickerPopover({
 
       {/* Stickers Tab Content */}
       {activeTab === "stickers" && (
-        <div className="flex flex-col p-3">
+        <div className="flex flex-col p-3 overflow-hidden w-full max-w-full min-w-0 box-border">
           {/* Compact Minimalist Sticker Maker Button */}
           <button
             type="button"
@@ -386,25 +391,25 @@ export function MediaPickerPopover({
               onClose();
               onOpenStickerMaker?.();
             }}
-            className="mb-2.5 flex w-full items-center justify-center gap-2 rounded-xl bg-black/5 py-2 px-3 text-xs font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10 transition-colors active:scale-95"
+            className="mb-2.5 flex w-full items-center justify-center gap-2 rounded-xl bg-black/5 py-2 px-3 text-xs font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10 transition-colors active:scale-95 shrink-0"
           >
             <Plus size={14} />
             <span>Çıkartma Oluştur</span>
           </button>
 
           {/* Sticker Grid Container */}
-          <div className="flex h-64 flex-col gap-3 overflow-y-auto pr-1">
+          <div className="flex h-64 flex-col gap-3 overflow-y-auto pr-1 w-full max-w-full min-w-0">
             {/* Custom User Stickers */}
             {customStickers.length > 0 && (
-              <div>
+              <div className="w-full min-w-0">
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                   Özel Çıkartmalarım ({customStickers.length})
                 </p>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-4 gap-2 w-full min-w-0">
                   {customStickers.map((sticker) => (
                     <div
                       key={sticker.id}
-                      className="group relative flex aspect-square cursor-pointer items-center justify-center rounded-2xl border border-black/5 bg-black/5 p-1.5 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 transition-all"
+                      className="group relative flex aspect-square cursor-pointer items-center justify-center rounded-2xl border border-black/5 bg-black/5 p-1.5 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 transition-all min-w-0"
                       onClick={() => onSelectSticker?.(sticker.url, sticker.name || undefined)}
                     >
                       <img
@@ -427,17 +432,17 @@ export function MediaPickerPopover({
             )}
 
             {/* Curated Pre-made Stickers */}
-            <div>
+            <div className="w-full min-w-0">
               <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
                 Edebi Çıkartmalar
               </p>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-4 gap-2 w-full min-w-0">
                 {CURATED_STICKERS.map((sticker) => (
                   <button
                     key={sticker.id}
                     type="button"
                     onClick={() => onSelectSticker?.(sticker.url, sticker.name)}
-                    className="flex aspect-square items-center justify-center rounded-2xl border border-black/5 bg-black/5 p-1.5 hover:scale-105 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 active:scale-95 transition-all"
+                    className="flex aspect-square items-center justify-center rounded-2xl border border-black/5 bg-black/5 p-1.5 hover:scale-105 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 active:scale-95 transition-all min-w-0"
                   >
                     <img
                       src={sticker.url}
@@ -451,6 +456,39 @@ export function MediaPickerPopover({
           </div>
         </div>
       )}
+    </>
+  );
+
+  if (!isMounted) return null;
+
+  // Mobilde: Ekranın altından açılan responsive bottom-sheet modal (createPortal ile document.body'ye)
+  if (isMobileScreen) {
+    return createPortal(
+      <>
+        <div
+          className="fixed inset-0 z-[210] bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          onClick={onClose}
+        />
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-2 z-[220] max-h-[85vh] w-[calc(100vw-1rem)] max-w-sm overflow-hidden rounded-3xl border-2 border-black/10 bg-white shadow-2xl dark:border-white/15 dark:bg-neutral-900 flex flex-col box-border animate-in fade-in slide-in-from-bottom-4 duration-200">
+          {contentUI}
+        </div>
+      </>,
+      document.body
+    );
+  }
+
+  // Bilgisayarda / Masaüstünde: Tıklanan butonun üstünden veya altından açılan popover
+  return (
+    <>
+      <div className="fixed inset-0 z-40 bg-transparent" onClick={onClose} />
+      <div
+        className={`absolute z-50 overflow-hidden rounded-3xl border-2 border-black/10 bg-white shadow-2xl dark:border-white/15 dark:bg-neutral-900 w-[26rem] max-h-[32rem] flex flex-col ${
+          position === "bottom"
+            ? "top-full left-0 mt-2 animate-in fade-in slide-in-from-top-2 duration-150"
+            : "bottom-full left-0 mb-2 animate-in fade-in slide-in-from-bottom-2 duration-150"
+        }`}
+      >
+        {contentUI}
       </div>
     </>
   );

@@ -25,6 +25,8 @@ import {
     AlertCircle,
     ArrowUpDown,
     CheckSquare,
+    Square,
+    Check,
     Eye,
     EyeOff,
     Star,
@@ -51,6 +53,11 @@ import {
     UserCheck,
     HelpCircle,
     MoreVertical,
+    BadgeCheck,
+    Gift,
+    CheckCheck,
+    ArrowRight,
+    ArrowLeft,
 } from 'lucide-react';
 import BackButton from '@/components/BackButton';
 import { useToast } from '@/components/ui/use-toast';
@@ -60,7 +67,7 @@ import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersisted
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
     Trophy, Star, Compass, Palette, Users, Heart, Sparkles, Crown, Gem, Flame,
     Zap, Shield, Target, Award, Medal, BookOpen, Map, MapPin, MessageCircle, Eye,
-    EyeOff, Calendar, Hash, Search,
+    EyeOff, Calendar, Hash, Search, Gift,
 };
 
 function DynamicIcon({ name, className }: { name: string; className?: string }) {
@@ -115,6 +122,8 @@ interface AdminUserItem {
     name: string | null;
     email: string | null;
     image: string | null;
+    isAdmin?: boolean;
+    verified?: boolean;
 }
 
 const categoryLabels: Record<string, string> = {
@@ -231,16 +240,19 @@ export default function AchievementsManagePage() {
         criteriaSpecialId: '',
     });
 
-    // Grant Achievement (Airdrop) Modal state
+    // Bulk Grant Achievement (Airdrop) Modal state
     const [showGrantModal, setShowGrantModal] = useState(false);
     const [grantSaving, setGrantSaving] = useState(false);
-    const [grantUserId, setGrantUserId] = useState('');
-    const [grantAchievementId, setGrantAchievementId] = useState('');
+    const [selectedGrantAchievementIds, setSelectedGrantAchievementIds] = useState<string[]>([]);
+    const [selectedGrantUserIds, setSelectedGrantUserIds] = useState<string[]>([]);
+    const [grantStep, setGrantStep] = useState<'achievements' | 'users' | 'message'>('achievements');
+    const [grantAchievementSearch, setGrantAchievementSearch] = useState('');
+    const [grantAchievementCategory, setGrantAchievementCategory] = useState('');
+    const [grantUserSearch, setGrantUserSearch] = useState('');
+    const [grantUserRoleFilter, setGrantUserRoleFilter] = useState<'ALL' | 'ADMIN' | 'VERIFIED'>('ALL');
     const [grantCustomMessage, setGrantCustomMessage] = useState('');
-    const [userSearchTerm, setUserSearchTerm] = useState('');
     const [usersList, setUsersList] = useState<AdminUserItem[]>([]);
     const [loadingUsers, setLoadingUsers] = useState(false);
-    const [showGrantAchievementDD, setShowGrantAchievementDD] = useState(false);
 
     const [filters, setFilters, resetPersistedFilters] = usePersistedState<FilterState>(
         'admin_manage_achievements_filters',
@@ -488,31 +500,116 @@ export default function AchievementsManagePage() {
         }
     };
 
-    // Open Grant Airdrop Modal
-    const openGrantModal = (defaultAchievementId?: string) => {
-        setGrantAchievementId(defaultAchievementId || (achievements[0]?.id || ''));
-        setGrantUserId('');
+    // Open Bulk Grant Airdrop Modal
+    const openGrantModal = (preselectedAchievementIds?: string | string[]) => {
+        const ids = preselectedAchievementIds
+            ? Array.isArray(preselectedAchievementIds)
+                ? preselectedAchievementIds
+                : [preselectedAchievementIds]
+            : [];
+        if (ids.length > 0) {
+            setSelectedGrantAchievementIds(ids);
+            setGrantStep('users');
+        } else {
+            setSelectedGrantAchievementIds(achievements.length > 0 ? [achievements[0].id] : []);
+            setGrantStep('achievements');
+        }
+        setSelectedGrantUserIds([]);
         setGrantCustomMessage('');
-        setUserSearchTerm('');
+        setGrantAchievementSearch('');
+        setGrantAchievementCategory('');
+        setGrantUserSearch('');
+        setGrantUserRoleFilter('ALL');
         setShowGrantModal(true);
         fetchUsers();
     };
 
-    const handleGrantSubmit = async (e: React.FormEvent) => {
+    const handleToggleGrantAchievement = (id: string) => {
+        setSelectedGrantAchievementIds((prev) =>
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+        );
+    };
+
+    const handleToggleSelectAllGrantAchievements = (filteredIds: string[]) => {
+        const allSelected = filteredIds.every((id) => selectedGrantAchievementIds.includes(id));
+        if (allSelected) {
+            setSelectedGrantAchievementIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+        } else {
+            setSelectedGrantAchievementIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+        }
+    };
+
+    const handleSelectSpecialGrantAchievements = () => {
+        const specialIds = achievements
+            .filter((a) => a.category === 'SPECIAL' || (a.criteria as any)?.type === 'SPECIAL')
+            .map((a) => a.id);
+        setSelectedGrantAchievementIds((prev) => Array.from(new Set([...prev, ...specialIds])));
+    };
+
+    const handleSelectLegendaryGrantAchievements = () => {
+        const highTierIds = achievements
+            .filter((a) => a.rarity === 'LEGENDARY' || a.rarity === 'EPIC')
+            .map((a) => a.id);
+        setSelectedGrantAchievementIds((prev) => Array.from(new Set([...prev, ...highTierIds])));
+    };
+
+    const handleToggleGrantUser = (id: string) => {
+        setSelectedGrantUserIds((prev) =>
+            prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+        );
+    };
+
+    const handleToggleSelectAllGrantUsers = (filteredIds: string[]) => {
+        const allSelected = filteredIds.every((id) => selectedGrantUserIds.includes(id));
+        if (allSelected) {
+            setSelectedGrantUserIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+        } else {
+            setSelectedGrantUserIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+        }
+    };
+
+    const handleSelectUsersByRole = (role: 'ADMIN' | 'VERIFIED') => {
+        let targetUserIds: string[] = [];
+        if (role === 'ADMIN') {
+            targetUserIds = usersList.filter((u) => u.isAdmin).map((u) => u.id);
+        } else if (role === 'VERIFIED') {
+            targetUserIds = usersList.filter((u) => u.verified).map((u) => u.id);
+        }
+        if (targetUserIds.length > 0) {
+            setSelectedGrantUserIds((prev) => Array.from(new Set([...prev, ...targetUserIds])));
+        }
+    };
+
+    const handleBulkGrantSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!grantUserId || !grantAchievementId) {
-            toast({ title: 'Eksik Bilgi', description: 'Lütfen kullanıcı ve başarım seçin.', variant: 'destructive' });
+        if (selectedGrantAchievementIds.length === 0) {
+            toast({
+                title: 'Başarım Seçilmedi',
+                description: 'Lütfen en az bir başarım seçin.',
+                variant: 'destructive',
+            });
+            setGrantStep('achievements');
+            return;
+        }
+
+        if (selectedGrantUserIds.length === 0) {
+            toast({
+                title: 'Kullanıcı Seçilmedi',
+                description: 'Lütfen en az bir hedef kullanıcı seçin.',
+                variant: 'destructive',
+            });
+            setGrantStep('users');
             return;
         }
 
         setGrantSaving(true);
         try {
-            const res = await fetch('/api/admin/achievements/grant', {
+            const res = await fetch('/api/admin/achievements/bulk-grant', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    userId: grantUserId,
-                    achievementId: grantAchievementId,
+                    userIds: selectedGrantUserIds,
+                    achievementIds: selectedGrantAchievementIds,
                     customMessage: grantCustomMessage.trim() || undefined,
                 }),
             });
@@ -520,8 +617,8 @@ export default function AchievementsManagePage() {
             const data = await res.json();
             if (res.ok) {
                 toast({
-                    title: 'Özel Başarım Verildi! 👑',
-                    description: data.message || 'Başarım kullanıcıya tanımlandı.',
+                    title: 'Toplu Başarım Tanımlandı! 👑',
+                    description: data.message || `${selectedGrantUserIds.length} kullanıcıya başarımlar aktarıldı.`,
                 });
                 setShowGrantModal(false);
                 fetchAchievements(true);
@@ -529,7 +626,11 @@ export default function AchievementsManagePage() {
                 throw new Error(data.error || 'İşlem başarısız');
             }
         } catch (err: any) {
-            toast({ title: 'Hata', description: err.message || 'Başarım verilemedi.', variant: 'destructive' });
+            toast({
+                title: 'Hata',
+                description: err.message || 'Başarımlar tanımlanırken bir hata oluştu.',
+                variant: 'destructive',
+            });
         } finally {
             setGrantSaving(false);
         }
@@ -550,17 +651,6 @@ export default function AchievementsManagePage() {
 
     const rarityCounts: Record<string, number> = { COMMON: 0, RARE: 0, EPIC: 0, LEGENDARY: 0 };
     achievements.forEach(a => { if (rarityCounts[a.rarity] !== undefined) rarityCounts[a.rarity]++; });
-
-    // Filtered users for grant modal
-    const filteredUsers = usersList.filter(u => {
-        if (!userSearchTerm) return true;
-        const term = userSearchTerm.toLowerCase();
-        return (u.name && u.name.toLowerCase().includes(term)) || (u.email && u.email.toLowerCase().includes(term));
-    });
-
-    const selectedUser = usersList.find(u => u.id === grantUserId);
-    const selectedAchievement = achievements.find(a => a.id === grantAchievementId);
-
     return (
         <div className="space-y-6">
             {/* Header */}
@@ -608,20 +698,32 @@ export default function AchievementsManagePage() {
                         className="dark:bg-purple-500/15 bg-purple-100 border-2 dark:border-purple-500/20 border-purple-300 dark:text-purple-400 text-purple-700 dark:hover:bg-purple-500/25 hover:bg-purple-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl gap-1.5"
                     >
                         <Crown className="w-4 h-4" />
-                        Kullanıcıya Ata (Airdrop)
+                        Toplu Başarım Ata
                     </Button>
 
                     {selectedCount > 0 && (
-                        <Button
-                            variant="default"
-                            size="sm"
-                            onClick={handleDeleteSelected}
-                            disabled={isDeleteLoading}
-                            className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-                        >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
-                        </Button>
+                        <>
+                            <Button
+                                variant="default"
+                                size="sm"
+                                onClick={() => openGrantModal(achievements.filter(a => a.selected).map(a => a.id))}
+                                className="bg-purple-600 hover:bg-purple-700 text-white border-2 border-purple-500 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl gap-1.5 font-bold shadow-md"
+                            >
+                                <Award className="w-4 h-4" />
+                                Seçilenleri Kullanıcılara Ata ({selectedCount})
+                            </Button>
+
+                            <Button
+                                variant="default"
+                                size="sm"
+                                onClick={handleDeleteSelected}
+                                disabled={isDeleteLoading}
+                                className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                            >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
+                            </Button>
+                        </>
                     )}
 
                     <Button
@@ -657,15 +759,25 @@ export default function AchievementsManagePage() {
                                 <ChevronDown className="w-3 h-3 text-neutral-400" />
                             </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-56 p-2 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl shadow-2xl backdrop-blur-xl" align="end">
+                        <PopoverContent className="w-64 p-2 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl shadow-2xl backdrop-blur-xl" align="end">
                             <div className="space-y-1">
                                 <button
                                     onClick={() => { setShowMobileActions(false); openGrantModal(); }}
                                     className="w-full px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 dark:hover:bg-purple-500/10 hover:bg-purple-50 text-xs font-medium dark:text-purple-300 text-purple-700 transition-colors"
                                 >
                                     <Crown className="w-4 h-4 text-purple-400" />
-                                    <span>Kullanıcıya Ata (Airdrop)</span>
+                                    <span>Toplu Başarım Ata</span>
                                 </button>
+
+                                {selectedCount > 0 && (
+                                    <button
+                                        onClick={() => { setShowMobileActions(false); openGrantModal(achievements.filter(a => a.selected).map(a => a.id)); }}
+                                        className="w-full px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 bg-purple-500/15 text-purple-400 text-xs font-bold transition-colors"
+                                    >
+                                        <Award className="w-4 h-4" />
+                                        <span>Seçilenleri Kullanıcılara Ata ({selectedCount})</span>
+                                    </button>
+                                )}
 
                                 <button
                                     onClick={() => { setShowMobileActions(false); handleSeedAchievements(); }}
@@ -1420,151 +1532,691 @@ export default function AchievementsManagePage() {
                 </div>
             )}
 
-            {/* Grant / Airdrop Achievement Modal */}
+            {/* Bulk Grant / Airdrop Achievement Modal (Multi-Select Achievements & Multi-Select Users) */}
             {showGrantModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowGrantModal(false)} />
-                    <div className="relative w-full max-w-lg mx-auto dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-                        <form onSubmit={handleGrantSubmit} className="flex flex-col max-h-[90vh] overflow-hidden">
-                            <div className="flex items-center justify-between p-6 pb-0 flex-shrink-0">
-                                <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-                                    <Crown className="w-5 h-5 text-purple-400" />
-                                    Kullanıcıya Özel Başarım Ata (Airdrop)
-                                </h2>
-                                <button type="button" onClick={() => setShowGrantModal(false)} className="dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors">
-                                    <X className="w-5 h-5" />
-                                </button>
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !grantSaving && setShowGrantModal(false)} />
+                    <div className="relative w-full max-w-2xl mx-auto dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+                        <form onSubmit={handleBulkGrantSubmit} className="flex flex-col max-h-[85vh] overflow-hidden">
+                            {/* Modal Header */}
+                            <div className="p-4 pb-3 border-b dark:border-white/10 border-black/10 dark:bg-neutral-900 bg-white flex-shrink-0">
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center flex-shrink-0">
+                                            <Crown className="w-4 h-4" />
+                                        </div>
+                                        <div>
+                                            <h2 className="text-sm font-bold dark:text-white text-neutral-900 flex items-center gap-2">
+                                                Toplu Başarım Tanımlama (Airdrop)
+                                            </h2>
+                                            <p className="text-[10px] dark:text-neutral-400 text-neutral-500">
+                                                Birden fazla başarıma birden fazla kullanıcı seçip aynı anda atayın
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowGrantModal(false)}
+                                        disabled={grantSaving}
+                                        className="dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors p-1 rounded-lg"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+                                </div>
+
+                                {/* Step Navigation Tabs */}
+                                <div className="flex items-center gap-1 mt-3 overflow-x-auto scrollbar-none pb-0.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setGrantStep('achievements')}
+                                        className={`px-3 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
+                                            grantStep === 'achievements'
+                                                ? 'bg-purple-600 text-white shadow-sm'
+                                                : 'dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10'
+                                        }`}
+                                    >
+                                        <Award className="w-3 h-3" />
+                                        <span>1. Başarımlar</span>
+                                        <span className="px-1.5 py-0.2 rounded-md bg-white/20 text-[9px]">
+                                            {selectedGrantAchievementIds.length}
+                                        </span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setGrantStep('users')}
+                                        className={`px-3 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
+                                            grantStep === 'users'
+                                                ? 'bg-purple-600 text-white shadow-sm'
+                                                : 'dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10'
+                                        }`}
+                                    >
+                                        <Users className="w-3 h-3" />
+                                        <span>2. Kullanıcılar</span>
+                                        <span className="px-1.5 py-0.2 rounded-md bg-white/20 text-[9px]">
+                                            {selectedGrantUserIds.length}
+                                        </span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setGrantStep('message')}
+                                        className={`px-3 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
+                                            grantStep === 'message'
+                                                ? 'bg-purple-600 text-white shadow-sm'
+                                                : 'dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10'
+                                        }`}
+                                    >
+                                        <Send className="w-3 h-3" />
+                                        <span>3. Mesaj & Dağıt</span>
+                                    </button>
+                                </div>
                             </div>
 
-                            <div className="p-6 space-y-4 flex-1 overflow-y-auto min-h-0">
-                                <p className="text-xs dark:text-neutral-400 text-neutral-500">
-                                    Seçtiğiniz kullanıcıya anında başarım tanımlanır, puanı profiline eklenir ve tebrik bildirimi gönderilir.
-                                </p>
+                            {/* Modal Body */}
+                            <div className="p-4 overflow-y-auto flex-1 max-h-[55vh]">
+                                {/* STEP 1: ACHIEVEMENTS SELECTION */}
+                                {grantStep === 'achievements' && (() => {
+                                    const filteredGrantAchievements = achievements.filter((a) => {
+                                        if (grantAchievementCategory && a.category !== grantAchievementCategory) return false;
+                                        if (grantAchievementSearch) {
+                                            const q = grantAchievementSearch.toLowerCase();
+                                            return a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q);
+                                        }
+                                        return true;
+                                    });
+                                    const filteredIds = filteredGrantAchievements.map((a) => a.id);
+                                    const isAllSelected = filteredIds.length > 0 && filteredIds.every((id) => selectedGrantAchievementIds.includes(id));
+                                    const totalSelectedXP = achievements
+                                        .filter((a) => selectedGrantAchievementIds.includes(a.id))
+                                        .reduce((sum, a) => sum + a.points, 0);
 
-                                {/* Select Achievement */}
-                                <div className="space-y-2">
-                                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Verilecek Başarım *</Label>
-                                    <div className="relative">
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowGrantAchievementDD(!showGrantAchievementDD)}
-                                            className="w-full h-11 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all flex items-center gap-2"
-                                        >
-                                            {selectedAchievement ? (
-                                                <>
-                                                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${rarityColors[selectedAchievement.rarity]}`}>
-                                                        <DynamicIcon name={selectedAchievement.icon} className="w-4 h-4" />
-                                                    </div>
-                                                    <div className="flex-1 truncate">
-                                                        <span className="font-semibold">{selectedAchievement.name}</span>
-                                                        <span className="text-xs text-neutral-400 ml-2">(+{selectedAchievement.points} XP)</span>
-                                                    </div>
-                                                </>
-                                            ) : 'Bir başarım seçin'}
-                                            <ChevronDown className="w-4 h-4 ml-auto text-neutral-400" />
-                                        </button>
-                                        {showGrantAchievementDD && (
-                                            <>
-                                                <div className="fixed inset-0 z-[9998]" onClick={() => setShowGrantAchievementDD(false)} />
-                                                <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-56">
-                                                    {achievements.map(a => (
+                                    return (
+                                        <div className="space-y-3 flex-1 flex flex-col">
+                                            {/* Search & Category filter */}
+                                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                <div className="relative flex-1 min-w-[180px]">
+                                                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                                                    <Input
+                                                        placeholder="Başarım ara..."
+                                                        value={grantAchievementSearch}
+                                                        onChange={(e) => setGrantAchievementSearch(e.target.value)}
+                                                        className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                                                    />
+                                                    {grantAchievementSearch && (
                                                         <button
-                                                            key={a.id}
                                                             type="button"
-                                                            onClick={() => { setGrantAchievementId(a.id); setShowGrantAchievementDD(false); }}
-                                                            className={`w-full px-3 py-2 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-2.5 transition-all text-xs ${grantAchievementId === a.id ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''}`}
+                                                            onClick={() => setGrantAchievementSearch('')}
+                                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
                                                         >
-                                                            <div className={`w-6 h-6 rounded-md flex items-center justify-center ${rarityColors[a.rarity]}`}>
-                                                                <DynamicIcon name={a.icon} className="w-3.5 h-3.5" />
+                                                            <X className="w-3 h-3" />
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex items-center gap-1 flex-wrap">
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => handleToggleSelectAllGrantAchievements(filteredIds)}
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-purple-500/30 text-purple-500 hover:bg-purple-500/10 font-semibold"
+                                                    >
+                                                        {isAllSelected ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+                                                        {isAllSelected ? 'Tümünü Bırak' : 'Tümünü Seç'}
+                                                    </Button>
+
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={handleSelectSpecialGrantAchievements}
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-semibold"
+                                                    >
+                                                        <Sparkles className="w-3 h-3" />
+                                                        Özel/Airdrop
+                                                    </Button>
+
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={handleSelectLegendaryGrantAchievements}
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-violet-500/30 text-violet-400 hover:bg-violet-500/10 font-semibold"
+                                                    >
+                                                        <Crown className="w-3 h-3" />
+                                                        Efsanevi/Destansı
+                                                    </Button>
+                                                </div>
+                                            </div>
+
+                                            {/* Categories quick filter pills */}
+                                            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setGrantAchievementCategory('')}
+                                                    className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all ${
+                                                        !grantAchievementCategory
+                                                            ? 'bg-purple-600 text-white'
+                                                            : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
+                                                    }`}
+                                                >
+                                                    Tüm Kategoriler ({achievements.length})
+                                                </button>
+                                                {Object.entries(categoryLabels).map(([catKey, catLabel]) => {
+                                                    const count = achievements.filter((a) => a.category === catKey).length;
+                                                    return (
+                                                        <button
+                                                            key={catKey}
+                                                            type="button"
+                                                            onClick={() => setGrantAchievementCategory(grantAchievementCategory === catKey ? '' : catKey)}
+                                                            className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all flex items-center gap-1 whitespace-nowrap ${
+                                                                grantAchievementCategory === catKey
+                                                                    ? 'bg-purple-600 text-white'
+                                                                    : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
+                                                            }`}
+                                                        >
+                                                            {categoryIcons[catKey]}
+                                                            {catLabel} ({count})
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            {/* Selection Counter Bar */}
+                                            {selectedGrantAchievementIds.length > 0 && (
+                                                <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-bold text-purple-400">
+                                                            {selectedGrantAchievementIds.length} başarım seçildi
+                                                        </span>
+                                                        <span className="text-[11px] text-amber-400 font-semibold">
+                                                            (+{totalSelectedXP} Toplam XP)
+                                                        </span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedGrantAchievementIds([])}
+                                                        className="text-[11px] text-neutral-400 hover:underline"
+                                                    >
+                                                        Seçimi Temizle
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {/* Achievements List */}
+                                            <ScrollArea className="h-[310px] w-full pr-1">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-1">
+                                                    {filteredGrantAchievements.map((achievement) => {
+                                                        const isSelected = selectedGrantAchievementIds.includes(achievement.id);
+                                                        return (
+                                                            <div
+                                                                key={achievement.id}
+                                                                onClick={() => handleToggleGrantAchievement(achievement.id)}
+                                                                className={`p-2.5 rounded-xl border transition-all cursor-pointer select-none flex items-start gap-2.5 ${
+                                                                    isSelected
+                                                                        ? 'dark:bg-purple-500/15 bg-purple-100/70 border-purple-500 ring-1 ring-purple-500/40'
+                                                                        : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:border-purple-500/30'
+                                                                }`}
+                                                            >
+                                                                {/* Checkbox */}
+                                                                <div
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleToggleGrantAchievement(achievement.id);
+                                                                    }}
+                                                                    className={`w-4 h-4 rounded flex items-center justify-center transition-all flex-shrink-0 mt-0.5 ${
+                                                                        isSelected
+                                                                            ? 'bg-purple-600 text-white'
+                                                                            : 'border dark:border-white/30 border-black/30'
+                                                                    }`}
+                                                                >
+                                                                    {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                                                                </div>
+
+                                                                {/* Icon */}
+                                                                <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${rarityColors[achievement.rarity]}`}>
+                                                                    <DynamicIcon name={achievement.icon} className="w-3.5 h-3.5" />
+                                                                </div>
+
+                                                                {/* Details */}
+                                                                <div className="min-w-0 flex-1">
+                                                                    <div className="flex items-center justify-between gap-1">
+                                                                        <span className="text-xs font-bold dark:text-white text-neutral-900 truncate">
+                                                                            {achievement.name}
+                                                                        </span>
+                                                                        <span className="text-[10px] font-bold text-amber-400 flex-shrink-0">
+                                                                            +{achievement.points} XP
+                                                                        </span>
+                                                                    </div>
+                                                                    <p className="text-[10px] dark:text-neutral-400 text-neutral-500 line-clamp-1 mt-0.5">
+                                                                        {achievement.description}
+                                                                    </p>
+                                                                    <div className="flex items-center gap-1.5 mt-1">
+                                                                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${categoryColors[achievement.category]}`}>
+                                                                            {categoryLabels[achievement.category]}
+                                                                        </span>
+                                                                        <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${rarityColors[achievement.rarity]}`}>
+                                                                            {rarityLabels[achievement.rarity]}
+                                                                        </span>
+                                                                    </div>
+                                                                </div>
                                                             </div>
-                                                            <span className="dark:text-white text-neutral-900 flex-1 truncate">{a.name}</span>
-                                                            <span className="text-[11px] text-amber-400 font-medium">+{a.points} XP</span>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </ScrollArea>
+                                        </div>
+                                    );
+                                })()}
+
+                                {/* STEP 2: USERS SELECTION */}
+                                {grantStep === 'users' && (() => {
+                                    const filteredGrantUsers = usersList.filter((u) => {
+                                        if (grantUserRoleFilter === 'ADMIN' && !u.isAdmin) return false;
+                                        if (grantUserRoleFilter === 'VERIFIED' && !u.verified) return false;
+                                        if (grantUserSearch) {
+                                            const q = grantUserSearch.toLowerCase();
+                                            return (u.name && u.name.toLowerCase().includes(q)) || (u.email && u.email.toLowerCase().includes(q));
+                                        }
+                                        return true;
+                                    });
+                                    const filteredUserIds = filteredGrantUsers.map((u) => u.id);
+                                    const isAllUsersSelected = filteredUserIds.length > 0 && filteredUserIds.every((id) => selectedGrantUserIds.includes(id));
+                                    const adminCount = usersList.filter((u) => u.isAdmin).length;
+                                    const verifiedCount = usersList.filter((u) => u.verified).length;
+
+                                    return (
+                                        <div className="space-y-3 flex-1 flex flex-col">
+                                            {/* Controls */}
+                                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                <div className="relative flex-1 min-w-[180px]">
+                                                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+                                                    <Input
+                                                        placeholder="Kullanıcı adı veya e-posta..."
+                                                        value={grantUserSearch}
+                                                        onChange={(e) => setGrantUserSearch(e.target.value)}
+                                                        className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                                                    />
+                                                    {grantUserSearch && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setGrantUserSearch('')}
+                                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
+                                                        >
+                                                            <X className="w-3 h-3" />
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex items-center gap-1 flex-wrap">
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => handleToggleSelectAllGrantUsers(filteredUserIds)}
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-purple-500/30 text-purple-500 hover:bg-purple-500/10 font-semibold"
+                                                    >
+                                                        {isAllUsersSelected ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+                                                        {isAllUsersSelected ? 'Tümünü Bırak' : 'Tümünü Seç'}
+                                                    </Button>
+
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => handleSelectUsersByRole('ADMIN')}
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-semibold"
+                                                    >
+                                                        <Shield className="w-3 h-3" />
+                                                        Adminler ({adminCount})
+                                                    </Button>
+
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() => handleSelectUsersByRole('VERIFIED')}
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-blue-500/30 text-blue-400 hover:bg-blue-500/10 font-semibold"
+                                                    >
+                                                        <BadgeCheck className="w-3 h-3" />
+                                                        Onaylılar ({verifiedCount})
+                                                    </Button>
+                                                </div>
+                                            </div>
+
+                                            {/* Role Filter Pills */}
+                                            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setGrantUserRoleFilter('ALL')}
+                                                    className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all ${
+                                                        grantUserRoleFilter === 'ALL'
+                                                            ? 'bg-purple-600 text-white'
+                                                            : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
+                                                    }`}
+                                                >
+                                                    Tüm Kullanıcılar ({usersList.length})
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setGrantUserRoleFilter(grantUserRoleFilter === 'ADMIN' ? 'ALL' : 'ADMIN')}
+                                                    className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all flex items-center gap-1 ${
+                                                        grantUserRoleFilter === 'ADMIN'
+                                                            ? 'bg-purple-600 text-white'
+                                                            : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
+                                                    }`}
+                                                >
+                                                    <Shield className="w-2.5 h-2.5 text-amber-400" />
+                                                    Adminler ({adminCount})
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setGrantUserRoleFilter(grantUserRoleFilter === 'VERIFIED' ? 'ALL' : 'VERIFIED')}
+                                                    className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all flex items-center gap-1 ${
+                                                        grantUserRoleFilter === 'VERIFIED'
+                                                            ? 'bg-purple-600 text-white'
+                                                            : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
+                                                    }`}
+                                                >
+                                                    <BadgeCheck className="w-2.5 h-2.5 text-blue-400" />
+                                                    Onaylılar ({verifiedCount})
+                                                </button>
+                                            </div>
+
+                                            {/* Users Selection Counter Bar */}
+                                            {selectedGrantUserIds.length > 0 && (
+                                                <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs">
+                                                    <span className="font-bold text-purple-400">
+                                                        {selectedGrantUserIds.length} kullanıcı seçildi
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedGrantUserIds([])}
+                                                        className="text-[11px] text-neutral-400 hover:underline"
+                                                    >
+                                                        Seçimi Temizle
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {/* Users List */}
+                                            <ScrollArea className="h-[310px] w-full pr-1">
+                                                {loadingUsers ? (
+                                                    <div className="py-12 text-center text-xs text-neutral-400 flex items-center justify-center gap-2">
+                                                        <Loader2 className="w-4 h-4 animate-spin text-purple-400" />
+                                                        Kullanıcılar yükleniyor...
+                                                    </div>
+                                                ) : filteredGrantUsers.length === 0 ? (
+                                                    <div className="py-12 text-center text-xs text-neutral-400">
+                                                        Kullanıcı bulunamadı.
+                                                    </div>
+                                                ) : (
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-1">
+                                                        {filteredGrantUsers.map((u) => {
+                                                            const isSelected = selectedGrantUserIds.includes(u.id);
+                                                            return (
+                                                                <div
+                                                                    key={u.id}
+                                                                    onClick={() => handleToggleGrantUser(u.id)}
+                                                                    className={`p-2.5 rounded-xl border transition-all cursor-pointer select-none flex items-center gap-2.5 ${
+                                                                        isSelected
+                                                                            ? 'dark:bg-purple-500/15 bg-purple-100/70 border-purple-500 ring-1 ring-purple-500/40'
+                                                                            : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:border-purple-500/30'
+                                                                    }`}
+                                                                >
+                                                                    {/* Checkbox */}
+                                                                    <div
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleToggleGrantUser(u.id);
+                                                                        }}
+                                                                        className={`w-4 h-4 rounded flex items-center justify-center transition-all flex-shrink-0 ${
+                                                                            isSelected
+                                                                                ? 'bg-purple-600 text-white'
+                                                                                : 'border dark:border-white/30 border-black/30'
+                                                                        }`}
+                                                                    >
+                                                                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                                                                    </div>
+
+                                                                    {/* Avatar */}
+                                                                    <div className="w-7 h-7 rounded-lg overflow-hidden dark:bg-white/10 bg-black/10 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                                                        {u.image ? (
+                                                                            <img src={u.image} alt={u.name || ''} className="w-full h-full object-cover" />
+                                                                        ) : (
+                                                                            <span>{u.name?.charAt(0) || u.email?.charAt(0) || 'U'}</span>
+                                                                        )}
+                                                                    </div>
+
+                                                                    {/* User Info */}
+                                                                    <div className="min-w-0 flex-1">
+                                                                        <div className="flex items-center gap-1">
+                                                                            <span className="text-xs font-bold dark:text-white text-neutral-900 truncate">
+                                                                                {u.name || 'İsimsiz'}
+                                                                            </span>
+                                                                            {u.isAdmin && (
+                                                                                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-500 font-bold border border-amber-500/30 flex-shrink-0">
+                                                                                    Admin
+                                                                                </span>
+                                                                            )}
+                                                                            {u.verified && (
+                                                                                <BadgeCheck className="w-3 h-3 text-blue-500 flex-shrink-0" />
+                                                                            )}
+                                                                        </div>
+                                                                        <p className="text-[10px] text-neutral-400 truncate">
+                                                                            {u.email}
+                                                                        </p>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                )}
+                                            </ScrollArea>
+                                        </div>
+                                    );
+                                })()}
+
+                                {/* STEP 3: MESSAGE & SUMMARY */}
+                                {grantStep === 'message' && (() => {
+                                    const selectedAchievementsList = achievements.filter((a) => selectedGrantAchievementIds.includes(a.id));
+                                    const selectedUsersList = usersList.filter((u) => selectedGrantUserIds.includes(u.id));
+                                    const totalXPPerUser = selectedAchievementsList.reduce((sum, a) => sum + a.points, 0);
+
+                                    return (
+                                        <div className="space-y-3.5 flex-1 flex flex-col">
+                                            {/* Live Distribution Summary Card */}
+                                            <div className="dark:bg-white/5 bg-black/5 p-3.5 rounded-2xl border dark:border-white/5 border-black/5 space-y-3">
+                                                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400 block">
+                                                    Dağıtım Özeti
+                                                </span>
+
+                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                        <span className="text-[10px] text-neutral-400 block">Başarım</span>
+                                                        <span className="text-base font-bold dark:text-white text-neutral-900">
+                                                            {selectedGrantAchievementIds.length}
+                                                        </span>
+                                                    </div>
+                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                        <span className="text-[10px] text-neutral-400 block">Kullanıcı</span>
+                                                        <span className="text-base font-bold dark:text-white text-neutral-900">
+                                                            {selectedGrantUserIds.length}
+                                                        </span>
+                                                    </div>
+                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                        <span className="text-[10px] text-neutral-400 block">Kişi Başı XP</span>
+                                                        <span className="text-base font-bold text-amber-400">
+                                                            +{totalXPPerUser} XP
+                                                        </span>
+                                                    </div>
+                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                        <span className="text-[10px] text-neutral-400 block">Toplam Dağıtılacak</span>
+                                                        <span className="text-base font-bold text-emerald-400">
+                                                            +{totalXPPerUser * selectedGrantUserIds.length} XP
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                {/* Selected Achievements Chips Preview */}
+                                                <div>
+                                                    <span className="text-[10px] font-bold text-neutral-400 block mb-1.5">
+                                                        Seçili Başarımlar:
+                                                    </span>
+                                                    <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
+                                                        {selectedAchievementsList.length === 0 ? (
+                                                            <span className="text-xs text-red-400 italic">Henüz başarım seçilmedi (1. Adıma gidin).</span>
+                                                        ) : (
+                                                            selectedAchievementsList.map((a) => (
+                                                                <span
+                                                                    key={a.id}
+                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold border ${rarityColors[a.rarity]}`}
+                                                                >
+                                                                    <DynamicIcon name={a.icon} className="w-2.5 h-2.5" />
+                                                                    {a.name} (+{a.points} XP)
+                                                                </span>
+                                                            ))
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Selected Users Chips Preview */}
+                                                <div>
+                                                    <span className="text-[10px] font-bold text-neutral-400 block mb-1.5">
+                                                        Seçili Kullanıcılar:
+                                                    </span>
+                                                    <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
+                                                        {selectedUsersList.length === 0 ? (
+                                                            <span className="text-xs text-red-400 italic">Henüz kullanıcı seçilmedi (2. Adıma gidin).</span>
+                                                        ) : (
+                                                            selectedUsersList.map((u) => (
+                                                                <span
+                                                                    key={u.id}
+                                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold dark:bg-white/10 bg-black/10 border dark:border-white/10 border-black/10 dark:text-neutral-200 text-neutral-800"
+                                                                >
+                                                                    <div className="w-3.5 h-3.5 rounded-full overflow-hidden flex items-center justify-center font-bold text-[8px] bg-purple-500/30 text-purple-300">
+                                                                        {u.image ? (
+                                                                            <img src={u.image} alt="" className="w-full h-full object-cover" />
+                                                                        ) : (
+                                                                            u.name?.[0] || 'U'
+                                                                        )}
+                                                                    </div>
+                                                                    {u.name || u.email}
+                                                                </span>
+                                                            ))
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Custom Congratulations Message */}
+                                            <div className="space-y-1.5">
+                                                <Label className="text-xs font-semibold dark:text-neutral-300 text-neutral-700">
+                                                    Özel Tebrik / Bildirim Mesajı (İsteğe Bağlı)
+                                                </Label>
+                                                <Input
+                                                    placeholder="Örn: Özel topluluk etkinliği ödülü olarak başarımlar profilinize tanımlandı!"
+                                                    value={grantCustomMessage}
+                                                    onChange={(e) => setGrantCustomMessage(e.target.value)}
+                                                    className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl text-xs h-9"
+                                                />
+
+                                                {/* Preset suggestions */}
+                                                <div className="flex items-center gap-1 flex-wrap pt-1">
+                                                    <span className="text-[10px] text-neutral-400">Hızlı Şablonlar:</span>
+                                                    {[
+                                                        '🎉 Topluluk Yarışması Ödülü',
+                                                        '🚀 Erken Dönem Beta Katkısı',
+                                                        '👑 Yönetici Özel Takdiri',
+                                                        '🏆 Özel Etkinlik Katılımı',
+                                                    ].map((tpl) => (
+                                                        <button
+                                                            key={tpl}
+                                                            type="button"
+                                                            onClick={() => setGrantCustomMessage(tpl)}
+                                                            className="text-[10px] px-2 py-0.5 rounded-md dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 dark:text-neutral-300 text-neutral-700 transition-colors border dark:border-white/5 border-black/5"
+                                                        >
+                                                            {tpl}
                                                         </button>
                                                     ))}
                                                 </div>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Search & Select User */}
-                                <div className="space-y-2">
-                                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Hedef Kullanıcı *</Label>
-                                    <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-                                        <Input
-                                            placeholder="Kullanıcı adı veya e-posta ile ara..."
-                                            value={userSearchTerm}
-                                            onChange={(e) => setUserSearchTerm(e.target.value)}
-                                            className="pl-9 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
-                                        />
-                                    </div>
-
-                                    {/* User selection list */}
-                                    <div className="max-h-40 overflow-y-auto rounded-xl border dark:border-white/10 border-black/10 dark:bg-white/5 bg-black/5 p-1 space-y-1">
-                                        {loadingUsers ? (
-                                            <div className="p-4 text-center text-xs text-neutral-400 flex items-center justify-center gap-2">
-                                                <Loader2 className="w-4 h-4 animate-spin" /> Kullanıcılar yükleniyor...
                                             </div>
-                                        ) : filteredUsers.length === 0 ? (
-                                            <div className="p-4 text-center text-xs text-neutral-400">Kullanıcı bulunamadı</div>
-                                        ) : (
-                                            filteredUsers.map(u => (
-                                                <button
-                                                    key={u.id}
-                                                    type="button"
-                                                    onClick={() => setGrantUserId(u.id)}
-                                                    className={`w-full p-2 rounded-lg text-left flex items-center gap-2.5 transition-all text-xs ${grantUserId === u.id
-                                                        ? 'bg-purple-600 text-white font-medium shadow-sm'
-                                                        : 'dark:hover:bg-white/5 hover:bg-black/5 dark:text-neutral-300 text-neutral-700'
-                                                        }`}
-                                                >
-                                                    <div className="w-7 h-7 rounded-full bg-neutral-500/20 flex items-center justify-center font-bold text-xs uppercase overflow-hidden">
-                                                        {u.image ? (
-                                                            <img src={u.image} alt={u.name || ''} className="w-full h-full object-cover" />
-                                                        ) : (
-                                                            u.name?.[0] || u.email?.[0] || 'U'
-                                                        )}
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="font-medium truncate">{u.name || 'İsimsiz Kullanıcı'}</p>
-                                                        <p className="text-[10px] opacity-75 truncate">{u.email}</p>
-                                                    </div>
-                                                    {grantUserId === u.id && <UserCheck className="w-4 h-4 text-white" />}
-                                                </button>
-                                            ))
-                                        )}
-                                    </div>
-                                    {selectedUser && (
-                                        <p className="text-xs text-emerald-500 flex items-center gap-1 font-medium">
-                                            <UserCheck className="w-3.5 h-3.5" /> Seçilen: {selectedUser.name || selectedUser.email}
-                                        </p>
-                                    )}
-                                </div>
 
-                                {/* Custom Congratulations Message */}
-                                <div className="space-y-2">
-                                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Özel Tebrik Bildirim Mesajı (Opsiyonel)</Label>
-                                    <Input
-                                        placeholder="Örn: Topluluk yarışmasındaki başarınızdan dolayı tebrik ederiz!"
-                                        value={grantCustomMessage}
-                                        onChange={(e) => setGrantCustomMessage(e.target.value)}
-                                        className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl text-xs"
-                                    />
-                                </div>
+                                            <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[10px] text-blue-400 flex items-center gap-2">
+                                                <Sparkles className="w-4 h-4 flex-shrink-0" />
+                                                <span>
+                                                    Kullanıcılar seçili başarımlara zaten sahipse işlem hata vermez ve mükerrer puan verilmeden güvenle atlanır.
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })()}
                             </div>
 
-                            <div className="p-6 pt-4 flex gap-3 flex-shrink-0 border-t dark:border-white/5 border-black/5">
-                                <Button type="button" variant="default" onClick={() => setShowGrantModal(false)} className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
-                                    İptal
-                                </Button>
-                                <Button type="submit" disabled={grantSaving || !grantUserId || !grantAchievementId} className="flex-1 bg-purple-600 hover:bg-purple-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all gap-1.5">
-                                    {grantSaving ? (
-                                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Veriliyor...</>
-                                    ) : (
-                                        <><Send className="w-4 h-4" /> Başarımı Tanımla</>
+                            {/* Modal Footer */}
+                            <div className="p-3 px-4 border-t dark:border-white/10 border-black/10 flex items-center justify-between dark:bg-neutral-900 bg-white gap-2 flex-wrap flex-shrink-0">
+                                <div className="text-[11px] text-neutral-400">
+                                    <span className="font-bold text-purple-400">{selectedGrantAchievementIds.length} Başarım</span>
+                                    <span> × </span>
+                                    <span className="font-bold text-purple-400">{selectedGrantUserIds.length} Kullanıcı</span>
+                                </div>
+
+                                <div className="flex items-center gap-2 ml-auto">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setShowGrantModal(false)}
+                                        disabled={grantSaving}
+                                        className="rounded-xl text-xs h-8 px-3"
+                                    >
+                                        İptal
+                                    </Button>
+
+                                    {grantStep === 'achievements' && (
+                                        <Button
+                                            type="button"
+                                            onClick={() => setGrantStep('users')}
+                                            disabled={selectedGrantAchievementIds.length === 0}
+                                            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-3 font-semibold gap-1"
+                                        >
+                                            <span>Kullanıcıları Seç</span>
+                                            <ArrowRight className="w-3.5 h-3.5" />
+                                        </Button>
                                     )}
-                                </Button>
+
+                                    {grantStep === 'users' && (
+                                        <Button
+                                            type="button"
+                                            onClick={() => setGrantStep('message')}
+                                            disabled={selectedGrantUserIds.length === 0}
+                                            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-3 font-semibold gap-1"
+                                        >
+                                            <span>Özet & Mesaj</span>
+                                            <ArrowRight className="w-3.5 h-3.5" />
+                                        </Button>
+                                    )}
+
+                                    {grantStep === 'message' && (
+                                        <Button
+                                            type="submit"
+                                            disabled={grantSaving || selectedGrantAchievementIds.length === 0 || selectedGrantUserIds.length === 0}
+                                            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-4 font-bold gap-1.5 shadow-md hover:scale-105 active:scale-95 transition-all"
+                                        >
+                                            {grantSaving ? (
+                                                <>
+                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                    Atanıyor...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Crown className="w-3.5 h-3.5" />
+                                                    Toplu Başarımları Ata ({selectedGrantAchievementIds.length * selectedGrantUserIds.length})
+                                                </>
+                                            )}
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         </form>
                     </div>

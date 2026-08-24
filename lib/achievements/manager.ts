@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { Achievement, UserStat } from '@prisma/client';
+import { Achievement, UserStat, NotificationType } from '@prisma/client';
 
 export type AchievementEventType =
   | 'VIEW_ARTIST'
@@ -444,5 +444,154 @@ export class AchievementManager {
     ]);
 
     return { success: true, message: `"${achievement.name}" başarımı kullanıcıya başarıyla verildi.`, achievement };
+  }
+
+  /**
+   * Admin tool: Manually grants multiple achievements to multiple users at once (Bulk Airdrop)
+   */
+  static async bulkGrantAchievements(
+    userIds: string[],
+    achievementIds: string[],
+    customMessage?: string
+  ): Promise<{
+    success: boolean;
+    totalAssigned: number;
+    skippedCount: number;
+    usersCount: number;
+    achievementsCount: number;
+    message: string;
+  }> {
+    if (!userIds || userIds.length === 0) {
+      return { success: false, totalAssigned: 0, skippedCount: 0, usersCount: 0, achievementsCount: 0, message: 'En az bir kullanıcı seçilmelidir.' };
+    }
+    if (!achievementIds || achievementIds.length === 0) {
+      return { success: false, totalAssigned: 0, skippedCount: 0, usersCount: 0, achievementsCount: 0, message: 'En az bir başarım seçilmelidir.' };
+    }
+
+    const achievements = await prisma.achievement.findMany({
+      where: { id: { in: achievementIds } },
+    });
+
+    if (achievements.length === 0) {
+      return { success: false, totalAssigned: 0, skippedCount: 0, usersCount: 0, achievementsCount: 0, message: 'Seçilen başarımlar bulunamadı.' };
+    }
+
+    const achievementMap = new Map(achievements.map((a) => [a.id, a]));
+
+    const existingUserAchievements = await prisma.userAchievement.findMany({
+      where: {
+        userId: { in: userIds },
+        achievementId: { in: achievementIds },
+      },
+      select: {
+        userId: true,
+        achievementId: true,
+      },
+    });
+
+    const existingSet = new Set(
+      existingUserAchievements.map((ua) => `${ua.userId}_${ua.achievementId}`)
+    );
+
+    const userAchievementsToCreate: { userId: string; achievementId: string }[] = [];
+    const notificationsToCreate: {
+      userId: string;
+      type: NotificationType;
+      title: string;
+      message: string;
+      url: string;
+    }[] = [];
+    const pointsGainedByUser: Record<string, number> = {};
+
+    let totalAssigned = 0;
+    let skippedCount = 0;
+
+    for (const uId of userIds) {
+      for (const aId of achievementIds) {
+        const key = `${uId}_${aId}`;
+        const ach = achievementMap.get(aId);
+        if (!ach) continue;
+
+        if (existingSet.has(key)) {
+          skippedCount++;
+        } else {
+          totalAssigned++;
+          userAchievementsToCreate.push({
+            userId: uId,
+            achievementId: aId,
+          });
+
+          pointsGainedByUser[uId] = (pointsGainedByUser[uId] || 0) + ach.points;
+
+          notificationsToCreate.push({
+            userId: uId,
+            type: NotificationType.ACHIEVEMENT_UNLOCKED,
+            title: 'Özel Başarım Tanımlandı! 👑',
+            message:
+              customMessage ||
+              `Tebrikler! Yönetici tarafından "${ach.name}" başarımı profilinize eklendi (+${ach.points} XP).`,
+            url: `/kullanicilar/${uId}?tab=achievements`,
+          });
+        }
+      }
+    }
+
+    if (totalAssigned === 0) {
+      return {
+        success: true,
+        totalAssigned: 0,
+        skippedCount,
+        usersCount: userIds.length,
+        achievementsCount: achievementIds.length,
+        message: 'Seçilen kullanıcılar bu başarımlara zaten sahip.',
+      };
+    }
+
+    const transactionOperations: any[] = [];
+
+    // 1. Bulk insert user achievements
+    if (userAchievementsToCreate.length > 0) {
+      transactionOperations.push(
+        prisma.userAchievement.createMany({
+          data: userAchievementsToCreate,
+        })
+      );
+    }
+
+    // 2. Increment score for affected users
+    for (const [uId, points] of Object.entries(pointsGainedByUser)) {
+      transactionOperations.push(
+        prisma.userStat.upsert({
+          where: { id: uId },
+          create: {
+            id: uId,
+            achievementScore: points,
+          },
+          update: {
+            achievementScore: { increment: points },
+          },
+        })
+      );
+    }
+
+    // 3. Create notifications
+    if (notificationsToCreate.length > 0) {
+      transactionOperations.push(
+        prisma.notification.createMany({
+          data: notificationsToCreate,
+        })
+      );
+    }
+
+    await prisma.$transaction(transactionOperations);
+
+    return {
+      success: true,
+      totalAssigned,
+      skippedCount,
+      usersCount: userIds.length,
+      achievementsCount: achievementIds.length,
+      message: `${userIds.length} kullanıcıya ${achievements.length} başarım tanımlandı (${totalAssigned} yeni atama, ${skippedCount} zaten mevcuttu).`,
+    };
   }
 }

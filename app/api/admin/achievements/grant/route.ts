@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { AchievementManager } from '@/lib/achievements/manager';
 
-// POST - Bir kullanıcıya özel başarım ata (Airdrop)
+// POST - Kullanıcı(lar)a özel başarım(lar) ata (Tekil veya Toplu Airdrop)
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
@@ -22,28 +22,70 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const { userId, achievementId, customMessage } = await request.json();
+    const body = await request.json();
+    const { userId, achievementId, userIds, achievementIds, customMessage } = body;
 
-    if (!userId || !achievementId) {
+    // Normalizing user IDs and achievement IDs
+    const finalUserIds: string[] = userIds && Array.isArray(userIds)
+      ? userIds
+      : userId
+      ? [userId]
+      : [];
+
+    const finalAchievementIds: string[] = achievementIds && Array.isArray(achievementIds)
+      ? achievementIds
+      : achievementId
+      ? [achievementId]
+      : [];
+
+    if (finalUserIds.length === 0 || finalAchievementIds.length === 0) {
       return NextResponse.json(
-        { error: 'Kullanıcı ve başarım seçilmesi zorunludur' },
+        { error: 'En az bir kullanıcı ve en az bir başarım seçilmesi zorunludur' },
         { status: 400 }
       );
     }
 
-    const result = await AchievementManager.grantAchievement(userId, achievementId, customMessage);
+    // If single user and single achievement, use single grant method for backward-compatibility
+    if (finalUserIds.length === 1 && finalAchievementIds.length === 1) {
+      const result = await AchievementManager.grantAchievement(
+        finalUserIds[0],
+        finalAchievementIds[0],
+        customMessage
+      );
 
-    if (!result.success) {
-      return NextResponse.json({ error: result.message }, { status: 400 });
+      if (!result.success) {
+        return NextResponse.json({ error: result.message }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: result.message,
+        achievement: result.achievement,
+      });
+    }
+
+    // Bulk grant
+    const bulkResult = await AchievementManager.bulkGrantAchievements(
+      finalUserIds,
+      finalAchievementIds,
+      customMessage
+    );
+
+    if (!bulkResult.success) {
+      return NextResponse.json({ error: bulkResult.message }, { status: 400 });
     }
 
     return NextResponse.json({
       success: true,
-      message: result.message,
-      achievement: result.achievement,
+      message: bulkResult.message,
+      totalAssigned: bulkResult.totalAssigned,
+      skippedCount: bulkResult.skippedCount,
+      usersCount: bulkResult.usersCount,
+      achievementsCount: bulkResult.achievementsCount,
     });
   } catch (error) {
     console.error('Grant achievement error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
+
