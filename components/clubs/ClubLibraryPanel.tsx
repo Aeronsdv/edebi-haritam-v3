@@ -1277,7 +1277,10 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
             : null
         }
         initialEntryId={selectedEntry?.id}
-        onToggleFollow={toggleFollowWork}
+        onToggleFollow={(w) => {
+          const workObj = works.find((item) => item.id === w.id);
+          if (workObj) void toggleFollowWork(workObj);
+        }}
         isFollowingLoading={!!followingWorkId}
         onEditEntry={(w, e) => {
           const workObj = works.find((item) => item.id === w.id);
