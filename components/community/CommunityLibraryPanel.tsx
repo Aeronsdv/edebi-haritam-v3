@@ -1508,6 +1508,7 @@ export function CommunityLibraryPanel({ works, loading, error, currentUserId, is
                         onChange={(value) => setForm((current) => ({ ...current, content: value || "" }))}
                         height={360}
                         preview="live"
+                        previewOptions={{ breaks: true } as any}
                         hideToolbar={false}
                         enableScroll={true}
                         textareaProps={{

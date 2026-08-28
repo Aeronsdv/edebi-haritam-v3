@@ -65,6 +65,14 @@ export async function DELETE(
       }
     }
 
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(message.authorId, "CLUB_MESSAGE");
+    } catch (taskErr) {
+      console.error("Daily task decrement error for CLUB_MESSAGE:", taskErr);
+    }
+
     return NextResponse.json({ success: true, messageId });
   } catch (error) {
     console.error("Club message DELETE error:", error);

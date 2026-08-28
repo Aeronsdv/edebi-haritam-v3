@@ -18,7 +18,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
     const work = await (prisma as any).clubLibraryWork.findUnique({
       where: { id: workId },
-      select: { id: true, clubId: true, authorId: true, title: true },
+      select: { id: true, clubId: true, authorId: true, title: true, category: true },
     });
 
     if (!work || work.clubId !== id) {
@@ -45,6 +45,19 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       entityId: workId,
       entityName: work.title,
     });
+
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(work.authorId, "POST");
+      if (work.category === "POETRY" || work.category === "ESSAY") {
+        await decrementDailyTask(work.authorId, "POST_POEM");
+      } else if (work.category === "REVIEW") {
+        await decrementDailyTask(work.authorId, "POST_REVIEW");
+      }
+    } catch (taskErr) {
+      console.error("Daily task decrement error for club work delete:", taskErr);
+    }
 
     return NextResponse.json({ success: true, pointsDeducted: LIBRARY_WORK_DELETE_USER_POINTS });
   } catch (error) {

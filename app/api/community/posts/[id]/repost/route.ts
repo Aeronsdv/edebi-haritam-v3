@@ -45,6 +45,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
           }
         })
       ]);
+
+      // Daily task rollback
+      try {
+        const { decrementDailyTask } = await import("@/lib/daily-tasks");
+        await decrementDailyTask(userId, "REPOST");
+      } catch (taskErr) {
+        console.error("Daily task decrement error for REPOST:", taskErr);
+      }
+
       return NextResponse.json({ success: true, isReposted: false, message: "Yeniden paylaşım iptal edildi." });
     } else {
       // Create the repost

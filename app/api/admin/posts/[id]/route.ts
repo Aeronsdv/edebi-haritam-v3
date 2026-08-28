@@ -427,6 +427,54 @@ export async function DELETE(
       });
     });
 
+    // Daily task rollback
+    try {
+      const { decrementDailyTask, detectPostTaskTypes } = await import("@/lib/daily-tasks");
+      if (post.repostOfId) {
+        await decrementDailyTask(post.authorId, "REPOST");
+      } else {
+        await decrementDailyTask(post.authorId, "POST");
+
+        let attachedWorkCategory: string | null = null;
+        if (post.attachedWorkId) {
+          try {
+            const w = await (prisma as any).communityLibraryWork.findUnique({
+              where: { id: post.attachedWorkId },
+              select: { category: true }
+            });
+            if (w) attachedWorkCategory = w.category;
+          } catch {}
+        } else if (post.attachedEntryId) {
+          try {
+            const e = await (prisma as any).communityLibraryEntry.findUnique({
+              where: { id: post.attachedEntryId },
+              include: { work: { select: { category: true } } }
+            });
+            if (e?.work) attachedWorkCategory = e.work.category;
+          } catch {}
+        }
+
+        const postTagNames = (post.tags || []).map((t: any) => t.tag?.name || "").filter(Boolean);
+        const { isPoem, isQuote, isReview } = detectPostTaskTypes(post.content || "", postTagNames, {
+          workCategory: attachedWorkCategory,
+          hasArtist: Boolean(post.attachedArtistId),
+          hasBook: Boolean(post.attachedBookId),
+        });
+
+        if (isPoem) {
+          await decrementDailyTask(post.authorId, "POST_POEM");
+        }
+        if (isQuote) {
+          await decrementDailyTask(post.authorId, "POST_QUOTE");
+        }
+        if (isReview) {
+          await decrementDailyTask(post.authorId, "POST_REVIEW");
+        }
+      }
+    } catch (taskErr) {
+      console.error("Daily task decrement error on admin post delete:", taskErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: "Gönderi başarıyla silindi.",

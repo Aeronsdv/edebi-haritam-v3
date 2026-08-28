@@ -70,6 +70,14 @@ export async function DELETE(
       });
     });
 
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(repost.authorId, "REPOST");
+    } catch (taskErr) {
+      console.error("Daily task decrement error for REPOST:", taskErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: "Repost başarıyla silindi.",

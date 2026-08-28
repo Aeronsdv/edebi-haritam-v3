@@ -189,6 +189,14 @@ export async function DELETE(
             entityName: targetUser?.name || undefined,
         });
 
+        // Daily task rollback
+        try {
+            const { decrementDailyTask } = await import('@/lib/daily-tasks');
+            await decrementDailyTask(session.user.id, 'FOLLOW_USER');
+        } catch (taskErr) {
+            console.error('Daily task decrement error for FOLLOW_USER:', taskErr);
+        }
+
         return NextResponse.json({
             success: true,
             followerCount,

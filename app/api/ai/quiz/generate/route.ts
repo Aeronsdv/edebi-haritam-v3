@@ -7,13 +7,7 @@ import { cookies } from 'next/headers';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 
-const FREE_MODELS = [
-  'google/gemini-2.0-flash-lite:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'openai/gpt-oss-20b:free',
-  'meta-llama/llama-3.2-3b-instruct:free',
-];
+import { AI_MODELS } from '@/lib/ai-config';
 
 export interface QuizQuestion {
   id: string;
@@ -323,7 +317,7 @@ ${JSON.stringify(contextData, null, 2)}
     let aiResultText = '';
 
     if (OPENROUTER_API_KEY) {
-      for (const model of FREE_MODELS) {
+      for (const model of AI_MODELS) {
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 6000); // 6s timeout per model

@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Users,
   X,
 } from "lucide-react";
@@ -56,13 +57,13 @@ const eventTypeOptions = ["Okuma Kulübü", "Şiir Akşamı", "Yazarlık Atölye
 
 const eventStatusLabels: Record<CommunityEventItem["status"], string> = {
   upcoming: "Yaklaşan",
-  ongoing: "Devam Ediyor",
+  ongoing: "Şu Anda Partileniyor",
   completed: "Tamamlandı",
 };
 
 const eventStatusColors: Record<CommunityEventItem["status"], string> = {
   upcoming: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-  ongoing: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+  ongoing: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/30 font-bold",
   completed: "bg-black/5 text-neutral-500 dark:bg-white/10 dark:text-neutral-400",
 };
 
@@ -321,6 +322,46 @@ export default function CommunityEventsPage() {
     }
   };
 
+  const handleStartEvent = async (eventId: string) => {
+    if (eventActionId) return;
+    setEventActionId(eventId);
+
+    try {
+      const res = await fetch(`/api/community/events/${encodeURIComponent(eventId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start" }),
+      });
+      const payload = await res.json();
+
+      if (!res.ok) {
+        throw new Error(payload.error || "Etkinlik başlatılamadı.");
+      }
+
+      setEvents((current) => current.map((item) => (item.id === eventId ? payload.event : item)));
+
+      if (selectedEvent?.id === eventId) {
+        setSelectedEvent(payload.event);
+      }
+
+      setEventFilter("upcoming");
+
+      toast({
+        title: "🎉 Etkinlik Başlatıldı!",
+        description: `${payload.event?.title || "Etkinlik"} şu anda partileniyor. Kullanıcılara bildirim gönderildi!`,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Etkinlik başlatılamadı.";
+      toast({
+        title: "İşlem başarısız",
+        description: message,
+        variant: "destructive",
+      });
+    } finally {
+      setEventActionId(null);
+    }
+  };
+
   const handleFinishEvent = async (eventId: string) => {
     if (eventActionId) return;
     setEventActionId(eventId);
@@ -403,7 +444,11 @@ export default function CommunityEventsPage() {
   const upcomingEvents = React.useMemo(() => {
     return events
       .filter((e) => e.status === "upcoming" || e.status === "ongoing")
-      .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+      .sort((a, b) => {
+        if (a.status === "ongoing" && b.status !== "ongoing") return -1;
+        if (b.status === "ongoing" && a.status !== "ongoing") return 1;
+        return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
+      });
   }, [events]);
 
   const filteredEvents = React.useMemo(() => {
@@ -416,11 +461,21 @@ export default function CommunityEventsPage() {
     let baseEvents = events;
     if (eventFilter === "upcoming") {
       baseEvents = upcomingEvents;
+      return baseEvents.filter(matchesSearch);
     } else if (eventFilter === "completed") {
       baseEvents = events.filter((event) => event.status === "completed");
+      return baseEvents
+        .filter(matchesSearch)
+        .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
     }
 
-    return baseEvents.filter(matchesSearch).sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
+    return baseEvents
+      .filter(matchesSearch)
+      .sort((a, b) => {
+        if (a.status === "ongoing" && b.status !== "ongoing") return -1;
+        if (b.status === "ongoing" && a.status !== "ongoing") return 1;
+        return new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime();
+      });
   }, [eventFilter, events, upcomingEvents, eventActiveSearch]);
 
   const activeParticipants = React.useMemo(() => {
@@ -655,12 +710,24 @@ export default function CommunityEventsPage() {
                           exit={{ opacity: 0, y: -15 }}
                           transition={{ duration: 0.2 }}
                           key={event.id}
-                          className="flex flex-col rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 hover:border-black/10 dark:hover:border-white/10 transition-all"
+                          className={`flex flex-col rounded-3xl border-2 p-5 transition-all ${event.status === "ongoing" ? "border-emerald-500/30 bg-emerald-500/5 dark:border-emerald-500/30 dark:bg-emerald-950/15 shadow-md shadow-emerald-500/5 hover:border-emerald-500/40" : "border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 hover:border-black/10 dark:hover:border-white/10"}`}
                         >
                           <div className="mb-3 flex flex-wrap items-center gap-2">
                             <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${eventStatusColors[event.status]}`}>
-                              {event.status === "ongoing" ? <CheckCircle2 size={13} /> : <Calendar size={13} />}
-                              {eventStatusLabels[event.status]}
+                              {event.status === "ongoing" ? (
+                                <>
+                                  <span className="relative flex h-2 w-2">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                  </span>
+                                  <span>{eventStatusLabels[event.status]}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Calendar size={13} />
+                                  <span>{eventStatusLabels[event.status]}</span>
+                                </>
+                              )}
                             </span>
                             <span className="rounded-full bg-black/5 px-3 py-1 text-xs font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                               {event.type}
@@ -722,9 +789,20 @@ export default function CommunityEventsPage() {
                               <Avatar user={event.creator} className="h-8 w-8 rounded-lg" />
                               <span className="truncate">{event.creator.name || "Yönetici"} tarafından oluşturuldu</span>
                             </div>
-                            <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                            <div className="flex shrink-0 flex-wrap items-center gap-2">
                               {canManageEvent && (
                                 <>
+                                  {event.status === "upcoming" && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStartEvent(event.id)}
+                                      disabled={isBusy}
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl disabled:opacity-60"
+                                    >
+                                      {isBusy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                                      Etkinliği Başlat
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => openEditEventModal(event)}
@@ -755,16 +833,27 @@ export default function CommunityEventsPage() {
                                 <Info size={16} />
                                 Detay
                               </button>
-                              {canFinishEvent ? (
-                                <button
-                                  type="button"
-                                  onClick={() => handleFinishEvent(event.id)}
-                                  disabled={isBusy}
-                                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
-                                >
-                                  {isBusy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                                  Bitir
-                                </button>
+                              {event.status === "ongoing" ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedEvent(event)}
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl"
+                                  >
+                                    🎉 Şu Anda Partileniyor
+                                  </button>
+                                  {canFinishEvent && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleFinishEvent(event.id)}
+                                      disabled={isBusy}
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-neutral-800 px-4 text-sm font-bold text-white hover:bg-neutral-900 disabled:opacity-60 transition-all hover:scale-105 active:scale-95 active:rounded-3xl dark:bg-white/15 dark:hover:bg-white/20"
+                                    >
+                                      {isBusy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                                      Bitir
+                                    </button>
+                                  )}
+                                </>
                               ) : (
                                 <button
                                   type="button"
@@ -827,8 +916,16 @@ export default function CommunityEventsPage() {
               {/* Next Event Card */}
               {nextEvent && (
                 <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
-                  <h2 className="text-xl font-bold mb-4">Sıradaki Etkinlik</h2>
-                  <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900 border dark:border-white/5">
+                  <h2 className="text-xl font-bold mb-4 flex items-center justify-between">
+                    <span>{nextEvent.status === "ongoing" ? "Aktif Etkinlik" : "Sıradaki Etkinlik"}</span>
+                    {nextEvent.status === "ongoing" && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold">
+                        <Sparkles size={10} className="text-yellow-500" />
+                        Partileniyor
+                      </span>
+                    )}
+                  </h2>
+                  <div className={`flex flex-col gap-3 rounded-2xl p-4 shadow-sm border ${nextEvent.status === "ongoing" ? "bg-emerald-500/5 dark:bg-emerald-950/15 border-emerald-500/20 shadow-md shadow-emerald-500/5" : "bg-white dark:bg-neutral-900 dark:border-white/5"}`}>
                     <div className="flex items-center gap-2">
                       <span className="rounded-full bg-blue-100 dark:bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
                         {nextEvent.type}
@@ -842,9 +939,9 @@ export default function CommunityEventsPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedEvent(nextEvent)}
-                      className="mt-2 w-full py-2 text-center text-xs font-bold bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
+                      className={`mt-2 w-full py-2 text-center text-xs font-bold rounded-xl transition-all ${nextEvent.status === "ongoing" ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20" : "bg-blue-600 text-white hover:bg-blue-700"}`}
                     >
-                      İncele
+                      {nextEvent.status === "ongoing" ? "🎉 Partiye Katıl" : "İncele"}
                     </button>
                   </div>
                 </div>
@@ -1173,37 +1270,67 @@ export default function CommunityEventsPage() {
                 </div>
 
                 <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end border-t border-black/5 dark:border-white/5 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEvent(null)}
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+                  >
+                    Kapat
+                  </button>
                   {isAdmin && selectedEvent.status !== "completed" && (
                     <>
-                      {selectedEvent.status === "ongoing" && (
+                      {selectedEvent.status === "upcoming" && (
                         <button
                           type="button"
-                          onClick={() => handleFinishEvent(selectedEvent.id)}
+                          onClick={() => handleStartEvent(selectedEvent.id)}
                           disabled={eventActionId === selectedEvent.id}
-                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl disabled:opacity-60"
                         >
-                          {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
-                          Etkinliği Bitir
+                          {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
+                          Etkinliği Başlat
                         </button>
                       )}
                       <button
                         type="button"
                         onClick={() => openEditEventModal(selectedEvent)}
                         disabled={eventActionId === selectedEvent.id}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-100 px-5 text-sm font-bold text-blue-700 transition-all hover:scale-105 active:scale-95 active:rounded-3xl hover:bg-blue-200 disabled:cursor-wait disabled:opacity-60 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
                       >
                         <Pencil size={17} />
                         Düzenle
                       </button>
+                      {selectedEvent.status === "ongoing" && (
+                        <button
+                          type="button"
+                          onClick={() => handleFinishEvent(selectedEvent.id)}
+                          disabled={eventActionId === selectedEvent.id}
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-neutral-800 px-5 text-sm font-bold text-white hover:bg-neutral-900 disabled:opacity-60 transition-all hover:scale-105 active:scale-95 active:rounded-3xl dark:bg-white/15 dark:hover:bg-white/20"
+                        >
+                          {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
+                          Etkinliği Bitir
+                        </button>
+                      )}
                     </>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEvent(null)}
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all"
-                  >
-                    Kapat
-                  </button>
+                  {selectedEvent.status === "ongoing" ? (
+                    <div className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-md shadow-emerald-600/20">
+                      🎉 Şu Anda Partileniyor
+                    </div>
+                  ) : selectedEvent.status === "upcoming" ? (
+                    <button
+                      type="button"
+                      onClick={() => handleEventParticipation(selectedEvent.id, selectedEvent.isJoined ? "leave" : "join")}
+                      disabled={eventActionId === selectedEvent.id || (selectedEvent.capacity ? selectedEvent.participantCount >= selectedEvent.capacity && !selectedEvent.isJoined : false)}
+                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:cursor-not-allowed disabled:opacity-60 ${
+                        selectedEvent.isJoined
+                          ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                          : "bg-blue-600 text-white hover:bg-blue-700"
+                      }`}
+                    >
+                      {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : selectedEvent.isJoined ? <X size={17} /> : <CheckCircle2 size={17} />}
+                      {selectedEvent.isJoined ? "Katılımı İptal Et" : "Etkinliğe Katıl"}
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </motion.div>

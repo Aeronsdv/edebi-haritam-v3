@@ -67,7 +67,8 @@ export async function GET(
           },
           select: {
             id: true,
-            name: true
+            name: true,
+            image: true,
           }
         });
         break;
@@ -85,6 +86,8 @@ export async function GET(
           select: {
             id: true,
             name: true,
+            image: true,
+            book_type: true,
             artist: {
               select: {
                 name: true

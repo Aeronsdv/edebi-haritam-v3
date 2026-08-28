@@ -39,6 +39,14 @@ export async function DELETE(
       where: { id: likeId },
     });
 
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(like.userId, "LIKE");
+    } catch (taskErr) {
+      console.error("Daily task decrement error for LIKE:", taskErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: "Beğeni başarıyla kaldırıldı.",

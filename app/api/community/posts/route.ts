@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { notifyFollowersAboutPublish, notifyMentionedUsers } from "@/lib/notifications";
-import { progressDailyTask } from "@/lib/daily-tasks";
+import { progressDailyTask, detectPostTaskTypes } from "@/lib/daily-tasks";
 import { AchievementManager } from "@/lib/achievements/manager";
 
 export const dynamic = "force-dynamic";
@@ -1290,46 +1290,6 @@ export async function POST(req: NextRequest) {
     try {
       await progressDailyTask(userId, "POST");
 
-      const lowerContent = (content || "").toLowerCase();
-      const hasPoemTag = parsedTags.some((t: string) => ["şiir", "siir", "deneme", "edebiyat", "dize", "koşuk"].includes(t.toLowerCase())) ||
-        lowerContent.includes("#şiir") || lowerContent.includes("#siir") || lowerContent.includes("#deneme");
-      const hasQuoteTag =
-        parsedTags.some((t: string) =>
-          ["alıntı", "alinti", "vecize", "söz", "soz", "pasaj", "kitapsozu", "kitapsözü", "quote"].includes(t.toLowerCase())
-        ) ||
-        lowerContent.includes("#alıntı") ||
-        lowerContent.includes("#alinti") ||
-        lowerContent.includes("#söz") ||
-        lowerContent.includes("#soz") ||
-        lowerContent.includes("#pasaj") ||
-        lowerContent.includes("#vecize") ||
-        lowerContent.includes("alıntı") ||
-        lowerContent.includes("alinti") ||
-        content.includes('"') ||
-        content.includes('“') ||
-        content.includes('”') ||
-        content.includes('«') ||
-        content.includes('»') ||
-        content.trim().startsWith('>');
-
-      const hasReviewTag =
-        parsedTags.some((t: string) =>
-          ["inceleme", "elestiri", "eleştiri", "tavsiye", "degerlendirme", "değerlendirme", "kitapincelemesi", "kitapdeğerlendirmesi", "kitaptavsiyesi", "okudumbitti", "okudum"].includes(t.toLowerCase())
-        ) ||
-        lowerContent.includes("#inceleme") ||
-        lowerContent.includes("#eleştiri") ||
-        lowerContent.includes("#elestiri") ||
-        lowerContent.includes("#değerlendirme") ||
-        lowerContent.includes("#degerlendirme") ||
-        lowerContent.includes("#tavsiye") ||
-        lowerContent.includes("#okudumbitti") ||
-        lowerContent.includes("inceleme") ||
-        lowerContent.includes("eleştiri") ||
-        lowerContent.includes("değerlendirme") ||
-        lowerContent.includes("tavsiye") ||
-        lowerContent.includes("puanım") ||
-        lowerContent.includes("yıldız");
-
       let attachedWorkCategory: string | null = null;
       if (attachedWorkId) {
         try {
@@ -1349,26 +1309,19 @@ export async function POST(req: NextRequest) {
         } catch {}
       }
 
-      if (
-        attachedWorkCategory === "POETRY" ||
-        attachedWorkCategory === "ESSAY" ||
-        hasPoemTag
-      ) {
+      const { isPoem, isQuote, isReview } = detectPostTaskTypes(content || "", parsedTags, {
+        workCategory: attachedWorkCategory,
+        hasArtist: Boolean(attachedArtistId),
+        hasBook: Boolean(attachedBookId),
+      });
+
+      if (isPoem) {
         await progressDailyTask(userId, "POST_POEM");
       }
-
-      if (
-        hasQuoteTag ||
-        attachedArtistId
-      ) {
+      if (isQuote) {
         await progressDailyTask(userId, "POST_QUOTE");
       }
-
-      if (
-        attachedWorkCategory === "REVIEW" ||
-        hasReviewTag ||
-        attachedBookId
-      ) {
+      if (isReview) {
         await progressDailyTask(userId, "POST_REVIEW");
       }
     } catch (taskErr) {

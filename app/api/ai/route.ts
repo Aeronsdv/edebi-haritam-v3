@@ -10,13 +10,7 @@ const openRouter = new OpenRouter({
   xTitle: 'Edebi Haritam',
 });
 
-const FREE_MODELS = [
-  'openai/gpt-oss-20b:free',
-  'openai/gpt-oss-120b:free',
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-  'meta-llama/llama-3.2-3b-instruct:free',
-];
+import { AI_MODELS } from '@/lib/ai-config';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -99,7 +93,7 @@ KURALLAR:
 5. Yanıtlarını kısa, net ve faydalı tut, emojiler kullan
 6. Seni geliştiren Aent Studio.`;
 
-  for (const model of FREE_MODELS) {
+  for (const model of AI_MODELS) {
     try {
       const completion = await openRouter.chat.send({
         chatGenerationParams: {

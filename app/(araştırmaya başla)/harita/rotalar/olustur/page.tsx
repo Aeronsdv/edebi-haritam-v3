@@ -1,20 +1,35 @@
 "use client";
 
-import { useEffect, useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { MapContainer, TileLayer, Marker, Popup, Polyline, Tooltip, useMap } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
-import { MarkerCategory } from '@prisma/client';
-import Image from 'next/image';
-import { useToast } from '@/components/ui/use-toast';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, Filter, MapPin, Users, GraduationCap, Briefcase, Home, Cross, GripVertical, LayoutList, Map as MapIcon, Sparkles } from 'lucide-react';
-import SmartRouteModal from '@/components/maps/SmartRouteModal';
+import { useEffect, useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import L from "leaflet";
+import { MarkerCategory } from "@prisma/client";
+import Image from "next/image";
+import { motion, AnimatePresence } from "framer-motion";
+import { useToast } from "@/components/ui/use-toast";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Search,
+  Filter,
+  MapPin,
+  GripVertical,
+  LayoutList,
+  Map as MapIcon,
+  Sparkles,
+  Trash2,
+  Plus,
+  Check,
+  Compass,
+  Route as RouteIcon,
+  X,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
+import SmartRouteModal from "@/components/maps/SmartRouteModal";
+import PageBreadcrumb from "@/components/ui/PageBreadcrumb";
 import {
   DndContext,
   closestCenter,
@@ -23,19 +38,17 @@ import {
   useSensor,
   useSensors,
   DragEndEvent,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import {
   useSortable,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
-interface Marker {
+interface MarkerData {
   id: string;
   title: string;
   description: string;
@@ -51,49 +64,74 @@ interface RouteFormData {
   markerIds: string[];
 }
 
-// Kategori simgelerini ve etiketlerini tanımlayalım
+// Category icons & labels
 const categoryIcons = {
   [MarkerCategory.LIVING_PLACE]: L.icon({
-    iconUrl: '/icons/home.svg',
-    iconSize: [30, 30],
+    iconUrl: "/icons/home.svg",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   }),
   [MarkerCategory.BURIAL_PLACE]: L.icon({
-    iconUrl: '/icons/tombstone.svg',
-    iconSize: [30, 30],
+    iconUrl: "/icons/tombstone.svg",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   }),
   [MarkerCategory.WORKING_PLACE]: L.icon({
-    iconUrl: '/icons/briefcase.svg',
-    iconSize: [30, 30],
+    iconUrl: "/icons/briefcase.svg",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   }),
   [MarkerCategory.EDUCATION_RECEIVED]: L.icon({
-    iconUrl: '/icons/student.svg',
-    iconSize: [30, 30],
+    iconUrl: "/icons/student.svg",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   }),
   [MarkerCategory.EDUCATION_GIVEN]: L.icon({
-    iconUrl: '/icons/teacher.svg',
-    iconSize: [30, 30],
+    iconUrl: "/icons/teacher.svg",
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
   }),
 };
 
-const categoryLabels = {
-  [MarkerCategory.LIVING_PLACE]: 'Yaşadığı Yerler',
-  [MarkerCategory.BURIAL_PLACE]: 'Mezar Yerleri',
-  [MarkerCategory.WORKING_PLACE]: 'Çalıştığı Yerler',
-  [MarkerCategory.EDUCATION_RECEIVED]: 'Eğitim Aldığı Yerler',
-  [MarkerCategory.EDUCATION_GIVEN]: 'Eğitim Verdiği Yerler',
+const categoryLabels: Record<MarkerCategory, string> = {
+  [MarkerCategory.LIVING_PLACE]: "Yaşadığı Yerler",
+  [MarkerCategory.BURIAL_PLACE]: "Mezar Yerleri",
+  [MarkerCategory.WORKING_PLACE]: "Çalıştığı Yerler",
+  [MarkerCategory.EDUCATION_RECEIVED]: "Eğitim Aldığı Yerler",
+  [MarkerCategory.EDUCATION_GIVEN]: "Eğitim Verdiği Yerler",
 };
 
-const categoryColors = {
-  [MarkerCategory.LIVING_PLACE]: 'bg-green-500',
-  [MarkerCategory.BURIAL_PLACE]: 'bg-gray-500',
-  [MarkerCategory.WORKING_PLACE]: 'bg-blue-500',
-  [MarkerCategory.EDUCATION_RECEIVED]: 'bg-purple-500',
-  [MarkerCategory.EDUCATION_GIVEN]: 'bg-orange-500',
+const categoryColors: Record<MarkerCategory, { bg: string; text: string; badge: string }> = {
+  [MarkerCategory.LIVING_PLACE]: {
+    bg: "bg-emerald-500",
+    text: "text-emerald-600 dark:text-emerald-400",
+    badge: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400",
+  },
+  [MarkerCategory.BURIAL_PLACE]: {
+    bg: "bg-slate-500",
+    text: "text-slate-600 dark:text-slate-400",
+    badge: "bg-slate-500/10 text-slate-600 dark:bg-slate-500/20 dark:text-slate-400",
+  },
+  [MarkerCategory.WORKING_PLACE]: {
+    bg: "bg-blue-500",
+    text: "text-blue-600 dark:text-blue-400",
+    badge: "bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400",
+  },
+  [MarkerCategory.EDUCATION_RECEIVED]: {
+    bg: "bg-purple-500",
+    text: "text-purple-600 dark:text-purple-400",
+    badge: "bg-purple-500/10 text-purple-600 dark:bg-purple-500/20 dark:text-purple-400",
+  },
+  [MarkerCategory.EDUCATION_GIVEN]: {
+    bg: "bg-amber-500",
+    text: "text-amber-600 dark:text-amber-400",
+    badge: "bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
+  },
 };
 
-// Sortable Item Component
+// Sortable Item Component with DnD
 interface SortableItemProps {
-  marker: Marker;
+  marker: MarkerData;
   index: number;
   onRemove: (markerId: string) => void;
 }
@@ -111,140 +149,165 @@ function SortableItem({ marker, index, onRemove }: SortableItemProps) {
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
+    opacity: isDragging ? 0.4 : 1,
+  };
+
+  const catStyle = categoryColors[marker.category] || {
+    badge: "bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300",
   };
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-3 p-3 hover:dark:bg-white/10 hover:bg-black/10 ${
-        isDragging ? 'z-50' : ''
+      className={`group flex items-center justify-between gap-3 rounded-2xl border-2 border-black/5 bg-black/5 p-3 transition-all dark:border-white/5 dark:bg-white/5 hover:border-black/10 dark:hover:border-white/10 ${
+        isDragging ? "z-50 shadow-xl ring-2 ring-blue-500" : ""
       }`}
     >
-      <div
-        {...attributes}
-        {...listeners}
-        className="cursor-grab active:cursor-grabbing dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-black transition-colors"
-      >
-        <GripVertical className="w-4 h-4" />
-      </div>
-      
-      <div className="w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center text-xs font-bold">
-        {index + 1}
-      </div>
-      
-      <div className="w-8 h-8 relative">
-        <Image
-          src={categoryIcons[marker.category].options.iconUrl}
-          alt={marker.category}
-          className="w-full h-full"
-          width={32}
-          height={32}
-        />
-      </div>
-      
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="font-medium dark:text-white truncate">{marker.title}</span>
-          <span className={`text-xs px-2 py-1 dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 rounded-md font-medium`}>
-            {categoryLabels[marker.category]}
-          </span>
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        {/* Drag Handle */}
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          className="cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
+          title="Sıralamak için sürükleyin"
+        >
+          <GripVertical size={16} />
+        </button>
+
+        {/* Index Badge */}
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-blue-600 font-bold text-white text-xs shadow-sm">
+          {index + 1}
         </div>
-        <p className="text-xs dark:text-neutral-400 text-neutral-500 truncate">{marker.description}</p>
+
+        {/* Info */}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h5 className="text-xs font-bold text-neutral-900 dark:text-white truncate">
+              {marker.title}
+            </h5>
+            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold ${catStyle.badge}`}>
+              {categoryLabels[marker.category]}
+            </span>
+          </div>
+          {marker.description && (
+            <p className="text-[11px] text-neutral-500 line-clamp-1 mt-0.5">
+              {marker.description}
+            </p>
+          )}
+        </div>
       </div>
-      
-      <Button
+
+      {/* Remove Button */}
+      <button
         type="button"
-        variant="ghost"
-        size="sm"
         onClick={() => onRemove(marker.id)}
-        className="text-red-400 hover:text-red-300 hover:bg-red-500/20 p-1 h-auto"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-neutral-400 transition-all hover:bg-red-500/10 hover:text-red-600 active:scale-95"
+        title="Rotadan Çıkar"
       >
-        <Cross className="w-4 h-4" />
-      </Button>
+        <Trash2 size={13} />
+      </button>
     </div>
   );
+}
+
+// Auto map bounds helper
+function MapBounds({ markers }: { markers: MarkerData[] }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (markers && markers.length > 0) {
+      const bounds = L.latLngBounds(markers.map((m) => [m.lat, m.lng]));
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    }
+  }, [markers, map]);
+
+  return null;
 }
 
 export default function CreateRoutePage() {
   const router = useRouter();
   const { toast } = useToast();
-  const [markers, setMarkers] = useState<Marker[]>([]);
-  const [selectedMarkers, setSelectedMarkers] = useState<Marker[]>([]);
+  const [markers, setMarkers] = useState<MarkerData[]>([]);
+  const [selectedMarkers, setSelectedMarkers] = useState<MarkerData[]>([]);
   const [formData, setFormData] = useState<RouteFormData>({
-    title: '',
-    description: '',
+    title: "",
+    description: "",
     markerIds: [],
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<MarkerCategory[]>([]);
   const [showFilters, setShowFilters] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [viewMode, setViewMode] = useState<"map" | "list">("map");
+  const [isSmartRouteModalOpen, setIsSmartRouteModalOpen] = useState(false);
 
   // DnD Sensors
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
 
-  // Filtrelenmiş markerları hesapla
+  // Filtered markers
   const filteredMarkers = useMemo(() => {
-    return markers.filter(marker => {
-      const matchesSearch = 
+    return markers.filter((marker) => {
+      const matchesSearch =
         marker.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         marker.description.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesCategory = selectedCategories.length === 0 || 
+
+      const matchesCategory =
+        selectedCategories.length === 0 ||
         selectedCategories.includes(marker.category);
-      
+
       return matchesSearch && matchesCategory;
     });
   }, [markers, searchQuery, selectedCategories]);
 
-  const [isSmartRouteModalOpen, setIsSmartRouteModalOpen] = useState(false);
-
+  // Fetch markers on mount
   useEffect(() => {
-    // API'den işaretçileri çek
     const fetchMarkers = async () => {
       try {
         setIsLoading(true);
-        const response = await fetch('/api/markers');
+        const response = await fetch("/api/markers");
         const data = await response.json();
         setMarkers(data);
 
         // Check if there is an AI suggested route in sessionStorage
-        const savedAiRoute = sessionStorage.getItem('ai_suggested_route');
+        const savedAiRoute = sessionStorage.getItem("ai_suggested_route");
         if (savedAiRoute) {
           try {
             const parsed = JSON.parse(savedAiRoute);
             if (parsed.title) {
               setFormData({
                 title: parsed.title.slice(0, 30),
-                description: parsed.description || '',
+                description: parsed.description || "",
                 markerIds: parsed.markerIds || [],
               });
               const matched = (parsed.markerIds || [])
-                .map((id: string) => data.find((m: Marker) => m.id === id))
-                .filter(Boolean) as Marker[];
+                .map((id: string) => data.find((m: MarkerData) => m.id === id))
+                .filter(Boolean) as MarkerData[];
               setSelectedMarkers(matched);
               toast({
-                title: '✨ AI Rota Önerisi Yüklendi',
+                title: "✨ AI Rota Önerisi Yüklendi",
                 description: `"${parsed.title}" rotası ${matched.length} durakla forma başarıyla aktarıldı.`,
               });
             }
           } catch (err) {
-            console.error('Failed to parse AI route from sessionStorage:', err);
+            console.error("Failed to parse AI route from sessionStorage:", err);
           } finally {
-            sessionStorage.removeItem('ai_suggested_route');
+            sessionStorage.removeItem("ai_suggested_route");
           }
         }
       } catch (error) {
-        console.error('İşaretçiler çekilirken hata oluştu:', error);
+        console.error("İşaretçiler çekilirken hata oluştu:", error);
         toast({
           title: "Hata",
           description: "İşaretçiler yüklenirken bir hata oluştu.",
@@ -259,15 +322,15 @@ export default function CreateRoutePage() {
   }, [toast]);
 
   const toggleCategoryFilter = (category: MarkerCategory) => {
-    setSelectedCategories(prev => 
-      prev.includes(category) 
-        ? prev.filter(c => c !== category)
+    setSelectedCategories((prev) =>
+      prev.includes(category)
+        ? prev.filter((c) => c !== category)
         : [...prev, category]
     );
   };
 
   const clearAllFilters = () => {
-    setSearchQuery('');
+    setSearchQuery("");
     setSelectedCategories([]);
   };
 
@@ -280,78 +343,117 @@ export default function CreateRoutePage() {
         const newIndex = items.findIndex((item) => item.id === over?.id);
 
         const reorderedItems = arrayMove(items, oldIndex, newIndex);
-        
-        // formData'yı da güncelle
-        setFormData(prev => ({
+
+        setFormData((prev) => ({
           ...prev,
-          markerIds: reorderedItems.map(item => item.id)
+          markerIds: reorderedItems.map((item) => item.id),
         }));
-        
+
         return reorderedItems;
       });
     }
   };
 
   const removeMarkerFromRoute = (markerId: string) => {
-    setSelectedMarkers(prev => prev.filter(m => m.id !== markerId));
-    setFormData(prev => ({
+    setSelectedMarkers((prev) => prev.filter((m) => m.id !== markerId));
+    setFormData((prev) => ({
       ...prev,
-      markerIds: prev.markerIds.filter(id => id !== markerId)
+      markerIds: prev.markerIds.filter((id) => id !== markerId),
     }));
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const toggleMarkerSelection = (marker: Marker) => {
-    if (selectedMarkers.some(m => m.id === marker.id)) {
-      setSelectedMarkers(selectedMarkers.filter(m => m.id !== marker.id));
-      setFormData(prev => ({
+  const toggleMarkerSelection = (marker: MarkerData) => {
+    if (selectedMarkers.some((m) => m.id === marker.id)) {
+      setSelectedMarkers((prev) => prev.filter((m) => m.id !== marker.id));
+      setFormData((prev) => ({
         ...prev,
-        markerIds: prev.markerIds.filter(id => id !== marker.id)
+        markerIds: prev.markerIds.filter((id) => id !== marker.id),
       }));
     } else {
-      setSelectedMarkers([...selectedMarkers, marker]);
-      setFormData(prev => ({
+      setSelectedMarkers((prev) => [...prev, marker]);
+      setFormData((prev) => ({
         ...prev,
-        markerIds: [...prev.markerIds, marker.id]
+        markerIds: [...prev.markerIds, marker.id],
       }));
     }
   };
 
+  // Distance calculation
+  const totalDistance = useMemo(() => {
+    if (selectedMarkers.length < 2) return 0;
+    let distance = 0;
+    for (let i = 0; i < selectedMarkers.length - 1; i++) {
+      const m1 = selectedMarkers[i];
+      const m2 = selectedMarkers[i + 1];
+      const R = 6371; // km
+      const dLat = ((m2.lat - m1.lat) * Math.PI) / 180;
+      const dLng = ((m2.lng - m1.lng) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((m1.lat * Math.PI) / 180) *
+          Math.cos((m2.lat * Math.PI) / 180) *
+          Math.sin(dLng / 2) *
+          Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      distance += R * c;
+    }
+    return distance;
+  }, [selectedMarkers]);
+
+  // Duration text
+  const estimatedDurationText = useMemo(() => {
+    if (selectedMarkers.length < 2) return "--";
+    const totalMinutes = Math.ceil(totalDistance * 3); // ~3 min per km avg
+    const hours = Math.floor(totalMinutes / 60);
+    const remainingMinutes = totalMinutes % 60;
+    if (hours > 0) {
+      return `~${hours} sa ${remainingMinutes > 0 ? `${remainingMinutes} dk` : ""}`;
+    }
+    return `~${totalMinutes} dk`;
+  }, [selectedMarkers.length, totalDistance]);
+
+  const polylinePositions = useMemo(() => {
+    return selectedMarkers.map((m) => [m.lat, m.lng]);
+  }, [selectedMarkers]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (selectedMarkers.length < 2) {
       toast({
-        title: "Yetersiz işaretçi",
-        description: "Lütfen en az 2 işaretçi seçin.",
+        title: "Yetersiz durak",
+        description: "Lütfen rotanızı oluşturmak için en az 2 durak seçin.",
         variant: "destructive",
       });
       return;
     }
-    
+
+    if (!formData.title.trim()) {
+      toast({
+        title: "Başlık gerekli",
+        description: "Lütfen rotanız için bir başlık girin.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/routes', {
-        method: 'POST',
+      const response = await fetch("/api/routes", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify(formData),
       });
 
       if (response.ok) {
         toast({
-          title: "Rota başarıyla oluşturuldu!",
-          description: `"${formData.title}" rotası ${selectedMarkers.length} durakla başarıyla kaydedildi.`,
+          title: "🎉 Rota başarıyla oluşturuldu!",
+          description: `"${formData.title}" rotası ${selectedMarkers.length} durakla kaydedildi.`,
         });
-        
-        router.push('/harita/rotalar');
-
+        router.push("/harita/rotalar");
       } else {
         const error = await response.json();
         toast({
@@ -361,7 +463,7 @@ export default function CreateRoutePage() {
         });
       }
     } catch (error) {
-      console.error('Rota oluşturulurken hata oluştu:', error);
+      console.error("Rota oluşturulurken hata oluştu:", error);
       toast({
         title: "Bağlantı hatası",
         description: "Rota oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.",
@@ -371,597 +473,605 @@ export default function CreateRoutePage() {
       setIsSubmitting(false);
     }
   };
-  // Rota çizgisi için pozisyonları oluştur
-  const polylinePositions = selectedMarkers.map(marker => [marker.lat, marker.lng]);
-
-  // Toplam mesafeyi hesapla (yaklaşık)
-  const calculateTotalDistance = () => {
-    if (selectedMarkers.length < 2) return 0;
-    
-    let totalDistance = 0;
-    for (let i = 0; i < selectedMarkers.length - 1; i++) {
-      const marker1 = selectedMarkers[i];
-      const marker2 = selectedMarkers[i + 1];
-      
-      // Haversine formülü kullanarak yaklaşık mesafe hesapla
-      const R = 6371; // Dünya'nın yarıçapı (km)
-      const dLat = (marker2.lat - marker1.lat) * Math.PI / 180;
-      const dLng = (marker2.lng - marker1.lng) * Math.PI / 180;
-      const a = 
-        Math.sin(dLat/2) * Math.sin(dLat/2) +
-        Math.cos(marker1.lat * Math.PI / 180) * Math.cos(marker2.lat * Math.PI / 180) * 
-        Math.sin(dLng/2) * Math.sin(dLng/2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      const distance = R * c;
-      
-      totalDistance += distance;
-    }
-    
-    return totalDistance;
-  };
-
-  const totalDistance = calculateTotalDistance();
-
-function MapBounds({ markers }: { markers: Marker[] }) {
-  const map = useMap();
-  
-  useEffect(() => {
-    if (markers && markers.length > 0) {
-      const bounds = L.latLngBounds(markers.map(marker => [marker.lat, marker.lng]));
-      map.fitBounds(bounds, { padding: [50, 50] });
-    }
-  }, [markers, map]);
-  
-  return null;
-}
 
   return (
-    <div className="pb-24">
-      <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 w-full">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen pb-24 pt-4">
+      <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10">
+        {/* Navigation Breadcrumb Bar */}
+        <PageBreadcrumb
+          backHref="/harita/rotalar"
+          backTitle="Rotalara Dön"
+          className="mb-6 w-full"
+          items={[
+            { label: "Harita", href: "/harita" },
+            { label: "Rotalar", href: "/harita/rotalar" },
+            { label: "Rota Oluştur", isCurrent: true },
+          ]}
+          actions={
             <button
-              onClick={() => router.back()}
               type="button"
-              className="flex items-center justify-center w-12 h-12 rounded-xl bg-blue-500 hover:bg-blue-600 transition-colors"
+              onClick={() => setIsSmartRouteModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-500/20 transition-all hover:from-blue-700 hover:to-indigo-700 active:scale-95"
             >
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
+              <Sparkles size={14} />
+              <span>AI Rota Önerisi Al</span>
             </button>
-            <div>
-              <h4 className="text-4xl font-semibold dark:text-white mb-2">Rota Oluştur</h4>
-            </div>
-          </div>
+          }
+        />
 
-          <Button
-            type="button"
-            onClick={() => setIsSmartRouteModalOpen(true)}
-            className="rounded-2xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium shadow-lg shadow-blue-500/20 px-5 py-6 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
-          >
-            <Sparkles className="w-5 h-5 mr-2" />
-            AI Rota Önerisi Al
-          </Button>
-        </div>
-      
-        <form onSubmit={handleSubmit} className="w-full space-y-8">
-          {/* Route Info and Markers in Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-            
-            {/* Form Alanları */}
-            <div className='lg:col-span-1 flex flex-col'>
-              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 flex flex-col flex-1">
-                <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                  Rota Bilgileri
-                </h3>
-                
-                <div className="space-y-4">
-                  <div>
-                    <label htmlFor="title" className="block font-medium dark:text-neutral-400 text-neutral-500 mb-2">
-                      Rota Başlığı
-                      <span className="text-xs ml-2 px-2 py-1 dark:bg-white/5 bg-black/5 rounded-md">
-                        {30 - (formData.title?.length || 0)} karakter kaldı
-                      </span>
+        {/* STUDIO LAYOUT: Left (Controls & Stops) | Right (Interactive Map/List Canvas) */}
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+          {/* LEFT PANEL: 5 Columns on Large Screens */}
+          <div className="lg:col-span-5 flex flex-col gap-5">
+            {/* Card 1: Route Info */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6 shadow-sm"
+            >
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-neutral-900 dark:text-white">
+                <Compass size={16} className="text-blue-500" />
+                Rota Bilgileri
+              </h3>
+
+              <div className="space-y-4">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="title" className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                      Rota Başlığı <span className="text-red-500">*</span>
                     </label>
-                    <Input
-                      type="text"
-                      id="title"
-                      name="title"
-                      required
-                      value={formData.title}
-                      onChange={(e) => {
-                        if (e.target.value.length <= 30) {
-                          handleInputChange(e);
-                        }
-                      }}
-                      maxLength={30}
-                      placeholder="Örn: Nazım Hikmet'in İstanbul'u"
-                      className="dark:bg-white/5 bg-black/5  dark:text-white placeholder:dark:text-neutral-400 placeholder:text-neutral-500"
-                    />
+                    <span className="text-[10px] font-semibold text-neutral-400">
+                      {formData.title.length}/30
+                    </span>
                   </div>
-
-                  <div>
-                    <label htmlFor="description" className="block font-medium dark:text-neutral-400 text-neutral-500 mb-2">
-                      Rota Açıklaması
-                      <span className="text-xs ml-2 px-2 py-1 dark:bg-white/5 bg-black/5 rounded-md">
-                        {300 - (formData.description?.length || 0)} karakter kaldı
-                      </span>
-                    </label>
-                    <textarea
-                      id="description"
-                      name="description"
-                      rows={6}
-                      value={formData.description}
-                      onChange={(e) => {
-                        if (e.target.value.length <= 300) {
-                          handleInputChange(e);
-                        }
-                      }}
-                      maxLength={300}
-                      placeholder="Bu rota hakkında kısa bir açıklama yazın..."
-                      className="w-full rounded-lg dark:bg-white/5 bg-black/5 dark:text-white placeholder:dark:text-neutral-400 placeholder:text-neutral-500 p-3 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                    />
-                  </div>
-
-                  <div>
-                    <h4 className="font-medium dark:text-neutral-400 text-neutral-500 mb-2">Seçilen Duraklar:</h4>
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-xs px-2 py-1 bg-blue-500 text-white rounded-md font-medium">
-                        {selectedMarkers.length} durak
-                      </span>
-                      {selectedMarkers.length > 1 && (
-                        <span className="text-xs dark:text-neutral-400 text-neutral-500">Sürükleyerek sıralayın</span>
-                      )}
-                    </div>
-                  </div>
+                  <input
+                    id="title"
+                    type="text"
+                    required
+                    maxLength={30}
+                    value={formData.title}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, title: e.target.value }))}
+                    placeholder="Örn: Ahmet Hamdi Tanpınar Huzur Rotası"
+                    className="rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-2.5 text-xs font-semibold outline-none transition-colors focus:border-blue-500/50 dark:border-white/5 dark:bg-white/5"
+                  />
                 </div>
 
-                <div className="mt-6 flex-1 flex flex-col">
-                  <ScrollArea className="h-72 w-full rounded-lg dark:bg-white/5 bg-black/5">
-                    {selectedMarkers.length > 0 ? (
-                      <DndContext
-                        sensors={sensors}
-                        collisionDetection={closestCenter}
-                        onDragEnd={handleDragEnd}
-                      >
-                        <SortableContext 
-                          items={selectedMarkers.map(m => m.id)} 
-                          strategy={verticalListSortingStrategy}
-                        >
-                          <div className="">
-                            {selectedMarkers.map((marker, index) => (
-                              <SortableItem
-                                key={marker.id}
-                                marker={marker}
-                                index={index}
-                                onRemove={removeMarkerFromRoute}
-                              />
-                            ))}
-                          </div>
-                        </SortableContext>
-                      </DndContext>
-                    ) : (
-                      <div className="text-center py-6 dark:text-neutral-400 text-neutral-500 text-sm">
-                        <MapPin className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                        <p>Henüz durak seçilmedi</p>
-                        <p className="text-xs opacity-75">Sağ panelden durak seçin</p>
-                      </div>
-                    )}
-                  </ScrollArea>
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="description" className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                      Açıklama
+                    </label>
+                    <span className="text-[10px] font-semibold text-neutral-400">
+                      {formData.description.length}/300
+                    </span>
+                  </div>
+                  <textarea
+                    id="description"
+                    rows={3}
+                    maxLength={300}
+                    value={formData.description}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
+                    placeholder="Bu edebi gezi rotasının teması ve hikayesi hakkında kısa bilgi..."
+                    className="resize-none rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-2.5 text-xs leading-relaxed outline-none transition-colors focus:border-blue-500/50 dark:border-white/5 dark:bg-white/5"
+                  />
                 </div>
               </div>
-            </div>
 
-            {/* Marker Seçimi */}
-            <div className='lg:col-span-2 flex flex-col'>
-              <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6 flex flex-col flex-1">
-                <div className="mb-4 flex items-start justify-between">
-                  <div>
-                    <h3 className="text-xl font-semibold">Durak Seçimi</h3>
-                    <p className="dark:text-neutral-400 text-neutral-500 mt-1">
-                      Rotanıza eklemek istediğiniz durakları seçin
-                    </p>
+              {/* Live Route Metrics Summary Bar - Clean white/neutral values */}
+              <div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl border-2 border-black/5 bg-white/60 p-3 dark:border-white/5 dark:bg-black/30 text-center">
+                <div>
+                  <div className="text-sm font-black text-neutral-900 dark:text-white">
+                    {selectedMarkers.length}
                   </div>
-                  <div className="flex items-center dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-xl p-1 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setViewMode('list')}
-                      className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-blue-500 text-white' : 'dark:text-neutral-400 text-neutral-500 hover:dark:bg-white/10 hover:bg-black/10'}`}
-                    >
-                      <LayoutList className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setViewMode('map')}
-                      className={`p-2 rounded-lg transition-all ${viewMode === 'map' ? 'bg-blue-500 text-white' : 'dark:text-neutral-400 text-neutral-500 hover:dark:bg-white/10 hover:bg-black/10'}`}
-                    >
-                      <MapIcon className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <div className="text-[10px] font-bold text-neutral-500">Durak</div>
                 </div>
-                
-                {/* Arama ve Filtreler */}
-                <div className="space-y-4 mb-6">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 dark:text-neutral-400 text-neutral-500 w-4 h-4" />
-                    <Input
-                      type="text"
-                      placeholder="Durak ara..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 dark:text-white placeholder:dark:text-neutral-400 placeholder:text-neutral-500"
-                    />
+                <div className="border-x border-black/5 dark:border-white/5">
+                  <div className="text-sm font-black text-neutral-900 dark:text-white">
+                    {selectedMarkers.length > 1 ? `~${totalDistance.toFixed(1)} km` : "--"}
                   </div>
+                  <div className="text-[10px] font-bold text-neutral-500">Mesafe</div>
+                </div>
+                <div>
+                  <div className="text-sm font-black text-neutral-900 dark:text-white">
+                    {estimatedDurationText}
+                  </div>
+                  <div className="text-[10px] font-bold text-neutral-500">Tahmini Süre</div>
+                </div>
+              </div>
+            </motion.div>
 
-                  <div className="flex items-center justify-between">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowFilters(!showFilters)}
-                      className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 dark:text-white hover:dark:bg-white/10 hover:bg-black/10"
+            {/* Card 2: Selected Stops DnD List */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.08 }}
+              className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6 flex flex-col shadow-sm"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-900 dark:text-white">
+                    <RouteIcon size={16} className="text-blue-500" />
+                    Seçilen Duraklar ({selectedMarkers.length})
+                  </h3>
+                  <p className="text-[11px] text-neutral-500 mt-0.5">
+                    {selectedMarkers.length > 1
+                      ? "Durakların sırasını değiştirmek için sürükleyin."
+                      : "Haritadan veya sağdaki listeden durak seçin."}
+                  </p>
+                </div>
+                {selectedMarkers.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedMarkers([]);
+                      setFormData((prev) => ({ ...prev, markerIds: [] }));
+                    }}
+                    className="text-[11px] font-bold text-neutral-400 hover:text-red-500 transition-colors"
+                  >
+                    Tümünü Temizle
+                  </button>
+                )}
+              </div>
+
+              {/* Stops List */}
+              <ScrollArea className="h-[280px] pr-2">
+                {selectedMarkers.length > 0 ? (
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={selectedMarkers.map((m) => m.id)}
+                      strategy={verticalListSortingStrategy}
                     >
-                      <Filter className="w-4 h-4 mr-2" />
-                      Kategoriler <span className='ml-1'>{showFilters ? '△' : '▽'}</span>
-                    </Button>
-                    {(searchQuery || selectedCategories.length > 0) && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={clearAllFilters}
-                        className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 dark:text-white hover:dark:bg-white/10 hover:bg-black/10"
-                      >
-                        Temizle
-                      </Button>
-                    )}
-                  </div>
-
-                  {showFilters && (
-                    <div className="space-y-3">
-                      <div className="flex flex-wrap gap-2">
-                        {Object.values(MarkerCategory).map((category) => (
-                          <button
-                            key={category}
-                            onClick={() => toggleCategoryFilter(category)}
-                            className={`text-xs px-3 py-2 rounded-md font-medium transition-colors ${
-                              selectedCategories.includes(category) 
-                                ? `bg-blue-500 text-white` 
-                                : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 hover:dark:bg-white/10 hover:bg-black/10'
-                            }`}
-                          >
-                            {categoryLabels[category]}
-                          </button>
+                      <div className="flex flex-col gap-2">
+                        {selectedMarkers.map((marker, index) => (
+                          <SortableItem
+                            key={marker.id}
+                            marker={marker}
+                            index={index}
+                            onRemove={removeMarkerFromRoute}
+                          />
                         ))}
                       </div>
+                    </SortableContext>
+                  </DndContext>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 mb-2">
+                      <MapPin size={22} />
                     </div>
+                    <h5 className="text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                      Henüz durak eklenmedi
+                    </h5>
+                    <p className="mt-1 text-[11px] text-neutral-400 max-w-[220px]">
+                      Sağdaki harita veya listeden durakların üzerine tıklayarak ekleyin.
+                    </p>
+                  </div>
+                )}
+              </ScrollArea>
+
+              {/* Actions & Status Bar */}
+              <div className="mt-5 border-t border-black/5 pt-4 dark:border-white/5">
+                <div className="mb-3 flex items-center justify-between text-xs">
+                  {selectedMarkers.length < 2 ? (
+                    <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold">
+                      <AlertCircle size={14} />
+                      En az 2 durak seçmelisiniz
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                      <CheckCircle2 size={14} />
+                      Rota kaydedilmeye hazır
+                    </span>
                   )}
                 </div>
 
-                
-                {/* Marker Listesi / Harita */}
-                {viewMode === 'map' ? (
-                  <div className="h-96 rounded-xl overflow-hidden relative">
-                    {isLoading ? (
-                      <div className="flex items-center justify-center h-full dark:bg-white/5 bg-black/5 rounded-xl">
-                        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                      </div>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => router.back()}
+                    className="rounded-2xl bg-black/5 px-4 py-2.5 text-xs font-bold text-neutral-700 dark:bg-white/5 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all"
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || selectedMarkers.length < 2 || !formData.title.trim()}
+                    className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? (
+                      <Loader2 size={14} className="animate-spin" />
                     ) : (
-                      <>
-                        <MapContainer
-                          center={[41.15, 29]}
-                          zoom={10}
-                          style={{ height: '100%', width: '100%' }}
-                          className="rounded-xl"
-                        >
-                          <TileLayer
-                            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
-                            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                          />
-                          <MapBounds markers={filteredMarkers.length > 0 ? filteredMarkers : markers} />
-                          {filteredMarkers.map((marker) => {
-                            const isSelected = selectedMarkers.some(m => m.id === marker.id);
-                            const selectedIndex = selectedMarkers.findIndex(m => m.id === marker.id);
-                            return (
-                              <Marker
-                                key={marker.id}
-                                position={[marker.lat, marker.lng]}
-                                icon={isSelected
-                                  ? L.divIcon({
-                                      className: 'custom-route-marker',
-                                      html: `<div style="background-color:#3B82F6; color:white; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-weight:bold; border:2px solid white; font-size:12px">${selectedIndex + 1}</div>`,
-                                      iconSize: [28, 28],
-                                      iconAnchor: [14, 14],
-                                    })
-                                  : categoryIcons[marker.category]
-                                }
-                                eventHandlers={{ click: () => toggleMarkerSelection(marker) }}
-                              >
-                                <Tooltip permanent direction="bottom" offset={[0, 10]} className="leaflet-marker-label">
-                                  {marker.title}
-                                </Tooltip>
-                              </Marker>
-                            );
-                          })}
-                        </MapContainer>
-                        <div className="absolute bottom-3 left-3 z-[1000] bg-white/90 dark:bg-black/80 text-xs px-3 py-1.5 rounded-lg text-neutral-600 dark:text-neutral-300 shadow pointer-events-none">
-                          Markerlere tıklayarak durak ekle / çıkar
-                        </div>
-                      </>
+                      <Check size={14} />
+                    )}
+                    <span>Rotayı Kaydet ({selectedMarkers.length} Durak)</span>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* RIGHT PANEL: 7 Columns - Interactive Map & Search Canvas */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.12 }}
+            className="lg:col-span-7 flex flex-col gap-4"
+          >
+            <div className="relative overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 shadow-sm">
+              {/* Studio Floating Header / Toolbar */}
+              <div className="p-4 sm:p-5 border-b border-black/5 dark:border-white/5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {/* Search Bar */}
+                  <div className="relative flex-1">
+                    <Search
+                      size={14}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Durak adı veya açıklama ile ara..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full rounded-2xl border-2 border-black/5 bg-white/60 dark:bg-black/40 py-2 pl-9 pr-3 text-xs font-semibold outline-none transition-colors focus:border-blue-500 dark:border-white/5"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery("")}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                      >
+                        <X size={13} />
+                      </button>
                     )}
                   </div>
-                ) : (
-                <div className="space-y-4 max-h-96 overflow-y-auto">
-                  {isLoading ? (
-                    <div className="space-y-3">
-                      {[...Array(6)].map((_, i) => (
-                        <div key={i} className="animate-pulse">
-                          <div className="dark:bg-white/5 bg-black/5 rounded-lg p-4 flex items-center gap-3">
-                            <div className="w-10 h-10 dark:bg-white/20 bg-black/20 rounded-full"></div>
-                            <div className="flex-1 space-y-2">
-                              <div className="h-4 dark:bg-white/20 bg-black/20 rounded w-3/4"></div>
-                              <div className="h-3 dark:bg-white/10 bg-black/10 rounded w-1/2"></div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
+
+                  {/* Filter & View Mode Toggles */}
+                  <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowFilters(!showFilters)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-bold transition-all ${
+                        showFilters || selectedCategories.length > 0
+                          ? "border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                          : "border-black/5 bg-white/60 text-neutral-700 hover:bg-white dark:border-white/5 dark:bg-black/40 dark:text-neutral-300 dark:hover:bg-black/60"
+                      }`}
+                    >
+                      <Filter size={13} />
+                      <span>Kategoriler</span>
+                      {selectedCategories.length > 0 && (
+                        <span className="rounded-full bg-blue-600 px-1.5 text-[9px] text-white">
+                          {selectedCategories.length}
+                        </span>
+                      )}
+                    </button>
+
+                    {/* Map / List View Switcher - Always with text labels & justify between on mobile */}
+                    <div className="flex items-center rounded-xl border-2 border-black/5 bg-white/60 p-0.5 dark:border-white/5 dark:bg-black/40">
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("map")}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                          viewMode === "map"
+                            ? "bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900"
+                            : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                        }`}
+                        title="Harita Görünümü"
+                      >
+                        <MapIcon size={13} />
+                        <span>Harita</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setViewMode("list")}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                          viewMode === "list"
+                            ? "bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900"
+                            : "text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+                        }`}
+                        title="Liste Görünümü"
+                      >
+                        <LayoutList size={13} />
+                        <span>Liste</span>
+                      </button>
                     </div>
-                  ) : filteredMarkers.length > 0 ? (
-                    <div className="space-y-4">
-                      {filteredMarkers.map((marker) => {
-                        const isSelected = selectedMarkers.some(m => m.id === marker.id);
+                  </div>
+                </div>
+
+                {/* Filter Pills */}
+                {showFilters && (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t border-black/5 dark:border-white/5">
+                    {Object.values(MarkerCategory).map((cat) => {
+                      const isSelected = selectedCategories.includes(cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => toggleCategoryFilter(cat)}
+                          className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all ${
+                            isSelected
+                              ? "bg-blue-600 text-white shadow-sm"
+                              : "bg-black/5 text-neutral-600 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-400 dark:hover:bg-white/10"
+                          }`}
+                        >
+                          {categoryLabels[cat]}
+                        </button>
+                      );
+                    })}
+                    {selectedCategories.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategories([])}
+                        className="rounded-xl px-2 py-1 text-[10px] font-bold text-red-500 hover:bg-red-500/10 transition-colors"
+                      >
+                        Sıfırla
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* VIEW 1: Interactive Map Canvas */}
+              {viewMode === "map" ? (
+                <div className="relative h-[560px] sm:h-[620px] w-full">
+                  {isLoading ? (
+                    <div className="flex h-full w-full items-center justify-center bg-black/5 dark:bg-white/5">
+                      <div className="flex flex-col items-center gap-2">
+                        <Loader2 size={24} className="animate-spin text-blue-500" />
+                        <span className="text-xs font-semibold text-neutral-400">Harita yükleniyor...</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <MapContainer
+                        center={[41.015, 28.979]}
+                        zoom={11}
+                        style={{ height: "100%", width: "100%" }}
+                        className="z-0"
+                      >
+                        <TileLayer
+                          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        />
+
+                        <MapBounds
+                          markers={
+                            selectedMarkers.length > 0
+                              ? selectedMarkers
+                              : filteredMarkers.length > 0
+                              ? filteredMarkers
+                              : markers
+                          }
+                        />
+
+                        {/* All filtered markers on map */}
+                        {filteredMarkers.map((marker) => {
+                          const isSelected = selectedMarkers.some((m) => m.id === marker.id);
+                          const selectedIndex = selectedMarkers.findIndex((m) => m.id === marker.id);
+                          const cat = categoryColors[marker.category] || {
+                            badge: "bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300",
+                          };
+
+                          return (
+                            <Marker
+                              key={marker.id}
+                              position={[marker.lat, marker.lng]}
+                              icon={
+                                isSelected
+                                  ? L.divIcon({
+                                      className: "custom-route-marker",
+                                      html: `<div style="background-color:#2563EB; color:white; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-weight:bold; border:2.5px solid white; box-shadow:0 4px 14px rgba(37,99,235,0.45); font-size:12px">${
+                                        selectedIndex + 1
+                                      }</div>`,
+                                      iconSize: [30, 30],
+                                      iconAnchor: [15, 15],
+                                    })
+                                  : categoryIcons[marker.category]
+                              }
+                              eventHandlers={{
+                                click: () => toggleMarkerSelection(marker),
+                              }}
+                            >
+                              <Popup closeButton={false} offset={[0, -8]}>
+                                <div className="p-3.5 flex flex-col gap-2.5 min-w-[220px] max-w-[260px] text-neutral-900 dark:text-white">
+                                  {/* Top Category Badge & Order status */}
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${cat.badge}`}>
+                                      {categoryLabels[marker.category]}
+                                    </span>
+                                    {isSelected ? (
+                                      <span className="flex items-center gap-1 rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-black text-white shadow-sm shadow-blue-500/20">
+                                        Durak #{selectedIndex + 1}
+                                      </span>
+                                    ) : (
+                                      <span className="text-[10px] font-medium text-neutral-400">
+                                        Rotada değil
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {/* Title & Description */}
+                                  <div>
+                                    <h4 className="text-xs font-bold text-neutral-900 dark:text-white leading-snug">
+                                      {marker.title}
+                                    </h4>
+                                    {marker.description && (
+                                      <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-2 leading-relaxed">
+                                        {marker.description}
+                                      </p>
+                                    )}
+                                  </div>
+
+                                  {/* Action Button */}
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleMarkerSelection(marker)}
+                                    className={`mt-1 flex items-center justify-center gap-1.5 w-full py-1.5 text-xs font-bold rounded-xl transition-all active:scale-95 shadow-sm ${
+                                      isSelected
+                                        ? "bg-red-500/10 text-red-600 hover:bg-red-500/20 dark:bg-red-500/20 dark:text-red-400"
+                                        : "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-500/20"
+                                    }`}
+                                  >
+                                    {isSelected ? (
+                                      <>
+                                        <Trash2 size={12} />
+                                        <span>Rotadan Çıkar</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Plus size={12} />
+                                        <span>Rotaya Ekle</span>
+                                      </>
+                                    )}
+                                  </button>
+                                </div>
+                              </Popup>
+                            </Marker>
+                          );
+                        })}
+
+                        {/* Dynamic Polyline */}
+                        {selectedMarkers.length > 1 && (
+                          <Polyline
+                            positions={polylinePositions as [number, number][]}
+                            color="#2563EB"
+                            weight={4}
+                            opacity={0.85}
+                            dashArray="8, 6"
+                          />
+                        )}
+                      </MapContainer>
+
+                      {/* Map Bottom Info Pills */}
+                      <div className="absolute bottom-3 left-3 z-[1000] rounded-xl bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md px-3 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 shadow-lg border border-black/5 dark:border-white/10 pointer-events-none">
+                        💡 İşaretçilere tıklayarak anında rotaya ekleyin veya çıkarın.
+                      </div>
+
+                      <div className="absolute bottom-3 right-3 z-[1000] rounded-xl bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md px-3 py-1.5 text-[11px] font-bold text-neutral-700 dark:text-neutral-300 shadow-lg border border-black/5 dark:border-white/10 pointer-events-none">
+                        {filteredMarkers.length} Durak Gösteriliyor
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                /* VIEW 2: Marker Cards List */
+                <ScrollArea className="h-[560px] sm:h-[620px] p-4">
+                  {filteredMarkers.length > 0 ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {filteredMarkers.map((marker, index) => {
+                        const isSelected = selectedMarkers.some((m) => m.id === marker.id);
+                        const selectedIndex = selectedMarkers.findIndex((m) => m.id === marker.id);
+                        const cat = categoryColors[marker.category] || {
+                          badge: "bg-black/5 dark:bg-white/10 text-neutral-600",
+                        };
+
                         return (
-                          <div
+                          <motion.div
                             key={marker.id}
-                            className={`cursor-pointer transition-all duration-200 p-4 rounded-xl ${
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.2, delay: Math.min(index * 0.02, 0.25) }}
+                            whileHover={{ y: -2, scale: 1.01 }}
+                            className={`flex flex-col justify-between rounded-2xl border-2 p-3.5 transition-all ${
                               isSelected
-                                ? 'bg-blue-500/20 border-blue-500'
-                                : 'dark:bg-white/5 bg-black/5 '
+                                ? "border-blue-500 bg-blue-500/10 dark:bg-blue-500/15 shadow-sm"
+                                : "border-black/5 bg-white/60 hover:border-black/10 dark:border-white/5 dark:bg-black/40 dark:hover:border-white/10"
                             }`}
-                            onClick={() => toggleMarkerSelection(marker)}
                           >
-                            <div className="flex items-start gap-4">
-                              <div className="w-10 h-10 relative flex-shrink-0">
-                                <Image
-                                  src={categoryIcons[marker.category].options.iconUrl}
-                                  alt={marker.category}
-                                  className="w-full h-full"
-                                  width={40}
-                                  height={40}
-                                />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1">
-                                  <h4 className="font-semibold dark:text-white truncate">{marker.title}</h4>
-                                  <span className={`text-xs px-2 py-1 rounded-md dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 font-medium`}>
+                            <div>
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <div className="relative h-7 w-7 shrink-0">
+                                    <Image
+                                      src={categoryIcons[marker.category].options.iconUrl}
+                                      alt={marker.category}
+                                      fill
+                                      className="object-contain"
+                                    />
+                                  </div>
+                                  <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold ${cat.badge}`}>
                                     {categoryLabels[marker.category]}
                                   </span>
                                 </div>
-                                <p className="text-sm dark:text-neutral-400 text-neutral-500 line-clamp-2">{marker.description}</p>
-                                <div className="flex items-center justify-between mt-2">
-                                  <div className="text-xs dark:text-neutral-400 text-neutral-500">
-                                    {marker.lat.toFixed(4)}, {marker.lng.toFixed(4)}
-                                  </div>
-                                  {isSelected && (
-                                    <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
-                                      <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                      </svg>
-                                    </div>
-                                  )}
-                                </div>
+
+                                {isSelected && (
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-[10px] font-black text-white">
+                                    {selectedIndex + 1}
+                                  </span>
+                                )}
                               </div>
+
+                              <h4 className="mt-2 text-xs font-bold text-neutral-900 dark:text-white line-clamp-1">
+                                {marker.title}
+                              </h4>
+                              {marker.description && (
+                                <p className="mt-1 text-[11px] text-neutral-500 line-clamp-2 leading-relaxed">
+                                  {marker.description}
+                                </p>
+                              )}
                             </div>
-                          </div>
+
+                            <div className="mt-3 flex items-center justify-between border-t border-black/5 pt-2 dark:border-white/5">
+                              <span className="text-[10px] text-neutral-400 font-mono">
+                                {marker.lat.toFixed(3)}, {marker.lng.toFixed(3)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => toggleMarkerSelection(marker)}
+                                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-bold transition-all active:scale-95 ${
+                                  isSelected
+                                    ? "bg-red-500/10 text-red-600 hover:bg-red-500/20"
+                                    : "bg-blue-600 text-white hover:bg-blue-700"
+                                }`}
+                              >
+                                {isSelected ? (
+                                  <>
+                                    <Trash2 size={11} />
+                                    <span>Çıkar</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Plus size={11} />
+                                    <span>Ekle</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </motion.div>
                         );
                       })}
                     </div>
                   ) : (
-                    <div className="text-center py-8 dark:text-neutral-400 text-neutral-500">
-                      <MapPin className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                      {searchQuery || selectedCategories.length > 0 ? (
-                        <div>
-                          <p className="text-lg font-medium mb-2">Arama kriterlerine uygun durak bulunamadı</p>
-                          <p className="text-sm">Farklı anahtar kelimeler deneyin veya filtreleri temizleyin</p>
-                        </div>
-                      ) : (
-                        <div>
-                          <p className="text-lg font-medium mb-2">Henüz durak bulunmuyor</p>
-                          <p className="text-sm">Sistem yöneticisi tarafından duraklar eklenene kadar bekleyin</p>
-                        </div>
+                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-black/5 dark:bg-white/5 text-neutral-400 mb-3">
+                        <MapPin size={24} />
+                      </div>
+                      <h4 className="text-sm font-bold text-neutral-800 dark:text-neutral-200">
+                        Durak bulunamadı
+                      </h4>
+                      <p className="mt-1 text-xs text-neutral-400 max-w-xs">
+                        Arama veya filtre kriterlerinizi değiştirerek tekrar deneyin.
+                      </p>
+                      {(searchQuery || selectedCategories.length > 0) && (
+                        <button
+                          type="button"
+                          onClick={clearAllFilters}
+                          className="mt-3 text-xs font-bold text-blue-500 hover:underline"
+                        >
+                          Filtreleri Temizle
+                        </button>
                       )}
                     </div>
                   )}
-                </div>
-                )}
-              </div>
-            </div>
-
-          {/* Harita Önizleme - grid içinde full width */}
-          <div className="lg:col-span-3">
-          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden">
-            <div className="p-6 dark:border-white/5 border-black/5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-xl font-semibold flex items-center gap-2">
-                    <MapPin className="w-5 h-5" />
-                    Rota Önizleme
-                  </h3>
-                  <p className="dark:text-neutral-400 text-neutral-500 mt-1">
-                    Rotadaki durakların harita üzerindeki konumları ve güzergah
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  {selectedMarkers.length > 0 && (
-                    <span className="text-xs px-2 py-1 bg-blue-500 text-white rounded-md font-medium">
-                      {selectedMarkers.length} durak
-                    </span>
-                  )}
-                  {selectedMarkers.length > 1 && (
-                    <span className="text-xs px-2 py-1 dark:text-green-400 text-green-500 rounded-md font-medium">
-                      ~{totalDistance.toFixed(1)} km
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="p-3 pt-0">
-              <div className="rounded-xl overflow-hidden relative">
-                <MapContainer
-                  center={[41.15, 29]}
-                  zoom={10}
-                  style={{ height: "500px", width: "100%" }}
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkısıyla Edebi Haritam tarafından hazırlandı.'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  
-                  <MapBounds markers={selectedMarkers} />
-                  
-                  {selectedMarkers.map((marker, index) => (
-                    <Marker
-                      key={marker.id}
-                      position={[marker.lat, marker.lng]}
-                      icon={categoryIcons[marker.category]}
-                    >
-                      <Popup>
-                        <div className="p-2 min-w-[200px]">
-                          <div className="flex items-center gap-2 mb-3">
-                            <span className="text-xs px-2 py-1 bg-blue-500 text-white rounded-md font-semibold">
-                              Durak {index + 1}
-                            </span>
-                            <span className={`text-xs px-2 py-1 ${categoryColors[marker.category]} text-white rounded-md`}>
-                              {categoryLabels[marker.category]}
-                            </span>
-                          </div>
-                          <h3 className="font-bold text-lg mb-2">{marker.title}</h3>
-                          <p className="text-sm text-gray-600 mb-3">{marker.description}</p>
-                          {index < selectedMarkers.length - 1 && (
-                            <div className="text-xs text-gray-500 border-t pt-2">
-                              <span className="font-medium">Sonraki durak:</span> {selectedMarkers[index + 1].title}
-                            </div>
-                          )}
-                          {index === selectedMarkers.length - 1 && selectedMarkers.length > 1 && (
-                            <div className="text-xs text-green-600 border-t pt-2 font-medium">
-                              🏁 Rota sonu
-                            </div>
-                          )}
-                        </div>
-                      </Popup>
-                    </Marker>
-                  ))}
-                  
-                  {selectedMarkers.length > 1 && (
-                    <Polyline 
-                      positions={polylinePositions as [number, number][]} 
-                      color="#3b82f6" 
-                      weight={4} 
-                      opacity={0.8} 
-                      dashArray="10, 5"
-                    />
-                  )}
-                </MapContainer>
-                
-                {selectedMarkers.length === 0 && (
-                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
-                    <div className="text-center text-white">
-                      <MapPin className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                      <p className="text-lg font-medium">Harita önizleme için durak seçin</p>
-                      <p className="text-sm opacity-75">En az 2 durak seçerek rotanızı görselleştirin</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-              
-              {/* Rota İstatistikleri */}
-              {selectedMarkers.length > 1 && (
-                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
-                    <div className="text-2xl font-bold text-blue-400">{selectedMarkers.length}</div>
-                    <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Durak</div>
-                  </div>
-                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
-                    <div className="text-2xl font-bold text-green-400">~{totalDistance.toFixed(1)} km</div>
-                    <div className="text-sm dark:text-neutral-400 text-neutral-500">Yaklaşık Mesafe</div>
-                  </div>
-                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3 text-center">
-                    <div className="text-2xl font-bold text-purple-400">
-                      {(() => {
-                        const totalMinutes = Math.ceil(totalDistance * 2);
-                        const hours = Math.floor(totalMinutes / 60);
-                        const days = Math.floor(hours / 24);
-                        const remainingHours = hours % 24;
-                        const remainingMinutes = totalMinutes % 60;
-                        
-                        if (days > 0) {
-                          return `~${days} gün ${remainingHours > 0 ? `${remainingHours} sa` : ''}`;
-                        } else if (hours > 0) {
-                          return `~${hours} sa ${remainingMinutes > 0 ? `${remainingMinutes} dk` : ''}`;
-                        } else {
-                          return `~${totalMinutes} dk`;
-                        }
-                      })()}
-                    </div>
-                    <div className="text-sm dark:text-neutral-400 text-neutral-500">Tahmini Süre</div>
-                  </div>
-                </div>
+                </ScrollArea>
               )}
             </div>
-          </div>
-          </div>
-          </div>
-
-          {/* Form Butonları */}
-          <div className="flex justify-between items-center ">
-            <div className="text-sm dark:text-neutral-400 text-neutral-500 max-md:hidden">
-              {selectedMarkers.length < 2 && (
-                <span className="flex items-center gap-2 text-red-400">
-                  <Cross className="w-4 h-4" />
-                  En az 2 durak seçmelisiniz
-                </span>
-              )}
-              {selectedMarkers.length >= 2 && (
-                <span className="flex items-center gap-2 text-green-400">
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                  Rota oluşturmaya hazır
-                </span>
-              )}
-            </div>
-            
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="default"
-                onClick={() => router.back()}
-                className="dark:bg-white/5 rounded-xl bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 dark:text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
-              >
-                İptal
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitting || selectedMarkers.length < 2 || !formData.title.trim()}
-                className="!bg-blue-600 hover:!bg-blue-700 text-white px-6 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-              >
-                {isSubmitting ? (
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 border-2  border-white border-t-transparent rounded-full animate-spin"></div>
-                    Kaydediliyor...
-                  </div>
-                ) : (
-                  `Rotayı Kaydet (${selectedMarkers.length} durak)`
-                )}
-              </Button>
-            </div>
-          </div>
+          </motion.div>
         </form>
-      </section>
+      </div>
 
       {/* AI Smart Route Modal */}
       <SmartRouteModal
@@ -970,19 +1080,19 @@ function MapBounds({ markers }: { markers: Marker[] }) {
         onPreviewOnMap={(routeData) => {
           setFormData({
             title: routeData.title.slice(0, 30),
-            description: routeData.description || '',
+            description: routeData.description || "",
             markerIds: routeData.markerIds || [],
           });
           const matched = (routeData.markerIds || [])
-            .map((id: string) => markers.find((m: Marker) => m.id === id))
-            .filter(Boolean) as Marker[];
+            .map((id: string) => markers.find((m: MarkerData) => m.id === id))
+            .filter(Boolean) as MarkerData[];
           setSelectedMarkers(matched);
           toast({
-            title: '✨ AI Rota Önerisi Yüklendi',
-            description: `"${routeData.title}" rotası ${matched.length} durakla düzenleyiciye aktarıldı.`,
+            title: "✨ AI Rota Önerisi Yüklendi",
+            description: `"${routeData.title}" rotası ${matched.length} durakla stüdyoya aktarıldı.`,
           });
         }}
       />
     </div>
   );
-}
+}

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { progressDailyTask } from "@/lib/daily-tasks";
+import { progressDailyTask, decrementDailyTask } from "@/lib/daily-tasks";
 import { logActivity } from "@/lib/activity-logger";
 import { AchievementManager } from "@/lib/achievements/manager";
 
@@ -123,6 +123,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ eve
           entityId: eventId,
           entityName: event.title,
         });
+
+        // Daily task rollback
+        try {
+          await decrementDailyTask(userId, "EVENT");
+        } catch (err) {
+          console.error("Error decrementing daily task EVENT:", err);
+        }
       }
     } else {
       const existing = await (prisma as any).communityEventParticipant.findUnique({

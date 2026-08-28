@@ -1483,6 +1483,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                         onChange={(value) => setForm((current) => ({ ...current, content: value || "" }))}
                         height={360}
                         preview="live"
+                        previewOptions={{ breaks: true } as any}
                         hideToolbar={false}
                         enableScroll={true}
                         textareaProps={{

@@ -1163,3 +1163,34 @@
   mask-image: linear-gradient(to right, transparent 0%, black 6px, black calc(100% - 10px), transparent 100%);
   -webkit-mask-image: linear-gradient(to right, transparent 0%, black 6px, black calc(100% - 10px), transparent 100%);
 }
+
+/* Literary Reader Modal Markdown & Poetry Styles */
+.reader-markdown .wmde-markdown {
+  background: transparent !important;
+  font-family: inherit !important;
+  color: inherit !important;
+}
+
+.reader-markdown.reader-poetry .wmde-markdown {
+  text-align: center !important;
+}
+
+.reader-markdown.reader-poetry .wmde-markdown p {
+  text-align: center !important;
+  margin-bottom: 2rem !important; /* Dörtlükler / Kıtalar arası dengeli ve temiz boşluk */
+  line-height: 1.75 !important;   /* Dize/Mısra içi doğal satır aralığı */
+  font-size: 1.05rem !important;
+  color: inherit !important;
+}
+
+.reader-markdown.reader-poetry .wmde-markdown p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.reader-markdown.reader-prose .wmde-markdown p {
+  margin-bottom: 1.25rem !important;
+  line-height: 1.8 !important;
+  text-align: left !important;
+  color: inherit !important;
+}
+

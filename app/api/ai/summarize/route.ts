@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { AI_MODELS } from '@/lib/ai-config';
 
 // OpenRouter API configuration
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
@@ -67,30 +68,45 @@ ${cleanContent.substring(0, 4000)}
 
 Özet:`;
 
-    const response = await fetch(OPENROUTER_API_URL, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://edebiharitam.com.tr',
-        'X-Title': 'Edebi Haritam AI Summarizer'
-      },
-      body: JSON.stringify({
-        model: 'openai/gpt-4o-mini',
-        messages: [
-          { role: 'user', content: prompt }
-        ],
-        max_tokens: Math.floor(maxLength / 2),
-        temperature: 0.3,
-      })
-    });
+    let summary = '';
+    let lastError: any = null;
 
-    if (!response.ok) {
-      throw new Error(`OpenRouter API error: ${response.status}`);
+    for (const model of AI_MODELS) {
+      try {
+        const response = await fetch(OPENROUTER_API_URL, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': 'https://edebiharitam.com.tr',
+            'X-Title': 'Edebi Haritam AI Summarizer'
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'user', content: prompt }
+            ],
+            max_tokens: Math.max(100, Math.floor(maxLength / 2)),
+            temperature: 0.3,
+          })
+        });
+
+        if (!response.ok) continue;
+
+        const data = await response.json();
+        const text = data.choices?.[0]?.message?.content?.trim();
+        if (text) {
+          summary = text;
+          break;
+        }
+      } catch (err) {
+        lastError = err;
+      }
     }
 
-    const data = await response.json();
-    const summary = data.choices[0]?.message?.content || 'Özet oluşturulamadı.';
+    if (!summary) {
+      throw new Error(lastError?.message || 'Özet oluşturulamadı.');
+    }
 
     // Özet çok uzunsa kısalt
     const trimmedSummary = summary.length > maxLength 

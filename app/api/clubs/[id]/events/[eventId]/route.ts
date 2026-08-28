@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { createNotificationsForUsers } from "@/lib/notifications";
+import { createNotificationsForUsers, notifyClubEventStarted } from "@/lib/notifications";
 import { logActivity } from "@/lib/activity-logger";
 
 function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
@@ -66,6 +66,7 @@ async function getManagerAccess(clubId: string, eventId: string, userId: string)
       endsAt: true,
       club: {
         select: {
+          name: true,
           ownerId: true,
           vicePresidentId: true,
           isActive: true,
@@ -172,7 +173,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   }
 }
 
-export async function PATCH(_req: Request, { params }: { params: Promise<{ id: string; eventId: string }> }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string; eventId: string }> }) {
   try {
     const { session, error, status } = await verifyUserSession();
     if (error || !session?.user?.id) {
@@ -183,6 +184,63 @@ export async function PATCH(_req: Request, { params }: { params: Promise<{ id: s
     const userId = session.user.id;
     const access = await getManagerAccess(id, eventId, userId);
     if (!access.ok) return access.response;
+
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      // Body can be empty
+    }
+
+    const action = body?.action === "start" ? "start" : "finish";
+
+    if (action === "start") {
+      const currentStatus = getEventStatus(access.event.startsAt, access.event.endsAt);
+      if (currentStatus === "completed") {
+        return NextResponse.json({ error: "Tamamlanmış etkinlikler başlatılamaz." }, { status: 400 });
+      }
+
+      const now = new Date();
+      let durationMs = 2 * 60 * 60 * 1000;
+      if (access.event.endsAt && access.event.startsAt) {
+        const originalDiff = new Date(access.event.endsAt).getTime() - new Date(access.event.startsAt).getTime();
+        if (originalDiff > 0) durationMs = originalDiff;
+      }
+      const newEndsAt = new Date(now.getTime() + durationMs);
+
+      await (prisma as any).clubEvent.update({
+        where: { id: eventId },
+        data: {
+          startsAt: now,
+          endsAt: newEndsAt,
+        },
+      });
+
+      // Send notifications to all club members
+      await notifyClubEventStarted({
+        clubId: id,
+        clubName: access.event.club?.name,
+        eventId,
+        eventTitle: access.event.title,
+        startedByUserId: userId,
+      });
+
+      // Log the activity
+      await logActivity({
+        userId,
+        action: "USER_CLUB_EVENT_EDIT",
+        entityType: "EVENT",
+        entityId: eventId,
+        entityName: `${access.event.title} (Başlatıldı)`,
+      });
+
+      const updated = await getEventForResponse(eventId, userId);
+      if (!updated) {
+        return NextResponse.json({ error: "Etkinlik bulunamadı." }, { status: 404 });
+      }
+
+      return NextResponse.json({ success: true, event: serializeEvent(updated, userId) });
+    }
 
     if (getEventStatus(access.event.startsAt, access.event.endsAt) !== "ongoing") {
       return NextResponse.json({ error: "Sadece devam eden etkinlikler bitirilebilir." }, { status: 400 });
@@ -201,7 +259,7 @@ export async function PATCH(_req: Request, { params }: { params: Promise<{ id: s
     return NextResponse.json({ success: true, event: serializeEvent(updated, userId) });
   } catch (error) {
     console.error("Club event PATCH error:", error);
-    return NextResponse.json({ error: "Etkinlik bitirilirken bir hata oluştu." }, { status: 500 });
+    return NextResponse.json({ error: "Etkinlik güncellenirken bir hata oluştu." }, { status: 500 });
   }
 }
 

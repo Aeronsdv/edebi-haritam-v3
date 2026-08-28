@@ -11,12 +11,7 @@ const openRouter = new OpenRouter({
   xTitle: 'Edebi Haritam',
 });
 
-const FREE_CHAT_MODELS = [
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'google/gemini-2.0-flash-lite:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-  'deepseek/deepseek-r1-distill-llama-70b:free',
-];
+import { AI_MODELS } from '@/lib/ai-config';
 
 export interface GenreStat {
   genre: string;
@@ -227,7 +222,7 @@ SADECE aşağıdaki JSON nesnesini döndür:
   "aiComment": "..."
 }`;
 
-        for (const model of FREE_CHAT_MODELS) {
+        for (const model of AI_MODELS) {
           try {
             const completion = await Promise.race([
               openRouter.chat.send({
@@ -239,7 +234,7 @@ SADECE aşağıdaki JSON nesnesini döndür:
                 },
               }),
               new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error('Timeout')), 2500)
+                setTimeout(() => reject(new Error('Timeout')), 6000)
               ),
             ]);
 

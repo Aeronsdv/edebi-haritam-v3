@@ -36,11 +36,28 @@ export async function DELETE(
       );
     }
 
+    const likesToDelete = await (prisma as any).communityPostLike.findMany({
+      where: { id: { in: likeIds } },
+      select: { userId: true },
+    });
+
     const deleteResult = await (prisma as any).communityPostLike.deleteMany({
       where: {
         id: { in: likeIds },
       },
     });
+
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      for (const l of likesToDelete) {
+        if (l.userId) {
+          await decrementDailyTask(l.userId, "LIKE");
+        }
+      }
+    } catch (taskErr) {
+      console.error("Daily task decrement error on bulk likes delete:", taskErr);
+    }
 
     return NextResponse.json({
       success: true,

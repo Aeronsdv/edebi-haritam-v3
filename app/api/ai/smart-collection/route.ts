@@ -3,13 +3,7 @@ import { prisma } from "@/lib/prisma";
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 
-const FREE_MODELS = [
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-  'google/gemini-2.0-flash-lite:free',
-  'openai/gpt-oss-20b:free',
-  'meta-llama/llama-3.2-3b-instruct:free',
-];
+import { AI_MODELS } from '@/lib/ai-config';
 
 function cleanAndParseJson(rawText: string): any {
   if (!rawText) return null;
@@ -131,7 +125,7 @@ ${JSON.stringify(formattedArtists.map((a) => ({ id: a.id, name: a.name, bio: a.b
     let aiResultText = '';
 
     if (OPENROUTER_API_KEY) {
-      for (const model of FREE_MODELS) {
+      for (const model of AI_MODELS) {
         try {
           const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
             method: 'POST',

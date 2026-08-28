@@ -1,18 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { OpenRouter } from '@openrouter/sdk';
+import { AI_MODELS } from '@/lib/ai-config';
 
 const openRouter = new OpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
   httpReferer: 'https://edebiharitam.com.tr',
   xTitle: 'Edebi Haritam',
 });
-
-const FREE_MODELS = [
-  'openai/gpt-oss-20b:free',
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-  'meta-llama/llama-3.2-3b-instruct:free',
-];
 
 export async function POST(request: NextRequest) {
   try {
@@ -53,7 +47,7 @@ ${artistContentEdb ? `\nEdebi kişiliği:\n${artistContentEdb.substring(0, 1500)
 
     let lastError: Error | null = null;
 
-    for (const model of FREE_MODELS) {
+    for (const model of AI_MODELS) {
       try {
         const completion = await openRouter.chat.send({
           chatGenerationParams: {

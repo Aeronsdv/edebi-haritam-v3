@@ -691,6 +691,239 @@ export async function progressDailyTask(userId: string, taskType: string, increm
 }
 
 /**
+ * Decrements progress of a daily task (e.g. when an item is deleted/undone)
+ */
+export async function decrementDailyTask(userId: string, taskType: string, decrement = 1) {
+  try {
+    const today = getTodayDateString();
+    const dailyData = await getDailyTasks(userId);
+
+    const task = dailyData.tasks.find((t) => t.taskType === taskType && t.date === today);
+    if (!task || task.progress <= 0) return { progress: 0, completed: false };
+
+    const newProgress = Math.max(0, task.progress - decrement);
+    const isNowCompleted = newProgress >= task.target;
+
+    if (task.claimed && !isNowCompleted) {
+      // Revert reward points and reset claimed state
+      await prisma.$transaction(async (tx) => {
+        await tx.userDailyTask.update({
+          where: { id: task.id },
+          data: {
+            progress: newProgress,
+            completed: false,
+            claimed: false,
+          },
+        });
+        await tx.userStat.update({
+          where: { id: userId },
+          data: {
+            communityScore: { decrement: task.points },
+            score: { decrement: task.points },
+          },
+        }).catch(() => {});
+      });
+    } else {
+      await prisma.userDailyTask.update({
+        where: { id: task.id },
+        data: {
+          progress: newProgress,
+          completed: isNowCompleted,
+        },
+      });
+    }
+
+    // --- AUTO COMBO REVERT ---
+    const isSocialAction = ["POST", "COMMENT", "LIKE", "REPOST", "POST_QUOTE", "POST_POEM", "POST_REVIEW", "CLUB_MESSAGE", "JOIN_CLUB", "FOLLOW_USER", "EVENT"].includes(taskType);
+    if (isSocialAction && taskType !== "COMBO_SOCIAL") {
+      const comboSocialTask = dailyData.tasks.find((t) => t.taskType === "COMBO_SOCIAL" && t.date === today);
+      if (comboSocialTask && comboSocialTask.progress > 0) {
+        const nextComboProgress = Math.max(0, comboSocialTask.progress - decrement);
+        const comboCompleted = nextComboProgress >= comboSocialTask.target;
+        if (comboSocialTask.claimed && !comboCompleted) {
+          await prisma.$transaction(async (tx) => {
+            await tx.userDailyTask.update({
+              where: { id: comboSocialTask.id },
+              data: {
+                progress: nextComboProgress,
+                completed: false,
+                claimed: false,
+              },
+            });
+            await tx.userStat.update({
+              where: { id: userId },
+              data: {
+                communityScore: { decrement: comboSocialTask.points },
+                score: { decrement: comboSocialTask.points },
+              },
+            }).catch(() => {});
+          });
+        } else {
+          await prisma.userDailyTask.update({
+            where: { id: comboSocialTask.id },
+            data: {
+              progress: nextComboProgress,
+              completed: comboCompleted,
+            },
+          });
+        }
+      }
+    }
+
+    const isExplorerAction = ["EXPLORE", "MAP_EXPLORE", "READ_ENTRY"].includes(taskType);
+    if (isExplorerAction && taskType !== "COMBO_EXPLORER") {
+      const comboExplorerTask = dailyData.tasks.find((t) => t.taskType === "COMBO_EXPLORER" && t.date === today);
+      if (comboExplorerTask && comboExplorerTask.progress > 0) {
+        const nextExpProgress = Math.max(0, comboExplorerTask.progress - decrement);
+        const expCompleted = nextExpProgress >= comboExplorerTask.target;
+        if (comboExplorerTask.claimed && !expCompleted) {
+          await prisma.$transaction(async (tx) => {
+            await tx.userDailyTask.update({
+              where: { id: comboExplorerTask.id },
+              data: {
+                progress: nextExpProgress,
+                completed: false,
+                claimed: false,
+              },
+            });
+            await tx.userStat.update({
+              where: { id: userId },
+              data: {
+                communityScore: { decrement: comboExplorerTask.points },
+                score: { decrement: comboExplorerTask.points },
+              },
+            }).catch(() => {});
+          });
+        } else {
+          await prisma.userDailyTask.update({
+            where: { id: comboExplorerTask.id },
+            data: {
+              progress: nextExpProgress,
+              completed: expCompleted,
+            },
+          });
+        }
+      }
+    }
+
+    return {
+      completed: isNowCompleted,
+      progress: newProgress,
+    };
+  } catch (error) {
+    console.error(`Error decrementing task ${taskType} for user ${userId}:`, error);
+    return { completed: false, progress: 0 };
+  }
+}
+
+/**
+ * Helper to detect if a post's content and attachments match poem, quote, or review tasks
+ */
+export function detectPostTaskTypes(
+  content: string = "",
+  tags: string[] = [],
+  attached: { workCategory?: string | null; hasArtist?: boolean; hasBook?: boolean } = {}
+) {
+  const contentStr = content || "";
+  const lowerContent = contentStr.toLowerCase();
+  const trLowerContent = contentStr.toLocaleLowerCase("tr-TR");
+
+  const hasPoemTag =
+    tags.some((t: string) => {
+      const l = t.toLowerCase();
+      const tr = t.toLocaleLowerCase("tr-TR");
+      return ["şiir", "siir", "deneme", "edebiyat", "dize", "koşuk", "manzume", "kitabe", "şair", "sair", "poem", "poetry"].some((k) => l.includes(k) || tr.includes(k));
+    }) ||
+    lowerContent.includes("#şiir") ||
+    lowerContent.includes("#siir") ||
+    lowerContent.includes("#deneme") ||
+    lowerContent.includes("#şair") ||
+    lowerContent.includes("#sair") ||
+    trLowerContent.includes("#şiir") ||
+    trLowerContent.includes("#deneme") ||
+    trLowerContent.includes("#şair");
+
+  const hasQuoteTag =
+    tags.some((t: string) => {
+      const l = t.toLowerCase();
+      const tr = t.toLocaleLowerCase("tr-TR");
+      return ["alıntı", "alinti", "vecize", "söz", "soz", "pasaj", "kitapsozu", "kitapsözü", "quote", "aforizma", "kelam"].some((k) => l.includes(k) || tr.includes(k));
+    }) ||
+    lowerContent.includes("#alıntı") ||
+    lowerContent.includes("#alinti") ||
+    lowerContent.includes("#söz") ||
+    lowerContent.includes("#soz") ||
+    lowerContent.includes("#pasaj") ||
+    lowerContent.includes("#vecize") ||
+    lowerContent.includes("#aforizma") ||
+    lowerContent.includes("#kitapsözü") ||
+    lowerContent.includes("#kitapsozu") ||
+    lowerContent.includes("#quote") ||
+    trLowerContent.includes("#alıntı") ||
+    trLowerContent.includes("#söz") ||
+    trLowerContent.includes("#aforizma") ||
+    trLowerContent.includes("#kitapsözü") ||
+    lowerContent.includes("alıntı") ||
+    lowerContent.includes("alinti") ||
+    lowerContent.includes("vecize") ||
+    lowerContent.includes("aforizma") ||
+    trLowerContent.includes("alıntı") ||
+    trLowerContent.includes("alinti") ||
+    trLowerContent.includes("vecize") ||
+    trLowerContent.includes("aforizma") ||
+    contentStr.includes('"') ||
+    contentStr.includes('“') ||
+    contentStr.includes('”') ||
+    contentStr.includes('«') ||
+    contentStr.includes('»') ||
+    contentStr.includes('„') ||
+    contentStr.includes('‟') ||
+    /(?:^|\r?\n)\s*(?:>|&gt;)/m.test(contentStr);
+
+  const hasReviewTag =
+    tags.some((t: string) => {
+      const l = t.toLowerCase();
+      const tr = t.toLocaleLowerCase("tr-TR");
+      return ["inceleme", "elestiri", "eleştiri", "tavsiye", "degerlendirme", "değerlendirme", "kitapincelemesi", "kitapdeğerlendirmesi", "kitaptavsiyesi", "okudumbitti", "okudum", "review"].some((k) => l.includes(k) || tr.includes(k));
+    }) ||
+    lowerContent.includes("#inceleme") ||
+    lowerContent.includes("#eleştiri") ||
+    lowerContent.includes("#elestiri") ||
+    lowerContent.includes("#değerlendirme") ||
+    lowerContent.includes("#degerlendirme") ||
+    lowerContent.includes("#tavsiye") ||
+    lowerContent.includes("#okudumbitti") ||
+    lowerContent.includes("#review") ||
+    trLowerContent.includes("#inceleme") ||
+    trLowerContent.includes("#eleştiri") ||
+    trLowerContent.includes("#değerlendirme") ||
+    trLowerContent.includes("#tavsiye") ||
+    trLowerContent.includes("#okudumbitti") ||
+    lowerContent.includes("inceleme") ||
+    lowerContent.includes("eleştiri") ||
+    lowerContent.includes("elestiri") ||
+    lowerContent.includes("değerlendirme") ||
+    lowerContent.includes("degerlendirme") ||
+    lowerContent.includes("tavsiye") ||
+    lowerContent.includes("puanım") ||
+    lowerContent.includes("puanim") ||
+    lowerContent.includes("yıldız") ||
+    lowerContent.includes("yildiz") ||
+    trLowerContent.includes("inceleme") ||
+    trLowerContent.includes("eleştiri") ||
+    trLowerContent.includes("değerlendirme") ||
+    trLowerContent.includes("tavsiye") ||
+    trLowerContent.includes("puanım") ||
+    trLowerContent.includes("yıldız");
+
+  const isPoem = attached.workCategory === "POETRY" || attached.workCategory === "ESSAY" || hasPoemTag;
+  const isQuote = hasQuoteTag || Boolean(attached.hasArtist);
+  const isReview = attached.workCategory === "REVIEW" || hasReviewTag || Boolean(attached.hasBook);
+
+  return { isPoem, isQuote, isReview };
+}
+
+/**
  * Claims reward points for a completed task
  */
 export async function claimDailyTaskReward(userId: string, taskId: string) {

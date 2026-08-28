@@ -16,10 +16,28 @@ import { Toaster } from "@/components/ui/toaster";
 const font = Montserrat({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Edebî Haritam - İstanbul Edebiyatçılar Haritası",
-  description: "İstanbul'un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.",
-  keywords: ["edebiyat", "istanbul", "sanatçı", "kitap", "şiir", "roman", "türk edebiyatı"],
-  authors: [{ name: "Aent Studio" }],
+  title: {
+    default: "Edebî Haritam - İstanbul Edebiyatçılar Haritası",
+    template: "%s | Edebî Haritam",
+  },
+  description: "İstanbul'un sokaklarında şairlerin ve yazarların izini sürün. Türk edebiyatının unutulmaz sanatçıları, klasikleşmiş eserleri, edebi rotaları ve interaktif haritası Edebî Haritam'da.",
+  keywords: [
+    "edebiyat",
+    "istanbul",
+    "edebiyat haritası",
+    "türk edebiyatı",
+    "sanatçılar",
+    "şairler",
+    "yazarlar",
+    "kitap",
+    "roman",
+    "şiir",
+    "edebi rotalar",
+    "edebi koleksiyonlar",
+    "kitap kulüpleri",
+    "edebiyat topluluğu",
+  ],
+  authors: [{ name: "Edebî Haritam" }, { name: "Aent Studio" }],
   creator: "Edebî Haritam",
   publisher: "Edebî Haritam",
   formatDetection: {
@@ -33,7 +51,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "Edebî Haritam - İstanbul Edebiyatçılar Haritası",
-    description: "İstanbul'un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam.",
+    description: "İstanbul'un sokaklarında şairlerin ve yazarların izini sürün. Türk edebiyatının unutulmaz sanatçıları, eserleri ve edebi rotaları.",
     url: "https://edebiharitam.com",
     siteName: "Edebî Haritam",
     locale: "tr_TR",
@@ -42,7 +60,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Edebî Haritam - İstanbul Edebiyatçılar Haritası",
-    description: "İstanbul'un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam.",
+    description: "İstanbul'un sokaklarında şairlerin ve yazarların izini sürün. Türk edebiyatının unutulmaz sanatçıları, eserleri ve edebi rotaları.",
   },
   robots: {
     index: true,

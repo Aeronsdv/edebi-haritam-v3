@@ -132,14 +132,17 @@ function calculateReadingMinutes(content: string) {
 
 function formatPoetryMarkdown(content: string) {
   if (!content) return "";
-  return content
-    .split("\n")
-    .map((line) => {
-      const trimmed = line.trimEnd();
-      if (!trimmed) return "&nbsp;\n";
-      return trimmed.endsWith("  ") ? trimmed : `${trimmed}  `;
-    })
-    .join("\n");
+  const normalized = content.replace(/\r\n/g, "\n").trim();
+  const stanzas = normalized.split(/\n\s*\n+/);
+
+  return stanzas
+    .map((stanza) =>
+      stanza
+        .split("\n")
+        .map((line) => line.trimEnd())
+        .join("  \n")
+    )
+    .join("\n\n");
 }
 
 export function LiteraryReaderModal({
@@ -200,6 +203,7 @@ export function LiteraryReaderModal({
   const readingMinutes = currentEntry ? calculateReadingMinutes(currentEntry.content) : 1;
   const wordCount = currentEntry ? currentEntry.content.trim().split(/\s+/).filter(Boolean).length : 0;
   const isPoetry = work.category === "POETRY";
+  const isEntryOwner = Boolean(currentEntry?.isOwn ?? work.isOwn);
 
   const getEntryLabel = (entry: ReaderEntry, index: number) => {
     if (isPoetry) {
@@ -267,8 +271,8 @@ export function LiteraryReaderModal({
                   </button>
                 )}
 
-                {/* AI Feedback Button */}
-                {currentEntry && (
+                {/* AI Feedback Button (Only visible to the content owner) */}
+                {currentEntry && isEntryOwner && (
                   <button
                     type="button"
                     onClick={() =>
@@ -402,8 +406,10 @@ export function LiteraryReaderModal({
                   {/* Content Renderer */}
                   <div
                     data-color-mode="auto"
-                    className={`reader-markdown text-sm sm:text-base leading-relaxed sm:leading-loose text-neutral-800 dark:text-neutral-200 ${
-                      isPoetry ? "text-center max-w-lg mx-auto whitespace-pre-line py-2" : ""
+                    className={`reader-markdown text-neutral-800 dark:text-neutral-200 ${
+                      isPoetry
+                        ? "reader-poetry max-w-lg mx-auto py-3 font-serif"
+                        : "reader-prose text-sm sm:text-base leading-relaxed"
                     }`}
                   >
                     <MarkdownPreview

@@ -228,6 +228,12 @@ export async function POST(req: NextRequest) {
             message: "Kulüp yönetimi üyeliğini sonlandırdı.",
             url: `/topluluk/kuluplerim/${clubId}`
           });
+          try {
+            const { decrementDailyTask } = await import("@/lib/daily-tasks");
+            await decrementDailyTask(member.userId, "JOIN_CLUB");
+          } catch (taskErr) {
+            console.error("Daily task decrement error for JOIN_CLUB:", taskErr);
+          }
         }
         return NextResponse.json({ success: true, message: "Üye çıkarıldı." });
       }

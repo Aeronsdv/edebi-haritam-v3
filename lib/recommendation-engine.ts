@@ -7,12 +7,7 @@ const openRouter = new OpenRouter({
   xTitle: 'Edebi Haritam',
 });
 
-const FREE_CHAT_MODELS = [
-  'google/gemini-2.0-flash-lite:free',
-  'meta-llama/llama-3.3-70b-instruct:free',
-  'deepseek/deepseek-r1-distill-llama-70b:free',
-  'mistralai/mistral-small-3.1-24b-instruct:free',
-];
+import { AI_MODELS } from '@/lib/ai-config';
 
 export interface RecommendedItem {
   id: string;
@@ -754,28 +749,31 @@ Yanıtını sadece aşağıdaki JSON formatında döndür (başka açıklama ekl
   { "id": "2", "explanation": "Açıklama 2" }
 ]`;
 
-  try {
-    const completion = await openRouter.chat.send({
-      chatGenerationParams: {
-        model: FREE_CHAT_MODELS[0],
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.7,
-      },
-    });
+  for (const model of AI_MODELS) {
+    try {
+      const completion = await openRouter.chat.send({
+        chatGenerationParams: {
+          model,
+          messages: [{ role: 'user', content: prompt }],
+          temperature: 0.7,
+        },
+      });
 
-    const content = completion.choices[0]?.message?.content;
-    if (content) {
-      const jsonMatch = content.match(/\[[\s\S]*\]/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        parsed.forEach((p: { id: string; explanation: string }, idx: number) => {
-          if (items[idx] && p.explanation) {
-            items[idx].aiExplanation = p.explanation;
-          }
-        });
+      const content = completion.choices[0]?.message?.content;
+      if (content) {
+        const jsonMatch = content.match(/\[[\s\S]*\]/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          parsed.forEach((p: { id: string; explanation: string }, idx: number) => {
+            if (items[idx] && p.explanation) {
+              items[idx].aiExplanation = p.explanation;
+            }
+          });
+          break;
+        }
       }
+    } catch (e) {
+      continue;
     }
-  } catch (e) {
-    // Fail silently to preserve robust performance
   }
 }

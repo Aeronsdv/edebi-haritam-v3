@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity-logger";
+import { notifyCommunityEventStarted } from "@/lib/notifications";
 
 function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
   const now = Date.now();
@@ -160,7 +161,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ eventId:
   }
 }
 
-export async function PATCH(_req: Request, { params }: { params: Promise<{ eventId: string }> }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ eventId: string }> }) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -183,6 +184,61 @@ export async function PATCH(_req: Request, { params }: { params: Promise<{ event
       return NextResponse.json({ error: "Etkinlik bulunamadı." }, { status: 404 });
     }
 
+    let body: any = {};
+    try {
+      body = await req.json();
+    } catch {
+      // Body can be empty
+    }
+
+    const action = body?.action === "start" ? "start" : "finish";
+
+    if (action === "start") {
+      const currentStatus = getEventStatus(event.startsAt, event.endsAt);
+      if (currentStatus === "completed") {
+        return NextResponse.json({ error: "Tamamlanmış etkinlikler başlatılamaz." }, { status: 400 });
+      }
+
+      const now = new Date();
+      let durationMs = 2 * 60 * 60 * 1000;
+      if (event.endsAt && event.startsAt) {
+        const originalDiff = new Date(event.endsAt).getTime() - new Date(event.startsAt).getTime();
+        if (originalDiff > 0) durationMs = originalDiff;
+      }
+      const newEndsAt = new Date(now.getTime() + durationMs);
+
+      await (prisma as any).communityEvent.update({
+        where: { id: eventId },
+        data: {
+          startsAt: now,
+          endsAt: newEndsAt,
+        },
+      });
+
+      // Send notifications to registered participants and community
+      await notifyCommunityEventStarted({
+        eventId,
+        eventTitle: event.title,
+        startedByUserId: userId,
+      });
+
+      // Log the activity
+      await logActivity({
+        userId,
+        action: "ADMIN_EVENT_EDIT",
+        entityType: "EVENT",
+        entityId: eventId,
+        entityName: `${event.title} (Başlatıldı)`,
+      });
+
+      const updated = await getEventForResponse(eventId);
+      if (!updated) {
+        return NextResponse.json({ error: "Etkinlik bulunamadı." }, { status: 404 });
+      }
+
+      return NextResponse.json({ success: true, event: serializeEvent(updated, userId) });
+    }
+
     if (getEventStatus(event.startsAt, event.endsAt) !== "ongoing") {
       return NextResponse.json({ error: "Sadece devam eden etkinlikler bitirilebilir." }, { status: 400 });
     }
@@ -200,7 +256,7 @@ export async function PATCH(_req: Request, { params }: { params: Promise<{ event
     return NextResponse.json({ success: true, event: serializeEvent(updated, userId) });
   } catch (error) {
     console.error("Community event PATCH error:", error);
-    return NextResponse.json({ error: "Etkinlik bitirilirken bir hata oluştu." }, { status: 500 });
+    return NextResponse.json({ error: "Etkinlik güncellenirken bir hata oluştu." }, { status: 500 });
   }
 }
 

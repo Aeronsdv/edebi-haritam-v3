@@ -2,7 +2,10 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { Metadata } from "next";
+import { PageBreadcrumb } from "@/components/ui/PageBreadcrumb";
 import NewsContent from "../components/NewsContent";
+
+import { cleanDescription } from "@/lib/seo";
 
 interface Props {
     params: Promise<{
@@ -12,30 +15,69 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
+    const decodedSlug = decodeURIComponent(slug).trim();
     
-    const news = await prisma.news.findUnique({
-        where: { slug }
+    const news = await prisma.news.findFirst({
+        where: {
+            OR: [
+                { slug: slug },
+                { slug: decodedSlug },
+                { id: slug },
+                { id: decodedSlug },
+                { title: slug },
+                { title: decodedSlug }
+            ]
+        }
     });
 
     if (!news) {
         return {
-            title: "Haber Bulunamadı"
+            title: "Haber Bulunamadı",
+            description: "Aradığınız edebiyat haberi bulunamadı."
         };
     }
 
+    const description = cleanDescription(news.content, news.title);
+    const title = `${news.title} - Edebiyat Haberleri`;
+    const tagList = news.tags ? news.tags.split(",").map(t => t.trim()) : ["edebiyat", "haber"];
+
     return {
-        title: news.title,
-        description: news.content.slice(0, 160),
-        openGraph: news.image ? {
-            images: [news.image]
-        } : undefined
+        title,
+        description,
+        keywords: tagList,
+        openGraph: {
+            title: `${news.title} | Edebî Haritam`,
+            description,
+            type: "article",
+            url: `https://edebiharitam.com/haberler/${news.slug}`,
+            images: news.image ? [{
+                url: news.image,
+                width: 1200,
+                height: 630,
+                alt: news.title
+            }] : undefined
+        },
+        twitter: {
+            card: "summary_large_image",
+            title: news.title,
+            description,
+            images: news.image ? [news.image] : undefined
+        }
     };
 }
 
 async function getNews(slug: string) {
-    const news = await prisma.news.findUnique({
+    const decodedSlug = decodeURIComponent(slug).trim();
+    const news = await prisma.news.findFirst({
         where: {
-            slug,
+            OR: [
+                { slug: slug },
+                { slug: decodedSlug },
+                { id: slug },
+                { id: decodedSlug },
+                { title: slug },
+                { title: decodedSlug }
+            ],
             isPublished: true
         },
         include: {
@@ -61,6 +103,17 @@ export default async function NewsPage({ params }: Props) {
     return (
         <article className="min-h-screen">
             <div className="container mx-auto px-4 py-8 max-w-4xl">
+                {/* Navigation Breadcrumb Bar */}
+                <PageBreadcrumb
+                    backHref="/haberler"
+                    backTitle="Haberlere Dön"
+                    className="mb-6"
+                    items={[
+                        { label: "Haberler", href: "/haberler" },
+                        { label: news.title, isCurrent: true },
+                    ]}
+                />
+
                 {/* Hero Image Section */}
                 {news.image && (
                     <div className="relative h-[500px] mb-8 rounded-3xl overflow-hidden">

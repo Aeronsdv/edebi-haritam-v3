@@ -92,9 +92,26 @@ export async function DELETE(
       }
 
       // 4. Delete the selected comments
+      const commentsToDelete = await tx.communityPostComment.findMany({
+        where: { id: { in: commentIds } },
+        select: { authorId: true },
+      });
+
       await tx.communityPostComment.deleteMany({
         where: { id: { in: commentIds } },
       });
+
+      // Daily task rollback
+      try {
+        const { decrementDailyTask } = await import("@/lib/daily-tasks");
+        for (const c of commentsToDelete) {
+          if (c.authorId) {
+            await decrementDailyTask(c.authorId, "COMMENT");
+          }
+        }
+      } catch (taskErr) {
+        console.error("Daily task decrement error on bulk comments delete:", taskErr);
+      }
     });
 
     return NextResponse.json({

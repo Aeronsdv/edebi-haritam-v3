@@ -8,9 +8,17 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
+    const decodedId = decodeURIComponent(id).trim();
     
-    const book = await prisma.book.findUnique({
-      where: { id },
+    const book = await prisma.book.findFirst({
+      where: {
+        OR: [
+          { id: id },
+          { id: decodedId },
+          { name: id },
+          { name: decodedId },
+        ],
+      },
       include: { artist: true }
     });
 

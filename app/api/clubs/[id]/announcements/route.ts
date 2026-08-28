@@ -109,3 +109,105 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Duyuru oluşturulurken bir hata oluştu." }, { status: 500 });
   }
 }
+
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Oturum açmanız gerekiyor." }, { status: status || 401 });
+    }
+
+    const { id } = await params;
+    const userId = session.user.id;
+    const access = await getClubAccess(id, userId);
+    if (!access.ok) return access.response;
+
+    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
+      return NextResponse.json({ error: "Duyuru silmek için yönetici olmalısınız." }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    let announcementId = searchParams.get("announcementId");
+
+    if (!announcementId) {
+      try {
+        const body = await req.json();
+        announcementId = body?.announcementId;
+      } catch {
+        // no body
+      }
+    }
+
+    if (!announcementId) {
+      return NextResponse.json({ error: "Duyuru ID gerekli." }, { status: 400 });
+    }
+
+    const existing = await (prisma as any).clubAnnouncement.findUnique({
+      where: { id: announcementId },
+      select: { id: true, clubId: true },
+    });
+
+    if (!existing || existing.clubId !== id) {
+      return NextResponse.json({ error: "Duyuru bulunamadı." }, { status: 404 });
+    }
+
+    await (prisma as any).clubAnnouncement.delete({
+      where: { id: announcementId },
+    });
+
+    return NextResponse.json({ success: true, message: "Duyuru başarıyla silindi." });
+  } catch (error) {
+    console.error("Club announcements DELETE error:", error);
+    return NextResponse.json({ error: "Duyuru silinirken bir hata oluştu." }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { session, error, status } = await verifyUserSession();
+    if (error || !session?.user?.id) {
+      return NextResponse.json({ error: error || "Oturum açmanız gerekiyor." }, { status: status || 401 });
+    }
+
+    const { id } = await params;
+    const userId = session.user.id;
+    const access = await getClubAccess(id, userId);
+    if (!access.ok) return access.response;
+
+    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
+      return NextResponse.json({ error: "Duyuru güncellemek için yönetici olmalısınız." }, { status: 403 });
+    }
+
+    const body = await req.json();
+    const { announcementId, isPinned, title, content } = body;
+
+    if (!announcementId) {
+      return NextResponse.json({ error: "Duyuru ID gerekli." }, { status: 400 });
+    }
+
+    const existing = await (prisma as any).clubAnnouncement.findUnique({
+      where: { id: announcementId },
+      select: { id: true, clubId: true },
+    });
+
+    if (!existing || existing.clubId !== id) {
+      return NextResponse.json({ error: "Duyuru bulunamadı." }, { status: 404 });
+    }
+
+    const updateData: any = {};
+    if (typeof isPinned === "boolean") updateData.isPinned = isPinned;
+    if (typeof title === "string" && title.trim()) updateData.title = title.trim();
+    if (typeof content === "string" && content.trim()) updateData.content = content.trim();
+
+    const updated = await (prisma as any).clubAnnouncement.update({
+      where: { id: announcementId },
+      data: updateData,
+    });
+
+    return NextResponse.json({ success: true, announcement: updated });
+  } catch (error) {
+    console.error("Club announcements PATCH error:", error);
+    return NextResponse.json({ error: "Duyuru güncellenirken bir hata oluştu." }, { status: 500 });
+  }
+}
+

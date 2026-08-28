@@ -94,6 +94,14 @@ export async function DELETE(
       });
     });
 
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(comment.authorId, "COMMENT");
+    } catch (taskErr) {
+      console.error("Daily task decrement error for COMMENT:", taskErr);
+    }
+
     return NextResponse.json({
       success: true,
       message: "Yorum başarıyla silindi.",

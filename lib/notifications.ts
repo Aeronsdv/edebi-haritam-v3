@@ -576,4 +576,96 @@ export async function notifyClubMentions({
   }
 }
 
+// Kulüp etkinliği başladığında üyelere bildirim gönder
+export async function notifyClubEventStarted({
+  clubId,
+  clubName,
+  eventId,
+  eventTitle,
+  startedByUserId
+}: {
+  clubId: string
+  clubName?: string
+  eventId: string
+  eventTitle: string
+  startedByUserId?: string
+}) {
+  try {
+    const club = await prisma.club.findUnique({
+      where: { id: clubId },
+      select: {
+        name: true,
+        ownerId: true,
+        vicePresidentId: true,
+        members: { select: { userId: true } }
+      }
+    })
+
+    if (!club) return
+
+    const displayName = clubName || club.name
+    const allUserIds = [
+      club.ownerId,
+      club.vicePresidentId,
+      ...club.members.map((m) => m.userId)
+    ].filter((uid): uid is string => !!uid && uid !== startedByUserId)
+
+    const uniqueUserIds = [...new Set(allUserIds)]
+    if (uniqueUserIds.length === 0) return
+
+    await createNotificationsForUsers({
+      userIds: uniqueUserIds,
+      title: `🎉 ${displayName}: "${eventTitle}" etkinliği başladı!`,
+      message: `Etkinlik şu anda devam ediyor ve partileniyor! Katılmak ve sohbete dahil olmak için hemen tıkla.`,
+      url: `/topluluk/kuluplerim/${clubId}?tab=events`,
+      type: NotificationType.ADMIN
+    })
+  } catch (error) {
+    console.error('Error sending club event started notifications:', error)
+  }
+}
+
+// Topluluk etkinliği başladığında katılımcılara ve kullanıcılara bildirim gönder
+export async function notifyCommunityEventStarted({
+  eventId,
+  eventTitle,
+  startedByUserId
+}: {
+  eventId: string
+  eventTitle: string
+  startedByUserId?: string
+}) {
+  try {
+    const event = await (prisma as any).communityEvent.findUnique({
+      where: { id: eventId },
+      select: {
+        title: true,
+        participants: { select: { userId: true } }
+      }
+    })
+
+    if (!event) return
+
+    const participantUserIds = event.participants
+      .map((p: any) => p.userId)
+      .filter((uid: string) => uid !== startedByUserId)
+
+    const uniqueUserIds = [...new Set(participantUserIds)] as string[]
+
+    // Eğer katılımcı varsa katılımcılara bildirim gönder
+    if (uniqueUserIds.length > 0) {
+      await createNotificationsForUsers({
+        userIds: uniqueUserIds,
+        title: `🎉 "${eventTitle || event.title}" etkinliği başladı!`,
+        message: `Kayıtlı olduğunuz topluluk etkinliği şu anda partileniyor! Hemen katılmak için tıklayın.`,
+        url: `/topluluk/etkinlikler`,
+        type: NotificationType.ADMIN
+      })
+    }
+  } catch (error) {
+    console.error('Error sending community event started notifications:', error)
+  }
+}
+
+
 

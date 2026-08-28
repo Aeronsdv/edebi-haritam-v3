@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { PageBreadcrumb } from '@/components/ui/PageBreadcrumb';
 import { cn } from '@/lib/utils';
 import Image from "next/image";
 
@@ -180,13 +181,16 @@ export default function GuncellemeDetayPage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      {/* Geri Dön Butonu */}
-      <Button asChild variant="ghost" className="mb-6">
-        <Link href="/guncellemeler">
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Güncellemelere Dön
-        </Link>
-      </Button>
+      {/* Navigation Breadcrumb Bar */}
+      <PageBreadcrumb
+        backHref="/guncellemeler"
+        backTitle="Güncellemelere Dön"
+        className="mb-6"
+        items={[
+          { label: "Güncellemeler", href: "/guncellemeler" },
+          { label: update.title, isCurrent: true },
+        ]}
+      />
 
       <div className="grid lg:grid-cols-12 gap-6">
         {/* Ana İçerik */}

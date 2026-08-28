@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import BackButton from "@/components/BackButton";
+import { PageBreadcrumb } from "@/components/ui/PageBreadcrumb";
 import { useToast } from "@/components/ui/use-toast";
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
@@ -230,7 +230,7 @@ export default function CollectionDetailPage() {
   if (loading) {
     return (
       <div className="pb-24 pt-4 sm:pt-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
           {/* Back & Actions Skeleton */}
           <div className="flex items-center justify-between">
             <div className="h-9 w-32 bg-black/10 dark:bg-white/10 rounded-2xl animate-pulse" />
@@ -307,69 +307,69 @@ export default function CollectionDetailPage() {
 
   return (
     <div className="pb-24 pt-2 sm:pt-4">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 space-y-5 sm:space-y-6">
+      <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
         
-        {/* Navigation Bar */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <BackButton />
-            <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-neutral-400">
-              <Link href="/koleksiyonlar" className="hover:text-neutral-700 dark:hover:text-white transition-colors">
-                Koleksiyonlar
-              </Link>
-              <span>/</span>
-              <span className="text-neutral-800 dark:text-neutral-200 truncate max-w-[220px]">
-                {collection.title}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Share Button */}
-            <button
-              type="button"
-              onClick={handleShare}
-              className="p-2 sm:px-3 sm:py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300 font-semibold text-xs transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5"
-              title="Bağlantıyı Paylaş"
-            >
-              <Share2 size={15} />
-              <span className="hidden sm:inline">Paylaş</span>
-            </button>
-
-            {/* Favorite Button */}
-            <button
-              type="button"
-              onClick={toggleFavorite}
-              className={`p-2 sm:px-3 sm:py-2 rounded-xl border transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 font-semibold text-xs ${
-                isFavorite
-                  ? "border-red-500/30 bg-red-500/10 text-red-500"
-                  : "border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 text-neutral-700 dark:text-neutral-300 hover:text-red-500"
-              }`}
-              title="Favorilere Ekle"
-            >
-              <Heart size={15} className={isFavorite ? "fill-red-500" : ""} />
-              <span className="hidden sm:inline">{isFavorite ? "Kaydedildi" : "Kaydet"}</span>
-            </button>
-
-            {/* Edit Button */}
-            {canEdit && (
-              <Button
-                asChild
-                size="sm"
-                className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md hover:scale-105 active:scale-95 transition-all"
+        {/* Navigation Breadcrumb Bar */}
+        <PageBreadcrumb
+          backHref="/koleksiyonlar"
+          backTitle="Koleksiyonlara Dön"
+          items={[
+            { label: "Koleksiyonlar", href: "/koleksiyonlar" },
+            { label: collection.title, isCurrent: true },
+          ]}
+          actions={
+            <>
+              {/* Share Button */}
+              <button
+                type="button"
+                onClick={handleShare}
+                className="p-2 sm:px-3 sm:py-2 rounded-xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300 font-semibold text-xs transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5"
+                title="Bağlantıyı Paylaş"
               >
-                <Link href={`/koleksiyonlar/${collection.id}/duzenle`}>
-                  <PencilLine size={14} className="mr-1.5" />
-                  <span>Düzenle</span>
-                </Link>
-              </Button>
-            )}
-          </div>
-        </div>
+                <Share2 size={15} />
+                <span className="hidden sm:inline">Paylaş</span>
+              </button>
+
+              {/* Favorite Button */}
+              <button
+                type="button"
+                onClick={toggleFavorite}
+                className={`p-2 sm:px-3 sm:py-2 rounded-xl border transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 font-semibold text-xs ${
+                  isFavorite
+                    ? "border-red-500/30 bg-red-500/10 text-red-500"
+                    : "border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 text-neutral-700 dark:text-neutral-300 hover:text-red-500"
+                }`}
+                title="Favorilere Ekle"
+              >
+                <Heart size={15} className={isFavorite ? "fill-red-500" : ""} />
+                <span className="hidden sm:inline">{isFavorite ? "Kaydedildi" : "Kaydet"}</span>
+              </button>
+
+              {/* Edit Button */}
+              {canEdit && (
+                <Button
+                  asChild
+                  size="sm"
+                  className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md hover:scale-105 active:scale-95 transition-all"
+                >
+                  <Link href={`/koleksiyonlar/${collection.id}/duzenle`}>
+                    <PencilLine size={14} className="mr-1.5" />
+                    <span>Düzenle</span>
+                  </Link>
+                </Button>
+              )}
+            </>
+          }
+        />
 
         {/* Hero Banner Section */}
         {collection.banner ? (
-          <div className="relative w-full h-44 sm:h-64 md:h-80 rounded-3xl overflow-hidden border-2 dark:border-white/10 border-black/10 shadow-xl bg-black/5 dark:bg-white/5">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="relative w-full h-44 sm:h-64 md:h-80 rounded-3xl overflow-hidden border-2 dark:border-white/10 border-black/10 shadow-xl bg-black/5 dark:bg-white/5"
+          >
             <Image
               src={collection.banner}
               alt={collection.title}
@@ -387,9 +387,14 @@ export default function CollectionDetailPage() {
                 {collection.title}
               </h1>
             </div>
-          </div>
+          </motion.div>
         ) : (
-          <div className="relative overflow-hidden rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 sm:p-8 backdrop-blur-3xl shadow-sm">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+            className="relative overflow-hidden rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 sm:p-8 backdrop-blur-3xl shadow-sm"
+          >
             {/* Dot Grid Pattern Overlay */}
             <div
               className="absolute inset-0 pointer-events-none opacity-35 dark:opacity-20 text-neutral-900 dark:text-white"
@@ -403,11 +408,16 @@ export default function CollectionDetailPage() {
                 {collection.title}
               </h1>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* Collection Identity & Meta Card */}
-        <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 px-4 p-3 backdrop-blur-2xl shadow-sm space-y-4">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.05 }}
+          className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 px-4 p-3 backdrop-blur-2xl shadow-sm space-y-4"
+        >
           {collection.description && (
             <p className="text-sm sm:text-base text-neutral-700 dark:text-neutral-300 leading-relaxed">
               {collection.description}
@@ -451,10 +461,15 @@ export default function CollectionDetailPage() {
               </span>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* Stats Cards - Standard Site Background, ONLY Icons Colored (Violet, Blue, Orange) */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, delay: 0.1 }}
+          className="grid grid-cols-3 gap-2.5 sm:gap-4"
+        >
           {/* 1. Eserler Stat Card (Violet Icon) */}
           <button
             type="button"
@@ -532,7 +547,7 @@ export default function CollectionDetailPage() {
               <span className="text-[10px] sm:text-xs font-medium text-neutral-400">rota</span>
             </div>
           </button>
-        </div>
+        </motion.div>
 
         {/* Content Section with Smooth Animated Tabs & Search Toolbar */}
         <div className="space-y-4 pt-2">
@@ -636,53 +651,62 @@ export default function CollectionDetailPage() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-                      {filteredBooks.map((book) => (
-                        <Link key={book.id} href={`/eser/${book.id}`} className="group">
-                          <div className="rounded-2xl sm:rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-2 sm:p-2.5 h-full flex flex-col transition-all duration-300 group-hover:scale-[1.03] group-hover:border-black/15 dark:group-hover:border-white/15">
-                            {/* Cover Image */}
-                            <div className="relative aspect-[3/4] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-black/10 dark:bg-white/5">
-                              {book.image ? (
-                                <Image
-                                  src={book.image}
-                                  alt={book.name}
-                                  fill
-                                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                                />
-                              ) : (
-                                <div className="h-full w-full flex items-center justify-center text-2xl sm:text-3xl bg-black/5 dark:bg-white/5">
-                                  📖
+                      {filteredBooks.map((book, idx) => (
+                        <motion.div
+                          key={book.id}
+                          initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
+                          whileHover={{ y: -4, scale: 1.02 }}
+                          className="h-full"
+                        >
+                          <Link href={`/eser/${book.id}`} className="group block h-full">
+                            <div className="rounded-2xl sm:rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-2 sm:p-2.5 h-full flex flex-col transition-all duration-300 group-hover:border-black/15 dark:group-hover:border-white/15">
+                              {/* Cover Image */}
+                              <div className="relative aspect-[3/4] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-black/10 dark:bg-white/5">
+                                {book.image ? (
+                                  <Image
+                                    src={book.image}
+                                    alt={book.name}
+                                    fill
+                                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                ) : (
+                                  <div className="h-full w-full flex items-center justify-center text-2xl sm:text-3xl bg-black/5 dark:bg-white/5">
+                                    📖
+                                  </div>
+                                )}
+
+                                {/* Floating Type Pill */}
+                                {book.book_type && (
+                                  <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white uppercase tracking-wider">
+                                    {book.book_type}
+                                  </span>
+                                )}
+
+                                {/* Views Pill */}
+                                {book.views > 0 && (
+                                  <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[9px] font-bold text-neutral-300 flex items-center gap-1">
+                                    <Eye size={10} />
+                                    <span>{book.views}</span>
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Title & Artist */}
+                              <div className="pt-2.5 pb-1 px-1 flex-1 flex flex-col justify-between">
+                                <div>
+                                  <h3 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white truncate group-hover:text-blue-500 transition-colors">
+                                    {book.name}
+                                  </h3>
+                                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                                    {book.artist?.name || "Bilinmeyen Yazar"}
+                                  </p>
                                 </div>
-                              )}
-
-                              {/* Floating Type Pill */}
-                              {book.book_type && (
-                                <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg bg-black/70 backdrop-blur-md text-[10px] font-bold text-white uppercase tracking-wider">
-                                  {book.book_type}
-                                </span>
-                              )}
-
-                              {/* Views Pill */}
-                              {book.views > 0 && (
-                                <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[9px] font-bold text-neutral-300 flex items-center gap-1">
-                                  <Eye size={10} />
-                                  <span>{book.views}</span>
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Title & Artist */}
-                            <div className="pt-2.5 pb-1 px-1 flex-1 flex flex-col justify-between">
-                              <div>
-                                <h3 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white truncate group-hover:text-blue-500 transition-colors">
-                                  {book.name}
-                                </h3>
-                                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
-                                  {book.artist?.name || "Bilinmeyen Yazar"}
-                                </p>
                               </div>
                             </div>
-                          </div>
-                        </Link>
+                          </Link>
+                        </motion.div>
                       ))}
                     </div>
                   )}
@@ -715,46 +739,55 @@ export default function CollectionDetailPage() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-                      {filteredArtists.map((artist) => (
-                        <Link key={artist.id} href={`/sanatci/${artist.id}`} className="group">
-                          <div className="rounded-2xl sm:rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 sm:p-4 h-full flex flex-col items-center text-center transition-all duration-300 group-hover:scale-[1.03] group-hover:border-black/15 dark:group-hover:border-white/15">
-                            {/* Portrait */}
-                            <div className="relative h-20 w-20 sm:h-28 sm:w-28 rounded-full overflow-hidden border-2 border-black/10 dark:border-white/10 bg-black/10 dark:bg-white/5 shadow-inner">
-                              {artist.image ? (
-                                <Image
-                                  src={artist.image}
-                                  alt={artist.name}
-                                  fill
-                                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                                />
-                              ) : (
-                                <div className="h-full w-full flex items-center justify-center text-2xl bg-black/5 dark:bg-white/5 text-neutral-400 font-bold">
-                                  ✍️
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Name & Stats */}
-                            <div className="mt-3 w-full">
-                              <h3 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white truncate group-hover:text-blue-500 transition-colors">
-                                {artist.name}
-                              </h3>
-
-                              <div className="flex items-center justify-center gap-2 mt-1.5 text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
-                                {artist._count?.books !== undefined && (
-                                  <span className="flex items-center gap-1 font-medium bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-md">
-                                    <Book size={11} className="text-violet-500" />
-                                    {artist._count.books} Eser
-                                  </span>
+                      {filteredArtists.map((artist, idx) => (
+                        <motion.div
+                          key={artist.id}
+                          initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
+                          whileHover={{ y: -4, scale: 1.02 }}
+                          className="h-full"
+                        >
+                          <Link href={`/sanatci/${artist.id}`} className="group block h-full">
+                            <div className="rounded-2xl sm:rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 sm:p-4 h-full flex flex-col items-center text-center transition-all duration-300 group-hover:border-black/15 dark:group-hover:border-white/15">
+                              {/* Portrait */}
+                              <div className="relative h-20 w-20 sm:h-28 sm:w-28 rounded-full overflow-hidden border-2 border-black/10 dark:border-white/10 bg-black/10 dark:bg-white/5 shadow-inner">
+                                {artist.image ? (
+                                  <Image
+                                    src={artist.image}
+                                    alt={artist.name}
+                                    fill
+                                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                  />
+                                ) : (
+                                  <div className="h-full w-full flex items-center justify-center text-2xl bg-black/5 dark:bg-white/5 text-neutral-400 font-bold">
+                                    ✍️
+                                  </div>
                                 )}
-                                <span className="flex items-center gap-1 font-medium bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-md">
-                                  <Eye size={11} />
-                                  {artist.views || 0}
-                                </span>
+                              </div>
+
+                              {/* Name & Stats */}
+                              <div className="mt-3 w-full">
+                                <h3 className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-white truncate group-hover:text-blue-500 transition-colors">
+                                  {artist.name}
+                                </h3>
+
+                                <div className="flex items-center justify-center gap-2 mt-1.5 text-[10px] sm:text-[11px] text-neutral-500 dark:text-neutral-400">
+                                  {artist._count?.books !== undefined && (
+                                    <span className="flex items-center gap-1 font-medium bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-md">
+                                      <Book size={11} className="text-violet-500" />
+                                      {artist._count.books} Eser
+                                    </span>
+                                  )}
+                                  <span className="flex items-center gap-1 font-medium bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-md">
+                                    <Eye size={11} />
+                                    {artist.views || 0}
+                                  </span>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </Link>
+                          </Link>
+                        </motion.div>
                       ))}
                     </div>
                   )}
@@ -787,53 +820,62 @@ export default function CollectionDetailPage() {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                      {filteredRoutes.map((route) => (
-                        <Link key={route.id} href={`/harita/rotalar/${route.id}`} className="group">
-                          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 sm:p-5 h-full flex flex-col justify-between transition-all duration-300 group-hover:scale-[1.02] group-hover:border-black/15 dark:group-hover:border-white/15 backdrop-blur-2xl">
-                            <div>
-                              {/* Route Header */}
-                              <div className="flex items-start justify-between gap-2">
-                                <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white line-clamp-2 group-hover:text-blue-500 transition-colors">
-                                  {route.title}
-                                </h3>
-                                <div className="flex items-center gap-1 text-[11px] font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 border border-orange-500/20 px-2 py-1 rounded-xl shrink-0">
-                                  <MapPin size={12} />
-                                  <span>{route._count.markers} Durak</span>
+                      {filteredRoutes.map((route, idx) => (
+                        <motion.div
+                          key={route.id}
+                          initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
+                          whileHover={{ y: -4, scale: 1.02 }}
+                          className="h-full"
+                        >
+                          <Link href={`/harita/rotalar/${route.id}`} className="group block h-full">
+                            <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 sm:p-5 h-full flex flex-col justify-between transition-all duration-300 group-hover:border-black/15 dark:group-hover:border-white/15 backdrop-blur-2xl">
+                              <div>
+                                {/* Route Header */}
+                                <div className="flex items-start justify-between gap-2">
+                                  <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white line-clamp-2 group-hover:text-blue-500 transition-colors">
+                                    {route.title}
+                                  </h3>
+                                  <div className="flex items-center gap-1 text-[11px] font-bold text-orange-600 dark:text-orange-400 bg-orange-500/10 border border-orange-500/20 px-2 py-1 rounded-xl shrink-0">
+                                    <MapPin size={12} />
+                                    <span>{route._count.markers} Durak</span>
+                                  </div>
+                                </div>
+
+                                {route.description && (
+                                  <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 mt-2 leading-relaxed">
+                                    {route.description}
+                                  </p>
+                                )}
+
+                                {/* Interactive preview pill */}
+                                <div className="mt-3 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 flex items-center justify-between text-xs text-neutral-500">
+                                  <span className="flex items-center gap-1.5 font-medium">
+                                    <Navigation size={13} className="text-orange-500" />
+                                    <span>Edebi Rota</span>
+                                  </span>
+                                  <span className="flex items-center gap-1">
+                                    <Eye size={12} />
+                                    <span>{route.views}</span>
+                                  </span>
                                 </div>
                               </div>
 
-                              {route.description && (
-                                <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 line-clamp-2 mt-2 leading-relaxed">
-                                  {route.description}
-                                </p>
-                              )}
-
-                              {/* Interactive preview pill */}
-                              <div className="mt-3 p-2.5 rounded-2xl bg-black/5 dark:bg-white/5 flex items-center justify-between text-xs text-neutral-500">
-                                <span className="flex items-center gap-1.5 font-medium">
-                                  <Navigation size={13} className="text-orange-500" />
-                                  <span>Edebi Rota</span>
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <Eye size={12} />
-                                  <span>{route.views}</span>
+                              {/* Footer */}
+                              <div className="pt-3 mt-4 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+                                <div className="flex items-center gap-1.5 truncate">
+                                  <User size={13} />
+                                  <span className="truncate">{route.user.name || "Anonim"}</span>
+                                </div>
+                                <span className="flex items-center gap-1 font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform">
+                                  <span>İncele</span>
+                                  <ArrowRight size={12} />
                                 </span>
                               </div>
                             </div>
-
-                            {/* Footer */}
-                            <div className="pt-3 mt-4 border-t border-black/5 dark:border-white/5 flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
-                              <div className="flex items-center gap-1.5 truncate">
-                                <User size={13} />
-                                <span className="truncate">{route.user.name || "Anonim"}</span>
-                              </div>
-                              <span className="flex items-center gap-1 font-bold text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform">
-                                <span>İncele</span>
-                                <ArrowRight size={12} />
-                              </span>
-                            </div>
-                          </div>
-                        </Link>
+                          </Link>
+                        </motion.div>
                       ))}
                     </div>
                   )}

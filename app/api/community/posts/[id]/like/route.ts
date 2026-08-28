@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { progressDailyTask } from "@/lib/daily-tasks";
+import { progressDailyTask, decrementDailyTask } from "@/lib/daily-tasks";
 import { notifyPostLiked } from "@/lib/notifications";
 import { AchievementManager } from "@/lib/achievements/manager";
 
@@ -54,6 +54,14 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
           },
         }),
       ]);
+
+      // Daily task rollback
+      try {
+        await decrementDailyTask(userId, "LIKE");
+      } catch (taskErr) {
+        console.error("Daily task decrement error for LIKE:", taskErr);
+      }
+
       return NextResponse.json({ success: true, liked: false });
     } else {
       // Beğeni ekle

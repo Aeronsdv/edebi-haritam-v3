@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import type { Metadata } from 'next';
+import { cleanDescription } from '@/lib/seo';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { UserProfileTabs } from '@/components/UserProfileTabs';
 import { ProfilePostsList } from '@/components/ProfilePostsList';
@@ -11,6 +13,74 @@ import Link from 'next/link';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
 import { UserHeaderClient } from '@/components/UserHeaderClient';
 import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown, Heart, MessageCircle, Repeat2 } from 'lucide-react';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const decodedParam = decodeURIComponent(id).trim();
+
+  let targetUser = await prisma.user.findUnique({
+    where: { id: decodedParam },
+    select: { name: true, bio: true, image: true },
+  });
+
+  if (!targetUser) {
+    targetUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: { startsWith: `${decodedParam}@` } },
+          { name: decodedParam.replace(/_/g, ' ') },
+          { name: decodedParam },
+        ],
+      },
+      select: { name: true, bio: true, image: true },
+    });
+  }
+
+  if (!targetUser) {
+    return {
+      title: 'Kullanıcı Bulunamadı',
+      description: 'Aradığınız kullanıcı profili bulunamadı.',
+    };
+  }
+
+  const displayName = targetUser.name || 'Edebiyatsever';
+  const description = cleanDescription(
+    targetUser.bio,
+    `${displayName} adlı edebiyatseverin profili, oluşturduğu rotalar ve koleksiyonlar.`
+  );
+
+  const title = `${displayName} - Kullanıcı Profili`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title: `${displayName} | Edebî Haritam`,
+      description,
+      type: 'profile',
+      images: targetUser.image
+        ? [
+            {
+              url: targetUser.image,
+              width: 400,
+              height: 400,
+              alt: displayName,
+            },
+          ]
+        : undefined,
+    },
+    twitter: {
+      card: 'summary',
+      title,
+      description,
+      images: targetUser.image ? [targetUser.image] : undefined,
+    },
+  };
+}
 
 // Helper to check if a color is white or near white (YIQ threshold >= 240)
 function isWhiteOrNearWhite(hex: string | null | undefined) {

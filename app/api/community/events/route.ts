@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity-logger";
-import { notifyFollowersAboutPublish } from "@/lib/notifications";
+import { notifyFollowersAboutPublish, notifyCommunityEventStarted } from "@/lib/notifications";
 
 function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
   const now = Date.now();
@@ -147,14 +147,24 @@ export async function POST(req: NextRequest) {
       entityName: event.title,
     });
 
-    // Notify followers
+    // Notify followers and users
     try {
+      const isImmediateStart = startsAt.getTime() <= Date.now();
       const creatorName = event.creator?.name || "Bir kullanıcı";
+
+      if (isImmediateStart) {
+        await notifyCommunityEventStarted({
+          eventId: event.id,
+          eventTitle: title,
+          startedByUserId: userId,
+        });
+      }
+
       await notifyFollowersAboutPublish({
         creatorId: userId,
         creatorName,
         entityType: "event",
-        entityTitle: title,
+        entityTitle: isImmediateStart ? `🎉 ${title} (Başladı)` : title,
         url: `/topluluk/etkinlikler`
       });
     } catch (notifErr) {

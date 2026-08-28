@@ -11,9 +11,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 
     const { id } = await params;
+    const decodedId = decodeURIComponent(id).trim();
 
-    const club = await prisma.club.findUnique({
-      where: { id },
+    const club = await prisma.club.findFirst({
+      where: {
+        OR: [
+          { id: id },
+          { id: decodedId },
+          { slug: id },
+          { slug: decodedId },
+        ],
+      },
       include: {
         owner: {
           select: { id: true, name: true, image: true },

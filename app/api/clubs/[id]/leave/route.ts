@@ -108,6 +108,14 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       entityName: club.name,
     });
 
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(userId, "JOIN_CLUB");
+    } catch (taskErr) {
+      console.error("Daily task decrement error for JOIN_CLUB:", taskErr);
+    }
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Club leave error:", error);

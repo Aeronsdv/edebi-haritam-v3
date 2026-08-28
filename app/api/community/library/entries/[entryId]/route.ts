@@ -183,6 +183,19 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
       entityName: editable.entry.title,
     });
 
+    // Daily task rollback
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(editable.entry.authorId, "POST");
+      if (editable.entry.work?.category === "POETRY" || editable.entry.work?.category === "ESSAY") {
+        await decrementDailyTask(editable.entry.authorId, "POST_POEM");
+      } else if (editable.entry.work?.category === "REVIEW") {
+        await decrementDailyTask(editable.entry.authorId, "POST_REVIEW");
+      }
+    } catch (taskErr) {
+      console.error("Daily task decrement error for library entry delete:", taskErr);
+    }
+
     return NextResponse.json({ success: true, workDeleted: result.workDeleted, pointsDeducted: result.pointsDeducted });
   } catch (error) {
     console.error("Community library entry DELETE error:", error);

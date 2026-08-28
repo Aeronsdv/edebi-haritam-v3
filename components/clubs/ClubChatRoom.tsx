@@ -73,6 +73,8 @@ interface ClubEventSummary {
   id: string;
   title: string;
   startsAt: string;
+  endsAt?: string | null;
+  status?: string;
   location?: string | null;
   locationType: string;
 }
@@ -1504,17 +1506,34 @@ export function ClubChatRoom({
 
           {/* Next Event */}
           <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-              <Calendar size={18} className="text-blue-500" />
-              Sıradaki Etkinlik
+            <h2 className="mb-3 flex items-center justify-between gap-2 text-base font-bold">
+              <span className="flex items-center gap-2">
+                <Calendar size={18} className="text-blue-500" />
+                {nextEvent?.status === "ongoing" ? "Aktif Etkinlik" : "Sıradaki Etkinlik"}
+              </span>
+              {nextEvent?.status === "ongoing" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold">
+                  <Sparkles size={10} className="text-yellow-500" />
+                  Partileniyor
+                </span>
+              )}
             </h2>
             {nextEvent ? (
-              <div className="rounded-2xl bg-black/5 p-4 text-sm dark:bg-white/5">
+              <div className={`rounded-2xl p-4 text-sm ${nextEvent.status === "ongoing" ? "bg-emerald-500/5 dark:bg-emerald-950/15 border border-emerald-500/20 shadow-md shadow-emerald-500/5" : "bg-black/5 dark:bg-white/5"}`}>
                 <p className="line-clamp-2 font-bold">{nextEvent.title}</p>
                 <p className="mt-2 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
                   {formatDate(nextEvent.startsAt, true)}
                   {nextEvent.location ? ` · ${nextEvent.location}` : ""}
                 </p>
+                {nextEvent.status === "ongoing" && (
+                  <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    🎉 Şu anda partileniyor!
+                  </div>
+                )}
               </div>
             ) : (
               <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">

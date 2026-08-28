@@ -72,9 +72,26 @@ export async function DELETE(
       });
 
       // Delete the repost CommunityPost records
+      const repostsToDelete = await tx.communityPost.findMany({
+        where: { id: { in: repostIds } },
+        select: { authorId: true },
+      });
+
       await tx.communityPost.deleteMany({
         where: { id: { in: repostIds } },
       });
+
+      // Daily task rollback
+      try {
+        const { decrementDailyTask } = await import("@/lib/daily-tasks");
+        for (const r of repostsToDelete) {
+          if (r.authorId) {
+            await decrementDailyTask(r.authorId, "REPOST");
+          }
+        }
+      } catch (taskErr) {
+        console.error("Daily task decrement error on bulk reposts delete:", taskErr);
+      }
     });
 
     return NextResponse.json({
