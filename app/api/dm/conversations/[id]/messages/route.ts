@@ -55,20 +55,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const { id } = await params;
     const userId = session.user.id;
 
-    // Rate Limit Protection: Max 5 messages per 3s, min 250ms interval between requests
+    // Rate Limit Protection: Max 5 messages per 4s, min 200ms interval between requests
     const rateLimit = checkRateLimit(`dm-msg:${userId}`, {
       maxRequests: 5,
-      windowMs: 3000,
-      minIntervalMs: 250,
+      windowMs: 4000,
+      minIntervalMs: 200,
     });
 
     if (!rateLimit.success) {
       return NextResponse.json(
-        { error: rateLimit.error || "Çok hızlı mesaj gönderiyorsunuz. Lütfen biraz bekleyin." },
+        {
+          error: rateLimit.error || "Çok hızlı mesaj gönderiyorsunuz. Lütfen biraz bekleyin.",
+          resetSeconds: rateLimit.resetSeconds,
+          isRateLimited: true,
+        },
         {
           status: 429,
           headers: {
-            "Retry-After": Math.ceil(rateLimit.resetMs / 1000).toString(),
+            "Retry-After": rateLimit.resetSeconds.toString(),
           },
         }
       );
@@ -202,6 +206,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             }
           );
         }
+
+        // 3. Broadcast to sender as well to sync any other open tabs/windows
+        await pusher.trigger(
+          `${USER_DM_CHANNEL_PREFIX}${userId}`,
+          DM_CONVERSATION_UPDATED_EVENT,
+          {
+            conversationId: id,
+            lastMessage: serializedMessage,
+          }
+        );
       } catch (pusherErr) {
         console.error("DM message pusher trigger error:", pusherErr);
       }

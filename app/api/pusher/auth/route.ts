@@ -51,16 +51,10 @@ export async function POST(req: NextRequest) {
       socketId = String(json.socket_id || "");
       channelName = String(json.channel_name || "");
     } else {
-      try {
-        const formData = await req.formData();
-        socketId = String(formData.get("socket_id") || "");
-        channelName = String(formData.get("channel_name") || "");
-      } catch {
-        const text = await req.text();
-        const params = new URLSearchParams(text);
-        socketId = params.get("socket_id") || "";
-        channelName = params.get("channel_name") || "";
-      }
+      const text = await req.text();
+      const params = new URLSearchParams(text);
+      socketId = params.get("socket_id") || "";
+      channelName = params.get("channel_name") || "";
     }
 
     if (!socketId || !channelName) {

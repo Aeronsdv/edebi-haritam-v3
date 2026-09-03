@@ -34,6 +34,7 @@ export interface RateLimitResult {
   limit: number;
   remaining: number;
   resetMs: number;
+  resetSeconds: number;
   error?: string;
 }
 
@@ -59,11 +60,13 @@ export function checkRateLimit(
     const diff = now - lastTimestamp;
     if (diff < minIntervalMs) {
       const waitMs = minIntervalMs - diff;
+      const resetSeconds = Math.max(1, Math.ceil(waitMs / 1000));
       return {
         success: false,
         limit: maxRequests,
         remaining: 0,
         resetMs: waitMs,
+        resetSeconds,
         error: "Çok hızlı mesaj gönderiyorsunuz. Lütfen biraz yavaşlayın.",
       };
     }
@@ -73,12 +76,14 @@ export function checkRateLimit(
   if (record.timestamps.length >= maxRequests) {
     const oldestTimestamp = record.timestamps[0];
     const resetMs = Math.max(0, windowMs - (now - oldestTimestamp));
+    const resetSeconds = Math.max(1, Math.ceil(resetMs / 1000));
     return {
       success: false,
       limit: maxRequests,
       remaining: 0,
       resetMs,
-      error: `Çok fazla mesaj gönderildi. Lütfen ${Math.ceil(resetMs / 1000)} saniye bekleyin.`,
+      resetSeconds,
+      error: `Çok fazla mesaj gönderildi. Lütfen ${resetSeconds} saniye bekleyin.`,
     };
   }
 
@@ -90,5 +95,6 @@ export function checkRateLimit(
     limit: maxRequests,
     remaining: maxRequests - record.timestamps.length,
     resetMs: windowMs,
+    resetSeconds: Math.ceil(windowMs / 1000),
   };
 }

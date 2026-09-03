@@ -30,6 +30,7 @@ import {
   RotateCcw,
   Copy,
   MoreHorizontal,
+  Clock,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -49,6 +50,7 @@ interface ChatWindowProps {
   conversation: DMConversation;
   currentUserId: string;
   isOtherUserSiteOnline?: boolean;
+  incomingLiveMessage?: DirectMessageItem | null;
   onBack: () => void;
   onConversationUpdated?: (updated: Partial<DMConversation>) => void;
   onConversationDeleted?: (conversationId: string) => void;
@@ -214,6 +216,7 @@ export function ChatWindow({
   conversation,
   currentUserId,
   isOtherUserSiteOnline,
+  incomingLiveMessage,
   onBack,
   onConversationUpdated,
   onConversationDeleted,
@@ -263,8 +266,25 @@ export function ChatWindow({
     timeLeft: number;
   } | null>(null);
 
-  // Rate Limiting & Rapid Send Queue
+  // Rate Limiting
   const [rateLimitWarning, setRateLimitWarning] = React.useState<string | null>(null);
+  const [rateLimitCountdown, setRateLimitCountdown] = React.useState<number>(0);
+
+  // Countdown timer for rate limiting (seconds ticking down)
+  React.useEffect(() => {
+    if (rateLimitCountdown <= 0) return;
+    const interval = setInterval(() => {
+      setRateLimitCountdown((prev) => {
+        if (prev <= 1) {
+          setRateLimitWarning(null);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [rateLimitCountdown]);
+
   const sendQueueRef = React.useRef<{
     content: string;
     attachment?: StagedAttachment | null;
@@ -435,36 +455,68 @@ export function ChatWindow({
     [conversation.id, socketId]
   );
 
-  // Fetch message history
-  React.useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-
-    fetch(`/api/dm/conversations/${encodeURIComponent(conversation.id)}`)
-      .then(async (res) => {
+  // Reusable refresh messages function
+  const refreshMessages = React.useCallback(
+    async (silent = true) => {
+      if (!silent) setLoading(true);
+      try {
+        const res = await fetch(`/api/dm/conversations/${encodeURIComponent(conversation.id)}`);
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Sohbet yüklenemedi.");
-        return data.conversation;
-      })
-      .then((conv) => {
-        if (!cancelled && conv) {
-          setMessages(conv.messages || []);
-          setConvStatus(conv.status);
-          setIsRequest(conv.isRequest);
+        if (res.ok && data.conversation) {
+          setMessages((prev) => {
+            const newMsgs: DirectMessageItem[] = data.conversation.messages || [];
+            if (
+              prev.length === newMsgs.length &&
+              prev[prev.length - 1]?.id === newMsgs[newMsgs.length - 1]?.id
+            ) {
+              return prev;
+            }
+            return newMsgs;
+          });
+          setConvStatus(data.conversation.status);
+          setIsRequest(data.conversation.isRequest);
           markAsSeen();
         }
-      })
-      .catch((err) => {
-        console.error("Failed to load conversation:", err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      } catch (err) {
+        console.error("Failed to refresh messages:", err);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [conversation.id, markAsSeen]
+  );
 
-    return () => {
-      cancelled = true;
-    };
-  }, [conversation.id, markAsSeen]);
+  // Initial load
+  React.useEffect(() => {
+    refreshMessages(false);
+  }, [refreshMessages]);
+
+  // Handle incoming live message passed down from parent widget
+  React.useEffect(() => {
+    if (!incomingLiveMessage?.id) return;
+    if (incomingLiveMessage.conversationId && incomingLiveMessage.conversationId !== conversation.id) {
+      return;
+    }
+
+    setMessages((prev) => {
+      if (prev.some((m) => m.id === incomingLiveMessage.id)) return prev;
+      return [...prev, incomingLiveMessage];
+    });
+
+    if (incomingLiveMessage.sender?.id !== currentUserId) {
+      markAsSeen();
+    }
+  }, [incomingLiveMessage, conversation.id, currentUserId, markAsSeen]);
+
+  // Periodic fallback refresh (every 3.5s when tab is visible) to ensure real-time guarantee
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        refreshMessages(true);
+      }
+    }, 3500);
+    return () => clearInterval(interval);
+  }, [refreshMessages]);
 
   // Real-time Pusher Channel Subscription
   // Real-time Pusher Channel Subscription with Background/Visibility Lifecycle
@@ -635,6 +687,7 @@ export function ChatWindow({
         unsubscribeRoom();
       } else {
         subscribeRoom();
+        refreshMessages(true);
         markAsSeen();
       }
     };
@@ -656,7 +709,7 @@ export function ChatWindow({
       unsubscribeRoom();
       pusher.disconnect();
     };
-  }, [conversation.id, currentUserId, otherUser?.id, markAsSeen, onConversationUpdated]);
+  }, [conversation.id, currentUserId, otherUser?.id, markAsSeen, refreshMessages, onConversationUpdated]);
 
   // Auto-scroll on new message or when visualViewport resizes (keyboard opens)
   const scrollToBottom = React.useCallback((behavior: ScrollBehavior = "smooth") => {
@@ -827,10 +880,13 @@ export function ChatWindow({
         const data = await res.json();
 
         if (res.status === 429) {
-          setRateLimitWarning(data.error || "Çok hızlı mesaj gönderiyorsunuz. Lütfen biraz bekleyin.");
-          setTimeout(() => setRateLimitWarning(null), 3500);
+          const resetSecs = Number(data.resetSeconds) || 3;
+          setRateLimitCountdown(resetSecs);
+          setRateLimitWarning(
+            data.error || `Çok hızlı mesaj gönderiyorsunuz. Lütfen ${resetSecs} saniye bekleyin.`
+          );
           // Put message back into input so it's not lost
-          if (!messageInput) {
+          if (!messageInput && item.content) {
             setMessageInput(item.content);
           }
           sendQueueRef.current.shift();
@@ -921,6 +977,10 @@ export function ChatWindow({
 
   // Send message (Text or Staged file)
   const handleSendMessage = () => {
+    if (rateLimitCountdown > 0) {
+      return;
+    }
+
     const content = messageInput.trim();
     if (!content && !stagedAttachment) return;
 
@@ -1444,11 +1504,22 @@ export function ChatWindow({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Rate Limit Warning Banner */}
-      {rateLimitWarning && (
-        <div className="flex items-center gap-1.5 border-t border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-800 dark:text-amber-300 animate-in fade-in duration-150">
-          <AlertCircle size={13} className="shrink-0 text-amber-600 dark:text-amber-400" />
-          <span className="font-semibold">{rateLimitWarning}</span>
+      {/* Rate Limit / Cooldown Countdown Banner */}
+      {(rateLimitCountdown > 0 || rateLimitWarning) && (
+        <div className="flex items-center justify-between border-t border-red-500/20 bg-red-500/10 px-3 py-2 text-[11px] text-red-800 dark:text-red-300 animate-in fade-in duration-150">
+          <div className="flex items-center gap-2 min-w-0">
+            <Clock size={14} className="shrink-0 text-red-600 dark:text-red-400 animate-pulse" />
+            <span className="font-semibold truncate">
+              {rateLimitCountdown > 0
+                ? `Çok hızlı mesaj gönderiyorsunuz. Lütfen ${rateLimitCountdown} saniye bekleyin.`
+                : rateLimitWarning}
+            </span>
+          </div>
+          {rateLimitCountdown > 0 && (
+            <span className="shrink-0 ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white">
+              {rateLimitCountdown}s
+            </span>
+          )}
         </div>
       )}
 
@@ -1514,9 +1585,10 @@ export function ChatWindow({
           {/* File / Image Attachment Button */}
           <button
             type="button"
+            disabled={rateLimitCountdown > 0}
             onClick={() => fileInputRef.current?.click()}
             title="Dosya / Görsel Ekle"
-            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl text-neutral-500 hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
+            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl text-neutral-500 hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Paperclip size={15} />
           </button>
@@ -1524,12 +1596,13 @@ export function ChatWindow({
           {/* Sticker / GIF Button */}
           <button
             type="button"
+            disabled={rateLimitCountdown > 0}
             onClick={(e) => {
               e.stopPropagation();
               setMediaPickerOpen((prev) => !prev);
             }}
             title="Çıkartma / GIF"
-            className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl transition-colors ${mediaPickerOpen
+            className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${mediaPickerOpen
                 ? "bg-blue-500/15 text-blue-600 dark:text-blue-400"
                 : "text-neutral-500 hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/10 dark:hover:text-white"
               }`}
@@ -1540,6 +1613,7 @@ export function ChatWindow({
           <textarea
             ref={textareaRef}
             value={messageInput}
+            disabled={rateLimitCountdown > 0}
             onChange={(e) => {
               const val = e.target.value;
               setMessageInput(val);
@@ -1551,16 +1625,25 @@ export function ChatWindow({
             onClick={handleTextareaFocus}
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
-            placeholder="Mesaj yazın..."
+            placeholder={
+              rateLimitCountdown > 0
+                ? `Lütfen bekleyin (${rateLimitCountdown}s)...`
+                : "Mesaj yazın..."
+            }
             rows={1}
-            className="max-h-20 min-h-[34px] flex-1 resize-none rounded-xl border border-black/10 bg-black/5 px-3 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-blue-500"
+            className="max-h-20 min-h-[34px] flex-1 resize-none rounded-xl border border-black/10 bg-black/5 px-3 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           />
 
           <button
             type="submit"
-            disabled={(!messageInput.trim() && !stagedAttachment) || sending || uploadingMedia}
+            disabled={
+              (!messageInput.trim() && !stagedAttachment) ||
+              sending ||
+              uploadingMedia ||
+              rateLimitCountdown > 0
+            }
             aria-label="Gönder"
-            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-40"
+            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {sending || uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Send size={13} />}
           </button>

@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button";
 import {
   GLOBAL_SITE_PRESENCE_CHANNEL,
   USER_DM_CHANNEL_PREFIX,
+  DM_MESSAGE_CREATED_EVENT,
   DM_UNREAD_COUNT_UPDATED_EVENT,
   DM_CONVERSATION_UPDATED_EVENT,
   DM_TYPING_EVENT,
 } from "@/lib/pusher-constants";
-import { DMConversation } from "./types";
+import { DMConversation, DirectMessageItem } from "./types";
 import { ConversationsList } from "./ConversationsList";
 import { ChatWindow } from "./ChatWindow";
 import { NewChatModal } from "./NewChatModal";
@@ -41,6 +42,7 @@ export function DirectMessageWidget() {
   // Unread badge counts
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [requestsCount, setRequestsCount] = React.useState(0);
+  const [incomingLiveMessage, setIncomingLiveMessage] = React.useState<DirectMessageItem | null>(null);
 
   // Fetch unread counters
   const fetchUnreadCount = React.useCallback(async () => {
@@ -265,6 +267,43 @@ export function DirectMessageWidget() {
       }
     };
 
+    const handleNewMessageCreated = (payload: any) => {
+      const msg: DirectMessageItem | undefined = payload?.message || payload;
+      if (!msg?.id) return;
+
+      // Forward to ChatWindow
+      setIncomingLiveMessage(msg);
+
+      // Instantly update conversations list and move conversation to top
+      const convId = msg.conversationId;
+      if (convId) {
+        setConversations((prev) => {
+          const existing = prev.find((c) => c.id === convId);
+          if (!existing) {
+            return prev;
+          }
+          const updated: DMConversation = {
+            ...existing,
+            lastMessage: {
+              id: msg.id,
+              content: msg.content || "",
+              createdAt: msg.createdAt,
+              senderId: msg.sender?.id || "",
+              isSeen: msg.isSeen,
+              mediaType: msg.mediaType,
+              fileName: msg.fileName,
+            },
+            lastMessageAt: msg.createdAt,
+          };
+          return [updated, ...prev.filter((c) => c.id !== convId)];
+        });
+        fetchConversations(activeTab);
+      }
+
+      fetchUnreadCount();
+    };
+
+    userChannel.bind(DM_MESSAGE_CREATED_EVENT, handleNewMessageCreated);
     userChannel.bind(DM_UNREAD_COUNT_UPDATED_EVENT, handleUnreadUpdate);
     userChannel.bind(DM_CONVERSATION_UPDATED_EVENT, handleConversationUpdate);
     userChannel.bind(DM_TYPING_EVENT, handleUserTyping);
@@ -277,6 +316,7 @@ export function DirectMessageWidget() {
       window.removeEventListener("beforeunload", handlePageHide);
       window.removeEventListener("blur", handleWindowBlur);
       window.removeEventListener("focus", handleWindowFocus);
+      userChannel.unbind(DM_MESSAGE_CREATED_EVENT, handleNewMessageCreated);
       userChannel.unbind(DM_UNREAD_COUNT_UPDATED_EVENT, handleUnreadUpdate);
       userChannel.unbind(DM_CONVERSATION_UPDATED_EVENT, handleConversationUpdate);
       userChannel.unbind(DM_TYPING_EVENT, handleUserTyping);
@@ -339,10 +379,6 @@ export function DirectMessageWidget() {
     };
   }, [isOpenMobile]);
 
-  if (status !== "authenticated" || !userId) {
-    return null;
-  }
-
   const handleSelectConversation = (conv: DMConversation) => {
     setActiveConversation(conv);
     fetchUnreadCount();
@@ -353,6 +389,28 @@ export function DirectMessageWidget() {
     fetchConversations(activeTab);
     fetchUnreadCount();
   };
+
+  const handleConversationUpdated = React.useCallback(
+    (updated: Partial<DMConversation>) => {
+      setActiveConversation((prev) => (prev ? { ...prev, ...updated } : null));
+      fetchConversations(activeTab);
+      fetchUnreadCount();
+    },
+    [activeTab, fetchConversations, fetchUnreadCount]
+  );
+
+  const handleConversationDeleted = React.useCallback(
+    (_conversationId: string) => {
+      setActiveConversation(null);
+      fetchConversations(activeTab);
+      fetchUnreadCount();
+    },
+    [activeTab, fetchConversations, fetchUnreadCount]
+  );
+
+  if (status !== "authenticated" || !userId) {
+    return null;
+  }
 
   return (
     <>
@@ -412,17 +470,10 @@ export function DirectMessageWidget() {
                   isOtherUserSiteOnline={Boolean(
                     activeConversation.otherUser?.id && onlineUserIds.has(activeConversation.otherUser.id)
                   )}
+                  incomingLiveMessage={incomingLiveMessage}
                   onBack={handleBackToList}
-                  onConversationUpdated={(updated) => {
-                    setActiveConversation((prev) => (prev ? { ...prev, ...updated } : null));
-                    fetchConversations(activeTab);
-                    fetchUnreadCount();
-                  }}
-                  onConversationDeleted={() => {
-                    setActiveConversation(null);
-                    fetchConversations(activeTab);
-                    fetchUnreadCount();
-                  }}
+                  onConversationUpdated={handleConversationUpdated}
+                  onConversationDeleted={handleConversationDeleted}
                 />
               ) : (
                 <ConversationsList
@@ -449,8 +500,8 @@ export function DirectMessageWidget() {
       {/* 2. MOBİL (Bildirim Butonu ile Birebir Aynı Tasarım)       */}
       {/* ======================================================== */}
       <div className="lg:hidden">
-        {/* Mobile Trigger Button (Under notification bell at top-right) */}
-        <div className="fixed top-18 right-5 z-[9990]">
+        {/* Mobile Trigger Button (To the left of notification bell at top-right) */}
+        <div className="fixed top-5 right-18 z-40">
           <div className="backdrop-blur-xl rounded-full border-2 dark:border-white/10 border-black/10">
             <Button
               size="icon"
@@ -518,17 +569,10 @@ export function DirectMessageWidget() {
                     isOtherUserSiteOnline={Boolean(
                       activeConversation.otherUser?.id && onlineUserIds.has(activeConversation.otherUser.id)
                     )}
+                    incomingLiveMessage={incomingLiveMessage}
                     onBack={handleBackToList}
-                    onConversationUpdated={(updated) => {
-                      setActiveConversation((prev) => (prev ? { ...prev, ...updated } : null));
-                      fetchConversations(activeTab);
-                      fetchUnreadCount();
-                    }}
-                    onConversationDeleted={() => {
-                      setActiveConversation(null);
-                      fetchConversations(activeTab);
-                      fetchUnreadCount();
-                    }}
+                    onConversationUpdated={handleConversationUpdated}
+                    onConversationDeleted={handleConversationDeleted}
                   />
                 ) : (
                   <ConversationsList

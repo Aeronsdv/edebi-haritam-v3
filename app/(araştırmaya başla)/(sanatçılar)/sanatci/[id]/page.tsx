@@ -230,6 +230,7 @@ export default function ArtistDetailPage() {
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const aboutContentRef = useRef<HTMLDivElement>(null);
   const literaryContentRef = useRef<HTMLDivElement>(null);
+  const aiResultRef = useRef<HTMLDivElement>(null);
   const { incrementArtistView, incrementMarkerView } = useViewIncrement();
   const { toast } = useToast();
 
@@ -479,6 +480,15 @@ export default function ArtistDetailPage() {
     setAiExploreError(null);
     setAiExploreResult(null);
 
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      toast({
+        title: showTurkish ? 'AI Özeti Hazırlanıyor' : 'Preparing AI Summary',
+        description: showTurkish
+          ? 'Analiz tamamlandığında sonuca otomatik yönlendirileceksiniz.'
+          : 'You will be automatically scrolled to the result once ready.',
+      });
+    }
+
     try {
       const response = await fetch('/api/ai/explore', {
         method: 'POST',
@@ -503,6 +513,20 @@ export default function ArtistDetailPage() {
       setAiExploreLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (aiExploreResult || aiExploreError) {
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        const timer = setTimeout(() => {
+          aiResultRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        }, 150);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [aiExploreResult, aiExploreError]);
 
   // Skeleton Loaders
   if (loading) {
@@ -570,9 +594,18 @@ export default function ArtistDetailPage() {
                       className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border-2 border-black/5 bg-white/60 dark:border-white/5 dark:bg-black/30 text-xs font-bold text-neutral-800 dark:text-neutral-200 active:scale-95 transition-all shadow-sm"
                       aria-label="Sanatçı İşlemleri"
                     >
-                      <Sparkles size={14} className="text-blue-500" />
-                      <span>İşlemler</span>
-                      <ChevronDown size={12} className="text-neutral-400" />
+                      {aiExploreLoading ? (
+                        <>
+                          <Image src={aiGif} alt="AI" width={14} height={14} unoptimized />
+                          <span className="text-orange-600 dark:text-orange-400">Düşünüyor...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles size={14} className="text-blue-500" />
+                          <span>İşlemler</span>
+                          <ChevronDown size={12} className="text-neutral-400" />
+                        </>
+                      )}
                     </button>
                   </PopoverTrigger>
                   <PopoverContent
@@ -603,8 +636,17 @@ export default function ArtistDetailPage() {
                       disabled={aiExploreLoading || !!aiExploreResult}
                       className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-neutral-700 dark:text-neutral-300 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 transition-colors disabled:opacity-50"
                     >
-                      <Sparkles size={15} className="text-orange-500 dark:text-orange-400" />
-                      <span>{showTurkish ? 'AI ile Keşfet' : 'Explore with AI'}</span>
+                      {aiExploreLoading ? (
+                        <>
+                          <Image src={aiGif} alt="AI" width={15} height={15} unoptimized />
+                          <span>Düşünüyor...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles size={15} className="text-orange-500 dark:text-orange-400" />
+                          <span>{showTurkish ? 'AI ile Keşfet' : 'Explore with AI'}</span>
+                        </>
+                      )}
                     </button>
 
                     {/* 3. Edit (Neutral) */}
@@ -864,52 +906,54 @@ export default function ArtistDetailPage() {
           >
             
             {/* AI EXPLORE RESULT ACCORDION CARD */}
-            <AnimatePresence>
-              {(aiExploreResult || aiExploreError) && (
-                <motion.div
-                  initial={{ opacity: 0, y: -12, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -12, scale: 0.98 }}
-                  transition={{ duration: 0.3 }}
-                  className="rounded-3xl border-2 border-blue-500/30 bg-blue-500/5 dark:bg-blue-500/10 p-6 space-y-4 relative shadow-sm"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-sm font-bold text-blue-600 dark:text-blue-400">
-                      <Sparkles size={18} />
-                      <span>Yapay Zeka Analiz Özeti</span>
+            <div ref={aiResultRef} id="ai-explore-result" className="scroll-mt-6">
+              <AnimatePresence>
+                {(aiExploreResult || aiExploreError) && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -12, scale: 0.98 }}
+                    transition={{ duration: 0.3 }}
+                    className="rounded-3xl border-2 border-blue-500/30 bg-blue-500/5 dark:bg-blue-500/10 p-6 space-y-4 relative shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-sm font-bold text-blue-600 dark:text-blue-400">
+                        <Sparkles size={18} />
+                        <span>Yapay Zeka Analiz Özeti</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setAiExploreResult(null);
+                          setAiExploreError(null);
+                        }}
+                        className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-white transition-colors"
+                      >
+                        <X size={16} />
+                      </button>
                     </div>
-                    <button
-                      onClick={() => {
-                        setAiExploreResult(null);
-                        setAiExploreError(null);
-                      }}
-                      className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-white transition-colors"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
 
-                  {aiExploreError ? (
-                    <div className="text-xs text-red-500 font-bold">{aiExploreError}</div>
-                  ) : (
-                    <>
-                      <div className="text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                        <MarkdownPreview source={aiExploreResult || ''} style={{ background: 'transparent', padding: 0 }} />
-                      </div>
-                      <div className="pt-2 flex justify-end">
-                        <Link
-                          href={`/ai/${artistId}`}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-sm hover:bg-blue-700 active:scale-95 transition-all"
-                        >
-                          <span>{showTurkish ? 'Daha Fazla Detay' : 'More Details'}</span>
-                          <ChevronRight size={14} />
-                        </Link>
-                      </div>
-                    </>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    {aiExploreError ? (
+                      <div className="text-xs text-red-500 font-bold">{aiExploreError}</div>
+                    ) : (
+                      <>
+                        <div className="text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+                          <MarkdownPreview source={aiExploreResult || ''} style={{ background: 'transparent', padding: 0 }} />
+                        </div>
+                        <div className="pt-2 flex justify-end">
+                          <Link
+                            href={`/ai/${artistId}`}
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs shadow-sm hover:bg-blue-700 active:scale-95 transition-all"
+                          >
+                            <span>{showTurkish ? 'Daha Fazla Detay' : 'More Details'}</span>
+                            <ChevronRight size={14} />
+                          </Link>
+                        </div>
+                      </>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
             {/* EDITING FORM VIEW */}
             {isEditing ? (
