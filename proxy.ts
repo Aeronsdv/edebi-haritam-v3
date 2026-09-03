@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkApiRateLimit } from '@/lib/rate-limiter';
 
 // Analytics tracking için gözardı edilecek yollar
 const IGNORED_PATHS = [
@@ -29,8 +30,30 @@ function shouldTrack(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // 1. API Rotaları için Merkezi Hız Sınırlama (Rate Limiting) Kontrolü
+  if (pathname.startsWith('/api')) {
+    // NextAuth rotalarını doğrudan geçir (Oturum açma çerezleri ve OAuth yönlendirmelerinin bozulmaması için)
+    if (pathname.startsWith('/api/auth')) {
+      return NextResponse.next();
+    }
+
+    const rateLimit = checkApiRateLimit(request);
+
+    // İstek sınırı aşıldıysa 429 Too Many Requests döndür
+    if (!rateLimit.allowed && rateLimit.response) {
+      return rateLimit.response;
+    }
+
+    // İstek izinliyse hız sınırı başlıklarını (RateLimit Headers) ekleyerek devam et
+    const response = NextResponse.next();
+    response.headers.set('X-RateLimit-Limit', String(rateLimit.limit));
+    response.headers.set('X-RateLimit-Remaining', String(rateLimit.remaining));
+    response.headers.set('X-RateLimit-Reset', String(rateLimit.resetSeconds));
+    return response;
+  }
   
-  // Analytics tracking yapılmalı mı kontrol et
+  // 2. Sayfa İstekleri için Analytics Tracking
   if (shouldTrack(pathname)) {
     try {
       // Session ID oluştur (cookie'den al veya yeni oluştur)
@@ -68,12 +91,12 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
+     * Statik dosyalar ve optimizasyon dosyaları hariç tüm istekleri proxy'den geçir:
+     * - _next/static (static dosyalar)
+     * - _next/image (görsel optimizasyon)
+     * - favicon.ico, robots.txt, sitemap.xml, manifest.json
+     * Not: /api rotaları merkezi rate limiting için dahil edilmiştir.
      */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.json).*)',
   ],
 };

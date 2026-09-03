@@ -66,6 +66,19 @@ export async function GET() {
         });
         await checkEntity('user', (ids) => prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true } }));
         await checkEntity('community_post', (ids) => (prisma as any).communityPost.findMany({ where: { id: { in: ids } }, select: { id: true } }));
+        await checkEntity('club', async (ids) => {
+            const byId = await prisma.club.findMany({ where: { id: { in: ids } }, select: { id: true } });
+            const foundIds = new Set(byId.map(c => c.id));
+            const remainingIds = ids.filter(id => !foundIds.has(id));
+            if (remainingIds.length > 0) {
+                const bySlug = await prisma.club.findMany({ where: { slug: { in: remainingIds } }, select: { slug: true } });
+                return [...byId, ...bySlug.map(c => ({ id: c.slug }))];
+            }
+            return byId;
+        });
+        await checkEntity('badge', (ids) => (prisma as any).badge.findMany({ where: { id: { in: ids } }, select: { id: true } }));
+        await checkEntity('route', (ids) => prisma.route.findMany({ where: { id: { in: ids } }, select: { id: true } }));
+        await checkEntity('collection', (ids) => prisma.collection.findMany({ where: { id: { in: ids } }, select: { id: true } }));
 
         // Stale tespiti: aynı entityId+entityType+purpose kombinasyonunda
         // birden fazla görsel varsa en yenisi hariç diğerleri stale
