@@ -82,6 +82,7 @@ export function MediaPickerPopover({
   const [selectedCategory, setSelectedCategory] = React.useState<string | null>(null);
   
   const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const popoverRef = React.useRef<HTMLDivElement>(null);
 
   const [isMounted, setIsMounted] = React.useState(false);
   const [isMobileScreen, setIsMobileScreen] = React.useState(false);
@@ -93,6 +94,28 @@ export function MediaPickerPopover({
     window.addEventListener("resize", checkMobile);
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
+
+  // Click outside listener for PC
+  React.useEffect(() => {
+    if (!isOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+
+    const timer = setTimeout(() => {
+      document.addEventListener("mousedown", handlePointerDown);
+      document.addEventListener("touchstart", handlePointerDown);
+    }, 60);
+
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
+  }, [isOpen, onClose]);
 
   // Synchronize initialTab
   React.useEffect(() => {
@@ -461,35 +484,31 @@ export function MediaPickerPopover({
 
   if (!isMounted) return null;
 
-  // Mobilde: Ekranın altından açılan responsive bottom-sheet modal (createPortal ile document.body'ye)
-  if (isMobileScreen) {
-    return createPortal(
-      <>
+  // Render via createPortal directly into document.body to avoid clipping by overflow-hidden containers
+  return createPortal(
+    <>
+      {/* Mobile only backdrop */}
+      {isMobileScreen && (
         <div
-          className="fixed inset-0 z-[210] bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          style={{ zIndex: 100001 }}
+          className="fixed inset-0 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={onClose}
         />
-        <div className="fixed left-1/2 -translate-x-1/2 bottom-2 z-[220] max-h-[85vh] w-[calc(100vw-1rem)] max-w-sm overflow-hidden rounded-3xl border-2 border-black/10 bg-white shadow-2xl dark:border-white/15 dark:bg-neutral-900 flex flex-col box-border animate-in fade-in slide-in-from-bottom-4 duration-200">
-          {contentUI}
-        </div>
-      </>,
-      document.body
-    );
-  }
+      )}
 
-  // Bilgisayarda / Masaüstünde: Tıklanan butonun üstünden veya altından açılan popover
-  return (
-    <>
-      <div className="fixed inset-0 z-40 bg-transparent" onClick={onClose} />
+      {/* Popover Card: Floating dropdown on PC, Bottom sheet on mobile */}
       <div
-        className={`absolute z-50 overflow-hidden rounded-3xl border-2 border-black/10 bg-white shadow-2xl dark:border-white/15 dark:bg-neutral-900 w-[26rem] max-h-[32rem] flex flex-col ${
-          position === "bottom"
-            ? "top-full left-0 mt-2 animate-in fade-in slide-in-from-top-2 duration-150"
-            : "bottom-full left-0 mb-2 animate-in fade-in slide-in-from-bottom-2 duration-150"
+        ref={popoverRef}
+        style={{ zIndex: 100002 }}
+        className={`fixed overflow-hidden border border-black/10 bg-white shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0c0d14]/98 flex flex-col box-border animate-in fade-in zoom-in-95 duration-150 ${
+          isMobileScreen
+            ? "inset-x-3 bottom-3 max-h-[82vh] rounded-3xl slide-in-from-bottom-4"
+            : "bottom-24 right-7 sm:right-8 w-[22rem] max-h-[27rem] rounded-2xl slide-in-from-bottom-2 shadow-2xl ring-1 ring-black/5 dark:ring-white/10"
         }`}
       >
         {contentUI}
       </div>
-    </>
+    </>,
+    document.body
   );
 }

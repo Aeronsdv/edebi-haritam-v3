@@ -4,6 +4,7 @@ import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CLUB_CHAT_CHANNEL_PREFIX, CLUB_CHAT_MESSAGE_EVENT, getPusherServer } from "@/lib/pusher";
 import { notifyClubMessageReply, notifyClubMentions } from "@/lib/notifications";
+import { checkRateLimit } from "@/lib/rate-limiter";
 
 type ClubRole = "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER";
 
@@ -109,6 +110,25 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const { id } = await params;
     const access = await getClubAccess(id, session.user.id);
     if (!access.ok) return access.response;
+
+    // Rate limit check: Max 5 messages per 3s, min 250ms interval
+    const rateLimit = checkRateLimit(`club-msg:${session.user.id}`, {
+      maxRequests: 5,
+      windowMs: 3000,
+      minIntervalMs: 250,
+    });
+
+    if (!rateLimit.success) {
+      return NextResponse.json(
+        { error: rateLimit.error || "Çok hızlı mesaj gönderiyorsunuz. Lütfen biraz bekleyin." },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": Math.ceil(rateLimit.resetMs / 1000).toString(),
+          },
+        }
+      );
+    }
 
     const body = await req.json();
     const content = typeof body.content === "string" ? body.content.trim() : "";

@@ -227,6 +227,10 @@ model User {
   communityInteractions     UserCommunityInteraction[]
   customStickers            UserCustomSticker[]
   customGifs                UserCustomGif[]
+
+  // Direct Messaging Relations
+  conversations             ConversationParticipant[]
+  directMessagesSent        DirectMessage[] @relation("DirectMessageSender")
 }
 
 model UserStat {
@@ -1747,5 +1751,71 @@ model UserCustomGif {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// ===========================================
+// ÖZEL MESAJLAŞMA (DM) SİSTEMİ
+// ===========================================
+
+model Conversation {
+  id            String                    @id @default(cuid())
+  isGroup       Boolean                   @default(false)
+  title         String?
+  status        String                    @default("ACCEPTED") // "ACCEPTED" (Normal Sohbet) | "PENDING" (Mesaj İsteği) | "REJECTED"
+  lastMessageAt DateTime                  @default(now())
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  // Relations
+  participants  ConversationParticipant[]
+  messages      DirectMessage[]
+
+  @@index([lastMessageAt])
+  @@index([status])
+}
+
+model ConversationParticipant {
+  id              String        @id @default(cuid())
+  conversationId  String
+  userId          String
+  hasAccepted     Boolean       @default(true) // İstek alıcısı kabul edene kadar false
+  isMuted         Boolean       @default(false)
+  lastReadAt      DateTime      @default(now())
+  joinedAt        DateTime      @default(now())
+
+  conversation    Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@index([conversationId])
+}
+
+model DirectMessage {
+  id             String          @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  mediaUrl       String?
+  mediaType      String?         // "IMAGE", "GIF", "STICKER", "FILE"
+  fileName       String?
+  fileSize       Int?
+  fileExt        String?
+  replyToId      String?
+  isSeen         Boolean         @default(false)
+  seenAt         DateTime?
+  isDeleted      Boolean         @default(false)
+  deletedFor     String?         // Comma-separated user IDs who deleted for themselves ("Benden Sil")
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User            @relation("DirectMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo        DirectMessage?  @relation("DirectMessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        DirectMessage[] @relation("DirectMessageReplies")
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@index([isSeen])
 }
 

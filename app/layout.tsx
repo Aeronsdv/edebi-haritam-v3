@@ -83,6 +83,7 @@ import PostHogProvider from "@/components/analytics/PostHogProvider";
 import PostHogPageView from "@/components/analytics/PostHogPageView";
 import AdBlockDetector from "@/components/AdBlockDetector";
 import CookieConsent from "@/components/CookieConsent";
+import { DirectMessageWidget } from "@/components/dm/DirectMessageWidget";
 
 export default async function RootLayout({
   children,
@@ -116,6 +117,7 @@ export default async function RootLayout({
                 <Footer />
               </div>
               <Toaster />
+              <DirectMessageWidget />
             </PostHogProvider>
           </SessionProviderWrapper>
         </ThemeProvider>

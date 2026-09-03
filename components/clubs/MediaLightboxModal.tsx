@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Download,
@@ -46,6 +47,7 @@ export function MediaLightboxModal({
   onSaveSticker,
   onSaveGif,
 }: MediaLightboxModalProps) {
+  const [isMounted, setIsMounted] = React.useState(false);
   const [zoom, setZoom] = React.useState(1);
   const [rotation, setRotation] = React.useState(0);
   const [copied, setCopied] = React.useState(false);
@@ -54,6 +56,10 @@ export function MediaLightboxModal({
   const [savedMediaSuccess, setSavedMediaSuccess] = React.useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const isSticker = mediaType === "STICKER";
   const isGif = mediaType === "GIF";
@@ -153,8 +159,13 @@ export function MediaLightboxModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-black/90 backdrop-blur-xl animate-in fade-in duration-200">
+  if (!isMounted || !isOpen || !mediaUrl) return null;
+
+  return createPortal(
+    <div
+      style={{ zIndex: 100005 }}
+      className="fixed inset-0 flex flex-col bg-black/95 backdrop-blur-2xl animate-in fade-in duration-200"
+    >
       {/* Top Bar */}
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-3 sm:px-6 text-white relative z-30 mt-20 sm:mt-0">
         {/* Info on Left */}
@@ -425,6 +436,7 @@ export function MediaLightboxModal({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
