@@ -3,17 +3,30 @@ import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity-logger";
+import { awardClubPointsTx, cancelClubPointsTx } from "@/lib/club-points";
+import { Prisma } from "@prisma/client";
 
 const EVENT_USER_POINTS = 5;
 const EVENT_CLUB_POINTS = 2.5;
 
-function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
+function getEventStatus(
+  startsAt: Date | string,
+  endsAt?: Date | string | null,
+  submissionDeadline?: Date | string | null,
+  isSubmissionCall?: boolean
+) {
   const now = Date.now();
   const start = new Date(startsAt).getTime();
-  const end = endsAt ? new Date(endsAt).getTime() : start + 2 * 60 * 60 * 1000;
+  const end = endsAt ? new Date(endsAt).getTime() : null;
+  const deadline = submissionDeadline ? new Date(submissionDeadline).getTime() : null;
 
+  if (end && now >= end) return "completed";
+  if (isSubmissionCall && deadline && now >= deadline) return "completed";
   if (now < start) return "upcoming";
-  if (now >= end) return "completed";
+
+  const effectiveEnd = end || (isSubmissionCall && deadline) || (start + 2 * 60 * 60 * 1000);
+  if (now >= effectiveEnd) return "completed";
+
   return "ongoing";
 }
 
@@ -37,7 +50,7 @@ function serializeEvent(event: any, currentUserId?: string) {
     participantCount: _count?.participants ?? 0,
     isJoined: currentUserId ? participantUsers.some((user) => user.id === currentUserId) : false,
     participantUsers,
-    status: getEventStatus(event.startsAt, event.endsAt),
+    status: getEventStatus(event.startsAt, event.endsAt, event.submissionDeadline, event.isSubmissionCall),
   };
 }
 
@@ -112,7 +125,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     let clubPointsDelta = 0;
 
     if (action === "leave") {
-      const existing = await (prisma as any).clubEventParticipant.findUnique({
+      const existing = await prisma.clubEventParticipant.findUnique({
         where: { eventId_userId: { eventId, userId } },
         select: { id: true, userPointsAwarded: true, clubPointsAwarded: true },
       });
@@ -121,19 +134,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         userPointsDelta = -existing.userPointsAwarded;
         clubPointsDelta = -existing.clubPointsAwarded;
 
-        await prisma.$transaction([
-          (prisma as any).clubEventParticipant.delete({
+        await prisma.$transaction(async (tx) => {
+          await tx.clubEventParticipant.delete({
             where: { id: existing.id },
-          }),
-          prisma.clubMember.updateMany({
-            where: { clubId: id, userId },
-            data: { points: { decrement: existing.userPointsAwarded } },
-          }),
-          prisma.club.update({
-            where: { id },
-            data: { points: { decrement: existing.clubPointsAwarded } },
-          }),
-        ]);
+          });
+
+          // Cancel the ledger entry if exists
+          const ledger = await tx.clubPointLedger.findUnique({
+            where: { sourceKey: `event_rsvp_${eventId}_${userId}` }
+          });
+          if (ledger && !ledger.isCancelled) {
+            await cancelClubPointsTx(tx, ledger.id, "Etkinlik katılımından ayrıldı");
+          }
+        });
 
         // Log the activity
         await logActivity({
@@ -145,14 +158,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         });
       }
     } else {
-      const existing = await (prisma as any).clubEventParticipant.findUnique({
+      const existing = await prisma.clubEventParticipant.findUnique({
         where: { eventId_userId: { eventId, userId } },
         select: { id: true },
       });
 
       if (!existing) {
         if (event.capacity) {
-          const participantCount = await (prisma as any).clubEventParticipant.count({
+          const participantCount = await prisma.clubEventParticipant.count({
             where: { eventId },
           });
 
@@ -163,25 +176,31 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         userPointsDelta = EVENT_USER_POINTS;
         clubPointsDelta = EVENT_CLUB_POINTS;
 
-        await prisma.$transaction([
-          (prisma as any).clubEventParticipant.create({
+        await prisma.$transaction(async (tx) => {
+          if (event.capacity) {
+            const freshParticipantCount = await tx.clubEventParticipant.count({ where: { eventId } });
+            if (freshParticipantCount >= event.capacity) throw new Error("EVENT_CAPACITY_FULL");
+          }
+
+          await tx.clubEventParticipant.create({
             data: {
               eventId,
               userId,
               userPointsAwarded: EVENT_USER_POINTS,
               clubPointsAwarded: EVENT_CLUB_POINTS,
             },
-          }),
-          prisma.clubMember.upsert({
-            where: { clubId_userId: { clubId: id, userId } },
-            update: { points: { increment: EVENT_USER_POINTS } },
-            create: { clubId: id, userId, role: role as any, points: EVENT_USER_POINTS },
-          }),
-          prisma.club.update({
-            where: { id },
-            data: { points: { increment: EVENT_CLUB_POINTS } },
-          }),
-        ]);
+          });
+
+          await awardClubPointsTx(tx, {
+            clubId: id,
+            userId,
+            points: EVENT_USER_POINTS,
+            clubPoints: EVENT_CLUB_POINTS,
+            source: "EVENT_ATTENDANCE",
+            reason: `Etkinlik Katılımı: ${event.title}`,
+            sourceKey: `event_rsvp_${eventId}_${userId}`
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
         // Log the activity
         await logActivity({
@@ -202,6 +221,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ success: true, event: serializeEvent(updatedEvent, userId), userPointsDelta, clubPointsDelta });
   } catch (error) {
     console.error("Club event join error:", error);
+    if (error instanceof Error && error.message === "EVENT_CAPACITY_FULL") {
+      return NextResponse.json({ error: "Etkinlik kontenjanı dolu." }, { status: 409 });
+    }
     return NextResponse.json({ error: "Etkinlik katılımı güncellenirken bir hata oluştu." }, { status: 500 });
   }
 }

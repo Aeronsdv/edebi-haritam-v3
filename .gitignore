@@ -30,6 +30,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# runtime rate-limit telemetry (contains transient client/IP data)
+/data/rate-limit-config.json
+/data/rate-limit-telemetry.jsonl
+/data/rate-limit-reset.json
+
 # env files (can opt-in for committing if needed)
 .env*
 .neler_yapilcak.md

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ClubAdmissionMode } from "@prisma/client";
 import { createNotificationsForUsers, notifyClubMembers } from "@/lib/notifications";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
 import { logActivity } from "@/lib/activity-logger";
@@ -42,7 +43,11 @@ export async function GET(req: NextRequest) {
 
     // Yetki kontrolü
     const userId = session.user.id;
-    if (club.ownerId !== userId && club.vicePresidentId !== userId) {
+    const isOwner = club.ownerId === userId;
+    const isVP = club.vicePresidentId === userId;
+    const isModerator = club.members.some((m) => m.userId === userId && m.role === "MODERATOR");
+
+    if (!isOwner && !isVP && !isModerator) {
       return NextResponse.json({ error: "Bu kulübü yönetme yetkiniz yok." }, { status: 403 });
     }
 
@@ -60,12 +65,10 @@ export async function GET(req: NextRequest) {
       // Model not generated yet
     }
 
-    const memberPoints = club.members.reduce((total, member) => total + member.points, 0);
-
     return NextResponse.json({
       club: {
         ...club,
-        points: club.points + memberPoints,
+        points: club.points,
       },
       joinRequests,
     });
@@ -114,8 +117,32 @@ export async function PUT(req: NextRequest) {
     }
 
     const userId = session.user.id;
-    if (club.ownerId !== userId && club.vicePresidentId !== userId) {
+    const isOwner = club.ownerId === userId;
+    const isVP = club.vicePresidentId === userId;
+    const membership = await prisma.clubMember.findUnique({
+      where: { clubId_userId: { clubId, userId } },
+      select: { role: true },
+    });
+    const isModerator = membership?.role === "MODERATOR";
+
+    if (!isOwner && !isVP && !isModerator) {
       return NextResponse.json({ error: "Yetkiniz yok." }, { status: 403 });
+    }
+
+    let derivedAdmissionMode: ClubAdmissionMode | undefined = undefined;
+    let normalizedPrivacy = privacy;
+
+    if (privacy) {
+      if (privacy === "acik") derivedAdmissionMode = "DIRECT_JOIN";
+      else if (privacy === "onayli") derivedAdmissionMode = "APPLICATION";
+      else if (privacy === "davetli") derivedAdmissionMode = "INVITATION_ONLY";
+      else if (privacy === "kapali") derivedAdmissionMode = "CLOSED";
+    } else if (body.admissionMode) {
+      derivedAdmissionMode = body.admissionMode as ClubAdmissionMode;
+      if (derivedAdmissionMode === "DIRECT_JOIN") normalizedPrivacy = "acik";
+      else if (derivedAdmissionMode === "APPLICATION") normalizedPrivacy = "onayli";
+      else if (derivedAdmissionMode === "INVITATION_ONLY") normalizedPrivacy = "davetli";
+      else if (derivedAdmissionMode === "CLOSED") normalizedPrivacy = "kapali";
     }
 
     const updated = await prisma.club.update({
@@ -125,7 +152,8 @@ export async function PUT(req: NextRequest) {
         ...(trimmedDescription !== undefined && { description: trimmedDescription }),
         ...(rules !== undefined && { rules: rules?.trim() || null }),
         ...(capacity !== undefined && { capacity: parseInt(capacity) || 50 }),
-        ...(privacy && { privacy }),
+        ...(normalizedPrivacy && { privacy: normalizedPrivacy }),
+        ...(derivedAdmissionMode && { admissionMode: derivedAdmissionMode }),
         ...(logo !== undefined && { logo }),
         ...(cover !== undefined && { cover }),
         ...(category !== undefined && { category: category?.trim() || null }),
@@ -166,13 +194,21 @@ export async function POST(req: NextRequest) {
     const userId = session.user.id;
     const isOwner = club.ownerId === userId;
     const isVP = club.vicePresidentId === userId;
+    const userMembership = await prisma.clubMember.findUnique({
+      where: { clubId_userId: { clubId, userId } },
+      select: { role: true },
+    });
+    const isModerator = userMembership?.role === "MODERATOR";
 
-    if (!isOwner && !isVP) {
+    if (!isOwner && !isVP && !isModerator) {
       return NextResponse.json({ error: "Yetkiniz yok." }, { status: 403 });
     }
 
     switch (action) {
       case "CHANGE_ROLE": {
+        if (!isOwner && !isVP) {
+          return NextResponse.json({ error: "Rol değiştirme yetkisi yalnızca başkan ve başkan yardımcısına aittir." }, { status: 403 });
+        }
         if (!memberId || !role) {
           return NextResponse.json({ error: "Eksik bilgi." }, { status: 400 });
         }
@@ -201,8 +237,18 @@ export async function POST(req: NextRequest) {
         }
         const member = await prisma.clubMember.findUnique({
           where: { id: memberId },
-          select: { userId: true },
+          select: { userId: true, role: true },
         });
+        if (
+          isModerator &&
+          (member?.role === "PRESIDENT" ||
+            member?.role === "VICE_PRESIDENT" ||
+            member?.role === "MODERATOR" ||
+            member?.userId === club.ownerId ||
+            member?.userId === club.vicePresidentId)
+        ) {
+          return NextResponse.json({ error: "Moderatörler diğer yöneticileri kulüpten çıkaramaz." }, { status: 403 });
+        }
         await prisma.$transaction([
           prisma.clubMember.delete({ where: { id: memberId } }),
           ...(member?.userId === club.vicePresidentId

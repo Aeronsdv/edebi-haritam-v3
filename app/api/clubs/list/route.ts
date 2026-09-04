@@ -34,9 +34,8 @@ export async function GET() {
       }
 
       // members dizisini kaldır (sadece userStatus yeterli)
-      const memberPoints = club.members?.reduce((total: number, member: any) => total + member.points, 0) ?? 0;
       const { members, ...rest } = club;
-      return { ...rest, points: rest.points + memberPoints, userStatus };
+      return { ...rest, points: rest.points, userStatus };
     }).sort((a, b) => b.points - a.points);
 
     return NextResponse.json({ clubs: clubsWithUserStatus });

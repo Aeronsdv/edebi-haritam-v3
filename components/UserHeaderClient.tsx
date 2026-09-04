@@ -11,9 +11,10 @@ import Image from 'next/image';
 import { FollowButton } from '@/components/FollowButton';
 import { UserReviewsSection } from '@/components/UserReviewsSection';
 import { getLevelInfo } from '@/lib/level';
-import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Crown, X, Loader2, ChevronRight, User } from 'lucide-react';
+import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Crown, X, Loader2, ChevronRight, User, Shield, Gem, Sparkles } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getClubLevel, getPersonalRank } from '@/lib/club-ranks';
 
 // Helper function to convert hex color to rgba for glassmorphism
 function hexToRgba(hex: string, alpha: number) {
@@ -82,6 +83,7 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
   const totalContributions = user._count.routes + user._count.collections + (user._count.communityPosts || 0);
   const totalPoints = (userStats?.score || 0) + (userStats?.achievementScore || 0);
   const userLevel = getLevelInfo(totalPoints).level;
+  const [showAllClubsModal, setShowAllClubsModal] = useState(false);
 
   // Dropdown list states
   const [activeDropdown, setActiveDropdown] = useState<'followers' | 'following' | null>(null);
@@ -236,6 +238,64 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
                 <UserBadge key={userBadge.id} userBadge={userBadge} />
               ))}
             </div>
+
+            {/* Club Badges */}
+            {user.clubMemberships && user.clubMemberships.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2 mb-4 w-full">
+                {user.clubMemberships.slice(0, 3).map((membership: any) => {
+                  const clubLevel = getClubLevel(membership.club.points);
+                  const personalRank = getPersonalRank(membership.points);
+                  const roleLabel =
+                    membership.role === "PRESIDENT"
+                      ? "Başkan"
+                      : membership.role === "VICE_PRESIDENT"
+                      ? "Başkan Yrd."
+                      : membership.role === "MODERATOR"
+                      ? "Moderatör"
+                      : "Üye";
+
+                  return (
+                    <Tooltip key={membership.id}>
+                      <TooltipTrigger asChild>
+                        <Link
+                          href={`/topluluk/kuluplerim/yonet/${membership.club.id}`}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold dark:bg-white/5 bg-black/5 transition-all duration-200 hover:scale-105 ${personalRank.borderColor} bg-gradient-to-r ${personalRank.bgGradient} ${personalRank.textColor}`}
+                        >
+                          {membership.club.logo ? (
+                            <img src={membership.club.logo} alt="" className="w-3.5 h-3.5 rounded-full object-cover" />
+                          ) : (
+                            <Shield className="w-3 h-3" />
+                          )}
+                          <span className="font-semibold text-neutral-800 dark:text-neutral-200">{membership.club.name}</span>
+                          <span className="opacity-40">•</span>
+                          <span>{personalRank.name}</span>
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs text-center space-y-1">
+                        <div className="font-bold">{membership.club.name}</div>
+                        <div className="text-xs text-neutral-400">
+                          Kulüp Seviyesi: <span className="text-white font-bold">{clubLevel.clubLevelName}</span> ({membership.club.points} Puan)
+                        </div>
+                        <div className="text-xs text-neutral-400">
+                          Kişisel Rütbe: <span className="text-amber-400 font-bold">{personalRank.name}</span> ({membership.points} Katkı Puanı)
+                        </div>
+                        <div className="text-[11px] text-neutral-400">Rol: {roleLabel}</div>
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
+
+                {user.clubMemberships.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllClubsModal(true)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-600 dark:text-neutral-400 transition-colors"
+                  >
+                    <span>+{user.clubMemberships.length - 3} Kulüp</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Follow / Edit Button */}
             <div className="w-full mb-8 flex justify-center">
@@ -450,6 +510,92 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
             )}
           </AnimatePresence>
         </div>
+
+        {/* All Clubs Modal */}
+        {showAllClubsModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            onClick={() => setShowAllClubsModal(false)}
+          >
+            <div
+              className="w-full max-w-lg rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900 space-y-4 max-h-[85vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-black/5 pb-4 dark:border-white/5">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-amber-500" />
+                  <h3 className="text-base font-black text-neutral-900 dark:text-white">
+                    Tüm Kulüp Rozetleri ({user.clubMemberships?.length || 0})
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setShowAllClubsModal(false)}
+                  className="rounded-xl p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="divide-y divide-black/5 dark:divide-white/5">
+                {user.clubMemberships?.map((membership: any) => {
+                  const clubLevel = getClubLevel(membership.club.points);
+                  const personalRank = getPersonalRank(membership.points);
+                  const roleLabel =
+                    membership.role === "PRESIDENT"
+                      ? "Başkan"
+                      : membership.role === "VICE_PRESIDENT"
+                      ? "Başkan Yrd."
+                      : membership.role === "MODERATOR"
+                      ? "Moderatör"
+                      : "Üye";
+
+                  return (
+                    <Link
+                      key={membership.id}
+                      href={`/topluluk/kuluplerim/yonet/${membership.club.id}`}
+                      className="flex items-center justify-between gap-3 py-3.5 px-2 rounded-2xl hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {membership.club.logo ? (
+                          <img
+                            src={membership.club.logo}
+                            alt=""
+                            className="w-10 h-10 rounded-2xl object-cover shrink-0 border border-black/5 dark:border-white/5"
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-600 font-bold flex items-center justify-center shrink-0">
+                            {membership.club.name[0]}
+                          </div>
+                        )}
+                        <div className="min-w-0 truncate">
+                          <h4 className="text-xs font-black text-neutral-900 dark:text-white truncate">
+                            {membership.club.name}
+                          </h4>
+                          <div className="flex items-center gap-2 text-[11px] text-neutral-400 mt-0.5">
+                            <span>{clubLevel.clubLevelName}</span>
+                            <span>•</span>
+                            <span>{roleLabel}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <span
+                          className={`inline-block rounded-xl border px-2.5 py-1 text-[10px] font-black ${personalRank.borderColor} bg-gradient-to-r ${personalRank.bgGradient} ${personalRank.textColor}`}
+                        >
+                          {personalRank.name}
+                        </span>
+                        <div className="text-[10px] font-bold text-neutral-500 mt-0.5">
+                          {membership.points} Katkı Puanı
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         <UserReviewsSection userId={user.id} themeColor={user.themeColor} buttonColor={user.buttonColor} />
       </div>

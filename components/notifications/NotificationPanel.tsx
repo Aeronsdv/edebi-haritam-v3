@@ -222,8 +222,9 @@ const getNotificationColors = (type: string, isRead: boolean) => {
 export function NotificationPanel({ onClose, onNotificationRead, onAllNotificationsRead, onNotificationDeleted, open }: NotificationPanelProps) {
   const [notifications, setNotifications] = useState<Notification[]>([])
 
-  const hasNotifications = notifications.length > 0
-  const allNotificationsRead = hasNotifications && notifications.every((notification) => notification.isRead)
+  const safeNotifications = Array.isArray(notifications) ? notifications : []
+  const hasNotifications = safeNotifications.length > 0
+  const allNotificationsRead = hasNotifications && safeNotifications.every((notification) => notification?.isRead)
 
   useEffect(() => {
     let isCancelled = false
@@ -252,12 +253,27 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
   const fetchNotifications = async (isCancelled?: boolean) => {
     try {
       const response = await fetch('/api/notifications')
+      if (!response.ok) {
+        if (!isCancelled) {
+          setNotifications([])
+        }
+        return
+      }
       const data = await response.json()
       if (!isCancelled) {
-        setNotifications(data)
+        if (Array.isArray(data)) {
+          setNotifications(data)
+        } else if (Array.isArray(data?.notifications)) {
+          setNotifications(data.notifications)
+        } else {
+          setNotifications([])
+        }
       }
     } catch (error) {
       console.error('Failed to fetch notifications:', error)
+      if (!isCancelled) {
+        setNotifications([])
+      }
     }
   }
 
@@ -286,6 +302,8 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
   }
 
   const handleNotificationClick = async (notification: Notification) => {
+    if (!notification?.id) return
+
     if (!notification.isRead) {
       try {
         await fetch(`/api/notifications/${notification.id}/mark-read`, {
@@ -294,9 +312,11 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
         // Önce UI'ı güncelle (senkron)
         onNotificationRead()
         setNotifications((prev) =>
-          prev.map((item) =>
-            item.id === notification.id ? { ...item, isRead: true } : item
-          )
+          Array.isArray(prev)
+            ? prev.map((item) =>
+                item.id === notification.id ? { ...item, isRead: true } : item
+              )
+            : []
         )
         // Sonra notification listesini güncelle
         fetchNotifications()
@@ -349,7 +369,7 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
             )}
           </div>
           <ScrollArea className="h-[450px]">
-            {notifications.length === 0 ? (
+            {safeNotifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <Bell className="w-12 h-12 dark:text-white mb-3" />
                 <p className="dark:text-white text-sm">
@@ -361,9 +381,10 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
               </div>
             ) : (
               <div className="space-y-3">
-                {notifications.map((notification) => {
-                  const IconComponent = getNotificationIcon(notification.type)
-                  const colors = getNotificationColors(notification.type, notification.isRead)
+                {safeNotifications.map((notification) => {
+                  if (!notification || !notification.id) return null
+                  const IconComponent = getNotificationIcon(notification.type || '')
+                  const colors = getNotificationColors(notification.type || '', !!notification.isRead)
                   return (
                     <div
                       key={notification.id}
@@ -388,10 +409,10 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                               {notification.title}
                             </h4>
                             <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
-                              {formatDistance(new Date(notification.createdAt), new Date(), {
+                              {notification.createdAt ? formatDistance(new Date(notification.createdAt), new Date(), {
                                 addSuffix: true,
                                 locale: tr,
-                              })}
+                              }) : ''}
                             </p>
                           </div>
 
@@ -415,7 +436,9 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
                               });
                               // Önce UI'ı güncelle (senkron)
                               onNotificationDeleted(wasUnread);
-                              setNotifications((prev) => prev.filter((item) => item.id !== notification.id))
+                              setNotifications((prev) =>
+                                Array.isArray(prev) ? prev.filter((item) => item.id !== notification.id) : []
+                              );
                               // Sonra notification listesini güncelle
                               fetchNotifications();
                             } catch (error) {

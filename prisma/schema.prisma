@@ -57,6 +57,18 @@ enum NotificationType {
   COMMENT_LIKED        @map("COMMENT_LIKED")
   COMMENT_REPOSTED     @map("COMMENT_REPOSTED")
   USER_MENTIONED       @map("USER_MENTIONED")
+  CLUB_APPLICATION_RECEIVED  @map("CLUB_APPLICATION_RECEIVED")
+  CLUB_APPLICATION_APPROVED  @map("CLUB_APPLICATION_APPROVED")
+  CLUB_APPLICATION_REJECTED  @map("CLUB_APPLICATION_REJECTED")
+  CLUB_INVITATION_RECEIVED   @map("CLUB_INVITATION_RECEIVED")
+  CLUB_SUBMISSION_APPROVED   @map("CLUB_SUBMISSION_APPROVED")
+  CLUB_SUBMISSION_REJECTED   @map("CLUB_SUBMISSION_REJECTED")
+  CLUB_SUBMISSION_REVISION   @map("CLUB_SUBMISSION_REVISION")
+  CLUB_GOVERNANCE_WARNING    @map("CLUB_GOVERNANCE_WARNING")
+  CLUB_ELECTION_STARTED      @map("CLUB_ELECTION_STARTED")
+  CLUB_HANDOVER_COMPLETED    @map("CLUB_HANDOVER_COMPLETED")
+  CLUB_ROLE_UPDATED          @map("CLUB_ROLE_UPDATED")
+  CLUB_POINTS_AWARDED        @map("CLUB_POINTS_AWARDED")
 
   @@map("notification_type")
 }
@@ -211,6 +223,16 @@ model User {
   communityLibraryEntryViews CommunityLibraryEntryView[] @relation("CommunityLibraryEntryViewer")
   ownedClubs        Club[]         @relation("ClubOwner")
   vicePresidentOf   Club[]         @relation("ClubVicePresident")
+  clubLedgerEntries ClubPointLedger[]
+  clubInvitationsCreated ClubInvitation[] @relation("ClubInvitationCreator")
+  clubInvitationsReceived ClubInvitation[] @relation("ClubInvitationTarget")
+  clubElectionPetitions ClubElectionPetition[]
+  clubElectionCandidacies ClubElectionCandidate[]
+  clubElectionVotes ClubElectionVote[]
+  clubPresidentTerms ClubPresidentTerm[]
+  clubSubmissions ClubSubmission[] @relation("ClubSubmissionAuthor")
+  clubSubmissionsReviewed ClubSubmission[] @relation("ClubSubmissionReviewer")
+  clubSubmissionRevisionsRequested ClubSubmissionRevision[] @relation("ClubRevisionReviewer")
   communityEventsCreated CommunityEvent[]             @relation("CommunityEventCreator")
   communityEventJoins    CommunityEventParticipant[]  @relation("CommunityEventParticipantUser")
   dailyTasks             UserDailyTask[]
@@ -982,6 +1004,63 @@ enum ClubRole {
   MEMBER         // Üye
 }
 
+enum ClubPointSource {
+  EVENT_ATTENDANCE
+  EVENT_HOST
+  CONTENT_PUBLISH
+  MEMBER_JOIN
+  MANUAL_ADJUSTMENT
+  GOVERNANCE_BONUS
+  MIGRATION_OPENING
+}
+
+enum ClubAdmissionMode {
+  DIRECT_JOIN
+  APPLICATION
+  INVITATION_ONLY
+  CLOSED
+}
+
+enum ApplicationQuestionType {
+  SHORT_TEXT
+  LONG_TEXT
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  CHECKBOX
+}
+
+enum ClubInvitationType {
+  USER_SPECIFIC
+  SHAREABLE_LINK
+}
+
+enum GovernanceCaseStatus {
+  OPEN_WARNING
+  RESOLVED
+  PETITION_PENDING
+  VOTE_IN_PROGRESS
+  ELECTION_IN_PROGRESS
+  HANDOVER_COMPLETED
+  DISMISSED
+}
+
+enum ElectionStage {
+  NOMINATION
+  VOTING
+  COMPLETED
+  CANCELLED
+}
+
+enum SubmissionStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  REJECTED
+  ACCEPTED_BY_AUTHOR
+  PUBLISHED
+}
+
 enum ClubLibraryCategory {
   POETRY
   STORY
@@ -1019,34 +1098,44 @@ model ClubRequest {
 }
 
 model Club {
-  id          String     @id @default(cuid())
-  name        String     @unique
-  slug        String     @unique
-  description String
-  logo        String?
-  cover       String?
-  category    String?
-  rules       String?
-  capacity    Int        @default(50)
-  privacy     String     @default("acik") // acik, kapali, davetli
-  points      Float      @default(0)
-  isActive    Boolean    @default(true)
-  ownerId     String
-  vicePresidentId String?   // Başkan Yardımcısı
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id                  String                  @id @default(cuid())
+  name                String                  @unique
+  slug                String                  @unique
+  description         String
+  logo                String?
+  cover               String?
+  category            String?
+  rules               String?
+  capacity            Int                     @default(50)
+  privacy             String                  @default("acik") // acik, kapali, davetli
+  admissionMode       ClubAdmissionMode       @default(DIRECT_JOIN)
+  admissionCriteria   String?                 // JSON string: { minAccountAgeDays, minUserPoints, requireVerifiedProfile, requireCompleteProfile }
+  points              Float                   @default(0)
+  isActive            Boolean                 @default(true)
+  ownerId             String
+  vicePresidentId     String?                 // Başkan Yardımcısı
+  lastActivityCheckAt DateTime?
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
 
   // Relations
-  owner         User          @relation("ClubOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  vicePresident User?         @relation("ClubVicePresident", fields: [vicePresidentId], references: [id], onDelete: SetNull)
-  members       ClubMember[]
-  requests      ClubRequest[]
-  joinRequests  ClubJoinRequest[]
-  events        ClubEvent[]
-  announcements ClubAnnouncement[]
-  messages      ClubMessage[]
-  libraryWorks  ClubLibraryWork[]
-  communityPosts CommunityPost[]
+  owner               User                    @relation("ClubOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  vicePresident       User?                   @relation("ClubVicePresident", fields: [vicePresidentId], references: [id], onDelete: SetNull)
+  members             ClubMember[]
+  requests            ClubRequest[]
+  joinRequests        ClubJoinRequest[]
+  events              ClubEvent[]
+  announcements       ClubAnnouncement[]
+  messages            ClubMessage[]
+  libraryWorks        ClubLibraryWork[]
+  communityPosts      CommunityPost[]
+  pointLedgers        ClubPointLedger[]
+  questions           ClubApplicationQuestion[]
+  invitations         ClubInvitation[]
+  governanceSettings  ClubGovernanceSettings?
+  governanceCases     ClubGovernanceCase[]
+  elections           ClubElection[]
+  presidentTerms      ClubPresidentTerm[]
 
   @@index([slug])
   @@index([ownerId])
@@ -1071,19 +1160,21 @@ model ClubMember {
 }
 
 model ClubJoinRequest {
-  id          String     @id @default(cuid())
-  clubId      String
-  userId      String
-  message     String?    // Başvuru mesajı
-  status      EditStatus @default(PENDING)
-  reviewNotes String?    // Yönetici notu
-  reviewedBy  String?    // Değerlendiren kişi ID
-  reviewedAt  DateTime?  // Değerlendirme tarihi
-  createdAt   DateTime   @default(now())
+  id               String                  @id @default(cuid())
+  clubId           String
+  userId           String
+  message          String?                 // Başvuru mesajı
+  status           EditStatus              @default(PENDING)
+  criteriaSnapshot String?                 // JSON snapshot of criteria
+  reviewNotes      String?                 // Yönetici notu
+  reviewedBy       String?                 // Değerlendiren kişi ID
+  reviewedAt       DateTime?               // Değerlendirme tarihi
+  createdAt        DateTime                @default(now())
 
   // Relations
-  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club             Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers          ClubApplicationAnswer[]
 
   @@unique([clubId, userId])
   @@index([clubId])
@@ -1092,24 +1183,29 @@ model ClubJoinRequest {
 }
 
 model ClubEvent {
-  id           String   @id @default(cuid())
-  clubId       String
-  creatorId    String
-  title        String
-  description  String?
-  type         String   @default("Okuma Kulübü")
-  startsAt     DateTime
-  endsAt       DateTime?
-  locationType String   @default("online") // online, fiziksel
-  location     String?
-  capacity     Int?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                   String                  @id @default(cuid())
+  clubId               String
+  creatorId            String
+  title                String
+  description          String?
+  type                 String                  @default("Okuma Kulübü")
+  startsAt             DateTime
+  endsAt               DateTime?
+  locationType         String                  @default("online") // online, fiziksel
+  location             String?
+  capacity             Int?
+  isSubmissionCall     Boolean                 @default(false)
+  submissionDeadline   DateTime?
+  submissionGuidelines String?
+  consentText          String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
 
   // Relations
-  club         Club                   @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  creator      User                   @relation("ClubEventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  participants ClubEventParticipant[]
+  club                 Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  creator              User                    @relation("ClubEventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  participants         ClubEventParticipant[]
+  submissions          ClubSubmission[]
 
   @@index([clubId])
   @@index([creatorId])
@@ -1117,12 +1213,14 @@ model ClubEvent {
 }
 
 model ClubEventParticipant {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   eventId           String
   userId            String
-  joinedAt          DateTime @default(now())
-  userPointsAwarded Int      @default(0)
-  clubPointsAwarded Float    @default(0)
+  joinedAt          DateTime  @default(now())
+  userPointsAwarded Int       @default(0)
+  clubPointsAwarded Float     @default(0)
+  hasAttended       Boolean   @default(false)
+  attendedAt        DateTime?
 
   // Relations
   event ClubEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -1186,14 +1284,15 @@ model ClubLibraryWork {
   title           String
   description     String?
   reviewedSubject String?
+  isAnthology     Boolean             @default(false)
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
 
   // Relations
-  club    Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  author  User               @relation("ClubLibraryWorkAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  entries ClubLibraryEntry[]
-  followers ClubLibraryFollow[]
+  club            Club                @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  author          User                @relation("ClubLibraryWorkAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  entries         ClubLibraryEntry[]
+  followers       ClubLibraryFollow[]
 
   @@index([clubId, category])
   @@index([authorId])
@@ -1217,34 +1316,287 @@ model ClubLibraryFollow {
 }
 
 model ClubLibraryEntry {
-  id          String                   @id @default(cuid())
-  workId      String
-  authorId    String
-  title       String
-  description String?
-  content     String
-  season      Int?
-  episode     Int?
-  pageNumber  Int?
-  fileUrl     String?
-  fileName    String?
-  fileType    String?
-  fileSize    Int?
-  views       Int                      @default(0)
-  status      ClubLibraryPublishStatus @default(PUBLISHED)
-  publishedAt DateTime?
-  createdAt   DateTime                 @default(now())
-  updatedAt   DateTime                 @updatedAt
+  id           String                   @id @default(cuid())
+  workId       String
+  authorId     String
+  title        String
+  description  String?
+  content      String
+  season       Int?
+  episode      Int?
+  pageNumber   Int?
+  fileUrl      String?
+  fileName     String?
+  fileType     String?
+  fileSize     Int?
+  views        Int                      @default(0)
+  status       ClubLibraryPublishStatus @default(PUBLISHED)
+  publishedAt  DateTime?
+  submissionId String?                  @unique
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
 
   // Relations
-  work   ClubLibraryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
-  author User            @relation("ClubLibraryEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-  viewsBy ClubLibraryEntryView[]
+  work         ClubLibraryWork          @relation(fields: [workId], references: [id], onDelete: Cascade)
+  author       User                     @relation("ClubLibraryEntryAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  submission   ClubSubmission?          @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  viewsBy      ClubLibraryEntryView[]
 
   @@index([workId])
   @@index([authorId])
   @@index([status, publishedAt])
   @@index([createdAt])
+}
+
+// ===========================================
+// KULÜP PUAN, BAŞVURU, YÖNETİM VE ESER ÇAĞRISI MODELLERİ
+// ===========================================
+
+model ClubPointLedger {
+  id           String          @id @default(cuid())
+  clubId       String
+  userId       String?
+  source       ClubPointSource
+  points       Float
+  reason       String
+  sourceKey    String?         @unique // Idempotency key (e.g. event_att_123_456)
+  metadata     String?         // JSON metadata
+  isCancelled  Boolean         @default(false)
+  cancelledAt  DateTime?
+  cancelReason String?
+  createdAt    DateTime        @default(now())
+
+  // Relations
+  club Club  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([clubId, createdAt])
+  @@index([userId, clubId])
+  @@index([sourceKey])
+}
+
+model ClubApplicationQuestion {
+  id         String                  @id @default(cuid())
+  clubId     String
+  prompt     String
+  type       ApplicationQuestionType
+  options    String?                 // JSON string array of choices if SINGLE/MULTIPLE
+  isRequired Boolean                 @default(true)
+  order      Int                     @default(0)
+  createdAt  DateTime                @default(now())
+
+  // Relations
+  club    Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  answers ClubApplicationAnswer[]
+
+  @@index([clubId, order])
+}
+
+model ClubApplicationAnswer {
+  id         String @id @default(cuid())
+  requestId  String
+  questionId String
+  value      String // JSON or string value
+
+  // Relations
+  request  ClubJoinRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  question ClubApplicationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@index([questionId])
+}
+
+model ClubInvitation {
+  id           String             @id @default(cuid())
+  clubId       String
+  creatorId    String
+  targetUserId String?
+  type         ClubInvitationType
+  tokenHash    String             @unique
+  maxUses      Int?
+  usedCount    Int                @default(0)
+  expiresAt    DateTime
+  isRevoked    Boolean            @default(false)
+  createdAt    DateTime           @default(now())
+
+  // Relations
+  club       Club  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  creator    User  @relation("ClubInvitationCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  targetUser User? @relation("ClubInvitationTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@index([targetUserId])
+}
+
+model ClubGovernanceSettings {
+  id                  String   @id @default(cuid())
+  clubId              String   @unique
+  activityWindowDays  Int      @default(30)
+  activityMinPoints   Float    @default(25)
+  minClubAgeDays      Int      @default(60)
+  gracePeriodDays     Int      @default(14)
+  petitionRatio       Float    @default(0.2)
+  petitionMinMembers  Int      @default(3)
+  petitionMaxMembers  Int      @default(10)
+  confidenceVoteHours Int      @default(72)
+  confidenceQuorum    Float    @default(0.25)
+  nominationDays      Int      @default(2)
+  votingDays          Int      @default(5)
+  autoHandoverEnabled Boolean  @default(false) // Observation mode initially
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  // Relations
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+}
+
+model ClubGovernanceCase {
+  id           String               @id @default(cuid())
+  clubId       String
+  status       GovernanceCaseStatus @default(OPEN_WARNING)
+  reason       String
+  warningSentAt DateTime            @default(now())
+  deadlineAt   DateTime
+  resolvedAt   DateTime?
+  summary      String?
+  createdAt    DateTime             @default(now())
+
+  // Relations
+  club      Club                   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  petitions ClubElectionPetition[]
+  elections ClubElection[]
+
+  @@index([clubId, status])
+}
+
+model ClubElectionPetition {
+  id        String   @id @default(cuid())
+  caseId    String
+  userId    String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  case ClubGovernanceCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([caseId, userId])
+  @@index([caseId])
+}
+
+model ClubElection {
+  id               String                  @id @default(cuid())
+  clubId           String
+  caseId           String?
+  isConfidenceVote Boolean                 @default(false)
+  targetUserId     String?                 // For confidence vote (VP)
+  stage            ElectionStage           @default(NOMINATION)
+  nominationEndsAt DateTime?
+  votingEndsAt     DateTime
+  winnerId         String?
+  resultSummary    String?
+  createdAt        DateTime                @default(now())
+
+  // Relations
+  club       Club                    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  case       ClubGovernanceCase?     @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  candidates ClubElectionCandidate[]
+  votes      ClubElectionVote[]
+
+  @@unique([caseId, isConfidenceVote])
+  @@index([clubId, stage])
+}
+
+model ClubElectionCandidate {
+  id         String             @id @default(cuid())
+  electionId String
+  userId     String
+  statement  String?
+  nominatedAt DateTime          @default(now())
+
+  // Relations
+  election ClubElection       @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votes    ClubElectionVote[]
+
+  @@unique([electionId, userId])
+}
+
+model ClubElectionVote {
+  id          String                 @id @default(cuid())
+  electionId  String
+  voterId     String
+  candidateId String?
+  isYes       Boolean?               // For VP confidence vote
+  createdAt   DateTime               @default(now())
+
+  // Relations
+  election  ClubElection           @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  voter     User                   @relation(fields: [voterId], references: [id], onDelete: Cascade)
+  candidate ClubElectionCandidate? @relation(fields: [candidateId], references: [id], onDelete: SetNull)
+
+  @@unique([electionId, voterId])
+}
+
+model ClubPresidentTerm {
+  id               String    @id @default(cuid())
+  clubId           String
+  userId           String
+  startedAt        DateTime  @default(now())
+  endedAt          DateTime?
+  transitionReason String    // FOUNDER, CONFIDENCE_VOTE, GENERAL_ELECTION, INACTIVITY_HANDOVER, MANUAL_APPOINTMENT
+
+  // Relations
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, userId])
+}
+
+model ClubSubmission {
+  id               String                   @id @default(cuid())
+  eventId          String
+  userId           String
+  title            String
+  content          String
+  category         String?
+  status           SubmissionStatus         @default(SUBMITTED)
+  consentGiven     Boolean                  @default(true)
+  editorialNotes   String?
+  approvalDeadline DateTime?
+  submittedAt      DateTime                 @default(now())
+  reviewedAt       DateTime?
+  reviewedById     String?
+  libraryEntry     ClubLibraryEntry?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  // Relations
+  event        ClubEvent                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user         User                     @relation("ClubSubmissionAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?                    @relation("ClubSubmissionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  revisions    ClubSubmissionRevision[]
+
+  @@index([eventId, status])
+  @@index([userId])
+}
+
+model ClubSubmissionRevision {
+  id             String    @id @default(cuid())
+  submissionId   String
+  requestedById  String
+  requestedNote  String
+  authorResponse String?
+  revisedContent String?
+  status         String    @default("PENDING") // PENDING, RESOLVED
+  createdAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+
+  // Relations
+  submission  ClubSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  requestedBy User           @relation("ClubRevisionReviewer", fields: [requestedById], references: [id], onDelete: Cascade)
+
+  @@index([submissionId])
 }
 
 model ClubLibraryEntryView {

@@ -57,7 +57,7 @@ export async function getClubAccess(clubId: string, userId: string): Promise<Clu
     return { ok: false, response: NextResponse.json({ error: "Kütüphaneyi kullanmak için kulüp üyesi olmalısınız." }, { status: 403 }) };
   }
 
-  return { ok: true, role, isManager: role === "PRESIDENT" || role === "VICE_PRESIDENT" };
+  return { ok: true, role, isManager: role === "PRESIDENT" || role === "VICE_PRESIDENT" || role === "MODERATOR" };
 }
 
 export function getPublishData(statusValue: unknown, publishedAtValue: unknown) {
@@ -111,8 +111,9 @@ export async function getRecentLibraryEntryCount(tx: any, userId: string, now = 
   });
 }
 
-export function awardClubLibraryUserPointsTx(tx: any, clubId: string, userId: string, role: ClubRole, points: number, clubPoints = 0) {
-  const operations = [
+export function awardClubLibraryUserPointsTx(tx: any, clubId: string, userId: string, role: ClubRole, points: number, clubPoints = 0, sourceKey?: string) {
+  const totalClubPointsAwarded = (clubPoints > 0 ? clubPoints : 0) + points;
+  const operations: Promise<any>[] = [
     tx.clubMember.upsert({
       where: { clubId_userId: { clubId, userId } },
       update: { points: { increment: points } },
@@ -120,19 +121,31 @@ export function awardClubLibraryUserPointsTx(tx: any, clubId: string, userId: st
     }),
     tx.userStat.upsert({
       where: { id: userId },
-      update: { score: { increment: points } },
-      create: { id: userId, score: points },
+      update: {
+        score: { increment: points },
+        communityScore: { increment: points },
+      },
+      create: {
+        id: userId,
+        score: points,
+        communityScore: points,
+      },
+    }),
+    tx.club.update({
+      where: { id: clubId },
+      data: { points: { increment: totalClubPointsAwarded } },
+    }),
+    tx.clubPointLedger.create({
+      data: {
+        clubId,
+        userId,
+        source: 'CONTENT_PUBLISH',
+        points,
+        reason: 'Kulüp Kütüphanesine Eser/Bölüm Ekleme',
+        sourceKey: sourceKey || null,
+      },
     }),
   ];
-
-  if (clubPoints > 0) {
-    operations.push(
-      tx.club.update({
-        where: { id: clubId },
-        data: { points: { increment: clubPoints } },
-      })
-    );
-  }
 
   return Promise.all(operations);
 }
@@ -145,7 +158,10 @@ export function deductClubLibraryUserPointsTx(tx: any, clubId: string, userId: s
     }),
     tx.userStat.updateMany({
       where: { id: userId },
-      data: { score: { decrement: points } },
+      data: {
+        score: { decrement: points },
+        communityScore: { decrement: points },
+      },
     }),
   ]);
 }

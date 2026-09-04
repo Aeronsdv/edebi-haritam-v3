@@ -608,7 +608,7 @@ export async function notifyClubEventStarted({
       club.ownerId,
       club.vicePresidentId,
       ...club.members.map((m) => m.userId)
-    ].filter((uid): uid is string => !!uid && uid !== startedByUserId)
+    ].filter((uid): uid is string => Boolean(uid))
 
     const uniqueUserIds = [...new Set(allUserIds)]
     if (uniqueUserIds.length === 0) return
@@ -622,6 +622,64 @@ export async function notifyClubEventStarted({
     })
   } catch (error) {
     console.error('Error sending club event started notifications:', error)
+  }
+}
+
+// Kulüpte yeni eser çağrısı başlatıldığında tüm kulüp üyelerine bildirim gönder
+export async function notifyClubSubmissionCallStarted({
+  clubId,
+  clubName,
+  eventId,
+  callTitle,
+  category,
+  deadline,
+  startedByUserId
+}: {
+  clubId: string
+  clubName?: string
+  eventId?: string
+  callTitle: string
+  category?: string
+  deadline?: Date | string | null
+  startedByUserId?: string
+}) {
+  try {
+    const club = await prisma.club.findUnique({
+      where: { id: clubId },
+      select: {
+        name: true,
+        ownerId: true,
+        vicePresidentId: true,
+        members: { select: { userId: true } }
+      }
+    })
+
+    if (!club) return
+
+    const displayName = clubName || club.name
+    // Tüm kulüp üyeleri ve kurucusu dahil herkese bildirim gönderilir
+    const allUserIds = [
+      club.ownerId,
+      club.vicePresidentId,
+      ...club.members.map((m) => m.userId)
+    ].filter((uid): uid is string => Boolean(uid))
+
+    const uniqueUserIds = [...new Set(allUserIds)]
+    if (uniqueUserIds.length === 0) return
+
+    const deadlineInfo = deadline
+      ? ` Son teslim tarihi: ${new Date(deadline).toLocaleDateString("tr-TR")}.`
+      : ""
+
+    await createNotificationsForUsers({
+      userIds: uniqueUserIds,
+      title: `📝 ${displayName}: Yeni Eser Çağrısı Açıldı!`,
+      message: `"${callTitle}" için eser alımları başladı.${deadlineInfo} Eserini göndererek kulüp antolojisinde yerini al!`,
+      url: `/topluluk/kuluplerim/${clubId}?tab=events`,
+      type: NotificationType.ADMIN
+    })
+  } catch (error) {
+    console.error('Error sending club submission call notifications:', error)
   }
 }
 

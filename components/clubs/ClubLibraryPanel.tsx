@@ -47,7 +47,7 @@ const MarkdownPreview = dynamic(
 export type LibraryCategory = "POETRY" | "STORY" | "NOVEL" | "ESSAY" | "REVIEW";
 export type LibraryStatus = "DRAFT" | "PUBLISHED" | "SCHEDULED";
 type LibraryStatusFilter = LibraryStatus | "all" | "NEW";
-type LibraryOwnershipFilter = "all" | "following" | "own" | "others";
+type LibraryOwnershipFilter = "all" | "following" | "own" | "others" | "anthology";
 type LibrarySortFilter = "updated-desc" | "newest-entry" | "title-asc" | "popular" | "followers";
 
 export interface LibraryUserSummary {
@@ -97,6 +97,7 @@ export interface ClubLibraryWork {
   canEdit?: boolean;
   isFollowing?: boolean;
   followerCount?: number;
+  isAnthology?: boolean;
 }
 
 interface ClubLibraryPanelProps {
@@ -165,6 +166,7 @@ const ownershipFilterLabels: Record<LibraryOwnershipFilter, string> = {
   following: "Takip ettiklerim",
   own: "Benim içeriklerim",
   others: "Diğer üyeler",
+  anthology: "Kulüp Antolojileri",
 };
 
 const sortFilterLabels: Record<LibrarySortFilter, string> = {
@@ -486,6 +488,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         if (ownershipFilter === "following" && !work.isFollowing) return false;
         if (ownershipFilter === "own" && !work.isOwn) return false;
         if (ownershipFilter === "others" && work.isOwn) return false;
+        if (ownershipFilter === "anthology" && !work.isAnthology) return false;
         if (statusFilter === "NEW" && !work.entries.some(isEntryNew)) return false;
         if (statusFilter !== "all" && statusFilter !== "NEW" && !work.entries.some((entry) => entry.status === statusFilter || (statusFilter === "PUBLISHED" && isScheduledPublished(entry)))) return false;
         if (!normalized) return true;
@@ -892,7 +895,9 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
       <article
         key={work.id}
         className={`group flex min-h-[17rem] flex-col justify-between rounded-3xl border-2 bg-black/5 p-4 sm:p-5 shadow-xs transition-all hover:border-blue-500/30 dark:bg-white/5 ${
-          work.isFollowing
+          work.isAnthology
+            ? "border-orange-500/40 ring-2 ring-orange-500/15 bg-orange-500/[0.04] dark:border-orange-500/40 dark:bg-orange-950/15 hover:border-orange-500"
+            : work.isFollowing
             ? "border-yellow-400/60 ring-2 ring-yellow-500/10 dark:border-yellow-400/40"
             : hasNewEpisode
             ? "border-emerald-400/60 ring-2 ring-emerald-500/10 dark:border-emerald-400/40"
@@ -903,7 +908,13 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           {/* Card Top: Category, Badges, Entry Count */}
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+                  work.isAnthology
+                    ? "bg-orange-500 text-white shadow-md shadow-orange-500/20"
+                    : "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                }`}
+              >
                 <CategoryIcon category={work.category} size={19} />
               </div>
               <div className="min-w-0">
@@ -911,6 +922,12 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                   <span className="inline-flex rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                     {libraryCategoryLabels[work.category]}
                   </span>
+                  {work.isAnthology && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2.5 py-0.5 text-[11px] font-black shadow-xs">
+                      <Sparkles size={11} className="text-white" />
+                      Kulüp Antolojisi
+                    </span>
+                  )}
                   {work.isFollowing && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-[11px] font-black text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
                       <Star size={11} className="fill-current" />
@@ -927,7 +944,13 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           </div>
 
           {/* Work Title */}
-          <h3 className="line-clamp-2 break-words text-base sm:text-lg font-bold leading-snug text-neutral-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400 transition-colors">
+          <h3
+            className={`line-clamp-2 break-words text-base sm:text-lg font-bold leading-snug text-neutral-900 transition-colors ${
+              work.isAnthology
+                ? "group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400"
+                : "group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400"
+            }`}
+          >
             {work.title}
           </h3>
 
@@ -971,7 +994,11 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 setSelectedWork(work);
                 setSelectedEntry(sortedEntries[0] || null);
               }}
-              className="flex-1 inline-flex min-h-[42px] h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs sm:text-sm font-bold text-white transition-all hover:bg-blue-700 active:scale-95 shadow-xs"
+              className={`flex-1 inline-flex min-h-[42px] h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold text-white transition-all active:scale-95 shadow-xs ${
+                work.isAnthology
+                  ? "bg-orange-500 hover:bg-orange-600 shadow-md shadow-orange-500/25"
+                  : "bg-blue-600 hover:bg-blue-700"
+              }`}
             >
               <BookOpen size={16} />
               <span>Aç</span>

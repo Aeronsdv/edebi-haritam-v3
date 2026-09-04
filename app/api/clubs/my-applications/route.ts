@@ -48,6 +48,7 @@ export async function GET() {
               logo: true,
               category: true,
               privacy: true,
+              admissionMode: true,
               _count: { select: { members: true } },
             },
           },

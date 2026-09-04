@@ -4,13 +4,17 @@ import * as React from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Award,
+  BookOpen,
   Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
   Compass,
   Crown,
+  FileCheck,
+  FileSignature,
   FileText,
   Info,
   Library,
@@ -23,6 +27,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Send,
   Settings,
   Shield,
   Sparkles,
@@ -32,6 +37,7 @@ import {
   Users,
   X,
   User,
+  ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -45,7 +51,7 @@ import { useToast } from "@/components/ui/use-toast";
 type Role = "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER";
 type ActiveTab = "overview" | "chat" | "events" | "members" | "library" | "info" | "announcements" | "leaderboard";
 type MemberFilter = "all" | "managers" | "members";
-type EventFilter = "all" | "upcoming" | "completed";
+type EventFilter = "all" | "upcoming" | "completed" | "calls";
 type LeaveModalState =
   | { type: "confirm"; step: 1 | 2 }
   | { type: "blocked" | "error"; message: string };
@@ -111,7 +117,51 @@ interface ClubEventItem {
   updatedAt?: string;
   creator: UserSummary;
   participantUsers?: Array<UserSummary & { joinedAt?: string }>;
+  isSubmissionCall?: boolean;
+  submissionDeadline?: string | null;
+  submissionGuidelines?: string | null;
+  consentText?: string | null;
 }
+
+interface ClubSubmissionItem {
+  id: string;
+  eventId: string;
+  userId: string;
+  title: string;
+  content: string;
+  category?: string | null;
+  status: "SUBMITTED" | "UNDER_REVIEW" | "REVISION_REQUESTED" | "APPROVED" | "REJECTED" | "PUBLISHED";
+  submittedAt: string;
+  reviewedAt?: string | null;
+  revisions?: Array<{
+    id: string;
+    notes?: string | null;
+    requestedAt: string;
+  }>;
+  libraryEntry?: {
+    id: string;
+    title: string;
+    workId: string;
+  } | null;
+}
+
+const submissionStatusLabels: Record<string, string> = {
+  SUBMITTED: "Gönderildi",
+  UNDER_REVIEW: "İnceleniyor",
+  REVISION_REQUESTED: "Revizyon İstendi",
+  APPROVED: "Onaylandı",
+  REJECTED: "Reddedildi",
+  PUBLISHED: "Antolojide Yayında",
+};
+
+const submissionStatusColors: Record<string, string> = {
+  SUBMITTED: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300",
+  UNDER_REVIEW: "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300",
+  REVISION_REQUESTED: "bg-orange-100 text-orange-800 dark:bg-orange-500/15 dark:text-orange-300",
+  APPROVED: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
+  REJECTED: "bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300",
+  PUBLISHED: "bg-purple-100 text-purple-800 dark:bg-purple-500/15 dark:text-purple-300",
+};
 
 interface ClubAnnouncementItem {
   id: string;
@@ -140,7 +190,7 @@ const roleColors: Record<Role, string> = {
 const navItems = [
   { key: "overview", label: "Genel Bakış", icon: Sparkles, enabled: true },
   { key: "chat", label: "Sohbet Odası", icon: MessageSquare, enabled: true },
-  { key: "events", label: "Etkinlikler", icon: Calendar, enabled: true },
+  { key: "events", label: "Etkinlikler & Çağrılar", icon: Calendar, enabled: true },
   { key: "members", label: "Üyeler", icon: Users, enabled: true },
   { key: "library", label: "Kütüphane", icon: Library, enabled: true },
   { key: "leaderboard", label: "Liderlik Tablosu", icon: Trophy, enabled: true },
@@ -167,6 +217,30 @@ function getRank(points: number) {
   if (points >= 5000) return { label: "Gümüş", color: "text-neutral-400", nextLabel: "Altın", nextAt: 10000 };
   if (points >= 2000) return { label: "Bronz", color: "text-orange-500", nextLabel: "Gümüş", nextAt: 5000 };
   return { label: "Başlangıç", color: "text-neutral-500", nextLabel: "Bronz", nextAt: 2000 };
+}
+
+function getCallCategory(callType?: string | null): string {
+  if (!callType) return "Genel";
+  const match = callType.match(/\(([^)]+)\)/);
+  const raw = match ? match[1].trim() : callType.replace(/^Eser Çağrısı/i, "").trim();
+
+  const map: Record<string, string> = {
+    POETRY: "Şiir",
+    STORY: "Öykü",
+    ESSAY: "Deneme",
+    REVIEW: "İnceleme",
+    NOVEL: "Roman Bölümü",
+    ŞİİR: "Şiir",
+    Şiir: "Şiir",
+    ÖYKÜ: "Öykü",
+    Öykü: "Öykü",
+    DENEME: "Deneme",
+    Deneme: "Deneme",
+    İNCELEME: "İnceleme",
+    İnceleme: "İnceleme",
+  };
+
+  return map[raw] || (raw ? (map[raw.toUpperCase()] || raw) : "Genel");
 }
 
 function formatDate(value?: string | null, withTime = false) {
@@ -396,10 +470,16 @@ export default function ClubDetailPage() {
   });
 
   React.useEffect(() => {
-    const tabParam = searchParams.get("tab") as ActiveTab | null;
-    const validTabs: ActiveTab[] = ["overview", "chat", "events", "members", "library", "info", "announcements", "leaderboard"];
-    if (tabParam && validTabs.includes(tabParam)) {
-      setActiveTab(tabParam);
+    const tabParam = searchParams.get("tab") as string | null;
+    const filterParam = searchParams.get("filter") as string | null;
+    if (tabParam === "calls" || tabParam === "cagrilar" || filterParam === "calls") {
+      setActiveTab("events");
+      setEventFilter("calls");
+    } else {
+      const validTabs: ActiveTab[] = ["overview", "chat", "events", "members", "library", "info", "announcements", "leaderboard"];
+      if (tabParam && validTabs.includes(tabParam as ActiveTab)) {
+        setActiveTab(tabParam as ActiveTab);
+      }
     }
   }, [searchParams]);
 
@@ -430,6 +510,18 @@ export default function ClubDetailPage() {
     setEventActiveSearch("");
   };
   const [eventActionId, setEventActionId] = React.useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest("[data-actions-menu]")) {
+        setOpenMenuId(null);
+      }
+    };
+    window.addEventListener("click", handleClickOutside);
+    return () => window.removeEventListener("click", handleClickOutside);
+  }, []);
+
   const [createEventOpen, setCreateEventOpen] = React.useState(false);
   const [editingEvent, setEditingEvent] = React.useState<ClubEventItem | null>(null);
   const [selectedEvent, setSelectedEvent] = React.useState<ClubEventItem | null>(null);
@@ -443,6 +535,20 @@ export default function ClubDetailPage() {
   const [libraryWorks, setLibraryWorks] = React.useState<ClubLibraryWork[]>([]);
   const [libraryLoading, setLibraryLoading] = React.useState(false);
   const [libraryError, setLibraryError] = React.useState<string | null>(null);
+
+  const [submittingWorkCall, setSubmittingWorkCall] = React.useState<ClubEventItem | null>(null);
+  const [workForm, setWorkForm] = React.useState({
+    title: "",
+    category: "Şiir",
+    content: "",
+    consentGiven: true,
+  });
+  const [workSubmitting, setWorkSubmitting] = React.useState(false);
+  const [workFormError, setWorkFormError] = React.useState<string | null>(null);
+
+  const [mySubmissionsCall, setMySubmissionsCall] = React.useState<ClubEventItem | null>(null);
+  const [mySubmissions, setMySubmissions] = React.useState<ClubSubmissionItem[]>([]);
+  const [loadingMySubmissions, setLoadingMySubmissions] = React.useState(false);
 
   React.useEffect(() => {
     if (status !== "authenticated" || !clubId) return;
@@ -587,7 +693,8 @@ export default function ClubDetailPage() {
   }, [data?.club?.id, fetchLibrary]);
 
   const club = data?.club;
-  const isManager = data?.userRole === "PRESIDENT" || data?.userRole === "VICE_PRESIDENT";
+  const isManager = data?.userRole === "PRESIDENT" || data?.userRole === "VICE_PRESIDENT" || data?.userRole === "MODERATOR";
+  const isLeaderOrVP = data?.userRole === "PRESIDENT" || data?.userRole === "VICE_PRESIDENT";
   const showLeaveClub = !!data?.userRole;
   const clubRank = getRank(club?.points ?? 0);
   const activeNavLabel = activeTab === "announcements" ? "Duyurular" : navItems.find((item) => item.key === activeTab)?.label || "Kulüp Menüsü";
@@ -647,19 +754,30 @@ export default function ClubDetailPage() {
     return { rank: index + 1, member: leaderboardMembers[index] };
   }, [currentUserId, leaderboardMembers]);
 
+  const isEventExpiredOrCompleted = React.useCallback((event: ClubEventItem) => {
+    if (event.status === "completed") return true;
+    const now = Date.now();
+    // Bitiş tarihi geçmişse ister çağrı olsun ister etkinlik, BİTMİŞTİR
+    if (event.endsAt && now >= new Date(event.endsAt).getTime()) return true;
+    const isCall = event.isSubmissionCall || event.type?.toLowerCase().includes("çağrı") || event.type?.toLowerCase().includes("cagri");
+    // Eser çağrısıysa ve son teslim geçmişse BİTMİŞTİR
+    if (isCall && event.submissionDeadline && now >= new Date(event.submissionDeadline).getTime()) return true;
+    return false;
+  }, []);
+
   const activeEvents = React.useMemo(() => {
-    return events.filter((event) => event.status !== "completed");
-  }, [events]);
+    return events.filter((event) => !isEventExpiredOrCompleted(event));
+  }, [events, isEventExpiredOrCompleted]);
 
   const upcomingEvents = React.useMemo(() => {
     return events
-      .filter((event) => event.status === "upcoming" || event.status === "ongoing")
+      .filter((event) => !isEventExpiredOrCompleted(event))
       .sort((a, b) => {
         if (a.status === "ongoing" && b.status !== "ongoing") return -1;
         if (b.status === "ongoing" && a.status !== "ongoing") return 1;
         return new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime();
       });
-  }, [events]);
+  }, [events, isEventExpiredOrCompleted]);
 
   const filteredEvents = React.useMemo(() => {
     const normalized = eventActiveSearch.trim().toLowerCase();
@@ -669,11 +787,16 @@ export default function ClubDetailPage() {
     };
 
     let baseEvents = events;
-    if (eventFilter === "upcoming") {
+    if (eventFilter === "calls") {
+      baseEvents = events.filter((event) => event.isSubmissionCall || event.type?.toLowerCase().includes("çağrı") || event.type?.toLowerCase().includes("cagri"));
+      return baseEvents
+        .filter(matchesSearch)
+        .sort((a, b) => new Date(b.createdAt || b.startsAt).getTime() - new Date(a.createdAt || a.startsAt).getTime());
+    } else if (eventFilter === "upcoming") {
       baseEvents = upcomingEvents;
       return baseEvents.filter(matchesSearch);
     } else if (eventFilter === "completed") {
-      baseEvents = events.filter((event) => event.status === "completed");
+      baseEvents = events.filter((event) => isEventExpiredOrCompleted(event));
       return baseEvents
         .filter(matchesSearch)
         .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
@@ -686,7 +809,7 @@ export default function ClubDetailPage() {
         if (b.status === "ongoing" && a.status !== "ongoing") return 1;
         return new Date(b.createdAt || b.startsAt).getTime() - new Date(a.createdAt || a.startsAt).getTime();
       });
-  }, [eventFilter, events, upcomingEvents, eventActiveSearch]);
+  }, [eventFilter, events, upcomingEvents, eventActiveSearch, isEventExpiredOrCompleted]);
 
   const eventParticipantLeaders = React.useMemo(() => {
     const counts = new Map<string, { user: UserSummary; count: number }>();
@@ -1038,9 +1161,14 @@ export default function ClubDetailPage() {
         throw new Error(payload.error || "Etkinlik bitirilemedi.");
       }
 
-      setEvents((current) => current.map((item) => (item.id === eventId ? payload.event : item)));
+      const updatedEvent = {
+        ...payload.event,
+        status: "completed" as const,
+        endsAt: payload.event?.endsAt || new Date().toISOString(),
+      };
+      setEvents((current) => current.map((item) => (item.id === eventId ? updatedEvent : item)));
       if (selectedEvent?.id === eventId) {
-        setSelectedEvent(payload.event);
+        setSelectedEvent(updatedEvent);
       }
       toast({
         title: "Etkinlik tamamlandı",
@@ -1056,6 +1184,91 @@ export default function ClubDetailPage() {
       });
     } finally {
       setEventActionId(null);
+    }
+  };
+
+  const handleOpenSubmitWork = (call: ClubEventItem) => {
+    setSubmittingWorkCall(call);
+    setWorkForm({
+      title: "",
+      category: getCallCategory(call.type),
+      content: "",
+      consentGiven: true,
+    });
+    setWorkFormError(null);
+  };
+
+  const handleSubmitWork = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!club || !submittingWorkCall || workSubmitting) return;
+
+    if (!workForm.title.trim() || !workForm.content.trim()) {
+      setWorkFormError("Eser başlığı ve içeriği zorunludur.");
+      return;
+    }
+
+    if (!workForm.consentGiven) {
+      setWorkFormError("Antolojide yayınlanabilmesi için yayın onayını kabul etmelisiniz.");
+      return;
+    }
+
+    setWorkSubmitting(true);
+    setWorkFormError(null);
+
+    try {
+      const res = await fetch(`/api/clubs/${encodeURIComponent(club.id)}/submissions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventId: submittingWorkCall.id,
+          title: workForm.title.trim(),
+          category: workForm.category,
+          content: workForm.content.trim(),
+          consentGiven: workForm.consentGiven,
+        }),
+      });
+
+      const payload = await res.json();
+      if (!res.ok) {
+        throw new Error(payload.error || "Eser gönderilemedi.");
+      }
+
+      toast({
+        title: "✨ Eser Başarıyla Gönderildi!",
+        description: `"${workForm.title}" çağrı yöneticilerine iletildi. İnceleme sonucunu buradan takip edebilirsin.`,
+      });
+
+      setSubmittingWorkCall(null);
+      setWorkForm({ title: "", category: "Şiir", content: "", consentGiven: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Eser gönderilemedi.";
+      setWorkFormError(msg);
+      toast({
+        title: "Gönderim Başarısız",
+        description: msg,
+        variant: "destructive",
+      });
+    } finally {
+      setWorkSubmitting(false);
+    }
+  };
+
+  const handleOpenMySubmissions = async (call: ClubEventItem) => {
+    if (!club) return;
+    setMySubmissionsCall(call);
+    setLoadingMySubmissions(true);
+    try {
+      const res = await fetch(`/api/clubs/${encodeURIComponent(club.id)}/submissions?eventId=${encodeURIComponent(call.id)}`);
+      const payload = await res.json();
+      if (res.ok && Array.isArray(payload.submissions)) {
+        setMySubmissions(payload.submissions);
+      } else {
+        setMySubmissions([]);
+      }
+    } catch {
+      setMySubmissions([]);
+    } finally {
+      setLoadingMySubmissions(false);
     }
   };
 
@@ -1094,16 +1307,96 @@ export default function ClubDetailPage() {
           {isForbidden ? <Lock size={30} className="text-red-500" /> : <AlertTriangle size={30} className="text-red-500" />}
         </div>
         <div>
-          <h1 className="text-2xl font-bold">{isForbidden ? "Bu kulübe erişimin yok" : "Kulüp açılamadı"}</h1>
-          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{error?.message || "Kulüp bulunamadı."}</p>
+          <h1 className="text-2xl font-bold">{isForbidden ? "Bu kulübe erişiminiz yok" : "Kulüp açılamadı"}</h1>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400 max-w-md mx-auto">
+            {isForbidden
+              ? "Bu kulübün detaylarına, sohbete ve etkinliklerine erişebilmek için kulübe üye olmanız veya başvuru yapmanız gerekmektedir."
+              : error?.message || "Kulüp bulunamadı."}
+          </p>
         </div>
-        <Link href={isForbidden ? "/topluluk/kulupler" : "/topluluk/kuluplerim"} className="inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 font-semibold text-white dark:bg-white dark:text-neutral-900">
-          <ArrowLeft size={18} />
-          {isForbidden ? "Kulüp Keşfet" : "Kulüplerime Dön"}
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {isForbidden && (
+            <Link
+              href={`/topluluk/kulupler/${clubId}/basvuru`}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 font-bold text-white shadow-md hover:bg-blue-700 transition-all hover:scale-105 active:scale-95"
+            >
+              <FileSignature size={18} />
+              Kulübe Katıl / Başvur
+            </Link>
+          )}
+          <Link
+            href={isForbidden ? "/topluluk/kulupler" : "/topluluk/kuluplerim"}
+            className="inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-5 py-2.5 font-semibold text-white dark:bg-white dark:text-neutral-900 transition-all hover:scale-105 active:scale-95"
+          >
+            <ArrowLeft size={18} />
+            {isForbidden ? "Kulüpleri Keşfet" : "Kulüplerime Dön"}
+          </Link>
+        </div>
       </div>
     );
   }
+
+  const renderSubmissionCallBanner = () => {
+    const activeCalls = events.filter((e) => {
+      const isCall = e.isSubmissionCall || e.type?.toLowerCase().includes("çağrı") || e.type?.toLowerCase().includes("cagri");
+      if (!isCall) return false;
+      if (isEventExpiredOrCompleted(e)) return false;
+      return true;
+    });
+    if (activeCalls.length === 0) return null;
+    const latestCall = activeCalls[0];
+
+    return (
+      <section className="relative overflow-hidden rounded-3xl border-2 border-orange-500/30 bg-orange-500/10 p-5 sm:p-6 dark:border-orange-500/40 dark:bg-orange-950/20">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white shadow-lg shadow-orange-500/25">
+              <BookOpen size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2.5 py-0.5 text-xs font-black shadow-xs">
+                  <Sparkles size={12} />
+                  Aktif Eser Çağrısı
+                </span>
+                <span className="text-xs font-bold text-orange-700 dark:text-orange-400">Kulüp Antolojisi</span>
+              </div>
+              <h3 className="mt-1.5 text-lg sm:text-xl font-black text-neutral-900 dark:text-white">
+                Kulüp Antolojisi İçin Eser Çağrısı Açık!
+              </h3>
+              <p className="mt-1 max-w-xl text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
+                Şiir, hikaye veya denemeni gönder; editörler tarafından onaylanan eserler kulüp kütüphanesinde resmi antoloji olarak yayınlansın.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {latestCall && (!latestCall.submissionDeadline || new Date(latestCall.submissionDeadline) >= new Date()) && (
+              <button
+                type="button"
+                onClick={() => handleOpenSubmitWork(latestCall)}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-orange-500 hover:bg-orange-600 px-5 text-sm font-black text-white shadow-md shadow-orange-500/25 transition-all hover:scale-105 active:scale-95"
+              >
+                <Send size={16} />
+                Eser Gönder
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setEventFilter("calls");
+                setActiveTab("events");
+              }}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 px-5 text-sm font-bold text-white shadow-sm transition-all hover:scale-105 active:scale-95"
+            >
+              <Sparkles size={16} className="text-orange-400 dark:text-orange-600" />
+              Çağrıları İncele
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div className="pb-24">
@@ -1359,6 +1652,9 @@ export default function ClubDetailPage() {
                     <StatCard icon={Calendar} label="Aktif Etkinlik" value={activeEvents.length.toLocaleString("tr-TR")} tone="bg-neutral-500/20 text-neutral-700 dark:text-neutral-200" />
                   </section>
 
+                  {/* Açık Eser Çağrıları & Kulüp Antolojisi Banner (Düz Turuncu) */}
+                  {renderSubmissionCallBanner()}
+
                   <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
                     <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6 overflow-hidden">
                       <h3 className="mb-4 flex items-center gap-2 text-xl font-bold">
@@ -1472,6 +1768,9 @@ export default function ClubDetailPage() {
                     )}
                   </div>
 
+                  {/* Açık Eser Çağrıları Banner (Düz Turuncu) */}
+                  {renderSubmissionCallBanner()}
+
                   {/* 2. Filtreleme Kısmı (Ayrı Bir Kart) */}
                   <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -1511,6 +1810,7 @@ export default function ClubDetailPage() {
                       <div className="flex rounded-xl bg-black/5 dark:bg-white/5 border-2 border-black/5 dark:border-white/5 shrink-0">
                         {[
                           { key: "upcoming", label: "Yaklaşan" },
+                          { key: "calls", label: "✨ Eser Çağrıları" },
                           { key: "all", label: "Tümü" },
                           { key: "completed", label: "Tamamlanan" },
                         ].map((filter) => (
@@ -1566,16 +1866,45 @@ export default function ClubDetailPage() {
                         const isFull = !!event.capacity && event.participantCount >= event.capacity && !event.isJoined;
                         const isParticipationOpen = event.status === "upcoming";
                         const canChangeParticipation = isParticipationOpen && !isFull;
-                        const canManageEvent = isManager && event.status !== "completed";
-                        const canFinishEvent = isManager && event.status === "ongoing";
-                        const canCancelEvent = isManager && event.status === "upcoming";
                         const participationPercent = event.capacity ? Math.min(100, Math.round((event.participantCount / event.capacity) * 100)) : 0;
+                        const isCall = event.isSubmissionCall || event.type?.toLowerCase().includes("çağrı") || event.type?.toLowerCase().includes("cagri");
+                        const isCallExpired = isCall && isEventExpiredOrCompleted(event);
+                        const canManageEvent = isManager && !isEventExpiredOrCompleted(event);
+                        const canFinishEvent = isManager && event.status === "ongoing" && !isEventExpiredOrCompleted(event);
+                        const canCancelEvent = isManager && event.status === "upcoming" && !isEventExpiredOrCompleted(event);
 
                         return (
-                          <article key={event.id} className={`flex flex-col rounded-3xl border-2 p-5 transition-all ${event.status === "ongoing" ? "border-emerald-500/30 bg-emerald-500/5 dark:border-emerald-500/30 dark:bg-emerald-950/15 shadow-md shadow-emerald-500/5" : "border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5"}`}>
+                          <article key={event.id} className={`flex flex-col rounded-3xl border-2 p-5 transition-all ${
+                            isCall && !isCallExpired
+                              ? "border-orange-500/35 bg-orange-500/[0.02] dark:border-orange-500/35 dark:bg-orange-950/10 shadow-xs"
+                              : event.status === "ongoing"
+                              ? "border-emerald-500/30 bg-emerald-500/5 dark:border-emerald-500/30 dark:bg-emerald-950/15 shadow-md shadow-emerald-500/5"
+                              : "border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5"
+                          }`}>
                             <div className="mb-3 flex flex-wrap items-center gap-2">
-                              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${eventStatusColors[event.status]}`}>
-                                {event.status === "ongoing" ? (
+                              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                                isCall
+                                  ? (isCallExpired
+                                      ? "bg-black/5 text-neutral-500 dark:bg-white/10 dark:text-neutral-400"
+                                      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/30 font-bold")
+                                  : eventStatusColors[event.status]
+                              }`}>
+                                {isCall ? (
+                                  isCallExpired ? (
+                                    <>
+                                      <Clock size={13} />
+                                      <span>Süresi Doldu</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="relative flex h-2 w-2">
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                      </span>
+                                      <span>Başvurular Açık</span>
+                                    </>
+                                  )
+                                ) : event.status === "ongoing" ? (
                                   <>
                                     <span className="relative flex h-2 w-2">
                                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -1593,6 +1922,14 @@ export default function ClubDetailPage() {
                               <span className="rounded-full bg-black/5 px-3 py-1 text-xs font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                                 {event.type}
                               </span>
+                              {isCall && (
+                                <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black shadow-xs ${
+                                  isCallExpired ? "bg-neutral-500 text-white" : "bg-orange-500 text-white"
+                                }`}>
+                                  <Sparkles size={12} />
+                                  Eser Çağrısı / Antoloji
+                                </span>
+                              )}
                             </div>
 
                             <div className="min-w-0 flex-1">
@@ -1621,6 +1958,27 @@ export default function ClubDetailPage() {
                                 <p className="break-words font-semibold">{event.location || (event.locationType === "physical" ? "Fiziksel" : "Online")}</p>
                               </div>
                             </div>
+
+                            {isCall && event.submissionDeadline && (
+                              <div className="mt-3 flex items-center justify-between rounded-2xl bg-orange-500/10 p-3 text-xs font-semibold text-orange-800 dark:text-orange-300 border border-orange-500/20">
+                                <div className="flex items-center gap-2">
+                                  <Clock size={15} className="text-orange-600 dark:text-orange-400" />
+                                  <span>Son Eser Teslimi: <strong className="font-bold">{formatDate(event.submissionDeadline, true)}</strong></span>
+                                </div>
+                                {new Date(event.submissionDeadline) < new Date() ? (
+                                  <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-bold text-red-600 dark:text-red-300">Süre Doldu</span>
+                                ) : (
+                                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">Başvuru Açık</span>
+                                )}
+                              </div>
+                            )}
+
+                            {event.isSubmissionCall && event.submissionGuidelines && (
+                              <div className="mt-2 rounded-2xl bg-black/5 p-3 text-xs text-neutral-700 dark:bg-white/5 dark:text-neutral-300 leading-relaxed border border-black/5 dark:border-white/5">
+                                <p className="font-bold text-neutral-900 dark:text-white mb-1">Katılım Şartları & Yayın Kılavuzu:</p>
+                                <p className="whitespace-pre-line">{event.submissionGuidelines}</p>
+                              </div>
+                            )}
 
                             <div className="mt-4">
                               <div className="mb-2 flex items-center justify-between gap-3 text-xs">
@@ -1651,86 +2009,170 @@ export default function ClubDetailPage() {
                                 <Avatar user={event.creator} className="h-8 w-8 rounded-lg" />
                                 <span className="truncate">{event.creator.name || "Kulüp yöneticisi"} oluşturdu</span>
                               </div>
-                              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                {canManageEvent && (
-                                  <>
-                                    {event.status === "upcoming" && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleStartEvent(event.id)}
-                                        disabled={isBusy}
-                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl disabled:opacity-60"
-                                      >
-                                        {isBusy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                                        Etkinliği Başlat
-                                      </button>
-                                    )}
+                              <div className="flex shrink-0 items-center gap-2">
+                                {/* ÖNEMLİ BUTON */}
+                                {(event.isSubmissionCall || event.type?.toLowerCase().includes("çağrı") || event.type?.toLowerCase().includes("cagri")) ? (
+                                  !isCallExpired ? (
                                     <button
                                       type="button"
-                                      onClick={() => openEditEventModal(event)}
-                                      disabled={isBusy}
-                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-700 transition-all hover:scale-105 active:scale-95 active:rounded-3xl hover:bg-blue-200 disabled:cursor-wait disabled:opacity-60 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+                                      onClick={() => handleOpenSubmitWork(event)}
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-orange-500 hover:bg-orange-600 px-5 text-sm font-bold text-white shadow-md shadow-orange-500/25 transition-all hover:scale-105 active:scale-95"
                                     >
-                                      <Pencil size={16} />
-                                      Düzenle
+                                      <Send size={15} />
+                                      <span>Eser Gönder</span>
                                     </button>
-                                    {canCancelEvent && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleCancelEvent(event.id)}
-                                        disabled={isBusy}
-                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 transition-all hover:scale-105 active:scale-95 active:rounded-3xl hover:bg-red-200 disabled:cursor-wait disabled:opacity-60 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25"
-                                      >
-                                        {isBusy ? <Loader2 size={16} className="animate-spin" /> : <X size={16} />}
-                                        İptal Et
-                                      </button>
-                                    )}
-                                  </>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedEvent(event)}
-                                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-black/5 px-4 text-sm font-bold text-neutral-700 transition-all hover:scale-105 active:scale-95 active:rounded-3xl hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                                >
-                                  <Info size={16} />
-                                  Detay
-                                </button>
-                                {event.status === "ongoing" ? (
-                                  <>
+                                  ) : (
+                                    <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-neutral-200 dark:bg-neutral-800 px-4 text-xs font-bold text-neutral-500 cursor-not-allowed">
+                                      <Clock size={14} />
+                                      <span>Süre Doldu</span>
+                                    </span>
+                                  )
+                                ) : (
+                                  event.status === "ongoing" ? (
                                     <button
                                       type="button"
                                       onClick={() => setActiveTab("chat")}
-                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl"
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95"
                                     >
-                                      🎉 Şu Anda Partileniyor
+                                      <span>🎉 Şu Anda Partileniyor</span>
                                     </button>
-                                    {canFinishEvent && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleFinishEvent(event.id)}
-                                        disabled={isBusy}
-                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-neutral-800 px-4 text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 active:rounded-3xl hover:bg-neutral-900 disabled:cursor-wait disabled:opacity-60 dark:bg-white/15 dark:hover:bg-white/20"
-                                      >
-                                        {isBusy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                                        Bitir
-                                      </button>
-                                    )}
-                                  </>
-                                ) : (
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleEventParticipation(event.id, event.isJoined ? "leave" : "join")}
+                                      disabled={isBusy || !canChangeParticipation}
+                                      className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:cursor-not-allowed disabled:opacity-60 ${
+                                        event.isJoined
+                                          ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                                          : "bg-blue-600 text-white hover:bg-blue-700"
+                                      }`}
+                                    >
+                                      {isBusy ? <Loader2 size={16} className="animate-spin" /> : event.isJoined ? <X size={16} /> : <CheckCircle2 size={16} />}
+                                      <span>{!isParticipationOpen ? "Katılım Kapalı" : isFull ? "Kontenjan Dolu" : event.isJoined ? "Katılımı İptal Et" : "Katıl"}</span>
+                                    </button>
+                                  )
+                                )}
+
+                                {/* İŞLEMLER DROPDOWN */}
+                                <div className="relative" data-actions-menu>
                                   <button
                                     type="button"
-                                    onClick={() => handleEventParticipation(event.id, event.isJoined ? "leave" : "join")}
-                                    disabled={isBusy || !canChangeParticipation}
-                                    className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:cursor-not-allowed disabled:opacity-60 ${
-                                      event.isJoined
-                                        ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                                        : "bg-blue-600 text-white hover:bg-blue-700"
+                                    onClick={() => setOpenMenuId(openMenuId === event.id ? null : event.id)}
+                                    className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold transition-all active:scale-95 ${
+                                      openMenuId === event.id
+                                        ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-500/20 dark:text-blue-200"
+                                        : "border-black/10 bg-white hover:bg-black/5 dark:border-white/10 dark:bg-neutral-800 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-200"
                                     }`}
                                   >
-                                    {isBusy ? <Loader2 size={16} className="animate-spin" /> : event.isJoined ? <X size={16} /> : <CheckCircle2 size={16} />}
-                                    {!isParticipationOpen ? "Katılım Kapalı" : isFull ? "Kontenjan Dolu" : event.isJoined ? "Katılımı İptal Et" : "Katıl"}
+                                    <span>İşlemler</span>
+                                    <ChevronDown size={14} className={`transition-transform duration-200 ${openMenuId === event.id ? "rotate-180" : ""}`} />
                                   </button>
-                                )}
+
+                                  {openMenuId === event.id && (
+                                    <div className="absolute right-0 top-full mt-2 z-30 w-56 rounded-2xl border border-black/10 bg-white/95 p-1.5 shadow-2xl backdrop-blur-md dark:border-white/10 dark:bg-neutral-900/95 animate-in fade-in zoom-in-95 duration-150">
+                                      {/* Detay */}
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedEvent(event);
+                                          setOpenMenuId(null);
+                                        }}
+                                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-black/5 dark:text-neutral-300 dark:hover:bg-white/5 transition-colors"
+                                      >
+                                        <Info size={15} className="text-neutral-400" />
+                                        <span>Detayları Gör</span>
+                                      </button>
+
+                                      {/* Çağrı İşlemleri */}
+                                      {(event.isSubmissionCall || event.type?.toLowerCase().includes("çağrı") || event.type?.toLowerCase().includes("cagri")) && (
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              handleOpenMySubmissions(event);
+                                              setOpenMenuId(null);
+                                            }}
+                                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-purple-600 dark:text-purple-400 hover:bg-purple-500/10 transition-colors"
+                                          >
+                                            <BookOpen size={15} />
+                                            <span>Başvurularım</span>
+                                          </button>
+                                          {isManager && (
+                                            <Link
+                                              href={`/topluluk/kuluplerim/yonet/${club.id}?tab=submissions&callId=${event.id}`}
+                                              onClick={() => setOpenMenuId(null)}
+                                              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-neutral-800 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                                            >
+                                              <Sparkles size={15} className="text-amber-500" />
+                                              <span>Gelen Eserleri İncele</span>
+                                            </Link>
+                                          )}
+                                        </>
+                                      )}
+
+                                      {/* Yönetici İşlemleri */}
+                                      {canManageEvent && (
+                                        <>
+                                          <div className="my-1 border-t border-black/5 dark:border-white/5" />
+                                          {event.status === "upcoming" && !(event.isSubmissionCall || event.type?.toLowerCase().includes("çağrı") || event.type?.toLowerCase().includes("cagri")) && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                handleStartEvent(event.id);
+                                                setOpenMenuId(null);
+                                              }}
+                                              disabled={isBusy}
+                                              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                                            >
+                                              <Sparkles size={15} />
+                                              <span>Etkinliği Başlat</span>
+                                            </button>
+                                          )}
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              openEditEventModal(event);
+                                              setOpenMenuId(null);
+                                            }}
+                                            disabled={isBusy}
+                                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors"
+                                          >
+                                            <Pencil size={15} />
+                                            <span>Düzenle</span>
+                                          </button>
+                                          {canFinishEvent && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                handleFinishEvent(event.id);
+                                                setOpenMenuId(null);
+                                              }}
+                                              disabled={isBusy}
+                                              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                                            >
+                                              <CheckCircle2 size={15} />
+                                              <span>Etkinliği Bitir</span>
+                                            </button>
+                                          )}
+                                          {canCancelEvent && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                handleCancelEvent(event.id);
+                                                setOpenMenuId(null);
+                                              }}
+                                              disabled={isBusy}
+                                              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors"
+                                            >
+                                              <X size={15} />
+                                              <span>İptal Et</span>
+                                            </button>
+                                          )}
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </article>
@@ -2668,32 +3110,64 @@ export default function ClubDetailPage() {
                       )}
                     </>
                   )}
-                  {selectedEvent.status === "ongoing" ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedEvent(null);
-                        setActiveTab("chat");
-                      }}
-                      className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl"
-                    >
-                      🎉 Şu Anda Partileniyor (Sohbete Git)
-                    </button>
-                  ) : selectedEvent.status === "upcoming" ? (
-                    <button
-                      type="button"
-                      onClick={() => handleEventParticipation(selectedEvent.id, selectedEvent.isJoined ? "leave" : "join")}
-                      disabled={eventActionId === selectedEvent.id || (selectedEvent.capacity ? selectedEvent.participantCount >= selectedEvent.capacity && !selectedEvent.isJoined : false)}
-                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:cursor-not-allowed disabled:opacity-60 ${
-                        selectedEvent.isJoined
-                          ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
-                          : "bg-blue-600 text-white hover:bg-blue-700"
-                      }`}
-                    >
-                      {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : selectedEvent.isJoined ? <X size={17} /> : <CheckCircle2 size={17} />}
-                      {selectedEvent.isJoined ? "Katılımı İptal Et" : "Etkinliğe Katıl"}
-                    </button>
-                  ) : null}
+                  {(selectedEvent.isSubmissionCall || selectedEvent.type?.toLowerCase().includes("çağrı") || selectedEvent.type?.toLowerCase().includes("cagri")) && (
+                    <>
+                      {(!selectedEvent.submissionDeadline || new Date(selectedEvent.submissionDeadline) >= new Date()) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const event = selectedEvent;
+                            setSelectedEvent(null);
+                            handleOpenSubmitWork(event);
+                          }}
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-all hover:scale-105 active:scale-95"
+                        >
+                          <Send size={16} />
+                          Eser Gönder
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const event = selectedEvent;
+                          setSelectedEvent(null);
+                          handleOpenMySubmissions(event);
+                        }}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-purple-100 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 px-5 text-sm font-bold transition-all hover:scale-105 active:scale-95 hover:bg-purple-200 dark:hover:bg-purple-500/25"
+                      >
+                        <BookOpen size={16} />
+                        Başvurularım
+                      </button>
+                    </>
+                  )}
+                  {!(selectedEvent.isSubmissionCall || selectedEvent.type?.toLowerCase().includes("çağrı") || selectedEvent.type?.toLowerCase().includes("cagri")) && (
+                    selectedEvent.status === "ongoing" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedEvent(null);
+                          setActiveTab("chat");
+                        }}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl"
+                      >
+                        🎉 Şu Anda Partileniyor (Sohbete Git)
+                      </button>
+                    ) : selectedEvent.status === "upcoming" ? (
+                      <button
+                        type="button"
+                        onClick={() => handleEventParticipation(selectedEvent.id, selectedEvent.isJoined ? "leave" : "join")}
+                        disabled={eventActionId === selectedEvent.id || (selectedEvent.capacity ? selectedEvent.participantCount >= selectedEvent.capacity && !selectedEvent.isJoined : false)}
+                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:cursor-not-allowed disabled:opacity-60 ${
+                          selectedEvent.isJoined
+                            ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
+                            : "bg-blue-600 text-white hover:bg-blue-700"
+                        }`}
+                      >
+                        {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : selectedEvent.isJoined ? <X size={17} /> : <CheckCircle2 size={17} />}
+                        {selectedEvent.isJoined ? "Katılımı İptal Et" : "Etkinliğe Katıl"}
+                      </button>
+                    ) : null
+                  )}
                 </div>
               </div>
             </motion.div>
@@ -2775,6 +3249,280 @@ export default function ClubDetailPage() {
                     Tamam
                   </button>
                 )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Eser Gönder Modal */}
+      <AnimatePresence>
+        {submittingWorkCall && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/65 px-4 py-6 backdrop-blur-md"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => {
+              if (!workSubmitting) setSubmittingWorkCall(null);
+            }}
+          >
+            <motion.div
+              className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-950"
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between border-b pb-4 dark:border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white">
+                    <Send size={18} />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold">Eser Gönder</h2>
+                    <p className="text-xs text-neutral-500">{submittingWorkCall.title}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSubmittingWorkCall(null)}
+                  disabled={workSubmitting}
+                  className="rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {workFormError && (
+                <div className="mb-4 flex items-center gap-2 rounded-xl bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400 border border-red-500/20">
+                  <AlertTriangle size={15} className="shrink-0" />
+                  <span>{workFormError}</span>
+                </div>
+              )}
+
+              {submittingWorkCall.submissionGuidelines && (
+                <div className="mb-4 rounded-xl bg-blue-500/10 p-3 text-xs text-blue-800 dark:text-blue-300 border border-blue-500/20">
+                  <p className="font-bold mb-1">Çağrı Katılım Şartları:</p>
+                  <p className="whitespace-pre-line text-neutral-600 dark:text-neutral-400">{submittingWorkCall.submissionGuidelines}</p>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmitWork} className="flex flex-col gap-4 overflow-y-auto pr-1">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
+                    Eser Başlığı *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Eserinizin başlığı..."
+                    value={workForm.title}
+                    onChange={(e) => setWorkForm({ ...workForm, title: e.target.value })}
+                    className="w-full h-11 rounded-xl border border-black/10 dark:border-white/10 bg-transparent px-3 text-sm font-semibold outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
+                    Kategori (Bu Çağrı İçin Belirlenmiş)
+                  </label>
+                  <div className="flex h-11 items-center gap-2 rounded-xl border border-indigo-500/20 bg-indigo-500/10 px-3.5 text-sm font-bold text-indigo-700 dark:text-indigo-300">
+                    <Sparkles size={16} className="text-indigo-500 shrink-0" />
+                    <span>{workForm.category || "Genel"}</span>
+                    <span className="ml-auto text-xs font-normal text-neutral-500 dark:text-neutral-400 hidden sm:inline">
+                      Bu çağrı yalnızca bu kategoride eser kabul etmektedir
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-500 mb-1.5">
+                    Eser İçeriği (Metin / Şiir) *
+                  </label>
+                  <textarea
+                    required
+                    rows={8}
+                    placeholder="Eserinizin tamamını buraya yazın veya yapıştırın..."
+                    value={workForm.content}
+                    onChange={(e) => setWorkForm({ ...workForm, content: e.target.value })}
+                    className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-transparent p-3 text-sm outline-none focus:border-blue-500 font-serif leading-relaxed"
+                  />
+                  <span className="text-[11px] text-neutral-400 mt-1 block text-right">
+                    {workForm.content.length} karakter
+                  </span>
+                </div>
+
+                <label className="flex items-start gap-3 rounded-2xl bg-black/5 dark:bg-white/5 p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={workForm.consentGiven}
+                    onChange={(e) => setWorkForm({ ...workForm, consentGiven: e.target.checked })}
+                    className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                    {submittingWorkCall.consentText ||
+                      "Eserimin kulüp editörleri tarafından incelenmesini ve uygun görüldüğü takdirde Kulüp Antolojisi'nde ismimle yayınlanmasını onaylıyorum."}
+                  </span>
+                </label>
+
+                <div className="mt-2 flex items-center justify-end gap-2 border-t pt-4 dark:border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setSubmittingWorkCall(null)}
+                    disabled={workSubmitting}
+                    className="rounded-xl px-4 py-2.5 text-sm font-bold hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    Vazgeç
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={workSubmitting}
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {workSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                    Eseri Gönder
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Başvurularım Modal */}
+      <AnimatePresence>
+        {mySubmissionsCall && (
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/65 px-4 py-6 backdrop-blur-md"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMySubmissionsCall(null)}
+          >
+            <motion.div
+              className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-950"
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-4 flex items-center justify-between border-b pb-4 dark:border-white/10">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+                    <BookOpen size={18} />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold">Eser Başvurularım</h2>
+                    <p className="text-xs text-neutral-500">{mySubmissionsCall.title}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMySubmissionsCall(null)}
+                  className="rounded-full p-2 hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto pr-1">
+                {loadingMySubmissions ? (
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <Loader2 size={24} className="animate-spin text-blue-500" />
+                    <p className="text-xs text-neutral-500 mt-2">Başvurular yükleniyor...</p>
+                  </div>
+                ) : mySubmissions.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <BookOpen size={36} className="text-neutral-400 mb-2" />
+                    <p className="font-bold text-sm">Bu çağrıya henüz eser göndermedin.</p>
+                    <p className="text-xs text-neutral-500 mt-1 max-w-sm">
+                      Eserini göndererek kulüp antolojisinde yerini alabilirsin.
+                    </p>
+                    {(!mySubmissionsCall.submissionDeadline || new Date(mySubmissionsCall.submissionDeadline) >= new Date()) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const call = mySubmissionsCall;
+                          setMySubmissionsCall(null);
+                          handleOpenSubmitWork(call);
+                        }}
+                        className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 transition-all"
+                      >
+                        <Send size={14} />
+                        Hemen Eser Gönder
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {mySubmissions.map((sub) => (
+                      <div
+                        key={sub.id}
+                        className="rounded-2xl border border-black/10 dark:border-white/10 p-4 bg-black/5 dark:bg-white/5 flex flex-col gap-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                              {sub.category || "Eser"}
+                            </span>
+                            <h4 className="text-base font-bold">{sub.title}</h4>
+                            <p className="text-xs text-neutral-500 mt-0.5">
+                              Gönderim: {formatDate(sub.submittedAt, true)}
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-bold shrink-0 ${
+                              submissionStatusColors[sub.status] || "bg-neutral-100 text-neutral-700"
+                            }`}
+                          >
+                            {submissionStatusLabels[sub.status] || sub.status}
+                          </span>
+                        </div>
+
+                        <div className="rounded-xl bg-white/70 dark:bg-black/30 p-3 text-xs text-neutral-700 dark:text-neutral-300 font-serif line-clamp-3">
+                          {sub.content}
+                        </div>
+
+                        {sub.revisions && sub.revisions.length > 0 && (
+                          <div className="rounded-xl bg-orange-500/10 border border-orange-500/20 p-3 text-xs text-orange-800 dark:text-orange-300">
+                            <span className="font-bold block mb-1">Editör Notu / Revizyon Talebi:</span>
+                            <p>{sub.revisions[0].notes || "Lütfen eserinizi gözden geçiriniz."}</p>
+                          </div>
+                        )}
+
+                        {sub.status === "PUBLISHED" && sub.libraryEntry && (
+                          <div className="flex items-center justify-between rounded-xl bg-purple-500/10 border border-purple-500/20 p-2.5 text-xs text-purple-800 dark:text-purple-300">
+                            <span className="font-bold flex items-center gap-1.5">
+                              <Sparkles size={14} />
+                              Antolojide Yayınlandı!
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMySubmissionsCall(null);
+                                setActiveTab("library");
+                              }}
+                              className="font-bold underline hover:opacity-80"
+                            >
+                              Kütüphanede Gör
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 border-t pt-3 flex justify-end dark:border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setMySubmissionsCall(null)}
+                  className="rounded-xl px-4 py-2 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  Kapat
+                </button>
               </div>
             </motion.div>
           </motion.div>

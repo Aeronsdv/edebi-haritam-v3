@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { ClubAdmissionMode } from "@prisma/client";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth/next";
@@ -55,6 +56,11 @@ async function reviewClubRequest(formData: FormData) {
     }
 
     // Create the club
+    let initialAdmissionMode: ClubAdmissionMode = "DIRECT_JOIN";
+    if (request.privacy === "onayli") initialAdmissionMode = "APPLICATION";
+    else if (request.privacy === "davetli") initialAdmissionMode = "INVITATION_ONLY";
+    else if (request.privacy === "kapali") initialAdmissionMode = "CLOSED";
+
     const club = await prisma.club.create({
       data: {
         name: request.name,
@@ -65,6 +71,7 @@ async function reviewClubRequest(formData: FormData) {
         rules: request.rules,
         capacity: request.capacity ? parseInt(request.capacity) || 50 : 50,
         privacy: request.privacy,
+        admissionMode: initialAdmissionMode,
         ownerId: request.userId,
       }
     });

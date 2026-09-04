@@ -175,6 +175,36 @@ function formatTime(value: string) {
   });
 }
 
+function formatMessageDateSeparator(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const now = new Date();
+  if (
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear()
+  ) {
+    return "Bugün";
+  }
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear()
+  ) {
+    return "Dün";
+  }
+
+  return date.toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
+  });
+}
+
 function getMinuteKey(value: string) {
   const time = new Date(value).getTime();
   if (Number.isNaN(time)) return value.slice(0, 16);
@@ -1645,6 +1675,9 @@ export function ClubChatRoom({
                     {messages.map((message, index) => {
                       const isMine = message.author.id === currentUser.id;
                       const previousMessage = messages[index - 1];
+                      const showDateSeparator =
+                        !previousMessage ||
+                        new Date(message.createdAt).toDateString() !== new Date(previousMessage.createdAt).toDateString();
                       const isSameAuthorAsPrevious = previousMessage?.author.id === message.author.id;
                       const showMessageMeta =
                         !previousMessage ||
@@ -1653,22 +1686,31 @@ export function ClubChatRoom({
                       const messageSpacing = showMessageMeta ? (isSameAuthorAsPrevious ? "mt-1" : "mt-4") : "-mt-2";
 
                       return (
-                        <SwipeableMessageItem
-                          key={message.id}
-                          message={message}
-                          isMine={isMine}
-                          currentUser={currentUser}
-                          userRole={userRole}
-                          showMessageMeta={showMessageMeta}
-                          messageSpacing={messageSpacing}
-                          isHighlighted={highlightedMessageId === message.id}
-                          candidateNames={candidateNames}
-                          onReply={handleStartReply}
-                          onQuoteClick={handleQuoteClick}
-                          onOpenLightbox={setActiveLightboxMedia}
-                          onDeleteMessage={handleDeleteMessage}
-                          onSaveSticker={handleSaveSticker}
-                        />
+                        <React.Fragment key={message.id}>
+                          {showDateSeparator && (
+                            <div className="my-2 flex items-center justify-center">
+                              <span className="rounded-full bg-black/5 px-2 py-0.5 text-[9px] font-bold text-neutral-400 dark:bg-white/5 dark:text-neutral-500">
+                                {formatMessageDateSeparator(message.createdAt)}
+                              </span>
+                            </div>
+                          )}
+
+                          <SwipeableMessageItem
+                            message={message}
+                            isMine={isMine}
+                            currentUser={currentUser}
+                            userRole={userRole}
+                            showMessageMeta={showMessageMeta}
+                            messageSpacing={messageSpacing}
+                            isHighlighted={highlightedMessageId === message.id}
+                            candidateNames={candidateNames}
+                            onReply={handleStartReply}
+                            onQuoteClick={handleQuoteClick}
+                            onOpenLightbox={setActiveLightboxMedia}
+                            onDeleteMessage={handleDeleteMessage}
+                            onSaveSticker={handleSaveSticker}
+                          />
+                        </React.Fragment>
                       );
                     })}
                     <div ref={messagesEndRef} />

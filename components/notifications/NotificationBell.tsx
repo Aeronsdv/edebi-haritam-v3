@@ -14,18 +14,33 @@ export function NotificationBell() {
     fetchUnreadCount()
     const intervalId = setInterval(fetchUnreadCount, 15000)
 
+    const handleRefresh = () => {
+      fetchUnreadCount()
+    }
+    window.addEventListener('refresh-notifications', handleRefresh)
+
     return () => {
       clearInterval(intervalId)
+      window.removeEventListener('refresh-notifications', handleRefresh)
     }
   }, [])
 
   const fetchUnreadCount = async () => {
     try {
       const response = await fetch('/api/notifications/unread-count')
+      if (!response.ok) {
+        setUnreadCount(0)
+        return
+      }
       const data = await response.json()
-      setUnreadCount(data.count)
+      if (typeof data?.count === 'number') {
+        setUnreadCount(Math.max(0, data.count))
+      } else {
+        setUnreadCount(0)
+      }
     } catch (error) {
       console.error('Failed to fetch unread notifications:', error)
+      setUnreadCount(0)
     }
   }
 

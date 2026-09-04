@@ -33,16 +33,25 @@ export async function proxy(request: NextRequest) {
 
   // 1. API Rotaları için Merkezi Hız Sınırlama (Rate Limiting) Kontrolü
   if (pathname.startsWith('/api')) {
-    // NextAuth rotalarını doğrudan geçir (Oturum açma çerezleri ve OAuth yönlendirmelerinin bozulmaması için)
-    if (pathname.startsWith('/api/auth')) {
+    // NextAuth, Rate Limit yönetim ve Analitik API'lerini doğrudan geçir
+    // Böylece arka plandaki analitik sayaçları kullanıcının gerçek işlem kotasını doldurmaz
+    if (
+      pathname.startsWith('/api/admin/rate-limits') ||
+      pathname.startsWith('/api/analytics')
+    ) {
       return NextResponse.next();
     }
 
     const rateLimit = checkApiRateLimit(request);
 
-    // İstek sınırı aşıldıysa 429 Too Many Requests döndür
+    // İstek engellendiyse (429 Too Many Requests veya bot yazma engeli 403 Forbidden) hemen döndür
     if (!rateLimit.allowed && rateLimit.response) {
       return rateLimit.response;
+    }
+
+    // Rate limiter devre dışıysa veya bu rota/IP baypas edildiyse hiçbir müdahale olmadan doğrudan geçir
+    if (rateLimit.bypassed || !rateLimit.rule) {
+      return NextResponse.next();
     }
 
     // İstek izinliyse hız sınırı başlıklarını (RateLimit Headers) ekleyerek devam et
@@ -50,6 +59,31 @@ export async function proxy(request: NextRequest) {
     response.headers.set('X-RateLimit-Limit', String(rateLimit.limit));
     response.headers.set('X-RateLimit-Remaining', String(rateLimit.remaining));
     response.headers.set('X-RateLimit-Reset', String(rateLimit.resetSeconds));
+    if (rateLimit.clientType) {
+      response.headers.set('X-RateLimit-ClientType', rateLimit.clientType);
+    }
+
+    // Gerçek tarayıcı ziyaretçilerinde henüz çerez yoksa _edebi_guest_id çerezi oluşturarak
+    // sonraki isteklerin aynı kullanıcıya ait kalmasını garanti et (botlar hariç)
+    const hasSessionCookie =
+      request.cookies.get('next-auth.session-token') ||
+      request.cookies.get('__Secure-next-auth.session-token');
+    const hasGuestCookie =
+      request.cookies.get('analytics-session') ||
+      request.cookies.get('_edebi_guest_id');
+
+    if (!hasSessionCookie && !hasGuestCookie && !rateLimit.isAutomated) {
+      try {
+        const guestId = crypto.randomUUID();
+        response.cookies.set('_edebi_guest_id', guestId, {
+          maxAge: 30 * 24 * 60 * 60, // 30 gün
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+        });
+      } catch {}
+    }
+
     return response;
   }
   

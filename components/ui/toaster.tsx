@@ -10,6 +10,7 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 import { useToast } from "@/components/ui/use-toast"
+import { MarqueeText } from "@/components/ui/MarqueeText"
 import { cn } from "@/lib/utils"
 
 interface SavedToast {
@@ -163,10 +164,9 @@ export function Toaster() {
                     : 'none'
                 }}
               >
-                <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex-1 min-w-0 space-y-0">
                   {title && (
                     <div
-                      className="text-sm font-semibold truncate"
                       style={{
                         animation: hasToasts
                           ? `appleFadeIn 0.4s ease-out forwards ${0.2 + index * 0.1}s`
@@ -174,12 +174,16 @@ export function Toaster() {
                         opacity: hasToasts ? 0 : 1,
                       }}
                     >
-                      {title}
+                      <MarqueeText
+                        as="div"
+                        className="text-sm font-semibold"
+                      >
+                        {title}
+                      </MarqueeText>
                     </div>
                   )}
                   {description && (
                     <div
-                      className="text-xs font-medium truncate opacity-60"
                       style={{
                         animation: hasToasts
                           ? `appleFadeIn 0.4s ease-out forwards ${0.3 + index * 0.1}s`
@@ -187,7 +191,12 @@ export function Toaster() {
                         opacity: hasToasts ? 0 : 1,
                       }}
                     >
-                      {description}
+                      <MarqueeText
+                        as="div"
+                        className="text-xs font-medium opacity-60"
+                      >
+                        {description}
+                      </MarqueeText>
                     </div>
                   )}
                 </div>

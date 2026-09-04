@@ -29,16 +29,28 @@ import {
   ShieldCheck,
   Star,
   X,
+  Coins,
+  FileQuestion,
+  Link2,
+  BookOpen,
+  Activity,
+  FileSignature,
+  Key,
 } from "lucide-react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
 import { CLUB_DESCRIPTION_MAX_LENGTH, CLUB_NAME_MAX_LENGTH } from "@/lib/club-limits";
 import { LoginRequired } from "@/components/community/LoginRequired";
 import { ClubImageUploader } from "@/components/clubs/ClubImageUploader";
 import { PageBreadcrumb } from "@/components/ui/PageBreadcrumb";
+import { ClubLedgerTab } from "@/components/clubs/management/ClubLedgerTab";
+import { ClubAdmissionTab } from "@/components/clubs/management/ClubAdmissionTab";
+import { ClubInvitationsTab } from "@/components/clubs/management/ClubInvitationsTab";
+import { ClubSubmissionsTab } from "@/components/clubs/management/ClubSubmissionsTab";
+import { ClubGovernanceTab } from "@/components/clubs/management/ClubGovernanceTab";
 
 interface MemberData {
   id: string;
@@ -63,7 +75,7 @@ interface ClubDetail {
   category?: string | null;
   rules?: string | null;
   capacity: number;
-  privacy: "acik" | "davetli" | "kapali" | string;
+  privacy: "acik" | "onayli" | "davetli" | "kapali" | string;
   points: number;
   ownerId: string;
   vicePresidentId?: string | null;
@@ -162,15 +174,29 @@ export default function ClubManagePage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const clubId = params.clubId as string;
 
   const [club, setClub] = React.useState<ClubDetail | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
+  const tabParam = searchParams.get("tab") as any;
   const [activeTab, setActiveTab] = React.useState<
-    "settings" | "access" | "members" | "requests" | "announcements" | "danger"
-  >("settings");
+    "settings" | "access" | "members" | "requests" | "announcements" | "ledger" | "admission" | "invitations" | "submissions" | "governance" | "danger"
+  >(tabParam && ["settings", "access", "members", "requests", "announcements", "ledger", "admission", "invitations", "submissions", "governance", "danger"].includes(tabParam) ? tabParam : "settings");
+
+  const getInitialGroup = (tab: string) => {
+    if (["settings", "access"].includes(tab)) return "settings";
+    if (["members", "requests", "invitations", "admission"].includes(tab)) return "community";
+    if (["submissions", "announcements"].includes(tab)) return "content";
+    return "governance";
+  };
+  const [activeGroup, setActiveGroup] = React.useState<string>(() => getInitialGroup(activeTab));
+
+  React.useEffect(() => {
+    setActiveGroup(getInitialGroup(activeTab));
+  }, [activeTab]);
 
   const [joinRequests, setJoinRequests] = React.useState<JoinRequestData[]>([]);
   const [announcements, setAnnouncements] = React.useState<AnnouncementData[]>([]);
@@ -237,7 +263,7 @@ export default function ClubManagePage() {
           description: data.club.description || "",
           rules: data.club.rules || "",
           capacity: String(data.club.capacity || 50),
-          privacy: data.club.privacy || "acik",
+          privacy: data.club.privacy || (data.club.admissionMode === "APPLICATION" ? "onayli" : data.club.admissionMode === "INVITATION_ONLY" ? "davetli" : data.club.admissionMode === "CLOSED" ? "kapali" : "acik"),
           category: data.club.category || "",
           logo: data.club.logo || "",
           cover: data.club.cover || "",
@@ -444,6 +470,10 @@ export default function ClubManagePage() {
   };
 
   const isOwner = club?.ownerId === session?.user?.id;
+  const isVicePresident = Boolean(club?.vicePresidentId && club.vicePresidentId === session?.user?.id);
+  const myMembership = club?.members?.find((m) => m.user?.id === session?.user?.id);
+  const isModerator = myMembership?.role === "MODERATOR";
+  const isManager = Boolean(isOwner || isVicePresident || isModerator);
 
   // Filtered members
   const filteredMembers = React.useMemo(() => {
@@ -539,7 +569,7 @@ export default function ClubManagePage() {
         />
 
         {/* Club Hero Banner - Clean Single Card */}
-        <div className="relative mb-5 overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+        <div className="relative mb-5 overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 p-4 sm:p-5 dark:border-white/5 dark:bg-white/5">
           {/* Subtle Cover Backdrop if exists */}
           {form.cover && (
             <div className="absolute inset-0 z-0 opacity-15">
@@ -547,21 +577,21 @@ export default function ClubManagePage() {
             </div>
           )}
 
-          <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-4">
-              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 shadow-md">
+          <div className="relative z-10 flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 shadow-md">
                 {form.logo ? (
                   <img src={form.logo} alt={form.name} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-white">
-                    <Crown size={28} />
+                    <Crown size={24} />
                   </div>
                 )}
               </div>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-xl font-black tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
+                  <h1 className="truncate text-lg sm:text-xl font-black tracking-tight text-neutral-900 dark:text-white">
                     {form.name || club.name}
                   </h1>
                   <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-bold text-blue-600 dark:text-blue-400">
@@ -569,27 +599,25 @@ export default function ClubManagePage() {
                   </span>
                 </div>
 
-                <p className="mt-1 line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  {form.description || "Kulüp açıklaması girilmemiş."}
-                </p>
-
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                   {form.category && (
-                    <span className="rounded-lg bg-black/5 px-2 py-0.5 font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
+                    <span className="rounded-lg bg-black/5 px-2 py-0.5 font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300 text-[11px]">
                       #{form.category}
                     </span>
                   )}
-                  <span className="rounded-lg bg-black/5 px-2 py-0.5 font-medium text-neutral-600 dark:bg-white/10 dark:text-neutral-400">
+                  <span className="rounded-lg bg-black/5 px-2 py-0.5 font-medium text-neutral-600 dark:bg-white/10 dark:text-neutral-400 text-[11px]">
                     {form.privacy === "acik"
                       ? "Açık Kulüp"
+                      : form.privacy === "onayli"
+                      ? "Başvurulu Kulüp"
                       : form.privacy === "davetli"
-                      ? "Onaylı Katılım"
+                      ? "Davetli Kulüp"
                       : "Kapalı Kulüp"}
                   </span>
-                  <span className="rounded-lg bg-yellow-100 px-2 py-0.5 font-bold text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-400">
+                  <span className="rounded-lg bg-yellow-100 px-2 py-0.5 font-bold text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-400 text-[11px]">
                     {club.points.toLocaleString("tr-TR")} Puan
                   </span>
-                  <span className="rounded-lg bg-black/5 px-2 py-0.5 font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
+                  <span className="rounded-lg bg-black/5 px-2 py-0.5 font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300 text-[11px]">
                     {club.members.length} / {form.capacity} Üye
                   </span>
                 </div>
@@ -602,9 +630,9 @@ export default function ClubManagePage() {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 hover:scale-105 active:scale-95 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 hover:scale-105 active:scale-95 disabled:opacity-60"
                 >
-                  {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+                  {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                   Değişiklikleri Kaydet
                 </button>
               </div>
@@ -612,68 +640,156 @@ export default function ClubManagePage() {
           </div>
         </div>
 
-        {/* Tab Navigation - Clean Pills */}
-        <div className="mb-6 flex gap-1.5 overflow-x-auto border-b-2 border-black/5 pb-2 scrollbar-none dark:border-white/5">
-          {[
-            { key: "settings" as const, label: "Genel & Görseller", icon: Settings },
-            { key: "access" as const, label: "Erişim & Kurallar", icon: Lock },
-            {
-              key: "members" as const,
-              label: "Üyeler & Roller",
-              icon: Users,
-              badge: club.members.length,
-            },
-            {
-              key: "requests" as const,
-              label: "Başvurular",
-              icon: ClipboardList,
-              badge: joinRequests.length,
-              badgeColor: joinRequests.length > 0 ? "bg-amber-500 text-white" : undefined,
-            },
-            {
-              key: "announcements" as const,
-              label: "Duyurular",
-              icon: MessageSquare,
-              badge: announcements.length,
-            },
-            ...(isOwner
-              ? [{ key: "danger" as const, label: "Tehlikeli Bölge", icon: AlertTriangle, danger: true }]
-              : []),
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all ${
-                  isActive
-                    ? tab.danger
-                      ? "bg-red-600 text-white shadow-sm"
-                      : "bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900"
-                    : tab.danger
-                    ? "text-red-600 hover:bg-red-500/10 dark:text-red-400"
-                    : "bg-black/5 text-neutral-600 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-400 dark:hover:bg-white/10"
-                }`}
-              >
-                <Icon size={14} />
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                      tab.badgeColor
-                        ? tab.badgeColor
-                        : isActive
-                        ? "bg-white/20 text-white dark:bg-black/20 dark:text-black"
-                        : "bg-black/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300"
+        {/* Tab Navigation - Categorized & Compact 2-Tier */}
+        <div className="mb-5 flex flex-col gap-2.5">
+          {/* Tier 1: Category Groups */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {[
+              {
+                id: "settings",
+                label: "Ayarlar",
+                icon: Settings,
+                tabs: [
+                  { key: "settings" as const, label: "Genel & Görseller", icon: Settings },
+                  { key: "access" as const, label: "Erişim & Kurallar", icon: Lock },
+                ],
+              },
+              {
+                id: "community",
+                label: "Topluluk",
+                icon: Users,
+                badge: joinRequests.length > 0 ? joinRequests.length : undefined,
+                badgeColor: "bg-amber-500 text-white",
+                tabs: [
+                  { key: "members" as const, label: "Üyeler & Roller", icon: Users, badge: club.members.length },
+                  { key: "requests" as const, label: "Başvurular", icon: ClipboardList, badge: joinRequests.length, badgeColor: joinRequests.length > 0 ? "bg-amber-500 text-white" : undefined },
+                  { key: "invitations" as const, label: "Davet Linkleri", icon: Link2 },
+                  { key: "admission" as const, label: "Başvuru Formu & Kriterler", icon: FileQuestion },
+                ],
+              },
+              {
+                id: "content",
+                label: "İçerik & Çağrılar",
+                icon: BookOpen,
+                tabs: [
+                  { key: "submissions" as const, label: "Eser Çağrıları", icon: BookOpen },
+                  { key: "announcements" as const, label: "Duyurular", icon: MessageSquare, badge: announcements.length },
+                ],
+              },
+              {
+                id: "governance",
+                label: "Puan & Yönetişim",
+                icon: ShieldCheck,
+                tabs: [
+                  { key: "ledger" as const, label: "Puan Defteri", icon: Coins },
+                  { key: "governance" as const, label: "Yönetim Sağlığı", icon: Activity },
+                  ...(isOwner ? [{ key: "danger" as const, label: "Tehlikeli Bölge", icon: AlertTriangle, danger: true }] : []),
+                ],
+              },
+            ].map((group) => {
+              const Icon = group.icon;
+              const isGroupActive = activeGroup === group.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveGroup(group.id);
+                    if (!group.tabs.some((t) => t.key === activeTab)) {
+                      setActiveTab(group.tabs[0].key);
+                    }
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-black transition-all ${
+                    isGroupActive
+                      ? "bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900"
+                      : "bg-black/5 text-neutral-600 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-400 dark:hover:bg-white/10"
+                  }`}
+                >
+                  <Icon size={14} />
+                  <span>{group.label}</span>
+                  {group.badge && (
+                    <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${group.badgeColor || "bg-blue-600 text-white"}`}>
+                      {group.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Tier 2: Sub-tabs of Active Group */}
+          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border-2 border-black/5 bg-black/[0.03] p-1.5 dark:border-white/5 dark:bg-white/[0.03] scrollbar-none">
+            {[
+              {
+                id: "settings",
+                tabs: [
+                  { key: "settings" as const, label: "Genel & Görseller", icon: Settings },
+                  { key: "access" as const, label: "Erişim & Kurallar", icon: Lock },
+                ],
+              },
+              {
+                id: "community",
+                tabs: [
+                  { key: "members" as const, label: "Üyeler & Roller", icon: Users, badge: club.members.length },
+                  { key: "requests" as const, label: "Başvurular", icon: ClipboardList, badge: joinRequests.length, badgeColor: joinRequests.length > 0 ? "bg-amber-500 text-white" : undefined },
+                  { key: "invitations" as const, label: "Davet Linkleri", icon: Link2 },
+                  { key: "admission" as const, label: "Başvuru Formu & Kriterler", icon: FileQuestion },
+                ],
+              },
+              {
+                id: "content",
+                tabs: [
+                  { key: "submissions" as const, label: "Eser Çağrıları", icon: BookOpen },
+                  { key: "announcements" as const, label: "Duyurular", icon: MessageSquare, badge: announcements.length },
+                ],
+              },
+              {
+                id: "governance",
+                tabs: [
+                  { key: "ledger" as const, label: "Puan Defteri", icon: Coins },
+                  { key: "governance" as const, label: "Yönetim Sağlığı", icon: Activity },
+                  ...(isOwner ? [{ key: "danger" as const, label: "Tehlikeli Bölge", icon: AlertTriangle, danger: true }] : []),
+                ],
+              },
+            ]
+              .find((g) => g.id === activeGroup)
+              ?.tabs.map((tab: any) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                      isActive
+                        ? tab.danger
+                          ? "bg-red-600 text-white shadow-sm"
+                          : "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-white"
+                        : tab.danger
+                        ? "text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                        : "text-neutral-600 hover:bg-black/5 dark:text-neutral-400 dark:hover:bg-white/5"
                     }`}
                   >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                    <Icon size={13} />
+                    <span>{tab.label}</span>
+                    {tab.badge !== undefined && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
+                          tab.badgeColor
+                            ? tab.badgeColor
+                            : isActive
+                            ? "bg-black/10 text-neutral-900 dark:bg-white/20 dark:text-white"
+                            : "bg-black/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300"
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+          </div>
         </div>
 
         {/* Tab Contents */}
@@ -825,20 +941,27 @@ export default function ClubManagePage() {
                   Kulüp Gizlilik & Katılım Modu
                 </h3>
 
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {[
                     {
                       id: "acik",
                       title: "Açık Kulüp",
                       desc: "Tüm okurlar tek tıkla hemen katılabilir.",
                       icon: Globe,
+                      badge: "Doğrudan",
+                    },
+                    {
+                      id: "onayli",
+                      title: "Başvurulu Kulüp",
+                      desc: "Adaylar form ve soruları doldurur, siz onaylarsınız.",
+                      icon: FileSignature,
                       badge: "Önerilen",
                     },
                     {
                       id: "davetli",
-                      title: "Onaylı Katılım",
-                      desc: "Üyeler başvuru gönderir, siz onaylarsınız.",
-                      icon: ShieldCheck,
+                      title: "Davetli Kulüp",
+                      desc: "Yalnızca özel davet linki ile katılınabilir.",
+                      icon: Key,
                     },
                     {
                       id: "kapali",
@@ -881,6 +1004,19 @@ export default function ClubManagePage() {
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="mt-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 rounded-2xl bg-blue-500/10 p-3.5 text-xs text-blue-800 dark:text-blue-200">
+                  <span className="font-medium">
+                    Özel başvuru soruları ve otomatik katılım şartlarını yapılandırmak için:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("admission")}
+                    className="shrink-0 font-bold underline hover:text-blue-600 dark:hover:text-blue-300"
+                  >
+                    Üye Alımı Sekmesine Git →
+                  </button>
                 </div>
 
                 <div className="mt-6 grid gap-6 border-t-2 border-black/5 pt-6 dark:border-white/5 sm:grid-cols-2">
@@ -1091,7 +1227,11 @@ export default function ClubManagePage() {
                   <div className="flex flex-col gap-2">
                     {filteredMembers.map((m) => {
                       const isTargetOwner = m.user.id === club.ownerId;
-                      const canManageThisUser = isOwner && !isTargetOwner;
+                      const isTargetVP = m.user.id === club.vicePresidentId;
+                      const canManageThisUser =
+                        (isOwner && !isTargetOwner) ||
+                        (isVicePresident && !isTargetOwner && !isTargetVP) ||
+                        (isModerator && m.role === "MEMBER" && !isTargetOwner && !isTargetVP);
 
                       return (
                         <div
@@ -1139,7 +1279,7 @@ export default function ClubManagePage() {
                           {/* Member Role Actions */}
                           {canManageThisUser && (
                             <div className="flex items-center gap-1.5 self-end sm:self-center">
-                              {!club.vicePresidentId && m.role !== "VICE_PRESIDENT" && (
+                              {isOwner && !club.vicePresidentId && m.role !== "VICE_PRESIDENT" && (
                                 <button
                                   onClick={() => handleMemberAction("SET_VICE_PRESIDENT", undefined, m.user.id)}
                                   className="inline-flex items-center gap-1 rounded-xl bg-blue-500/10 px-2.5 py-1 text-xs font-bold text-blue-600 transition-all hover:bg-blue-500/20 active:scale-95 dark:text-blue-400"
@@ -1150,7 +1290,7 @@ export default function ClubManagePage() {
                                 </button>
                               )}
 
-                              {m.role !== "MODERATOR" && m.role !== "VICE_PRESIDENT" && (
+                              {(isOwner || isVicePresident) && m.role !== "MODERATOR" && m.role !== "VICE_PRESIDENT" && (
                                 <button
                                   onClick={() => handleMemberAction("CHANGE_ROLE", m.id, undefined, "MODERATOR")}
                                   className="inline-flex items-center gap-1 rounded-xl bg-purple-500/10 px-2.5 py-1 text-xs font-bold text-purple-600 transition-all hover:bg-purple-500/20 active:scale-95 dark:text-purple-400"
@@ -1161,7 +1301,7 @@ export default function ClubManagePage() {
                                 </button>
                               )}
 
-                              {m.role === "MODERATOR" && (
+                              {(isOwner || isVicePresident) && m.role === "MODERATOR" && (
                                 <button
                                   onClick={() => handleMemberAction("CHANGE_ROLE", m.id, undefined, "MEMBER")}
                                   className="inline-flex items-center gap-1 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-bold text-neutral-600 transition-all hover:bg-black/10 active:scale-95 dark:bg-white/10 dark:text-neutral-300"
@@ -1446,6 +1586,66 @@ export default function ClubManagePage() {
                   </div>
                 </div>
               </div>
+            </motion.div>
+          )}
+
+          {/* TAB: Puan Geçmişi */}
+          {activeTab === "ledger" && (
+            <motion.div
+              key="ledger"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <ClubLedgerTab clubId={club.id} isManager={isManager} clubPoints={club.points} />
+            </motion.div>
+          )}
+
+          {/* TAB: Başvuru Sayfası */}
+          {activeTab === "admission" && (
+            <motion.div
+              key="admission"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <ClubAdmissionTab clubId={club.id} isManager={isManager} />
+            </motion.div>
+          )}
+
+          {/* TAB: Davetler */}
+          {activeTab === "invitations" && (
+            <motion.div
+              key="invitations"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <ClubInvitationsTab clubId={club.id} isManager={isManager} />
+            </motion.div>
+          )}
+
+          {/* TAB: Eser Çağrıları */}
+          {activeTab === "submissions" && (
+            <motion.div
+              key="submissions"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <ClubSubmissionsTab clubId={club.id} isManager={isManager} />
+            </motion.div>
+          )}
+
+          {/* TAB: Yönetim Durumu */}
+          {activeTab === "governance" && (
+            <motion.div
+              key="governance"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <ClubGovernanceTab clubId={club.id} isManager={isManager} />
             </motion.div>
           )}
 

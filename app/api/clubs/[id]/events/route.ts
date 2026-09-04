@@ -2,20 +2,36 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions, verifyUserSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { notifyClubMembers, notifyClubEventStarted } from "@/lib/notifications";
+import { notifyClubMembers, notifyClubEventStarted, notifyClubSubmissionCallStarted } from "@/lib/notifications";
 import { logActivity } from "@/lib/activity-logger";
 
 type ClubAccess =
   | { ok: true; role: "PRESIDENT" | "VICE_PRESIDENT" | "MODERATOR" | "MEMBER" }
   | { ok: false; response: NextResponse };
 
-function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
+function getEventStatus(
+  startsAt: Date | string,
+  endsAt?: Date | string | null,
+  submissionDeadline?: Date | string | null,
+  isSubmissionCall?: boolean
+) {
   const now = Date.now();
   const start = new Date(startsAt).getTime();
-  const end = endsAt ? new Date(endsAt).getTime() : start + 2 * 60 * 60 * 1000;
+  const end = endsAt ? new Date(endsAt).getTime() : null;
+  const deadline = submissionDeadline ? new Date(submissionDeadline).getTime() : null;
 
+  // Bitiş tarihi geçmişse kesinlikle tamamlanmıştır
+  if (end && now >= end) return "completed";
+
+  // Eser çağrısıysa ve son teslim geçmişse tamamlanmıştır
+  if (isSubmissionCall && deadline && now >= deadline) return "completed";
+
+  // Henüz başlamamışsa yaklaşandır
   if (now < start) return "upcoming";
-  if (now >= end) return "completed";
+
+  const effectiveEnd = end || (isSubmissionCall && deadline) || (start + 2 * 60 * 60 * 1000);
+  if (now >= effectiveEnd) return "completed";
+
   return "ongoing";
 }
 
@@ -39,7 +55,7 @@ function serializeEvent(event: any, currentUserId?: string) {
     participantCount: _count?.participants ?? 0,
     isJoined: currentUserId ? participantUsers.some((user) => user.id === currentUserId) : false,
     participantUsers,
-    status: getEventStatus(event.startsAt, event.endsAt),
+    status: getEventStatus(event.startsAt, event.endsAt, event.submissionDeadline, event.isSubmissionCall),
   };
 }
 
@@ -118,8 +134,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const access = await getClubAccess(id, userId);
     if (!access.ok) return access.response;
 
-    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
-      return NextResponse.json({ error: "Etkinlik oluşturmak için yönetici olmalısınız." }, { status: 403 });
+    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT" && access.role !== "MODERATOR") {
+      return NextResponse.json({ error: "Etkinlik oluşturmak için yönetici veya moderatör olmalısınız." }, { status: 403 });
     }
 
     const body = await req.json();
@@ -144,9 +160,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Bitiş tarihi başlangıçtan sonra olmalı." }, { status: 400 });
     }
 
-    if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 10000)) {
-      return NextResponse.json({ error: "Kontenjan 1-10000 arasında olmalı." }, { status: 400 });
-    }
+    const isSubmissionCall = Boolean(body.isSubmissionCall) || type.toLowerCase().includes("çağrı") || type.toLowerCase().includes("cagri");
+    const submissionDeadline = body.submissionDeadline ? new Date(body.submissionDeadline) : null;
+    const submissionGuidelines = typeof body.submissionGuidelines === "string" ? body.submissionGuidelines.trim() : null;
+    const consentText = typeof body.consentText === "string" ? body.consentText.trim() : null;
 
     const event = await (prisma as any).clubEvent.create({
       data: {
@@ -160,6 +177,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         locationType,
         location: location || null,
         capacity,
+        isSubmissionCall,
+        submissionDeadline,
+        submissionGuidelines,
+        consentText,
       },
       include: {
         creator: { select: { id: true, name: true, image: true } },
@@ -175,7 +196,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     const isImmediateStart = startsAt.getTime() <= Date.now();
 
-    if (isImmediateStart) {
+    if (isSubmissionCall) {
+      await notifyClubSubmissionCallStarted({
+        clubId: id,
+        eventId: event.id,
+        callTitle: title,
+        deadline: submissionDeadline || endsAt,
+        startedByUserId: userId,
+      });
+    } else if (isImmediateStart) {
       await notifyClubEventStarted({
         clubId: id,
         eventId: event.id,

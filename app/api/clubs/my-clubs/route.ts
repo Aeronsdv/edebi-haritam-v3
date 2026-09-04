@@ -4,9 +4,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 function withDerivedClubPoints(club: any) {
-  const memberPoints = club.members?.reduce((total: number, member: any) => total + member.points, 0) ?? 0;
   const { members, ...rest } = club;
-  return { ...rest, points: rest.points + memberPoints };
+  return { ...rest, points: rest.points };
 }
 
 export async function GET() {

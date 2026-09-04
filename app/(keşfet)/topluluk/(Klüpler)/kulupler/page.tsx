@@ -9,6 +9,7 @@ import {
   ChevronDown, ChevronRight
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import StickyBox from "react-sticky-box";
 import { useSession, signIn } from "next-auth/react";
 import { useToast } from "@/components/ui/use-toast";
@@ -31,6 +32,7 @@ interface ClubData {
   rules?: string | null;
   capacity: number;
   privacy: string;
+  admissionMode?: string;
   points: number;
   isActive: boolean;
   owner: { id: string; name: string | null; image: string | null };
@@ -46,33 +48,53 @@ function getRankGradient(index: number) {
   return "bg-black/5 dark:bg-white/5";
 }
 
-function getPrivacyMeta(privacy: string) {
-  if (privacy === "acik") {
-    return {
-      icon: Globe2,
-      action: "Hemen katılabilirsin",
-      className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
-    };
-  }
+function getPrivacyMeta(clubOrPrivacy: { privacy?: string; admissionMode?: string } | string) {
+  const privacy = typeof clubOrPrivacy === "string" ? clubOrPrivacy : clubOrPrivacy.privacy || "acik";
+  const admissionMode = typeof clubOrPrivacy === "string" ? undefined : clubOrPrivacy.admissionMode;
 
-  if (privacy === "kapali") {
+  const isClosed = admissionMode === "CLOSED" || privacy === "kapali";
+  const isInvite = admissionMode === "INVITATION_ONLY" || privacy === "davetli";
+  const isApplication = admissionMode === "APPLICATION" || privacy === "onayli";
+
+  if (isClosed) {
     return {
+      label: "Kapalı",
       icon: Lock,
       action: "Şu an katılım almıyor",
       className: "bg-neutral-200 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
     };
   }
 
+  if (isInvite) {
+    return {
+      label: "Davetli",
+      icon: Lock,
+      action: "Özel davet bağlantısı gerekir",
+      className: "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-400",
+    };
+  }
+
+  if (isApplication) {
+    return {
+      label: "Başvurulu",
+      icon: FileSignature,
+      action: "Başvuru formu ile katıl",
+      className: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+    };
+  }
+
   return {
-    icon: FileSignature,
-    action: "Başvuru ile katıl",
-    className: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400",
+    label: "Açık",
+    icon: Globe2,
+    action: "Hemen katılabilirsin",
+    className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400",
   };
 }
 
 function getFillRate(club: ClubData) {
   if (!club.capacity) return 0;
-  return Math.min(100, Math.round((club._count.members / club.capacity) * 100));
+  const memberCount = club._count?.members ?? (club as any).memberCount ?? 0;
+  return Math.min(100, Math.round((memberCount / club.capacity) * 100));
 }
 
 const clubNavigationItems = [
@@ -107,6 +129,7 @@ const clubNavigationItems = [
 ] as const;
 
 export default function KuluplerPage() {
+  const router = useRouter();
   const { data: session, status } = useSession();
   const { toast } = useToast();
   const { showAchievementToast } = useAchievementToast();
@@ -130,6 +153,10 @@ export default function KuluplerPage() {
         body: JSON.stringify({ clubId }),
       });
       const data = await res.json();
+      if (data.requiresApplication && data.redirectUrl) {
+        router.push(data.redirectUrl);
+        return;
+      }
       if (data.success) {
         setJoinedClubs((prev) => new Map(prev).set(clubId, !!data.joined));
         if (data.unlockedAchievements && Array.isArray(data.unlockedAchievements)) {
@@ -157,19 +184,24 @@ export default function KuluplerPage() {
     }
   };
 
+  const [period, setPeriod] = React.useState<"all" | "monthly">("all");
+  const [userSummary, setUserSummary] = React.useState<any | null>(null);
+
   React.useEffect(() => {
     if (status !== "loading") {
-      fetch("/api/clubs/list")
+      setLoading(true);
+      fetch(`/api/clubs/leaderboard?period=${period}`)
         .then((res) => res.json())
         .then((data) => {
           if (!data.error) {
             setClubs(data.clubs || []);
+            setUserSummary(data.userSummary || null);
           }
         })
         .catch(console.error)
         .finally(() => setLoading(false));
     }
-  }, [status]);
+  }, [status, period]);
 
   const topClubs = React.useMemo(() => [...clubs].sort((a, b) => b.points - a.points).slice(0, 5), [clubs]);
 
@@ -369,32 +401,52 @@ export default function KuluplerPage() {
             {!loading && filteredClubs.length > 0 && (
               <div className="flex flex-col gap-6 mt-2">
                 {filteredClubs.map((club) => {
-                  const privacy = getPrivacyMeta(club.privacy);
+                  const privacy = getPrivacyMeta(club);
                   const fillRate = getFillRate(club);
+                  const isClosed = club.admissionMode === "CLOSED" || club.privacy === "kapali";
+                  const isInvite = club.admissionMode === "INVITATION_ONLY" || club.privacy === "davetli";
+                  const isApplication = club.admissionMode === "APPLICATION" || club.privacy === "onayli";
+                  const isOpen = !isClosed && !isInvite && !isApplication;
+
+                  const targetUrl =
+                    club.userStatus === "OWNER" || club.userStatus === "VICE_PRESIDENT"
+                      ? `/topluluk/kuluplerim/yonet/${club.id}`
+                      : club.userStatus === "MEMBER"
+                      ? `/topluluk/kuluplerim/${club.id}`
+                      : `/topluluk/kulupler/${club.slug || club.id}/basvuru`;
+
                   return (
                     <article key={club.id} className="group overflow-hidden rounded-3xl border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 transition-all hover:border-blue-500/30">
 
                       <div className="p-5 sm:p-6 flex flex-col gap-4 sm:gap-5">
                         <div className="flex items-start justify-between gap-4 max-sm:flex-col">
                           <div className="flex min-w-0 gap-3 sm:gap-4 max-sm:w-full">
-                            {club.logo ? (
-                              <img src={club.logo} alt={club.name} className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover shrink-0" />
-                            ) : (
-                              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl dark:bg-white/5 bg-black/5 flex items-center justify-center dark:text-white shrink-0">
-                                <Users size={26} />
-                              </div>
-                            )}
+                            <Link href={targetUrl} className="shrink-0 transition-transform hover:scale-105 active:scale-95">
+                              {club.logo ? (
+                                <img src={club.logo} alt={club.name} className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover shrink-0" />
+                              ) : (
+                                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl dark:bg-white/5 bg-black/5 flex items-center justify-center dark:text-white shrink-0">
+                                  <Users size={26} />
+                                </div>
+                              )}
+                            </Link>
                             <div className="flex flex-col gap-1.5 min-w-0">
                               <div>
                                 <div className="flex min-w-0 items-center gap-2 flex-wrap">
-                                  <h2 className="min-w-0 max-w-full truncate text-lg sm:text-xl font-bold text-neutral-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                                    {club.name}
-                                  </h2>
+                                  <Link href={targetUrl}>
+                                    <h2 className="min-w-0 max-w-full truncate text-lg sm:text-xl font-bold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+                                      {club.name}
+                                    </h2>
+                                  </Link>
                                   {club.category && (
                                     <span className="max-w-full truncate px-2.5 py-0.5 bg-black/5 dark:bg-white/5 rounded-lg text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">
                                       #{club.category}
                                     </span>
                                   )}
+                                  <span className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-[11px] font-bold ${privacy.className}`}>
+                                    <privacy.icon size={12} />
+                                    {privacy.label}
+                                  </span>
                                 </div>
                                 <div className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-lg bg-yellow-50 px-2.5 py-0.5 text-xs font-semibold text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-300">
                                   <Trophy size={13} className="shrink-0" />
@@ -420,7 +472,15 @@ export default function KuluplerPage() {
                                 <CheckCircle2 size={16} />
                                 {joinedClubs.get(club.id) ? "Katıldın" : "Başvuruldu"}
                               </span>
-                            ) : club.privacy === "acik" ? (
+                            ) : isApplication ? (
+                              <Link
+                                href={`/topluluk/kulupler/${club.slug || club.id}/basvuru`}
+                                className="min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 shadow-xs"
+                              >
+                                <FileSignature size={16} />
+                                Başvuru Yap
+                              </Link>
+                            ) : isOpen ? (
                               <button
                                 onClick={() => handleJoinRequest(club.id)}
                                 disabled={joiningClubId === club.id}
@@ -432,17 +492,10 @@ export default function KuluplerPage() {
                                   <><UserPlus size={16} /> Katıl</>
                                 )}
                               </button>
-                            ) : club.privacy !== "kapali" ? (
-                              <button
-                                onClick={() => handleJoinRequest(club.id)}
-                                disabled={joiningClubId === club.id}
-                                className="min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait shadow-xs"
-                              >
-                                {joiningClubId === club.id ? (
-                                  <><Loader2 size={16} className="animate-spin" /> Gönderiliyor...</>
-                                ) : (
-                                  <><FileSignature size={16} /> Başvuru Yap</>
-                                )}
+                            ) : isInvite ? (
+                              <button className="min-h-[42px] bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 cursor-not-allowed" disabled>
+                                <Lock size={16} />
+                                Davet Gerekli
                               </button>
                             ) : (
                               <button className="min-h-[42px] bg-black/10 dark:bg-white/10 text-neutral-700 dark:text-neutral-300 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 cursor-not-allowed" disabled>
@@ -466,7 +519,7 @@ export default function KuluplerPage() {
                                 <Users className="dark:text-violet-200 text-violet-700" size={15} />
                               </span>
                             </div>
-                            <p className="mt-2 sm:mt-3 text-xl sm:text-2xl font-black tracking-tight">{club._count.members}</p>
+                            <p className="mt-2 sm:mt-3 text-xl sm:text-2xl font-black tracking-tight">{club._count?.members ?? (club as any).memberCount ?? 0}</p>
                             <p className="text-[11px] dark:text-neutral-400 text-neutral-500">Toplulukta aktif kişi</p>
                           </div>
 
@@ -478,7 +531,7 @@ export default function KuluplerPage() {
                               </span>
                             </div>
                             <p className="mt-2 sm:mt-3 text-xl sm:text-2xl font-black tracking-tight">{club.capacity}</p>
-                            <p className="text-[11px] dark:text-neutral-400 text-neutral-500">{Math.max(club.capacity - club._count.members, 0)} boş yer</p>
+                            <p className="text-[11px] dark:text-neutral-400 text-neutral-500">{Math.max(club.capacity - (club._count?.members ?? (club as any).memberCount ?? 0), 0)} boş yer</p>
                           </div>
 
                           <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-3.5 sm:p-4">
@@ -573,17 +626,75 @@ export default function KuluplerPage() {
             <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
 
               {/* Liderlik Tablosu */}
-              <div className="flex flex-col gap-5 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+              <div className="flex flex-col gap-4 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                  <h2 className="text-2xl font-bold flex items-center gap-2">
-                    Sıralama
-                  </h2>
-                  <p className="text-sm dark:text-neutral-400 text-neutral-500">
-                    En yüksek puana sahip kulüpler.
-                  </p>
+                    <h2 className="text-2xl font-bold flex items-center gap-2">
+                      Sıralama
+                    </h2>
+                    <p className="text-xs dark:text-neutral-400 text-neutral-500">
+                      {period === "all" ? "Tüm zamanların en yüksek puanlı kulüpleri." : "Son 30 günün en aktif kulüpleri."}
+                    </p>
                   </div>
                 </div>
+
+                {/* Dönem Seçici */}
+                <div className="flex items-center gap-1 rounded-2xl bg-black/5 p-1 dark:bg-white/5">
+                  <button
+                    type="button"
+                    onClick={() => setPeriod("all")}
+                    className={`flex-1 rounded-xl py-1.5 text-xs font-black transition-all ${
+                      period === "all"
+                        ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-white"
+                        : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400"
+                    }`}
+                  >
+                    Genel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPeriod("monthly")}
+                    className={`flex-1 rounded-xl py-1.5 text-xs font-black transition-all ${
+                      period === "monthly"
+                        ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-white"
+                        : "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400"
+                    }`}
+                  >
+                    Son 30 Gün
+                  </button>
+                </div>
+
+                {/* Kullanıcı Kulüp Başarıları Özeti */}
+                {userSummary?.clubs && userSummary.clubs.length > 0 && (
+                  <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-2.5 dark:border-blue-500/20 dark:bg-blue-500/5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                        Kulüplerindeki Durumun
+                      </span>
+                      {userSummary.bestClubRank && (
+                        <span className="text-[10px] font-bold text-neutral-500">
+                          En İyi Sıra: #{userSummary.bestClubRank}
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {userSummary.clubs.slice(0, 2).map((uc: any) => (
+                        <div key={uc.clubId} className="flex items-center justify-between gap-2 text-xs">
+                          <div className="min-w-0 truncate">
+                            <span className="font-bold text-neutral-900 dark:text-white block truncate">{uc.clubName}</span>
+                            <span className="text-[10px] text-neutral-400">Sıra: #{uc.clubLeaderboardRank}</span>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <span className="inline-block rounded-lg px-2 py-0.5 text-[10px] font-black bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                              {uc.personalRank?.name || "Başlangıç"}
+                            </span>
+                            <div className="text-[10px] font-bold text-neutral-500">{uc.memberPoints} Puan</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {loading ? (
                   <div className="flex justify-center py-6">
@@ -591,7 +702,7 @@ export default function KuluplerPage() {
                   </div>
                 ) : topClubs.length > 0 ? (
                   <ul className="flex flex-col gap-2">
-                    {topClubs.map((club, index) => (
+                    {topClubs.map((club: any, index) => (
                       <li key={club.id} className="relative group flex items-center gap-3 rounded-2xl p-3 transition-all dark:bg-white/5 bg-black/5">
                         <div className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center font-black text-sm ${getRankGradient(index)}`}>
                           {index + 1}
@@ -600,7 +711,7 @@ export default function KuluplerPage() {
                         <div className="flex flex-col flex-1 min-w-0">
                           <span className="text-sm font-bold text-neutral-900 transition-colors group-hover:text-neutral-700 dark:text-white dark:group-hover:text-neutral-200 truncate">{club.name}</span>
                           <div className="text-xs text-neutral-500 flex items-center gap-2">
-                            <span>{club._count.members} üye</span>
+                            <span>{club._count?.members || club.memberCount || 0} üye</span>
                             <span>•</span>
                             <span className="font-semibold text-neutral-700 dark:text-neutral-300">
                               {club.points.toLocaleString("tr-TR")} puan

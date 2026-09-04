@@ -202,6 +202,21 @@ async function getUser(userId: string) {
           },
           orderBy: { grantedAt: 'desc' }
         },
+        clubMemberships: {
+          where: { club: { isActive: true } },
+          include: {
+            club: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                logo: true,
+                points: true
+              }
+            }
+          },
+          orderBy: { points: 'desc' }
+        },
         routes: {
           include: {
             markers: true,

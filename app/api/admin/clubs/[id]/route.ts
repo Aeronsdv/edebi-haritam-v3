@@ -105,6 +105,21 @@ export async function PUT(
       }
     }
 
+    let derivedAdmissionMode = body.admissionMode;
+    let normalizedPrivacy = privacy;
+
+    if (privacy !== undefined) {
+      if (privacy === "acik") derivedAdmissionMode = "DIRECT_JOIN";
+      else if (privacy === "onayli") derivedAdmissionMode = "APPLICATION";
+      else if (privacy === "davetli") derivedAdmissionMode = "INVITATION_ONLY";
+      else if (privacy === "kapali") derivedAdmissionMode = "CLOSED";
+    } else if (body.admissionMode !== undefined) {
+      if (body.admissionMode === "DIRECT_JOIN") normalizedPrivacy = "acik";
+      else if (body.admissionMode === "APPLICATION") normalizedPrivacy = "onayli";
+      else if (body.admissionMode === "INVITATION_ONLY") normalizedPrivacy = "davetli";
+      else if (body.admissionMode === "CLOSED") normalizedPrivacy = "kapali";
+    }
+
     const updatedClub = await prisma.club.update({
       where: { id },
       data: {
@@ -113,7 +128,8 @@ export async function PUT(
         ...(rules !== undefined && { rules }),
         ...(category !== undefined && { category }),
         ...(capacity !== undefined && { capacity: parseInt(capacity) || 50 }),
-        ...(privacy !== undefined && { privacy }),
+        ...(normalizedPrivacy !== undefined && { privacy: normalizedPrivacy }),
+        ...(derivedAdmissionMode !== undefined && { admissionMode: derivedAdmissionMode }),
         ...(points !== undefined && { points: parseFloat(points) || 0 }),
         ...(isActive !== undefined && { isActive }),
         ...(ownerId !== undefined && { ownerId }),

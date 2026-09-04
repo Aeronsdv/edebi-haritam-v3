@@ -71,8 +71,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const access = await getClubAccess(id, userId);
     if (!access.ok) return access.response;
 
-    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
-      return NextResponse.json({ error: "Duyuru eklemek için yönetici olmalısınız." }, { status: 403 });
+    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT" && access.role !== "MODERATOR") {
+      return NextResponse.json({ error: "Duyuru eklemek için yönetici veya moderatör olmalısınız." }, { status: 403 });
     }
 
     const body = await req.json();
@@ -122,8 +122,8 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     const access = await getClubAccess(id, userId);
     if (!access.ok) return access.response;
 
-    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT") {
-      return NextResponse.json({ error: "Duyuru silmek için yönetici olmalısınız." }, { status: 403 });
+    if (access.role !== "PRESIDENT" && access.role !== "VICE_PRESIDENT" && access.role !== "MODERATOR") {
+      return NextResponse.json({ error: "Duyuru silmek için yönetici veya moderatör olmalısınız." }, { status: 403 });
     }
 
     const { searchParams } = new URL(req.url);

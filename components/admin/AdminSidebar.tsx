@@ -10,7 +10,9 @@ import {
   Star,
   Upload,
   BookOpen,
-  Target
+  Target,
+  Vote,
+  Gauge
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -308,6 +310,16 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
                 <div className="dark:text-neutral-400 text-neutral-500 text-xs">Günlük Havuz</div>
               </div>
             </Link>
+
+            <Link href="/admin/manage/clubs/governance" onClick={closeSidebar} className={getLinkClassName("/admin/manage/clubs/governance", false)}>
+              <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                <Vote className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+              </div>
+              <div className="text-center">
+                <div className="dark:text-white font-medium text-sm">Yönetim & Seçim</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-xs">Denetim</div>
+              </div>
+            </Link>
           </div>
         </div>
 
@@ -395,6 +407,16 @@ export default function AdminSidebar({ counts }: AdminSidebarProps) {
               <div className="text-center">
                 <div className="dark:text-white font-medium text-sm">Yüklemeler</div>
                 <div className="dark:text-neutral-400 text-neutral-500 text-xs">Resimler</div>
+              </div>
+            </Link>
+
+            <Link href="/admin/manage/rate-limits" onClick={closeSidebar} className={getLinkClassName("/admin/manage/rate-limits", false)}>
+              <div className="w-10 h-10 dark:bg-neutral-500/20 bg-neutral-200 rounded-xl flex items-center justify-center">
+                <Gauge className="w-5 h-5 dark:text-neutral-400 text-neutral-700" />
+              </div>
+              <div className="text-center">
+                <div className="dark:text-white font-medium text-sm">Hız Sınırı</div>
+                <div className="dark:text-neutral-400 text-neutral-500 text-xs">Rate Limit</div>
               </div>
             </Link>
           </div>

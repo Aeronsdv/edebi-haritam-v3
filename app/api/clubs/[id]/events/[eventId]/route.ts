@@ -5,13 +5,29 @@ import { prisma } from "@/lib/prisma";
 import { createNotificationsForUsers, notifyClubEventStarted } from "@/lib/notifications";
 import { logActivity } from "@/lib/activity-logger";
 
-function getEventStatus(startsAt: Date | string, endsAt?: Date | string | null) {
+function getEventStatus(
+  startsAt: Date | string,
+  endsAt?: Date | string | null,
+  submissionDeadline?: Date | string | null,
+  isSubmissionCall?: boolean
+) {
   const now = Date.now();
   const start = new Date(startsAt).getTime();
-  const end = endsAt ? new Date(endsAt).getTime() : start + 2 * 60 * 60 * 1000;
+  const end = endsAt ? new Date(endsAt).getTime() : null;
+  const deadline = submissionDeadline ? new Date(submissionDeadline).getTime() : null;
 
+  // Bitiş tarihi geçmişse kesinlikle tamamlanmıştır
+  if (end && now >= end) return "completed";
+
+  // Eser çağrısıysa ve son teslim geçmişse tamamlanmıştır
+  if (isSubmissionCall && deadline && now >= deadline) return "completed";
+
+  // Henüz başlamamışsa yaklaşandır
   if (now < start) return "upcoming";
-  if (now >= end) return "completed";
+
+  const effectiveEnd = end || (isSubmissionCall && deadline) || (start + 2 * 60 * 60 * 1000);
+  if (now >= effectiveEnd) return "completed";
+
   return "ongoing";
 }
 
@@ -35,7 +51,7 @@ function serializeEvent(event: any, currentUserId?: string) {
     participantCount: _count?.participants ?? 0,
     isJoined: currentUserId ? participantUsers.some((user) => user.id === currentUserId) : false,
     participantUsers,
-    status: getEventStatus(event.startsAt, event.endsAt),
+    status: getEventStatus(event.startsAt, event.endsAt, event.submissionDeadline, event.isSubmissionCall),
   };
 }
 
@@ -64,6 +80,8 @@ async function getManagerAccess(clubId: string, eventId: string, userId: string)
       title: true,
       startsAt: true,
       endsAt: true,
+      submissionDeadline: true,
+      isSubmissionCall: true,
       club: {
         select: {
           name: true,
@@ -79,8 +97,14 @@ async function getManagerAccess(clubId: string, eventId: string, userId: string)
     return { ok: false as const, response: NextResponse.json({ error: "Etkinlik bulunamadı." }, { status: 404 }) };
   }
 
-  if (event.club.ownerId !== userId && event.club.vicePresidentId !== userId) {
-    return { ok: false as const, response: NextResponse.json({ error: "Bu işlem için yönetici olmalısınız." }, { status: 403 }) };
+  const membership = await prisma.clubMember.findUnique({
+    where: { clubId_userId: { clubId, userId } },
+    select: { role: true },
+  });
+  const isModerator = membership?.role === "MODERATOR";
+
+  if (event.club.ownerId !== userId && event.club.vicePresidentId !== userId && !isModerator) {
+    return { ok: false as const, response: NextResponse.json({ error: "Bu işlem için yönetici veya moderatör olmalısınız." }, { status: 403 }) };
   }
 
   return { ok: true as const, event };
@@ -98,7 +122,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const access = await getManagerAccess(id, eventId, userId);
     if (!access.ok) return access.response;
 
-    if (getEventStatus(access.event.startsAt, access.event.endsAt) === "completed") {
+    if (getEventStatus(access.event.startsAt, access.event.endsAt, access.event.submissionDeadline, access.event.isSubmissionCall) === "completed") {
       return NextResponse.json({ error: "Tamamlanmış etkinlikler düzenlenemez." }, { status: 400 });
     }
 
@@ -138,6 +162,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       }
     }
 
+    const isSubmissionCall = body.isSubmissionCall !== undefined
+      ? Boolean(body.isSubmissionCall)
+      : type.toLowerCase().includes("çağrı") || type.toLowerCase().includes("cagri");
+    const submissionDeadline = body.submissionDeadline ? new Date(body.submissionDeadline) : undefined;
+    const submissionGuidelines = typeof body.submissionGuidelines === "string" ? body.submissionGuidelines.trim() : undefined;
+    const consentText = typeof body.consentText === "string" ? body.consentText.trim() : undefined;
+
     await (prisma as any).clubEvent.update({
       where: { id: eventId },
       data: {
@@ -149,6 +180,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         locationType,
         location: location || null,
         capacity,
+        isSubmissionCall,
+        ...(submissionDeadline !== undefined ? { submissionDeadline } : {}),
+        ...(submissionGuidelines !== undefined ? { submissionGuidelines } : {}),
+        ...(consentText !== undefined ? { consentText } : {}),
       },
     });
 
@@ -195,7 +230,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const action = body?.action === "start" ? "start" : "finish";
 
     if (action === "start") {
-      const currentStatus = getEventStatus(access.event.startsAt, access.event.endsAt);
+      const currentStatus = getEventStatus(access.event.startsAt, access.event.endsAt, access.event.submissionDeadline, access.event.isSubmissionCall);
       if (currentStatus === "completed") {
         return NextResponse.json({ error: "Tamamlanmış etkinlikler başlatılamaz." }, { status: 400 });
       }
@@ -242,13 +277,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ success: true, event: serializeEvent(updated, userId) });
     }
 
-    if (getEventStatus(access.event.startsAt, access.event.endsAt) !== "ongoing") {
+    if (getEventStatus(access.event.startsAt, access.event.endsAt, access.event.submissionDeadline, access.event.isSubmissionCall) !== "ongoing") {
       return NextResponse.json({ error: "Sadece devam eden etkinlikler bitirilebilir." }, { status: 400 });
     }
 
+    const finishNow = new Date();
     await (prisma as any).clubEvent.update({
       where: { id: eventId },
-      data: { endsAt: new Date() },
+      data: {
+        endsAt: finishNow,
+        submissionDeadline: access.event.isSubmissionCall ? finishNow : access.event.submissionDeadline,
+      },
     });
 
     const updated = await getEventForResponse(eventId, userId);
@@ -275,7 +314,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const access = await getManagerAccess(id, eventId, userId);
     if (!access.ok) return access.response;
 
-    if (getEventStatus(access.event.startsAt, access.event.endsAt) !== "upcoming") {
+    if (getEventStatus(access.event.startsAt, access.event.endsAt, access.event.submissionDeadline, access.event.isSubmissionCall) !== "upcoming") {
       return NextResponse.json({ error: "Başlamış etkinlikler silinemez." }, { status: 400 });
     }
 
