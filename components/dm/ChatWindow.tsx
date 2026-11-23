@@ -1,6 +1,9 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react";
+import { motion } from "framer-motion";
+import { DMAvatar } from "./ConversationsList";
 import Pusher from "pusher-js";
 import type PresenceChannel from "pusher-js/types/src/core/channels/presence_channel";
 import {
@@ -139,7 +142,7 @@ function SwipeableMessageRow({ children, onReply, isMine }: SwipeableMessageRowP
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!touchStartRef.current) return;
     const touch = e.touches[0];
-    const diffX = touchStartRef.current.x - touch.clientX; // Swipe left -> positive diffX
+    const diffX = touch.clientX - touchStartRef.current.x; // Sağa kaydırma -> pozitif diffX
     const diffY = Math.abs(touch.clientY - touchStartRef.current.y);
 
     // If vertical scrolling is dominant, don't trigger horizontal swipe
@@ -149,7 +152,7 @@ function SwipeableMessageRow({ children, onReply, isMine }: SwipeableMessageRowP
 
     if (diffX > 8) {
       setIsSwiping(true);
-      // Swiping to the left with resistance physics
+      // Sağa kaydırma, dirençli hareket
       const dampedOffset = Math.min(diffX * 0.65, 60);
       setDragOffset(dampedOffset);
 
@@ -186,28 +189,26 @@ function SwipeableMessageRow({ children, onReply, isMine }: SwipeableMessageRowP
       onTouchCancel={handleTouchEnd}
     >
       {/* Reply Icon Indicator popping on swipe */}
-      <div
-        className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 flex items-center justify-center transition-opacity duration-150 z-10"
-        style={{
-          opacity: progress,
-          transform: `translateY(-50%) scale(${0.6 + progress * 0.5}) rotate(${progress * 15}deg)`,
-        }}
+      <motion.div
+        className="pointer-events-none absolute left-1 top-1/2 flex items-center justify-center z-10"
+        initial={false}
+        animate={{ opacity: progress, y: "-50%", scale: 0.6 + progress * 0.5, rotate: progress * -15 }}
+        transition={{ duration: 0 }}
       >
         <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white shadow-md">
           <Reply size={13} />
         </div>
-      </div>
+      </motion.div>
 
-      {/* Message content container shifted left */}
-      <div
-        style={{
-          transform: `translateX(-${dragOffset}px)`,
-          transition: isSwiping ? "none" : "transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1)",
-        }}
+      {/* Mesaj içeriği sağa kayar */}
+      <motion.div
+        initial={false}
+        animate={{ x: dragOffset }}
+        transition={isSwiping ? { duration: 0 } : { duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
         className={`w-full flex ${isMine ? "justify-end" : "justify-start"}`}
       >
         {children}
-      </div>
+      </motion.div>
     </div>
   );
 }
@@ -1048,7 +1049,7 @@ export function ChatWindow({
 
   const handleDeleteConversation = async () => {
     if (isDeleting) return;
-    const ok = window.confirm("Bu sohbeti silmek istediğinize emin misiniz?");
+    const ok = (await islandConfirm("Bu sohbeti silmek istediğinize emin misiniz?"));
     if (!ok) return;
 
     setIsDeleting(true);
@@ -1070,7 +1071,7 @@ export function ChatWindow({
   const StagedFileIcon = stagedAttachment ? getFileIcon(stagedAttachment.fileExt) : GenericFile;
 
   return (
-    <div className="flex h-full flex-col bg-white dark:bg-[#0c0d14]">
+    <div className="relative flex h-full flex-col bg-white dark:bg-[#0c0d14]">
       {/* Hidden File Input */}
       <input
         ref={fileInputRef}
@@ -1081,46 +1082,40 @@ export function ChatWindow({
       />
 
       {/* Compact Header */}
-      <div className="flex items-center justify-between border-b border-black/5 px-2.5 py-2 dark:border-white/5 bg-black/[0.015] dark:bg-white/[0.015]">
+      <div className="flex items-center justify-between border-b border-black/[0.06] px-2 py-2 dark:border-white/[0.07]">
         <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
             aria-label="Geri"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-600 hover:bg-black/5 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white transition-colors shrink-0"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-blue-600 transition-colors hover:bg-blue-600/10 dark:text-blue-400"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft className="size-6" />
           </button>
 
           <Link
             href={`/kullanicilar/${otherUser?.id}`}
             className="flex items-center gap-2 min-w-0 group"
           >
-            <div className="relative flex h-7.5 w-7.5 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-900 text-[10px] font-bold text-white shadow-sm dark:bg-neutral-800">
-              {otherUser?.image ? (
-                <img src={otherUser.image} alt={otherUser.name || "Kullanıcı"} className="h-full w-full object-cover" />
-              ) : (
-                <span>{(otherUser?.name || "EH").slice(0, 2).toUpperCase()}</span>
-              )}
-            </div>
+            <DMAvatar src={otherUser?.image} name={otherUser?.name} className="size-9 text-[13px]" />
 
             <div className="min-w-0">
               <div className="flex items-center gap-1">
-                <p className="truncate text-xs font-bold text-neutral-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400 transition-colors">
+                <p className="truncate text-[15px] font-semibold text-neutral-900 dark:text-white">
                   {otherUser?.name || "İsimsiz kullanıcı"}
                 </p>
                 {otherUser?.verified && (
                   <ShieldCheck size={12} className="shrink-0 text-blue-500" />
                 )}
               </div>
-              <div className="flex items-center gap-1 text-[10px] leading-none mt-0.5">
+              <div className="mt-0.5 flex items-center gap-1 text-[12px] leading-none">
                 {isEffectiveOnline ? (
-                  <span className="flex items-center gap-1 font-bold text-emerald-500">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span className="flex items-center gap-1 font-medium text-[#248a3d] dark:text-[#30d158]">
+                    <span className="size-1.5 rounded-full bg-[#30d158]" />
                     Çevrim içi
                   </span>
                 ) : (
-                  <span className="text-neutral-400 font-medium">
+                  <span className="text-neutral-500">
                     {otherUser?.isFollowing ? "Seni takip ediyor" : "Direkt Mesaj"}
                   </span>
                 )}
@@ -1134,22 +1129,22 @@ export function ChatWindow({
           <Link
             href={`/kullanicilar/${otherUser?.id}`}
             title="Profili Gör"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-800 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
+            className="flex size-9 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
           >
-            <ExternalLink size={13} />
+            <ExternalLink className="size-4" />
           </Link>
 
           <button
             type="button"
             onClick={() => setShowMenu((prev) => !prev)}
             aria-label="Seçenekler"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-800 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
+            className="flex size-9 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"
           >
-            <MoreVertical size={14} />
+            <MoreHorizontal className="size-5" />
           </button>
 
           {showMenu && (
-            <div className="absolute right-0 top-8 z-50 w-36 rounded-xl border border-black/10 bg-white p-1 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 top-10 z-50 w-44 rounded-[14px] border border-black/[0.08] bg-white p-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] animate-in fade-in zoom-in-95 duration-100 dark:border-white/[0.1] dark:bg-neutral-900">
               <button
                 type="button"
                 onClick={() => {
@@ -1157,7 +1152,7 @@ export function ChatWindow({
                   handleDeleteConversation();
                 }}
                 disabled={isDeleting}
-                className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-500/10 dark:text-red-400"
+                className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-[14px] font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400"
               >
                 <Trash2 size={13} />
                 <span>Sohbeti Sil</span>
@@ -1169,18 +1164,18 @@ export function ChatWindow({
 
       {/* Message Request Action Bar */}
       {isRequest && (
-        <div className="border-b border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+        <div className="border-b border-black/[0.06] bg-black/[0.02] px-3 py-2.5 text-[13px] dark:border-white/[0.07] dark:bg-white/[0.03]">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <AlertCircle size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
-              <p className="truncate text-[11px] font-semibold">Bu kullanıcıdan bir mesaj isteği var.</p>
+              <p className="truncate text-[13px] font-medium">Mesaj isteği</p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={handleAcceptRequest}
                 disabled={isAccepting}
-                className="flex items-center gap-1 rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-bold text-white shadow-sm hover:bg-blue-700 active:scale-95 disabled:opacity-50"
+                className="press flex h-8 items-center gap-1 rounded-full bg-blue-600 px-3 text-[13px] font-medium text-white hover:bg-blue-500 disabled:opacity-50"
               >
                 {isAccepting ? <Loader2 size={10} className="animate-spin" /> : <UserCheck size={11} />}
                 <span>Kabul Et</span>
@@ -1189,7 +1184,7 @@ export function ChatWindow({
                 type="button"
                 onClick={handleDeleteConversation}
                 disabled={isDeleting}
-                className="rounded-lg border border-red-500/25 bg-red-500/10 px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-500/20 dark:text-red-400 active:scale-95"
+                className="press h-8 rounded-full px-3 text-[13px] font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400"
               >
                 Sil
               </button>
@@ -1199,7 +1194,7 @@ export function ChatWindow({
       )}
 
       {/* Message Scroll Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3 space-y-2 overscroll-contain">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain px-3 py-3">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-16 text-neutral-400">
             <Loader2 size={20} className="animate-spin text-blue-500" />
@@ -1222,7 +1217,7 @@ export function ChatWindow({
               <React.Fragment key={msg.id}>
                 {showDateSeparator && (
                   <div className="my-2 flex items-center justify-center">
-                    <span className="rounded-full bg-black/5 px-2 py-0.5 text-[9px] font-bold text-neutral-400 dark:bg-white/5 dark:text-neutral-500">
+                    <span className="px-2 py-0.5 text-[11.5px] font-medium text-neutral-400">
                       {formatMessageDateSeparator(msg.createdAt)}
                     </span>
                   </div>
@@ -1293,7 +1288,7 @@ export function ChatWindow({
                         <img
                           src={msg.mediaUrl}
                           alt="Çıkartma"
-                          className="max-h-36 max-w-36 object-contain drop-shadow-md cursor-pointer hover:scale-105 transition-transform"
+                          className="max-h-36 max-w-36 object-contain drop-shadow-md cursor-pointer transition-transform"
                           onClick={() =>
                             setLightboxMedia({
                               url: msg.mediaUrl!,
@@ -1324,10 +1319,10 @@ export function ChatWindow({
                             setSelectedMsgForMenu(msg);
                           }
                         }}
-                        className={`relative max-w-[82%] rounded-2xl px-3 py-1.5 text-xs leading-4.5 shadow-sm [overflow-wrap:anywhere] [word-break:break-word] transition-all cursor-pointer sm:cursor-default ${isMine
-                            ? "rounded-tr-xs bg-blue-600 text-white"
-                            : "rounded-tl-xs bg-black/5 text-neutral-900 dark:bg-white/10 dark:text-neutral-100"
-                          } ${highlightedMessageId === msg.id ? "ring-2 ring-blue-400 scale-[1.02]" : ""}`}
+                        className={`relative max-w-[80%] cursor-pointer rounded-[18px] px-3.5 py-2 text-[14.5px] leading-snug [overflow-wrap:anywhere] [word-break:break-word] transition-all sm:cursor-default ${isMine
+                            ? "rounded-br-md bg-blue-600 text-white"
+                            : "rounded-bl-md bg-black/[0.06] text-neutral-900 dark:bg-white/[0.1] dark:text-neutral-100"
+                          } ${highlightedMessageId === msg.id ? "ring-2 ring-blue-400/70" : ""}`}
                       >
                         {/* Quoted Message */}
                         {msg.replyTo && (
@@ -1338,10 +1333,10 @@ export function ChatWindow({
                               e.stopPropagation();
                               handleQuoteClick(msg.replyTo!.id);
                             }}
-                            className={`mb-1.5 flex flex-col rounded-lg border-l-2 border-white/50 p-1.5 text-[11px] transition-opacity hover:opacity-90 cursor-pointer ${isMine ? "bg-black/20 text-white" : "bg-black/5 dark:bg-white/10 text-neutral-800 dark:text-neutral-200"
+                            className={`mb-1.5 flex flex-col rounded-lg border-l border-white/50 p-1.5 text-[11px] transition-opacity hover:opacity-90 cursor-pointer ${isMine ? "bg-black/20 text-white" : "bg-black/5 dark:bg-white/10 text-neutral-800 dark:text-neutral-200"
                               }`}
                           >
-                            <span className="font-bold truncate text-[10px]">
+                            <span className="font-semibold truncate text-[10px]">
                               {msg.replyTo.sender?.id === currentUserId ? "Sen" : msg.replyTo.sender?.name || "Kullanıcı"}
                             </span>
                             <span className="truncate opacity-85 text-[10px]">
@@ -1373,10 +1368,10 @@ export function ChatWindow({
                             <img
                               src={msg.mediaUrl}
                               alt="Medya"
-                              className="max-h-52 w-full object-cover rounded-lg group-hover/media:scale-102 transition-transform"
+                              className="max-h-60 w-full rounded-[12px] object-cover"
                             />
                             {msg.mediaType === "GIF" && (
-                              <span className="absolute bottom-1.5 left-1.5 rounded bg-black/70 px-1 py-0.2 text-[9px] font-black text-white">
+                              <span className="absolute bottom-1.5 left-1.5 rounded bg-black/70 px-1 py-0.2 text-[9px] font-semibold text-white">
                                 GIF
                               </span>
                             )}
@@ -1397,7 +1392,7 @@ export function ChatWindow({
                                 <FileIconComp size={14} />
                               </div>
                               <div className="min-w-0">
-                                <p className="truncate font-bold text-[11px]">{msg.fileName || "Belge"}</p>
+                                <p className="truncate font-semibold text-[11px]">{msg.fileName || "Belge"}</p>
                                 <p className="text-[9px] opacity-75">{formatBytes(msg.fileSize)}</p>
                               </div>
                             </div>
@@ -1437,7 +1432,7 @@ export function ChatWindow({
                               className="inline-flex items-center"
                             >
                               {msg.isSeen ? (
-                                <CheckCheck size={12} className="text-sky-300 font-bold" />
+                                <CheckCheck size={12} className="text-blue-300 font-semibold" />
                               ) : isEffectiveOnline ? (
                                 <CheckCheck size={12} className="text-white/80 opacity-90" />
                               ) : (
@@ -1483,7 +1478,7 @@ export function ChatWindow({
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
               <Smile size={20} />
             </div>
-            <p className="mt-2 text-xs font-bold text-neutral-700 dark:text-neutral-300">
+            <p className="mt-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
               {otherUser?.name || "Kullanıcı"} ile sohbet başladı
             </p>
             <p className="mt-0.5 text-[10px] text-neutral-400">
@@ -1516,7 +1511,7 @@ export function ChatWindow({
             </span>
           </div>
           {rateLimitCountdown > 0 && (
-            <span className="shrink-0 ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black text-white">
+            <span className="shrink-0 ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold text-white">
               {rateLimitCountdown}s
             </span>
           )}
@@ -1528,7 +1523,7 @@ export function ChatWindow({
         <div className="flex items-center justify-between border-t border-black/5 bg-blue-500/5 px-3 py-1.5 text-[11px] text-neutral-700 dark:border-white/5 dark:bg-blue-500/10 dark:text-neutral-300">
           <div className="flex items-center gap-1.5 min-w-0">
             <Reply size={12} className="text-blue-500 shrink-0" />
-            <span className="font-bold text-blue-600 dark:text-blue-400 truncate">
+            <span className="font-semibold text-blue-600 dark:text-blue-400 truncate">
               {replyingTo.sender?.id === currentUserId ? "Kendine yanıt" : replyingTo.sender?.name || "Kullanıcı"}:
             </span>
             <span className="truncate opacity-75">{replyingTo.content || "Medya"}</span>
@@ -1559,7 +1554,7 @@ export function ChatWindow({
               </div>
             )}
             <div className="min-w-0">
-              <p className="truncate font-bold text-[11px]">{stagedAttachment.fileName}</p>
+              <p className="truncate font-semibold text-[11px]">{stagedAttachment.fileName}</p>
               <p className="text-[9px] text-neutral-400">{formatBytes(stagedAttachment.fileSize)}</p>
             </div>
           </div>
@@ -1631,7 +1626,7 @@ export function ChatWindow({
                 : "Mesaj yazın..."
             }
             rows={1}
-            className="max-h-20 min-h-[34px] flex-1 resize-none rounded-xl border border-black/10 bg-black/5 px-3 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="max-h-20 min-h-[34px] flex-1 resize-none rounded-xl border border-black/10 bg-black/[0.03] px-3 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:focus:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           />
 
           <button
@@ -1643,7 +1638,7 @@ export function ChatWindow({
               rateLimitCountdown > 0
             }
             aria-label="Gönder"
-            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {sending || uploadingMedia ? <Loader2 size={14} className="animate-spin" /> : <Send size={13} />}
           </button>
@@ -1684,26 +1679,26 @@ export function ChatWindow({
           <button
             type="button"
             onClick={handleUndoDeleteForMe}
-            className="ml-2 shrink-0 rounded-xl bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow-sm hover:bg-blue-500 active:scale-95 transition-all"
+            className="ml-2 shrink-0 rounded-xl bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-sm hover:bg-blue-500 active:scale-[0.97] transition-all"
           >
             Geri Al
           </button>
         </div>
       )}
 
-      {/* Message Actions Modal / Action Sheet */}
+      {/* Mesaj eylemleri: sayfanın değil, sohbet kutusunun içinde açılır */}
       {selectedMsgForMenu && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
+        <div className="absolute inset-0 z-[70] flex items-center justify-center p-4">
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
+            className="absolute inset-0 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
             onClick={() => setSelectedMsgForMenu(null)}
           />
 
           {/* Action Card */}
-          <div className="relative w-full max-w-xs overflow-hidden rounded-3xl border border-black/10 bg-white p-3.5 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0e1017] animate-in zoom-in-95 duration-150 space-y-1">
+          <div className="relative w-full max-w-xs overflow-hidden rounded-[24px] border border-black/10 bg-white p-3.5 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0e1017] animate-in zoom-in-95 duration-150 space-y-1">
             {/* Snippet Preview */}
-            <div className="px-2.5 py-2 mb-2 rounded-xl bg-black/5 dark:bg-white/5 text-[11px] text-neutral-600 dark:text-neutral-300 font-medium line-clamp-2">
+            <div className="px-2.5 py-2 mb-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] text-[11px] text-neutral-600 dark:text-neutral-300 font-medium line-clamp-2">
               {selectedMsgForMenu.content ||
                 (selectedMsgForMenu.mediaType === "IMAGE"
                   ? "Fotoğraf"
@@ -1750,7 +1745,7 @@ export function ChatWindow({
             >
               <Trash2 size={14} className="shrink-0" />
               <div className="flex flex-col text-left">
-                <span className="font-bold">Benden Sil</span>
+                <span className="font-semibold">Benden Sil</span>
                 <span className="text-[10px] font-normal opacity-75">Sadece sizin sohbetinizden silinir (3sn geri alabilirsiniz)</span>
               </div>
             </button>
@@ -1764,7 +1759,7 @@ export function ChatWindow({
               >
                 <Ban size={14} className="shrink-0" />
                 <div className="flex flex-col text-left">
-                  <span className="font-bold">Herkesten Sil</span>
+                  <span className="font-semibold">Herkesten Sil</span>
                   <span className="text-[10px] font-normal opacity-75">Mesaj herkeste silinir ve kalıntı bırakır</span>
                 </div>
               </button>

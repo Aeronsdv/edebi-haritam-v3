@@ -1,6 +1,9 @@
 'use client';
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useEffect, useCallback } from 'react';
+import * as kit from '@/components/admin/list-kit';
+import { Trash2 as TrashIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -102,9 +105,9 @@ const entityTypeLabels: Record<string, string> = {
 const entityTypeColors: Record<string, { bg: string; text: string }> = {
     artist: { bg: 'bg-blue-500/15', text: 'text-blue-500' },
     book: { bg: 'bg-green-500/15', text: 'text-green-500' },
-    marker: { bg: 'bg-orange-500/15', text: 'text-orange-500' },
-    news: { bg: 'bg-purple-500/15', text: 'text-purple-500' },
-    user: { bg: 'bg-pink-500/15', text: 'text-pink-500' },
+    marker: { bg: 'bg-black/[0.04]', text: 'text-neutral-500' },
+    news: { bg: 'bg-blue-500/15', text: 'text-blue-500' },
+    user: { bg: 'bg-black/[0.05] dark:bg-white/[0.08]', text: 'text-neutral-600 dark:text-neutral-300' },
 };
 
 export default function UploadsManagePage() {
@@ -247,7 +250,7 @@ export default function UploadsManagePage() {
         const selectedIds = images.filter(img => img.selected).map(img => img.id);
         if (selectedIds.length === 0) return;
 
-        if (!window.confirm(`${selectedIds.length} görseli silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.`)) return;
+        if (!(await islandConfirm(`${selectedIds.length} görseli silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.`))) return;
 
         setIsDeleteLoading(true);
         try {
@@ -286,620 +289,146 @@ export default function UploadsManagePage() {
         'size-asc': 'Küçük Önce',
     };
 
+    const setFilterNow = (patch: Partial<FilterState>) => {
+        setFilters((p) => ({ ...p, ...patch }));
+        setTempFilters((p) => ({ ...p, ...patch }));
+    };
+    const health = filters.orphanOnly ? 'orphan' : filters.staleOnly ? 'stale' : filters.missingOnly ? 'missing' : '';
+    const filtersActive = activeFilterCount > 0 || !!filters.search || filters.sort !== 'date-desc';
+    const pageAllSelected = paginatedImages.length > 0 && paginatedImages.every((i) => i.selected);
+    const statusPills = (img: ImageItem) => (
+        <>
+            {img.isOrphan && <kit.Pill tone="warn" icon={AlertTriangle}>Sahipsiz</kit.Pill>}
+            {img.isStale && !img.isOrphan && <kit.Pill icon={Clock}>Eski</kit.Pill>}
+            {!img.fileExists && <kit.Pill tone="bad" icon={FileWarning}>Dosya yok</kit.Pill>}
+        </>
+    );
+
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <BackButton />
-                    <div>
-                        <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-                            Görsel Yönetimi
-                        </h1>
-                        <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
-                            Yüklenen görselleri yönetin, filtreleyin ve temizleyin
-                        </p>
-                    </div>
-                </div>
+        <div>
+            <kit.ListHeader title="Dosyalar" description="Sunucuya yüklenen görseller. Sahipsiz (hiçbir kayda bağlı olmayan) ve dosyası kaybolmuş görselleri temizleyin." count={images.length} onRefresh={() => fetchImages(true)} refreshing={refreshing}>
+                <kit.Segmented
+                    layoutId="uploads-view"
+                    value={viewMode}
+                    onChange={(v) => setViewMode(v as 'grid' | 'list')}
+                    options={[
+                        { value: 'grid', label: 'Izgara' },
+                        { value: 'list', label: 'Liste' },
+                    ]}
+                />
+            </kit.ListHeader>
 
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => fetchImages(true)}
-                        disabled={refreshing}
-                        className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-                    >
-                        <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                        Yenile
-                    </Button>
-                    {selectedCount > 0 && (
-                        <Button
-                            variant="default"
-                            size="sm"
-                            onClick={handleDeleteSelected}
-                            disabled={isDeleteLoading}
-                            className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-                        >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
-                        </Button>
-                    )}
-                </div>
+            <kit.StatStrip
+                items={[
+                    { label: 'Toplam görsel', value: stats?.total ?? images.length, icon: ImageIcon },
+                    { label: 'Toplam boyut', value: formatFileSize(stats?.totalSize ?? 0), icon: HardDrive },
+                    { label: 'Sahipsiz', value: stats?.orphanCount ?? 0, icon: AlertTriangle, tone: (stats?.orphanCount ?? 0) > 0 ? 'warn' : 'default' },
+                    { label: 'Dosyası kayıp', value: stats?.missingFileCount ?? 0, icon: FileWarning, tone: (stats?.missingFileCount ?? 0) > 0 ? 'warn' : 'default' },
+                ]}
+            />
+
+            <div className="no-scrollbar -mx-4 mb-3 overflow-x-auto px-4">
+                <kit.Segmented
+                    layoutId="uploads-health"
+                    value={health}
+                    onChange={(v) => setFilterNow({ orphanOnly: v === 'orphan', staleOnly: v === 'stale', missingOnly: v === 'missing' })}
+                    options={[
+                        { value: '', label: 'Tümü' },
+                        { value: 'orphan', label: `Sahipsiz (${stats?.orphanCount ?? 0})` },
+                        { value: 'stale', label: `Eski (${stats?.staleCount ?? 0})` },
+                        { value: 'missing', label: `Dosyası kayıp (${stats?.missingFileCount ?? 0})` },
+                    ]}
+                />
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <ImageIcon className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Görsel</div>
-                            <div className="text-2xl font-semibold dark:text-white">{stats?.total ?? 0}</div>
-                        </div>
-                    </div>
+            <kit.Toolbar>
+                <kit.SearchField value={tempFilters.search} onChange={(v) => setTempFilters((p) => ({ ...p, search: v }))} placeholder="Dosya adı, tür veya amaç ara…" />
+                <div className="flex flex-wrap gap-2">
+                    <kit.FilterMenu
+                        label="Kayıt türü"
+                        value={filters.entityType}
+                        onChange={(v) => setFilterNow({ entityType: v })}
+                        options={[{ value: '', label: 'Tümü' }, ...(stats?.entityTypes ?? []).map((t) => ({ value: t, label: entityTypeLabels[t.toLowerCase()] ?? t, hint: String(stats?.entityGroups?.[t] ?? '') }))]}
+                    />
+                    <kit.FilterMenu label="Amaç" value={filters.purpose} onChange={(v) => setFilterNow({ purpose: v })} options={[{ value: '', label: 'Tümü' }, ...(stats?.purposes ?? []).map((p) => ({ value: p, label: p }))]} />
+                    <kit.FilterMenu label="Sıralama" value={filters.sort} defaultValue="date-desc" onChange={(v) => setFilterNow({ sort: v })} options={Object.entries(sortLabels).map(([value, label]) => ({ value, label }))} />
+                    {filtersActive && <button onClick={resetFilters} className={kit.btn.ghost}>Sıfırla</button>}
                 </div>
+            </kit.Toolbar>
 
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <HardDrive className="w-6 h-6 dark:text-green-200 text-green-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Boyut</div>
-                            <div className="text-2xl font-semibold dark:text-white">{formatFileSize(stats?.totalSize ?? 0)}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <Clock className="w-6 h-6 dark:text-violet-200 text-violet-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Eski (Stale)</div>
-                            <div className="text-2xl font-semibold dark:text-white">{stats?.staleCount ?? 0}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <AlertTriangle className="w-6 h-6 dark:text-amber-200 text-amber-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Orphan Görseller</div>
-                            <div className="text-2xl font-semibold dark:text-white">{stats?.orphanCount ?? 0}</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Entity Groups Mini Bar */}
-            {stats?.entityGroups && Object.keys(stats.entityGroups).length > 0 && (
-                <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
-                    <div className="flex items-center gap-2 mb-3">
-                        <FolderOpen className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                        <span className="text-sm font-medium dark:text-neutral-300 text-neutral-700">Entity Dağılımı</span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {Object.entries(stats.entityGroups).map(([type, count]) => {
-                            const colors = entityTypeColors[type] || { bg: 'bg-gray-500/15', text: 'text-gray-500' };
-                            return (
-                                <button
-                                    key={type}
-                                    onClick={() => {
-                                        setFilters(prev => ({ ...prev, entityType: prev.entityType === type ? '' : type }));
-                                        setTempFilters(prev => ({ ...prev, entityType: prev.entityType === type ? '' : type }));
-                                    }}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all hover:scale-105 active:scale-95 ${filters.entityType === type
-                                        ? `${colors.bg} ${colors.text} ring-2 ring-current/20`
-                                        : `dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10`
-                                        }`}
-                                >
-                                    {entityTypeLabels[type] || type}
-                                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${colors.bg} ${colors.text}`}>
-                                        {count}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-
-            {/* Search & Filters */}
-            <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
-                <div className="flex flex-col md:flex-row gap-3">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                        <Input
-                            placeholder="Dosya adı, entity türü veya amaç ile ara..."
-                            value={tempFilters.search}
-                            onChange={(e) => setTempFilters(prev => ({ ...prev, search: e.target.value }))}
-                            className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
-                        />
-                        {tempFilters.search && (
-                            <button
-                                className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors"
-                                onClick={() => setTempFilters(prev => ({ ...prev, search: '' }))}
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {/* View Mode Toggle */}
-                        <div className="flex items-center dark:bg-white/5 bg-black/5 rounded-xl border-2 dark:border-white/5 border-black/5 p-0.5">
-                            <button
-                                onClick={() => setViewMode('grid')}
-                                className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'dark:bg-white/10 bg-black/10 dark:text-white text-neutral-900' : 'dark:text-neutral-500 text-neutral-400'}`}
-                            >
-                                <LayoutGrid className="w-4 h-4" />
-                            </button>
-                            <button
-                                onClick={() => setViewMode('list')}
-                                className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'dark:bg-white/10 bg-black/10 dark:text-white text-neutral-900' : 'dark:text-neutral-500 text-neutral-400'}`}
-                            >
-                                <List className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        <Button
-                            variant="default"
-                            size="default"
-                            onClick={handleSelectAll}
-                            className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''}`}
-                        >
-                            <CheckSquare className="w-4 h-4" />
-                            {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
-                        </Button>
-
-                        {/* Filter Button */}
-                        <Popover open={showFilters} onOpenChange={setShowFilters}>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="default"
-                                    className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''}`}
-                                >
-                                    <SlidersHorizontal className="w-4 h-4" />
-                                    Filtreler
-                                    {activeFilterCount > 0 && (
-                                        <span className="ml-1 h-5 px-1.5 text-xs rounded-full dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600 flex items-center justify-center">
-                                            {activeFilterCount}
-                                        </span>
-                                    )}
-                                    <ChevronDown className="w-4 h-4" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl" align="end">
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="font-semibold dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
-                                        <button onClick={resetFilters} className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors">
-                                            <X className="w-3.5 h-3.5" />
-                                            Sıfırla
-                                        </button>
-                                    </div>
-
-                                    {/* Entity Type Filter */}
-                                    <div className="space-y-2">
-                                        <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                                            <FolderOpen className="w-4 h-4" />
-                                            Entity Türü
-                                        </Label>
-                                        <div className="relative">
-                                            <FolderOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
-                                            <button type="button" onClick={() => setShowEntityDropdown(!showEntityDropdown)} className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none">
-                                                {tempFilters.entityType ? (entityTypeLabels[tempFilters.entityType] || tempFilters.entityType) : 'Hepsi'}
-                                            </button>
-                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
-                                            {showEntityDropdown && (
-                                                <>
-                                                    <div className="fixed inset-0 z-[9998]" onClick={() => setShowEntityDropdown(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-48">
-                                                        <button onClick={() => { setTempFilters(prev => ({ ...prev, entityType: '' })); setShowEntityDropdown(false); }} className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${!tempFilters.entityType ? 'dark:bg-white/10 bg-black/10' : ''}`}>
-                                                            <span className="dark:text-white text-neutral-900">Hepsi</span>
-                                                        </button>
-                                                        {(stats?.entityTypes || []).map(type => (
-                                                            <button key={type} onClick={() => { setTempFilters(prev => ({ ...prev, entityType: type.toLowerCase() })); setShowEntityDropdown(false); }} className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.entityType === type.toLowerCase() ? 'dark:bg-white/10 bg-black/10' : ''}`}>
-                                                                <span className="dark:text-white text-neutral-900">{entityTypeLabels[type.toLowerCase()] || type}</span>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Purpose Filter */}
-                                    <div className="space-y-2">
-                                        <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                                            <ImageIcon className="w-4 h-4" />
-                                            Amaç (Purpose)
-                                        </Label>
-                                        <div className="relative">
-                                            <ImageIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
-                                            <button type="button" onClick={() => setShowPurposeDropdown(!showPurposeDropdown)} className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none">
-                                                {tempFilters.purpose || 'Hepsi'}
-                                            </button>
-                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
-                                            {showPurposeDropdown && (
-                                                <>
-                                                    <div className="fixed inset-0 z-[9998]" onClick={() => setShowPurposeDropdown(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-48">
-                                                        <button onClick={() => { setTempFilters(prev => ({ ...prev, purpose: '' })); setShowPurposeDropdown(false); }} className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${!tempFilters.purpose ? 'dark:bg-white/10 bg-black/10' : ''}`}>
-                                                            <span className="dark:text-white text-neutral-900">Hepsi</span>
-                                                        </button>
-                                                        {(stats?.purposes || []).map(p => (
-                                                            <button key={p} onClick={() => { setTempFilters(prev => ({ ...prev, purpose: p.toLowerCase() })); setShowPurposeDropdown(false); }} className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.purpose === p.toLowerCase() ? 'dark:bg-white/10 bg-black/10' : ''}`}>
-                                                                <span className="dark:text-white text-neutral-900">{p}</span>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Orphan Toggle */}
-                                    <div className="space-y-2">
-                                        <button
-                                            onClick={() => setTempFilters(prev => ({ ...prev, orphanOnly: !prev.orphanOnly }))}
-                                            className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all ${tempFilters.orphanOnly
-                                                ? 'dark:bg-amber-500/10 bg-amber-50 dark:border-amber-500/30 border-amber-300'
-                                                : 'dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10'
-                                                }`}
-                                        >
-                                            <AlertTriangle className={`w-4 h-4 ${tempFilters.orphanOnly ? 'dark:text-amber-400 text-amber-600' : 'dark:text-neutral-400 text-neutral-500'}`} />
-                                            <span className={`text-sm ${tempFilters.orphanOnly ? 'dark:text-amber-300 text-amber-700 font-medium' : 'dark:text-neutral-300 text-neutral-700'}`}>
-                                                Sadece Orphan Görseller
-                                            </span>
-                                            <div className={`ml-auto w-9 h-5 rounded-full transition-all ${tempFilters.orphanOnly ? 'bg-amber-500' : 'dark:bg-white/10 bg-black/10'}`}>
-                                                <div className={`w-4 h-4 rounded-full bg-white shadow-md transform transition-all mt-0.5 ${tempFilters.orphanOnly ? 'translate-x-4.5 ml-0.5' : 'translate-x-0.5'}`} />
-                                            </div>
-                                        </button>
-                                    </div>
-
-                                    {/* Stale Toggle */}
-                                    <div className="space-y-2">
-                                        <button
-                                            onClick={() => setTempFilters(prev => ({ ...prev, staleOnly: !prev.staleOnly }))}
-                                            className={`w-full flex items-center gap-3 p-3 rounded-xl border transition-all ${tempFilters.staleOnly
-                                                ? 'dark:bg-violet-500/10 bg-violet-50 dark:border-violet-500/30 border-violet-300'
-                                                : 'dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10'
-                                                }`}
-                                        >
-                                            <Clock className={`w-4 h-4 ${tempFilters.staleOnly ? 'dark:text-violet-400 text-violet-600' : 'dark:text-neutral-400 text-neutral-500'}`} />
-                                            <span className={`text-sm ${tempFilters.staleOnly ? 'dark:text-violet-300 text-violet-700 font-medium' : 'dark:text-neutral-300 text-neutral-700'}`}>
-                                                Sadece Eski (Stale) Görseller
-                                            </span>
-                                            <div className={`ml-auto w-9 h-5 rounded-full transition-all ${tempFilters.staleOnly ? 'bg-violet-500' : 'dark:bg-white/10 bg-black/10'}`}>
-                                                <div className={`w-4 h-4 rounded-full bg-white shadow-md transform transition-all mt-0.5 ${tempFilters.staleOnly ? 'translate-x-4.5 ml-0.5' : 'translate-x-0.5'}`} />
-                                            </div>
-                                        </button>
-                                    </div>
-
-                                    {/* Sort */}
-                                    <div className="space-y-2">
-                                        <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                                            <ArrowUpDown className="w-4 h-4" />
-                                            Sıralama
-                                        </Label>
-                                        <div className="relative">
-                                            <ArrowUpDown className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none z-10" />
-                                            <button type="button" onClick={() => setShowSortDropdown(!showSortDropdown)} className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 pl-10 pr-8 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none">
-                                                {sortLabels[tempFilters.sort]}
-                                            </button>
-                                            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 pointer-events-none" />
-                                            {showSortDropdown && (
-                                                <>
-                                                    <div className="fixed inset-0 z-[9998]" onClick={() => setShowSortDropdown(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto">
-                                                        {Object.entries(sortLabels).map(([value, label]) => (
-                                                            <button key={value} onClick={() => { setTempFilters(prev => ({ ...prev, sort: value })); setShowSortDropdown(false); }} className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.sort === value ? 'dark:bg-white/10 bg-black/10' : ''}`}>
-                                                                <span className="dark:text-white text-neutral-900">{label}</span>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
-                                        Filtreleri Uygula
-                                    </Button>
-                                </div>
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                </div>
-
-                {/* Active Filters */}
-                {(activeFilterCount > 0 || filters.sort !== 'date-desc') && (
-                    <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t dark:border-white/5 border-black/5">
-                        {filters.entityType && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                                <FolderOpen className="w-3 h-3" />
-                                {entityTypeLabels[filters.entityType] || filters.entityType}
-                                <button onClick={() => { setFilters(prev => ({ ...prev, entityType: '' })); setTempFilters(prev => ({ ...prev, entityType: '' })); }} className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                        {filters.purpose && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                                <ImageIcon className="w-3 h-3" />
-                                {filters.purpose}
-                                <button onClick={() => { setFilters(prev => ({ ...prev, purpose: '' })); setTempFilters(prev => ({ ...prev, purpose: '' })); }} className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                        {filters.orphanOnly && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-amber-500/10 bg-amber-50 dark:text-amber-400 text-amber-700">
-                                <AlertTriangle className="w-3 h-3" />
-                                Orphan
-                                <button onClick={() => { setFilters(prev => ({ ...prev, orphanOnly: false })); setTempFilters(prev => ({ ...prev, orphanOnly: false })); }} className="ml-0.5 dark:hover:text-amber-200 hover:text-amber-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                        {filters.staleOnly && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-violet-500/10 bg-violet-50 dark:text-violet-400 text-violet-700">
-                                <Clock className="w-3 h-3" />
-                                Stale
-                                <button onClick={() => { setFilters(prev => ({ ...prev, staleOnly: false })); setTempFilters(prev => ({ ...prev, staleOnly: false })); }} className="ml-0.5 dark:hover:text-violet-200 hover:text-violet-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                        {filters.sort !== 'date-desc' && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                                <ArrowUpDown className="w-3 h-3" />
-                                {sortLabels[filters.sort]}
-                                <button onClick={() => { setFilters(prev => ({ ...prev, sort: 'date-desc' })); setTempFilters(prev => ({ ...prev, sort: 'date-desc' })); }} className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* Image List */}
-            <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm rounded-3xl overflow-hidden">
+            <kit.ListPanel
+                header={
+                    paginatedImages.length > 0 && (
+                        <>
+                            <kit.Checkbox checked={pageAllSelected} onChange={handleSelectAll} />
+                            <span>{filteredImages.length} / {images.length} görsel</span>
+                        </>
+                    )
+                }
+                footer={<AdminPagination page={page} setPage={setPage} totalCount={filteredImages.length} itemsPerPage={ITEMS_PER_PAGE} unitName="görsel" />}
+            >
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 gap-3">
-                        <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-                            <Loader2 className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
-                        </div>
-                        <p className="dark:text-neutral-400 text-neutral-500 text-sm">Görseller yükleniyor...</p>
-                    </div>
-                ) : filteredImages.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 gap-3">
-                        <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-                            <AlertCircle className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
-                        </div>
-                        <div className="text-center">
-                            <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">Görsel bulunamadı</p>
-                            <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">Filtrelerinizi değiştirerek tekrar deneyin</p>
-                        </div>
-                    </div>
+                    <kit.LoadingState text="Görseller taranıyor…" />
+                ) : paginatedImages.length === 0 ? (
+                    <kit.EmptyState icon={ImageIcon} title={health ? 'Temizlenecek görsel yok' : 'Görsel bulunamadı'} text={health ? 'Bu kategoride sorunlu dosya kalmadı.' : 'Filtreleri değiştirin.'} />
+                ) : viewMode === 'grid' ? (
+                    <ul className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
+                        {paginatedImages.map((img) => (
+                            <li key={img.id} className={`group relative overflow-hidden rounded-2xl border transition-colors ${img.selected ? 'border-blue-600 dark:border-blue-400' : 'border-black/[0.06] dark:border-white/[0.07]'}`}>
+                                <button onClick={() => setPreviewImage(img)} className="relative block aspect-square w-full overflow-hidden bg-black/[0.04] dark:bg-white/[0.04]">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={img.url} alt={img.fileName} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" onError={(e) => { (e.target as HTMLImageElement).style.visibility = 'hidden'; }} />
+                                    <span className="absolute left-2 top-2 flex flex-wrap gap-1">{statusPills(img)}</span>
+                                </button>
+                                <span className={`absolute right-2 top-2 transition-opacity ${img.selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                                    <span className="block rounded-full bg-white/90 dark:bg-neutral-900/90"><kit.Checkbox checked={!!img.selected} onChange={() => handleSelectImage(img.id)} /></span>
+                                </span>
+                                <div className="px-3 py-2">
+                                    <p className="truncate text-[12.5px] font-medium" title={img.fileName}>{img.fileName}</p>
+                                    <p className="text-[11.5px] text-neutral-500">{entityTypeLabels[img.entityType.toLowerCase()] ?? img.entityType} · {formatFileSize(img.fileSize)}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
                 ) : (
-                    <>
-                        <ScrollArea className={`h-[600px] w-full ${viewMode !== 'grid' ? 'hidden' : ''}`}>
-                            <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                                {paginatedImages.map((img) => {
-                                    const colors = entityTypeColors[img.entityType.toLowerCase()] || { bg: 'bg-gray-500/15', text: 'text-gray-500' };
-                                    return (
-                                        <div
-                                            key={img.id}
-                                            className={`group relative rounded-2xl overflow-hidden border-2 transition-all hover:scale-[1.02] ${img.selected
-                                                ? 'dark:border-blue-500/50 border-blue-400 dark:bg-blue-500/10 bg-blue-50'
-                                                : 'border-transparent dark:hover:border-white/10 hover:border-black/10'
-                                                }`}
-                                        >
-                                            {/* Image */}
-                                            <button
-                                                onClick={() => setPreviewImage(img)}
-                                                className="relative w-full aspect-square bg-black/5 dark:bg-white/5 overflow-hidden"
-                                            >
-                                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                <img
-                                                    src={img.url}
-                                                    alt={img.fileName}
-                                                    className="w-full h-full object-cover transition-transform group-hover:scale-110"
-                                                    onError={(e) => {
-                                                        (e.target as HTMLImageElement).style.display = 'none';
-                                                        (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
-                                                    }}
-                                                />
-                                                <div className="hidden flex-col items-center justify-center absolute inset-0 dark:bg-white/5 bg-black/5">
-                                                    <FileWarning className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
-                                                    <span className="text-xs dark:text-neutral-500 text-neutral-400 mt-1">Bulunamadı</span>
-                                                </div>
-
-                                                {/* Orphan / Missing Badge */}
-                                                {img.isOrphan && (
-                                                    <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded-lg bg-amber-500/90 text-white text-[10px] font-bold flex items-center gap-1">
-                                                        <AlertTriangle className="w-3 h-3" />
-                                                        Orphan
-                                                    </div>
-                                                )}
-                                                {img.isStale && !img.isOrphan && (
-                                                    <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded-lg bg-violet-500/90 text-white text-[10px] font-bold flex items-center gap-1">
-                                                        <Clock className="w-3 h-3" />
-                                                        Eski
-                                                    </div>
-                                                )}
-                                                {!img.fileExists && (
-                                                    <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-lg bg-red-500/90 text-white text-[10px] font-bold flex items-center gap-1">
-                                                        <FileWarning className="w-3 h-3" />
-                                                        Kayıp
-                                                    </div>
-                                                )}
-                                            </button>
-
-                                            {/* Checkbox */}
-                                            <button
-                                                onClick={() => handleSelectImage(img.id)}
-                                                className={`absolute top-2 right-2 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all z-10 ${img.selected
-                                                    ? 'bg-blue-600 border-blue-600'
-                                                    : 'dark:border-white/30 border-black/20 dark:bg-black/40 bg-white/60 backdrop-blur-sm opacity-0 group-hover:opacity-100'
-                                                    }`}
-                                            >
-                                                {img.selected && (
-                                                    <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                                    </svg>
-                                                )}
-                                            </button>
-
-                                            {/* Info */}
-                                            <div className="p-2.5">
-                                                <p className="text-xs font-medium dark:text-white text-neutral-900 truncate" title={img.fileName}>
-                                                    {img.fileName}
-                                                </p>
-                                                <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                                                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${colors.bg} ${colors.text}`}>
-                                                        {entityTypeLabels[img.entityType.toLowerCase()] || img.entityType}
-                                                    </span>
-                                                    <span className="text-[10px] dark:text-neutral-500 text-neutral-400">
-                                                        {formatFileSize(img.fileSize)}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </ScrollArea>
-                        <ScrollArea className={`h-[600px] w-full ${viewMode !== 'list' ? 'hidden' : ''}`}>
-                            <div className="p-2 space-y-1 min-w-[600px]">
-                                {paginatedImages.map((img) => {
-                                    const colors = entityTypeColors[img.entityType.toLowerCase()] || { bg: 'bg-gray-500/15', text: 'text-gray-500' };
-                                    return (
-                                        <div
-                                            key={img.id}
-                                            className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${img.selected ? 'dark:bg-blue-500/10 bg-blue-50' : ''
-                                                }`}
-                                        >
-                                            {/* Checkbox */}
-                                            <button
-                                                onClick={() => handleSelectImage(img.id)}
-                                                className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${img.selected
-                                                    ? 'bg-blue-600 border-blue-600'
-                                                    : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
-                                                    }`}
-                                            >
-                                                {img.selected && (
-                                                    <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                                    </svg>
-                                                )}
-                                            </button>
-
-                                            {/* Thumbnail */}
-                                            <button onClick={() => setPreviewImage(img)} className="flex-shrink-0 w-12 h-12 rounded-xl overflow-hidden dark:bg-white/5 bg-black/5">
-                                                {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                <img src={img.url} alt={img.fileName} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                                            </button>
-
-                                            {/* Info */}
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="font-medium dark:text-white text-neutral-900 text-sm truncate max-w-[200px]">
-                                                        {img.fileName}
-                                                    </span>
-                                                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${colors.bg} ${colors.text}`}>
-                                                        {entityTypeLabels[img.entityType.toLowerCase()] || img.entityType}
-                                                    </span>
-                                                    {img.isOrphan && (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700">
-                                                            <AlertTriangle className="w-3 h-3" />
-                                                            Orphan
-                                                        </span>
-                                                    )}
-                                                    {img.isStale && (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700">
-                                                            <Clock className="w-3 h-3" />
-                                                            Eski
-                                                        </span>
-                                                    )}
-                                                    {!img.fileExists && (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-red-500/15 bg-red-100 dark:text-red-400 text-red-700">
-                                                            <FileWarning className="w-3 h-3" />
-                                                            Dosya Kayıp
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="flex items-center gap-3 mt-1">
-                                                    <span className="text-xs dark:text-neutral-500 text-neutral-400">{img.purpose}</span>
-                                                    <span className="text-xs dark:text-neutral-500 text-neutral-400">{formatFileSize(img.fileSize)}</span>
-                                                    <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
-                                                        <Calendar className="w-3 h-3" />
-                                                        {new Date(img.createdAt).toLocaleDateString('tr-TR')}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {/* Preview Button */}
-                                            <Button
-                                                variant="default"
-                                                size="sm"
-                                                onClick={() => setPreviewImage(img)}
-                                                className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5 flex-shrink-0"
-                                            >
-                                                <ExternalLink className="w-3.5 h-3.5" />
-                                                Önizle
-                                            </Button>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </ScrollArea>
-                        <AdminPagination
-                            page={page}
-                            setPage={setPage}
-                            totalCount={filteredImages.length}
-                            itemsPerPage={ITEMS_PER_PAGE}
-                            unitName="görsel"
+                    paginatedImages.map((img) => (
+                        <kit.ListRow
+                            key={img.id}
+                            selected={!!img.selected}
+                            onSelect={() => handleSelectImage(img.id)}
+                            leading={<button onClick={() => setPreviewImage(img)}><kit.Thumb src={img.url} text={img.fileName} /></button>}
+                            title={<button onClick={() => setPreviewImage(img)} className="max-w-[260px] truncate text-left hover:underline">{img.fileName}</button>}
+                            badges={<><kit.Pill>{entityTypeLabels[img.entityType.toLowerCase()] ?? img.entityType}</kit.Pill>{statusPills(img)}</>}
+                            meta={
+                                <>
+                                    <span>{img.purpose}</span>
+                                    <span>{formatFileSize(img.fileSize)}</span>
+                                    <span>{new Date(img.createdAt).toLocaleDateString('tr-TR')}</span>
+                                </>
+                            }
+                            actions={<a href={img.url} target="_blank" rel="noreferrer" className={kit.btn.icon} title="Yeni sekmede aç"><ExternalLink className="size-4" /></a>}
                         />
-                    </>
+                    ))
                 )}
-            </div>
+            </kit.ListPanel>
 
-            {/* Result count */}
-            <div className="text-center">
-                <p className="text-xs dark:text-neutral-500 text-neutral-400">
-                    {filteredImages.length} / {images.length} görsel gösteriliyor
-                </p>
-            </div>
+            <kit.BulkBar count={selectedCount} onClear={() => { setSelectAll(false); setImages((p) => p.map((i) => ({ ...i, selected: false }))); }}>
+                <button onClick={handleDeleteSelected} disabled={isDeleteLoading} className={`${kit.bulkBtn} text-red-300`}><TrashIcon className="size-4" /> {isDeleteLoading ? 'Siliniyor…' : 'Sil'}</button>
+            </kit.BulkBar>
 
             {/* Preview Modal */}
             {previewImage && (
                 <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => setPreviewImage(null)}>
-                    <div className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 rounded-3xl max-w-2xl w-full mx-auto shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+                    <div className="dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10 rounded-[24px] max-w-2xl w-full mx-auto shadow-2xl overflow-hidden max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
                         {/* Modal Header */}
-                        <div className="relative p-5 pb-4 bg-gradient-to-br from-blue-500/10 via-indigo-500/5 to-transparent flex-shrink-0">
+                        <div className="relative flex-shrink-0 border-b border-black/[0.06] p-5 pb-4 dark:border-white/[0.07]">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div className="w-11 h-11 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                                        <ImageIcon className="w-5 h-5 dark:text-blue-300 text-blue-600" />
+                                        <ImageIcon className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
                                     </div>
                                     <div>
-                                        <h3 className="text-lg font-bold dark:text-white text-neutral-900 truncate max-w-[300px]">{previewImage.fileName}</h3>
+                                        <h3 className="text-lg font-semibold dark:text-white text-neutral-900 truncate max-w-[300px]">{previewImage.fileName}</h3>
                                         <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-0.5">Görsel Önizleme</p>
                                     </div>
                                 </div>
@@ -912,26 +441,26 @@ export default function UploadsManagePage() {
                         {/* Modal Body */}
                         <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
                             {/* Image Preview */}
-                            <div className="relative rounded-2xl overflow-hidden dark:bg-white/5 bg-black/5 flex items-center justify-center" style={{ maxHeight: '400px' }}>
+                            <div className="relative rounded-2xl overflow-hidden dark:bg-white/[0.04] bg-black/[0.03] flex max-h-[400px] items-center justify-center">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={previewImage.url} alt={previewImage.fileName} className="max-w-full max-h-[400px] object-contain" />
                             </div>
 
                             {/* Details */}
                             <div className="grid grid-cols-2 gap-3">
-                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                <div className="dark:bg-white/[0.04] bg-black/[0.03] rounded-xl p-3">
                                     <div className="text-xs dark:text-neutral-500 text-neutral-400 mb-1">Entity Türü</div>
                                     <div className="text-sm font-medium dark:text-white text-neutral-900">{entityTypeLabels[previewImage.entityType.toLowerCase()] || previewImage.entityType}</div>
                                 </div>
-                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                <div className="dark:bg-white/[0.04] bg-black/[0.03] rounded-xl p-3">
                                     <div className="text-xs dark:text-neutral-500 text-neutral-400 mb-1">Amaç</div>
                                     <div className="text-sm font-medium dark:text-white text-neutral-900">{previewImage.purpose}</div>
                                 </div>
-                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                <div className="dark:bg-white/[0.04] bg-black/[0.03] rounded-xl p-3">
                                     <div className="text-xs dark:text-neutral-500 text-neutral-400 mb-1">Dosya Boyutu</div>
                                     <div className="text-sm font-medium dark:text-white text-neutral-900">{formatFileSize(previewImage.fileSize)}</div>
                                 </div>
-                                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-3">
+                                <div className="dark:bg-white/[0.04] bg-black/[0.03] rounded-xl p-3">
                                     <div className="text-xs dark:text-neutral-500 text-neutral-400 mb-1">Yüklenme Tarihi</div>
                                     <div className="text-sm font-medium dark:text-white text-neutral-900">{new Date(previewImage.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</div>
                                 </div>
@@ -946,7 +475,7 @@ export default function UploadsManagePage() {
                                     </span>
                                 )}
                                 {previewImage.isStale && (
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700">
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700">
                                         <Clock className="w-3.5 h-3.5" />
                                         Eski — Aynı entity için daha yeni bir görsel var
                                     </span>

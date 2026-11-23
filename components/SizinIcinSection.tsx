@@ -1,11 +1,26 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { signIn } from 'next-auth/react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Brain, BookOpen, UserPen, MapPin, Layers, ChevronRight, Info, RefreshCw, X } from 'lucide-react';
-import aiGif from '@/public/ai.gif';
+import * as Dialog from '@radix-ui/react-dialog';
+import {
+  Sparkles,
+  BookOpen,
+  UserPen,
+  MapPin,
+  Layers,
+  ChevronRight,
+  ChevronDown,
+  RefreshCw,
+  X,
+  Eye,
+  Lightbulb,
+  type LucideIcon,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface RecommendedItem {
   id: string;
@@ -26,17 +41,38 @@ interface RecommendedItem {
   };
 }
 
+const ease = [0.16, 1, 0.3, 1] as const;
+
+const tabs: { id: string; label: string; icon: LucideIcon }[] = [
+  { id: 'all', label: 'Tümü', icon: Sparkles },
+  { id: 'books', label: 'Eserler', icon: BookOpen },
+  { id: 'artists', label: 'Sanatçılar', icon: UserPen },
+  { id: 'collections', label: 'Koleksiyonlar', icon: Layers },
+  { id: 'routes', label: 'Rotalar', icon: MapPin },
+];
+
+const typeMeta: Record<RecommendedItem['type'], { label: string; icon: LucideIcon }> = {
+  book: { label: 'Eser', icon: BookOpen },
+  artist: { label: 'Sanatçı', icon: UserPen },
+  collection: { label: 'Koleksiyon', icon: Layers },
+  route: { label: 'Rota', icon: MapPin },
+};
+
+const INITIAL_COUNT = 6;
+
 export function SizinIcinSection() {
   const [activeTab, setActiveTab] = useState<string>('all');
   const [recommendations, setRecommendations] = useState<RecommendedItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [isGuest, setIsGuest] = useState<boolean>(false);
-  const [selectedExplanationItem, setSelectedExplanationItem] = useState<RecommendedItem | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [selected, setSelected] = useState<RecommendedItem | null>(null);
 
-  const fetchRecommendations = async (type: string) => {
+  const fetchRecommendations = useCallback(async (type: string) => {
     setLoading(true);
     try {
-      const limitParam = type === 'all' ? 12 : 3;
+      const limitParam = type === 'all' ? 12 : 6;
       const res = await fetch(`/api/ai/recommendations?type=${type}&limit=${limitParam}`);
       if (res.ok) {
         const data = await res.json();
@@ -50,288 +86,312 @@ export function SizinIcinSection() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
+    setExpanded(false);
     fetchRecommendations(activeTab);
-  }, [activeTab]);
+  }, [activeTab, refreshKey, fetchRecommendations]);
 
-  const tabs = [
-    { id: 'all', label: 'Tümü', icon: Sparkles },
-    { id: 'books', label: 'Eserler', icon: BookOpen },
-    { id: 'artists', label: 'Sanatçılar', icon: UserPen },
-    { id: 'collections', label: 'Koleksiyonlar', icon: Layers },
-    { id: 'routes', label: 'Rotalar', icon: MapPin },
-  ];
-
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'book':
-        return <BookOpen size={16} className="text-blue-400" />;
-      case 'artist':
-        return <UserPen size={16} className="text-purple-400" />;
-      case 'collection':
-        return <Layers size={16} className="text-emerald-400" />;
-      case 'route':
-        return <MapPin size={16} className="text-amber-400" />;
-      default:
-        return <Sparkles size={16} className="text-blue-400" />;
-    }
-  };
-
-  const getTypeName = (type: string) => {
-    switch (type) {
-      case 'book':
-        return 'Eser';
-      case 'artist':
-        return 'Sanatçı';
-      case 'collection':
-        return 'Koleksiyon';
-      case 'route':
-        return 'Rota';
-      default:
-        return 'İçerik';
-    }
-  };
+  const visible = expanded ? recommendations : recommendations.slice(0, INITIAL_COUNT);
 
   return (
-    <section id="sizin-icin" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-      {/* Header Area */}
-      <div className="w-full flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-600 text-white ">
-              <Brain size={24} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-3xl dark:text-white text-neutral-900 font-semibold tracking-tight">
-                  Sizin İçin Öneriler
-                </h2>
-              </div>
-              <p className="text-sm dark:text-neutral-400 text-neutral-600 mt-1">
-                {isGuest
-                  ? 'Edebi Haritam\'da en çok ilgi gören ve öne çıkan popüler edebi içerikler.'
-                  : 'Geçmiş edebi okuma ve inceleme alışkanlıklarınıza özel hazırlanmış kişisel tavsiyeler.'}
-              </p>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 md:pb-0 no-scrollbar">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-2xl transition-all whitespace-nowrap ${
-                  isActive
-                    ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30 scale-[1.02]'
-                    : 'dark:bg-white/5 bg-black/5 hover:bg-black/10 dark:hover:bg-white/10 dark:text-neutral-300 text-neutral-700'
-                }`}
-              >
-                <Icon size={16} />
-                {tab.label}
-              </button>
-            );
-          })}
+    <section id="sizin-icin" className="mx-auto max-w-[83rem] px-5 lg:px-6">
+      {/* Başlık */}
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '-60px' }}
+        transition={{ duration: 0.8, ease }}
+        className="mb-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end"
+      >
+        <div>
+          <p className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">
+            <Sparkles className="size-3.5" />
+            {isGuest ? 'Şu an popüler' : 'Sizin için'}
+          </p>
+          <h2 className="text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-[40px] sm:leading-[1.1]">
+            {isGuest ? 'Okurların gözdeleri.' : 'Size özel seçtiklerimiz.'}
+          </h2>
+          <p className="mt-3 max-w-2xl text-pretty text-[15px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+            {isGuest
+              ? 'Edebî Haritam’da en çok ilgi gören eserler, sanatçılar ve rotalar.'
+              : 'Okuma ve inceleme alışkanlıklarınıza göre yapay zekâ ile hazırlanan kişisel öneriler.'}
+          </p>
         </div>
-      </div>
 
-      {/* Guest Notice */}
-      {isGuest && (
-        <div className="w-full p-4 rounded-2xl dark:bg-blue-950/30 bg-blue-50/80 border border-blue-500/20 flex items-center justify-between gap-4 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <Info size={20} className="text-blue-400 shrink-0" />
-            <p className="text-sm dark:text-blue-200 text-blue-900">
-              Şu anda trend içerikler gösterilmektedir. Kişiselleştirilmiş AI önerileri almak için sitemizde içerik gezebilir veya giriş yapabilirsiniz.
-            </p>
+        <div className="flex items-center gap-2">
+          {/* Segment kontrolü */}
+          <div className="no-scrollbar -mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
+            <div className="inline-flex items-center rounded-full bg-black/[0.04] p-1 dark:bg-white/[0.06]">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      'relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-300',
+                      isActive
+                        ? 'text-neutral-900 dark:text-white'
+                        : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
+                    )}
+                    aria-pressed={isActive}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="recs-tab"
+                        className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:bg-white/[0.14] dark:shadow-none"
+                        transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                      />
+                    )}
+                    <Icon className="relative size-3.5" />
+                    <span className="relative">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          <button
+            onClick={() => setRefreshKey((k) => k + 1)}
+            className="press flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-neutral-500 hover:text-neutral-900 dark:bg-white/[0.06] dark:text-neutral-400 dark:hover:text-white"
+            aria-label="Önerileri yenile"
+            title="Yenile"
+          >
+            <RefreshCw className={cn('size-4', loading && 'animate-spin')} />
+          </button>
+        </div>
+      </motion.div>
+
+      {/* Misafir bilgisi */}
+      {isGuest && (
+        <div className="mb-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white/60 px-4 py-3 text-[14px] backdrop-blur dark:border-white/[0.08] dark:bg-white/[0.03] sm:flex-row sm:items-center">
+          <p className="flex items-center gap-2.5 text-neutral-600 dark:text-neutral-400">
+            <Lightbulb className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            Giriş yaparsanız öneriler okuma zevkinize göre kişiselleşir.
+          </p>
+          <button
+            onClick={() => signIn('google')}
+            className="press inline-flex shrink-0 items-center gap-1 text-[13.5px] font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400"
+          >
+            Giriş yap <ChevronRight className="size-4" />
+          </button>
         </div>
       )}
 
-      {/* Content Grid */}
-      <div className="w-full">
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="h-64 rounded-3xl dark:bg-white/5 bg-black/5 animate-pulse border dark:border-white/5 border-black/5 p-6 flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  <div className="h-6 w-24 bg-neutral-700/30 rounded-full" />
-                  <div className="h-7 w-3/4 bg-neutral-700/40 rounded-xl" />
-                  <div className="h-4 w-full bg-neutral-700/20 rounded-lg" />
-                </div>
-                <div className="h-10 w-full bg-neutral-700/30 rounded-2xl" />
+      {/* İçerik */}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: INITIAL_COUNT }).map((_, n) => (
+            <div key={n} className="overflow-hidden rounded-[24px] border border-black/[0.06] dark:border-white/[0.07]">
+              <div className="aspect-[16/10] animate-pulse bg-neutral-200/70 dark:bg-white/[0.05]" />
+              <div className="space-y-2.5 p-5">
+                <div className="h-3 w-20 animate-pulse rounded-full bg-neutral-200 dark:bg-white/[0.06]" />
+                <div className="h-5 w-2/3 animate-pulse rounded-lg bg-neutral-200 dark:bg-white/[0.08]" />
+                <div className="h-3.5 w-full animate-pulse rounded-lg bg-neutral-200/80 dark:bg-white/[0.05]" />
               </div>
-            ))}
-          </div>
-        ) : recommendations.length === 0 ? (
-          <div className="w-full text-center py-16 rounded-3xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5">
-            <Brain size={48} className="mx-auto text-neutral-500 mb-3 opacity-50" />
-            <h3 className="text-lg font-medium dark:text-neutral-300 text-neutral-700">İçerik Bulunamadı</h3>
-            <p className="text-sm text-neutral-500 mt-1">Bu kategoride henüz uygun öneri oluşturulamadı.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {recommendations.map((item, idx) => (
-              <Link
-                key={item.id + item.type}
-                href={item.url}
-                className="block h-full"
+            </div>
+          ))}
+        </div>
+      ) : recommendations.length === 0 ? (
+        <div className="surface flex flex-col items-center rounded-[28px] px-6 py-16 text-center shadow-none">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-400 dark:bg-white/[0.06]">
+            <Sparkles className="size-6" />
+          </span>
+          <h3 className="mt-4 text-[17px] font-semibold">Henüz öneri yok</h3>
+          <p className="mt-1 text-[14px] text-neutral-500">Bu kategoride uygun bir öneri oluşturulamadı. Biraz gezindikten sonra tekrar bakın.</p>
+        </div>
+      ) : (
+        <>
+          <motion.div layout className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <AnimatePresence mode="popLayout">
+              {visible.map((item, idx) => (
+                <RecommendationCard
+                  key={item.type + item.id}
+                  item={item}
+                  index={idx}
+                  onExplain={() => setSelected(item)}
+                />
+              ))}
+            </AnimatePresence>
+          </motion.div>
+
+          {recommendations.length > INITIAL_COUNT && (
+            <div className="mt-8 flex justify-center">
+              <button
+                onClick={() => setExpanded((e) => !e)}
+                className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-black/[0.04] px-5 text-[14px] font-medium text-neutral-800 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1]"
               >
-                <motion.div
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: idx * 0.08 }}
-                  whileHover={{ y: -4 }}
-                  className="group relative h-full rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-blue-500/40 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
-                >
-                  {/* Image Banner Header if available, or fallback abstract gradient aura for uniform height */}
-                  {item.image ? (
-                    <div className="relative h-36 w-full overflow-hidden">
-                      <Image
-                        src={item.image}
-                        alt={item.title}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-neutral-900/90 via-neutral-900/30 to-transparent" />
-                    </div>
-                  ) : (
-                    <div className="relative h-36 w-full overflow-hidden bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-blue-500/5 dark:from-indigo-950/60 dark:via-purple-950/40 dark:to-neutral-900 border-b dark:border-white/5 border-black/5 flex items-center justify-center">
-                      <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full bg-gradient-to-br from-purple-500/25 to-blue-500/15 blur-2xl group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
-                      <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-gradient-to-tr from-blue-500/20 to-indigo-500/15 blur-xl pointer-events-none" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-neutral-900/80 via-transparent to-transparent opacity-70" />
-                      <span className="relative z-10 font-bold text-sm tracking-widest uppercase dark:text-white/40 text-neutral-800/40 group-hover:text-blue-400 dark:group-hover:text-blue-300 transition-colors select-none">
-                        Edebi Haritam
-                      </span>
-                    </div>
-                  )}
+                {expanded ? 'Daha az göster' : `${recommendations.length - INITIAL_COUNT} öneri daha`}
+                <ChevronDown className={cn('size-4 transition-transform duration-300', expanded && 'rotate-180')} />
+              </button>
+            </div>
+          )}
+        </>
+      )}
 
-                  <div className="p-6 flex-1 flex flex-col justify-between">
-                    <div>
-                      {/* Title & Eser/Yazar Badge Row */}
-                      <div className="flex items-start justify-between gap-3 mb-3">
-                        <h3 className="text-xl font-bold dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors line-clamp-1">
-                          {item.title}
-                        </h3>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full dark:bg-white/5 bg-black/5 dark:text-neutral-200 text-neutral-800 shrink-0">
-                          <span>{getTypeName(item.type)}</span>
-                          {item.metadata.artistName ? (
-                            <span className="text-blue-500"> • </span>
-                          ) : null}
-                          {item.metadata.artistName && (
-                            <span className="font-normal opacity-85">{item.metadata.artistName}</span>
-                          )}
-                        </span>
-                      </div>
+      <ExplanationDialog item={selected} onClose={() => setSelected(null)} />
+    </section>
+  );
+}
 
-                      {/* Metadata Subtitles if any non-artist metadata */}
-                      {item.metadata.authorName && (
-                        <p className="text-xs font-medium text-emerald-400 mt-1">
-                          👤 Hazırlayan: {item.metadata.authorName}
-                        </p>
-                      )}
-                      {item.metadata.markerCount !== undefined && (
-                        <p className="text-xs font-medium text-amber-400 mt-1">
-                          📍 {item.metadata.markerCount} Duraklı Rota
-                        </p>
-                      )}
+/* ------------------------------------------------------------------ */
 
-                      {/* Description */}
-                      <p className="text-sm dark:text-neutral-300 text-neutral-600 line-clamp-2 mt-2 leading-relaxed">
-                        {item.description}
-                      </p>
-                    </div>
-                  </div>
-                </motion.div>
-              </Link>
-            ))}
+function RecommendationCard({ item, index, onExplain }: { item: RecommendedItem; index: number; onExplain: () => void }) {
+  const meta = typeMeta[item.type] ?? typeMeta.book;
+  const TypeIcon = meta.icon;
+  const isBook = item.type === 'book';
+
+  const subtitle =
+    item.metadata.artistName ??
+    (item.metadata.markerCount !== undefined ? `${item.metadata.markerCount} duraklı rota` : undefined) ??
+    (item.metadata.authorName ? `Hazırlayan: ${item.metadata.authorName}` : undefined);
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 16, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.6, delay: Math.min(index, 8) * 0.05, ease }}
+      className="group relative flex h-full flex-col overflow-hidden rounded-[24px] border border-black/[0.06] bg-white transition-[box-shadow,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-[var(--shadow-lifted)] dark:border-white/[0.07] dark:bg-white/[0.035]"
+    >
+      <Link href={item.url} className="absolute inset-0 z-10" aria-label={item.title} />
+
+      {/* Görsel alanı */}
+      <div className="relative aspect-[16/10] overflow-hidden bg-neutral-100 dark:bg-white/[0.04]">
+        {item.image ? (
+          isBook ? (
+            <>
+              {/* Apple Books tarzı: bulanık zemin + ortada kapak */}
+              <Image src={item.image} alt="" fill sizes="33vw" aria-hidden className="scale-125 object-cover opacity-60 blur-2xl saturate-150" />
+              <div className="absolute inset-0 bg-white/30 dark:bg-black/30" />
+              <div className="absolute inset-y-[12%] left-1/2 aspect-[2/3] -translate-x-1/2 overflow-hidden rounded-[6px] shadow-[0_18px_40px_-12px_rgb(0_0_0/0.55)] ring-1 ring-black/10 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1 group-hover:scale-[1.03]">
+                <Image src={item.image} alt={item.title} fill sizes="200px" className="object-cover" />
+                <div className="absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/25 to-transparent" />
+              </div>
+            </>
+          ) : (
+            <Image
+              src={item.image}
+              alt={item.title}
+              fill
+              sizes="(max-width: 768px) 100vw, 33vw"
+              className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+            />
+          )
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-neutral-100 to-neutral-200/70 dark:from-white/[0.06] dark:to-white/[0.01]">
+            <div aria-hidden className="absolute -right-10 -top-10 size-40 rounded-full bg-blue-500/15 blur-3xl transition-transform duration-700 group-hover:scale-125" />
+            <span className="relative flex size-14 items-center justify-center rounded-[16px] bg-white/80 text-blue-600 shadow-sm ring-1 ring-black/5 dark:bg-white/[0.08] dark:text-blue-300 dark:ring-white/10">
+              <TypeIcon className="size-7" strokeWidth={1.6} />
+            </span>
           </div>
         )}
+
+        {/* Tür rozeti */}
+        <span className="glass absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-neutral-800 shadow-sm dark:text-neutral-100">
+          <TypeIcon className="size-3.5" />
+          {meta.label}
+        </span>
       </div>
 
-      {/* AI Explanation Modal */}
-      <AnimatePresence>
-        {selectedExplanationItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-lg rounded-3xl dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10 p-6 shadow-2xl overflow-hidden"
+      {/* Metin */}
+      <div className="flex flex-1 flex-col p-5">
+        <h3 className="line-clamp-1 text-[17px] font-semibold tracking-[-0.02em] text-neutral-900 dark:text-white">{item.title}</h3>
+        {subtitle && <p className="mt-0.5 line-clamp-1 text-[13px] text-neutral-500">{subtitle}</p>}
+        <p className="mt-2.5 line-clamp-2 text-[14px] leading-relaxed text-neutral-600 dark:text-neutral-400">{item.description}</p>
+
+        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+          {item.aiExplanation || item.badgeReason ? (
+            <button
+              onClick={onExplain}
+              className="press relative z-20 inline-flex max-w-[75%] items-center gap-1.5 rounded-full bg-blue-600/[0.07] px-2.5 py-1 text-[12px] font-medium text-blue-700 hover:bg-blue-600/[0.12] dark:bg-blue-400/[0.1] dark:text-blue-300 dark:hover:bg-blue-400/[0.16]"
+              title="Neden önerildi?"
             >
-              {/* Modal Glow Gradient */}
-              <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/10 rounded-full blur-3xl -z-10" />
+              <Sparkles className="size-3 shrink-0" />
+              <span className="truncate">{item.badgeReason || 'Neden önerildi?'}</span>
+            </button>
+          ) : (
+            <span />
+          )}
+          {typeof item.metadata.views === 'number' ? (
+            <span className="flex items-center gap-1 text-[12px] text-neutral-400">
+              <Eye className="size-3.5" /> {item.metadata.views.toLocaleString('tr-TR')}
+            </span>
+          ) : (
+            <ChevronRight className="size-4 text-neutral-300 transition-transform group-hover:translate-x-0.5 dark:text-neutral-600" />
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
 
-              <div className="flex items-center justify-between pb-4 border-b dark:border-white/10 border-black/10">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
-                    <Brain size={20} />
-                  </div>
-                  <h4 className="font-semibold dark:text-white text-neutral-900">Yapay Zeka Öneri Gerekçesi</h4>
-                </div>
-                <button
-                  onClick={() => setSelectedExplanationItem(null)}
-                  className="p-1.5 rounded-full dark:hover:bg-white/10 hover:bg-black/10 text-neutral-400 hover:text-white transition-colors"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+/* ------------------------------------------------------------------ */
 
-              <div className="py-6 space-y-4">
-                <div className="flex items-start gap-3">
-                  <span className="p-2 rounded-xl dark:bg-white/5 bg-black/5 shrink-0">
-                    {getTypeIcon(selectedExplanationItem.type)}
+function ExplanationDialog({ item, onClose }: { item: RecommendedItem | null; onClose: () => void }) {
+  const meta = item ? typeMeta[item.type] ?? typeMeta.book : null;
+  const TypeIcon = meta?.icon ?? Sparkles;
+  return (
+    <Dialog.Root open={!!item} onOpenChange={(o) => !o && onClose()}>
+      <AnimatePresence>
+        {item && (
+          <Dialog.Portal forceMount>
+            <Dialog.Overlay asChild forceMount>
+              <motion.div
+                className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              />
+            </Dialog.Overlay>
+            <Dialog.Content asChild forceMount aria-describedby={undefined}>
+              <motion.div
+                className="fixed left-1/2 top-1/2 z-[101] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[28px] border border-black/[0.08] bg-white/90 p-6 shadow-[0_40px_100px_-20px_rgb(0_0_0/0.35)] backdrop-blur-2xl dark:border-white/10 dark:bg-neutral-900/90"
+                initial={{ opacity: 0, scale: 0.95, x: '-50%', y: '-46%' }}
+                animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%' }}
+                exit={{ opacity: 0, scale: 0.97, x: '-50%', y: '-48%' }}
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              >
+                <div className="flex items-start gap-3.5">
+                  <span className="app-icon size-12 shrink-0 bg-gradient-to-b from-blue-500 to-blue-700">
+                    <TypeIcon className="size-6" strokeWidth={1.8} />
                   </span>
-                  <div>
-                    <h5 className="font-bold text-lg dark:text-white text-neutral-900">
-                      {selectedExplanationItem.title}
-                    </h5>
-                    <span className="inline-block mt-1 text-xs font-semibold text-indigo-400 bg-indigo-500/10 px-2.5 py-0.5 rounded-full">
-                      {selectedExplanationItem.badgeReason}
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12px] font-medium text-neutral-500">{meta?.label} · Neden önerildi?</p>
+                    <Dialog.Title className="truncate text-[19px] font-semibold tracking-[-0.02em]">{item.title}</Dialog.Title>
                   </div>
+                  <Dialog.Close className="press -mr-1 -mt-1 flex size-8 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 hover:text-neutral-900 dark:bg-white/[0.08] dark:hover:text-white" aria-label="Kapat">
+                    <X className="size-4" />
+                  </Dialog.Close>
                 </div>
 
-                <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 space-y-2">
-                  <p className="text-xs font-medium text-purple-400 uppercase tracking-wider">AI Çıkarımı</p>
-                  <p className="text-sm dark:text-neutral-200 text-neutral-800 leading-relaxed font-serif">
-                    &ldquo;{selectedExplanationItem.aiExplanation}&rdquo;
-                  </p>
-                </div>
-              </div>
+                {item.badgeReason && (
+                  <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-blue-600/[0.08] px-3 py-1 text-[12.5px] font-medium text-blue-700 dark:bg-blue-400/[0.12] dark:text-blue-300">
+                    <Sparkles className="size-3.5" /> {item.badgeReason}
+                  </span>
+                )}
 
-              <div className="pt-4 border-t dark:border-white/10 border-black/10 flex justify-end gap-3">
-                <button
-                  onClick={() => setSelectedExplanationItem(null)}
-                  className="px-4 py-2 text-sm font-medium dark:bg-white/5 bg-black/5 hover:bg-black/10 dark:hover:bg-white/10 dark:text-neutral-300 text-neutral-700 rounded-xl transition-colors"
-                >
-                  Kapat
-                </button>
+                {item.aiExplanation && (
+                  <blockquote className="mt-4 rounded-2xl bg-black/[0.03] p-4 font-serif text-[15px] italic leading-relaxed text-neutral-700 dark:bg-white/[0.04] dark:text-neutral-300">
+                    “{item.aiExplanation}”
+                  </blockquote>
+                )}
+
                 <Link
-                  href={selectedExplanationItem.url}
-                  onClick={() => setSelectedExplanationItem(null)}
-                  className="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center gap-1.5"
+                  href={item.url}
+                  onClick={onClose}
+                  className="press mt-6 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-neutral-900 text-[14.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                 >
-                  İçeriğe Git
-                  <ChevronRight size={16} />
+                  İçeriğe git <ChevronRight className="size-4" />
                 </Link>
-              </div>
-            </motion.div>
-          </div>
+              </motion.div>
+            </Dialog.Content>
+          </Dialog.Portal>
         )}
       </AnimatePresence>
-    </section>
+    </Dialog.Root>
   );
 }

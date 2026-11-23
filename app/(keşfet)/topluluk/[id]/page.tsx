@@ -1,6 +1,9 @@
 "use client"
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react"
+import { widthPct } from "@/lib/tw";
+import SignInGate from "@/components/SignInGate";
 import { useSession, signIn } from "next-auth/react"
 import { 
   ArrowLeft, Heart, MessageCircle, SendHorizontal, Check, BookOpen, 
@@ -189,9 +192,9 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+      <div className="flex flex-col gap-6 rounded-[24px] p-6 bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
         <div className="flex flex-col">
-          <h1 className="text-2xl font-bold">Trendler</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.03em]">Trendler</h1>
           <p className="text-sm dark:text-neutral-400 text-neutral-500">En çok konuşulan başlıklar.</p>
         </div>
 
@@ -199,7 +202,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
           <ul className="flex flex-col gap-2">
             {trendingTags.length > 0 ? (
               trendingTags.map((tag) => (
-                <li key={tag.id} className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl min-w-0">
+                <li key={tag.id} className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px] min-w-0">
                   <div className="flex items-center justify-between gap-4 w-full min-w-0">
                     <div className="flex flex-col min-w-0 flex-1">
                       <h3 className="text-base font-medium truncate w-full">#{tag.name}</h3>
@@ -225,10 +228,10 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
       </div>
 
       {/* Önerilen Yazarlar */}
-      <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+      <div className="rounded-[24px] p-6 bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
         <div className="flex flex-col">
           <div className="flex flex-col mb-6">
-            <h1 className="text-2xl font-bold">Senin için</h1>
+            <h1 className="text-2xl font-semibold tracking-[-0.03em]">Senin için</h1>
             <p className="text-sm dark:text-neutral-400 text-neutral-500">Senin için özel kullanıcılar.</p>
           </div>
           <div className="flex flex-col">
@@ -253,7 +256,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
                           </div>
                         ) : (
                           <div className="w-10 h-10 rounded-full dark:bg-white bg-black flex items-center justify-center flex-shrink-0">
-                            <span className="dark:text-black text-white font-bold text-base">
+                            <span className="dark:text-black text-white font-semibold text-base">
                               {user.name.charAt(0).toUpperCase()}
                             </span>
                           </div>
@@ -346,13 +349,13 @@ const AnimatedCounter = ({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -12, opacity: 0 }}
             transition={{ type: "spring", stiffness: 350, damping: 20 }}
-            className={className || "font-bold font-sans text-xs tracking-tight"}
+            className={className || "font-semibold font-sans text-xs tracking-tight"}
           >
             {formatCount(count)}
           </motion.span>
         </AnimatePresence>
       </span>
-      {label && <span className={className || "font-bold font-sans text-xs"}>{label}</span>}
+      {label && <span className={className || "font-semibold font-sans text-xs"}>{label}</span>}
     </span>
   )
 }
@@ -1325,9 +1328,37 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
     return null
   }
 
+  const [deletingCommentId, setDeletingCommentId] = React.useState<string | null>(null)
+
+  const handleDeleteComment = async (comment: Comment) => {
+    if (deletingCommentId) return
+    const ok = await islandConfirm({
+      title: "Yanıt silinsin mi?",
+      description: comment.repliesCount
+        ? "Bu yanıt ve altındaki tüm yanıtlar kalıcı olarak silinecek."
+        : "Bu yanıt kalıcı olarak silinecek.",
+      confirmLabel: "Sil",
+      destructive: true,
+    })
+    if (!ok) return
+    setDeletingCommentId(comment.id)
+    try {
+      const res = await fetch(`/api/community/comments/${comment.id}`, { method: "DELETE" })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Yanıt silinemedi.")
+      setComments((prev) => prev.filter((c) => c.id !== comment.id))
+      setPost((prev) => (prev ? { ...prev, commentsCount: Math.max(0, prev.commentsCount - 1) } : prev))
+      toast({ title: "Yanıt silindi" })
+    } catch (err) {
+      toast({ title: "Silinemedi", description: err instanceof Error ? err.message : "Bir hata oluştu.", variant: "destructive" })
+    } finally {
+      setDeletingCommentId(null)
+    }
+  }
+
   const handleDeletePost = async () => {
     if (!post) return
-    if (!confirm("Bu gönderiyi silmek istediğinizden emin misiniz?")) return
+    if (!(await islandConfirm("Bu gönderiyi silmek istediğinizden emin misiniz?"))) return
     try {
       const res = await fetch(`/api/community/posts/${post.id}`, { method: "DELETE" })
       const data = await res.json()
@@ -1352,30 +1383,18 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
   if (status === "unauthenticated") {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-        <AlertCircle className="h-16 w-16 text-yellow-500 mb-4" />
-        <h1 className="text-3xl font-bold mb-2">Topluluğa Katılmak İçin Giriş Yap</h1>
-        <p className="text-neutral-500 max-w-md mb-6">
-          Edebi Haritam topluluğunun paylaşımlarını görmek, fikirlerini yazmak ve tartışmalara katılmak için giriş yapmalısın.
-        </p>
-        <button 
-          onClick={() => signIn("google")} 
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-2xl transition-all  "
-        >
-          Giriş Yap
-        </button>
-      </div>
+      <SignInGate />
     )
   }
 
   return (
     <>
       <div className="pb-24">
-        <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] px-0 sm:px-10">
+        <section id="hero" className="flex mx-auto items-start justify-between max-w-[83rem] min-h-[40vh] px-0 sm:px-6">
           <div className="flex flex-col lg:flex-row relative gap-6 w-full">
             {/* Sol Taraf */}
             <div className="hidden lg:block lg:w-80 lg:shrink-0">
-              <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+              <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
                 <CommunityLeftSidebar />
               </StickyBox>
             </div>
@@ -1385,7 +1404,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
               <button
                 type="button"
                 onClick={() => setMobileRightSidebarOpen(!mobileRightSidebarOpen)}
-                className="flex w-full items-center justify-between rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-bold dark:border-white/5 dark:bg-white/5"
+                className="flex w-full items-center justify-between rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm font-semibold dark:border-white/5 dark:bg-white/5"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles size={18} className="text-blue-500" />
@@ -1413,7 +1432,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         router.push('/topluluk');
                       }
                     }}
-                    className="inline-flex items-center gap-2 dark:text-white hover:scale-105 transition-all text-sm font-semibold self-start cursor-pointer"
+                    className="inline-flex items-center gap-2 dark:text-white hover:scale-[1.02] transition-all text-sm font-semibold self-start cursor-pointer"
                   >
                     <ArrowLeft size={16} />
                     <span>Geri</span>
@@ -1421,7 +1440,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 ) : (
                   <Link
                     href="/topluluk"
-                    className="inline-flex items-center gap-2 dark:text-white hover:scale-105 transition-all text-sm font-semibold self-start"
+                    className="inline-flex items-center gap-2 dark:text-white hover:scale-[1.02] transition-all text-sm font-semibold self-start"
                   >
                     <ArrowLeft size={16} />
                     <span>Gönderi</span>
@@ -1455,23 +1474,18 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 return (
                   <div className="flex flex-col gap-6">
                     {/* Gönderi / Yanıt Kartı (Büyük Detay Modu) */}
-                    <article className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 flex flex-col gap-6 backdrop-blur-lg">
+                    <article className="rounded-none sm:rounded-[24px] border-y sm:border border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 flex flex-col gap-6 backdrop-blur-lg">
                       {isCommentFocus && ancestorsToShow.length > 0 && (
                         <div className="flex flex-col gap-6">
                           {ancestorsToShow.map((ancestor, idx) => (
                             <div 
                               key={ancestor.id} 
-                              className="flex gap-4 relative hover:bg-black/5 dark:hover:bg-white/5 p-6 rounded-3xl transition-colors cursor-pointer"
+                              className="flex gap-4 relative hover:bg-black/5 dark:hover:bg-white/5 p-6 rounded-[24px] transition-colors cursor-pointer"
                               onClick={() => router.push(`/topluluk/${ancestor.id}`)}
                             >
                               {/* Thread line */}
                               <div 
-                                className="absolute border-l-2 border-neutral-300 dark:border-neutral-700 z-0" 
-                                style={{ 
-                                  left: '52px', 
-                                  top: '68px', 
-                                  bottom: idx === ancestorsToShow.length - 1 ? '-48px' : '-48px' 
-                                }} 
+                                className="absolute bottom-[-48px] left-[52px] top-[68px] z-0 border-l border-neutral-300 dark:border-neutral-700"
                               />
 
                               {/* Avatar */}
@@ -1480,10 +1494,10 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   e.stopPropagation();
                                   router.push(`/kullanicilar/${ancestor.author.id}?tab=posts`);
                                 }}
-                                className="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shrink-0 z-10 hover:opacity-85 cursor-pointer transition-opacity" 
+                                className="w-14 h-14 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center text-neutral-600 dark:text-neutral-300 font-semibold text-xl shrink-0 z-10 hover:opacity-85 cursor-pointer transition-opacity" 
                               >
                                 {ancestor.author.image ? (
-                                  <img src={ancestor.author.image} alt={ancestor.author.name} className="w-full h-full object-cover" />
+                                  <img src={ancestor.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                                 ) : (
                                   ancestor.author.name.substring(0, 2).toUpperCase()
                                 )}
@@ -1544,7 +1558,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       </motion.div>
                                       <AnimatedCounter 
                                         count={ancestor.id === post?.id ? (post.repostOf?.likesCount || post.likesCount || 0) : (ancestor.likesCount || 0)} 
-                                        className={`font-bold font-sans text-[10px] ${ancestor.isLiked ? "text-red-500 font-bold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-bold"}`}
+                                        className={`font-semibold font-sans text-[10px] ${ancestor.isLiked ? "text-red-500 font-semibold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-semibold"}`}
                                         containerClass="h-4 w-6"
                                       />
                                     </button>
@@ -1565,7 +1579,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       </motion.div>
                                       <AnimatedCounter 
                                         count={ancestor.id === post?.id ? (post.repostOf?.commentsCount || post.commentsCount || 0) : (ancestor.repliesCount || ancestor.commentsCount || 0)} 
-                                        className="font-bold font-sans text-[10px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-bold"
+                                        className="font-semibold font-sans text-[10px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-semibold"
                                         containerClass="h-4 w-6"
                                       />
                                     </button>
@@ -1590,7 +1604,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       </motion.div>
                                       <AnimatedCounter 
                                         count={ancestor.id === post?.id ? (post.repostOf?.repostsCount || post.repostsCount || 0) : (ancestor.repostsCount || 0)} 
-                                        className={`font-bold font-sans text-[10px] ${ancestor.isReposted ? "text-emerald-500 font-bold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-bold"}`}
+                                        className={`font-semibold font-sans text-[10px] ${ancestor.isReposted ? "text-emerald-500 font-semibold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-semibold"}`}
                                         containerClass="h-4 w-6"
                                       />
                                     </button>
@@ -1667,10 +1681,10 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                               e.stopPropagation();
                               router.push(`/kullanicilar/${focusedItem.author.id}?tab=posts`);
                             }}
-                            className="w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shrink-0 hover:opacity-85 cursor-pointer transition-opacity"
+                            className="w-14 h-14 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center text-neutral-600 dark:text-neutral-300 font-semibold text-xl shrink-0 hover:opacity-85 cursor-pointer transition-opacity"
                           >
                             {focusedItem.author.image ? (
-                              <img src={focusedItem.author.image} alt={focusedItem.author.name} className="w-full h-full object-cover" />
+                              <img src={focusedItem.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                             ) : (
                               focusedItem.author.name.substring(0, 2).toUpperCase()
                             )}
@@ -1685,7 +1699,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             <span className="text-base font-semibold text-neutral-900 dark:text-white leading-tight flex items-center gap-1.5">
                               {shortenName(focusedItem.author.name)}
                               {isCommentFocus && (
-                                <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Yanıt</span>
+                                <span className="text-[10px] font-semibold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Yanıt</span>
                               )}
                             </span>
                             <span className="text-xs text-neutral-500">
@@ -1694,17 +1708,17 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             {!isCommentFocus && (
                               <div className="flex items-center gap-2 mt-1.5">
                                 {targetPost.category === "DUYURU" && (
-                                  <span className="bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-lg text-[10px] font-bold">
+                                  <span className="bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded-lg text-[10px] font-semibold">
                                     Resmi Duyuru
                                   </span>
                                 )}
                                 {targetPost.category === "PROJE" && (
-                                  <span className="bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 px-2 py-0.5 rounded-lg text-[10px] font-bold">
+                                  <span className="bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-lg text-[10px] font-semibold">
                                     Proje {targetPost.club ? `· ${targetPost.club.name}` : ""}
                                   </span>
                                 )}
                                 {targetPost.category === "KESFET" && (
-                                  <span className="bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-lg text-[10px] font-bold">
+                                  <span className="bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-lg text-[10px] font-semibold">
                                     Keşfet
                                   </span>
                                 )}
@@ -1742,8 +1756,8 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                       {focusedItem.poll && (
                         <div className="rounded-2xl border border-black/10 dark:border-white/10 p-5 flex flex-col gap-4 bg-neutral-100/50 dark:bg-neutral-900/50">
                           <div className="flex items-center justify-between">
-                            <p className="font-bold text-sm text-neutral-800 dark:text-white"> {focusedItem.poll.question} </p>
-                            <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Anket</span>
+                            <p className="font-semibold text-sm text-neutral-800 dark:text-white"> {focusedItem.poll.question} </p>
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Anket</span>
                           </div>
 
                           <div className="flex flex-col gap-3">
@@ -1760,21 +1774,20 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   className="w-full relative overflow-hidden rounded-xl border border-black/5 dark:border-white/5 py-4 px-4 transition-all text-left group disabled:cursor-default"
                                 >
                                   <div
-                                    className={`absolute inset-y-0 left-0 transition-all duration-700 ease-out z-0 ${
+                                    className={`absolute inset-y-0 left-0 transition-all duration-700 ease-out z-0 ${widthPct(hasVotedAny ? option.percentage : 0)} ${
                                       isVoted 
                                         ? "bg-blue-500/20 dark:bg-blue-500/35 border-r border-blue-500/20" 
                                         : "bg-neutral-500/10 dark:bg-white/10"
                                     }`}
-                                    style={{ width: `${hasVotedAny ? option.percentage : 0}%` }}
                                   />
 
                                   <div className="relative z-10 flex items-center justify-between text-sm font-semibold text-neutral-800 dark:text-white">
                                     <span className="flex items-center gap-2">
                                       {option.label}
-                                      {isVoted && <Check size={14} className="text-blue-500 font-bold shrink-0" />}
+                                      {isVoted && <Check size={14} className="text-blue-500 font-semibold shrink-0" />}
                                     </span>
                                     {hasVotedAny && (
-                                      <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
+                                      <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
                                         %{option.percentage}
                                       </span>
                                     )}
@@ -1801,8 +1814,8 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
                       <div className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 flex-wrap font-sans">
                         <span>{formatFullDateTime(focusedItem.createdAt)}</span>
-                        <span className="text-neutral-300 dark:text-neutral-700 font-bold">·</span>
-                        <span className="font-bold text-neutral-800 dark:text-neutral-200">
+                        <span className="text-neutral-300 dark:text-neutral-700 font-semibold">·</span>
+                        <span className="font-semibold text-neutral-800 dark:text-neutral-200">
                           {formatCount(focusedItem.views || 0)}
                         </span>
                         <span>Görüntülenme</span>
@@ -1894,9 +1907,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
                     {/* Twitter Tarzı Yorum Yazma Formu (Kart Dışı, Şeffaf) */}
                     <div className="flex gap-4 items-start pt-4 px-2 max-sm:px-5">
-                      <div className="w-10 h-10 rounded-full overflow-hidden bg-blue-600 flex items-center justify-center text-white text-sm font-bold shrink-0 select-none">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center text-neutral-600 dark:text-neutral-300 text-sm font-semibold shrink-0 select-none">
                         {session?.user?.image ? (
-                          <img src={session.user.image} alt={session.user.name || "Profil"} className="w-full h-full object-cover" />
+                          <img src={session.user.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                         ) : (
                           session?.user?.name ? session.user.name.substring(0, 2).toUpperCase() : "ME"
                         )}
@@ -1945,7 +1958,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         {showPollBuilder && (
                           <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-4 flex flex-col gap-3 my-2">
                             <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-2">
-                              <span className="text-xs font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                              <span className="text-xs font-semibold uppercase tracking-[0.06em] text-blue-500">Anket Oluştur</span>
                               <button
                                 type="button"
                                 onClick={() => { setShowPollBuilder(false); setPollQuestion(""); setPollOptions(["", ""]) }}
@@ -2004,7 +2017,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                             <button
                               type="button"
                               onClick={() => setCommentOptionsOpen(!commentOptionsOpen)}
-                              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-all font-bold text-xs hover:scale-105 active:scale-95 cursor-pointer ${
+                              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-all font-semibold text-xs hover:scale-[1.02] active:scale-95 cursor-pointer ${
                                 attachedWork || attachedArtist || attachedBook || attachedRoute || attachedCollection || attachedImages.length > 0
                                   ? "bg-blue-600 text-white"
                                   : "bg-black hover:bg-neutral-900 dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900"
@@ -2032,9 +2045,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                         openLibraryPicker("main");
                                         setCommentOptionsOpen(false);
                                       }}
-                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-violet-600 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 whitespace-nowrap"
+                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-blue-600 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 whitespace-nowrap"
                                     >
-                                      <Library size={14} className="text-violet-500 shrink-0" />
+                                      <Library size={14} className="text-blue-500 shrink-0" />
                                       <span>Kütüphaneden Eser</span>
                                     </button>
 
@@ -2060,9 +2073,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                         setShowBookPicker(true);
                                         setCommentOptionsOpen(false);
                                       }}
-                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-orange-600 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 whitespace-nowrap"
+                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-neutral-900 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 whitespace-nowrap"
                                     >
-                                      <BookIcon size={14} className="text-orange-500 shrink-0" />
+                                      <BookIcon size={14} className="text-neutral-500 shrink-0" />
                                       <span>Kitap Ekle</span>
                                     </button>
 
@@ -2119,9 +2132,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                         setCommentOptionsOpen(false);
                                         setGifPickerTarget("comment");
                                       }}
-                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-purple-600 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 whitespace-nowrap"
+                                      className="w-full flex items-center gap-2 text-left text-xs font-semibold p-2 hover:bg-blue-600 hover:text-white rounded-xl transition-all cursor-pointer text-neutral-800 dark:text-neutral-200 whitespace-nowrap"
                                     >
-                                      <Film size={14} className="text-purple-500 shrink-0" />
+                                      <Film size={14} className="text-blue-500 shrink-0" />
                                       <span>GIF Ekle</span>
                                     </button>
 
@@ -2176,7 +2189,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                               type="button"
                               onClick={handlePublishComment}
                               disabled={isSubmittingComment}
-                              className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-50 shrink-0"
+                              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all hover:scale-[1.02] active:scale-95 cursor-pointer disabled:opacity-50 shrink-0"
                             >
                               {isSubmittingComment ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2193,14 +2206,14 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     </div>
 
                     <div className="flex flex-col gap-4">
-                      <h3 className="text-lg font-bold text-neutral-800 dark:text-white px-2 max-sm:px-5">Yanıtlar</h3>
+                      <h3 className="text-lg font-semibold text-neutral-800 dark:text-white px-2 max-sm:px-5">Yanıtlar</h3>
 
                     {loadingComments ? (
                       <div className="flex justify-center py-8">
                         <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
                       </div>
                     ) : comments.length > 0 ? (
-                      <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
+                      <div className="rounded-none sm:rounded-[24px] border-y sm:border border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
                         {comments.map((comment, index) => (
                           <React.Fragment key={comment.id}>
                             {index > 0 && <hr className="border-black/5 dark:border-white/5 mx-6" />}
@@ -2213,10 +2226,10 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   e.stopPropagation();
                                   router.push(`/kullanicilar/${comment.author.id}?tab=posts`);
                                 }}
-                                className="w-10 h-10 rounded-full overflow-hidden bg-blue-500 flex items-center justify-center text-white text-xs font-bold shrink-0 animate-fade-in hover:opacity-85 cursor-pointer transition-opacity"
+                                className="w-10 h-10 rounded-full overflow-hidden bg-blue-500 flex items-center justify-center text-white text-xs font-semibold shrink-0 animate-fade-in hover:opacity-85 cursor-pointer transition-opacity"
                               >
                                 {comment.author.image ? (
-                                  <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
+                                  <img src={comment.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                                 ) : (
                                   comment.author.name.substring(0, 2).toUpperCase()
                                 )}
@@ -2230,11 +2243,26 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                     }}
                                     className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
                                   >
-                                    <span className="text-sm font-bold text-neutral-800 dark:text-white">{shortenName(comment.author.name)}</span>
+                                    <span className="text-sm font-semibold text-neutral-800 dark:text-white">{shortenName(comment.author.name)}</span>
                                     <span className="text-xs text-neutral-500">@{comment.author.username}</span>
                                   </div>
-                                  <span className="text-xs text-neutral-400">
+                                  <span className="flex items-center gap-1 text-xs text-neutral-400">
                                     {formatRelativeTime(comment.createdAt)}
+                                    {(comment.author.id === session?.user?.id || session?.user?.isAdmin) && (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation()
+                                          void handleDeleteComment(comment)
+                                        }}
+                                        disabled={deletingCommentId === comment.id}
+                                        aria-label="Yanıtı sil"
+                                        title="Yanıtı sil"
+                                        className="ml-1 flex size-7 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
+                                      >
+                                        {deletingCommentId === comment.id ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />}
+                                      </button>
+                                    )}
                                   </span>
                                 </div>
                                 <div className="text-sm text-neutral-700 dark:text-neutral-300 font-sans mt-0.5 break-words w-full">
@@ -2270,7 +2298,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                 {comment.poll && (
                                   <div className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-3 bg-neutral-100/50 dark:bg-neutral-900/50 mt-2 max-w-lg" onClick={(e) => e.stopPropagation()}>
                                     <div className="flex items-center justify-between">
-                                      <p className="font-bold text-xs text-neutral-800 dark:text-white"> {comment.poll.question} </p>
+                                      <p className="font-semibold text-xs text-neutral-800 dark:text-white"> {comment.poll.question} </p>
                                     </div>
 
                                     <div className="flex flex-col gap-2">
@@ -2287,21 +2315,20 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                             className="w-full relative overflow-hidden rounded-xl border border-black/5 dark:border-white/5 py-2 px-3 transition-all text-left group disabled:cursor-default"
                                           >
                                             <div
-                                              className={`absolute inset-y-0 left-0 transition-all duration-700 ease-out z-0 ${
+                                              className={`absolute inset-y-0 left-0 transition-all duration-700 ease-out z-0 ${widthPct(hasVotedAny ? option.percentage : 0)} ${
                                                 isVoted 
                                                   ? "bg-blue-500/20 dark:bg-blue-500/35 border-r border-blue-500/20" 
                                                   : "bg-neutral-500/10 dark:bg-white/10"
                                               }`}
-                                              style={{ width: `${hasVotedAny ? option.percentage : 0}%` }}
                                             />
 
                                             <div className="relative z-10 flex items-center justify-between text-xs font-semibold text-neutral-800 dark:text-white">
                                               <span className="flex items-center gap-1.5">
                                                 {option.label}
-                                                {isVoted && <Check size={12} className="text-blue-500 font-bold shrink-0" />}
+                                                {isVoted && <Check size={12} className="text-blue-500 font-semibold shrink-0" />}
                                               </span>
                                               {hasVotedAny && (
-                                                <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400">
+                                                <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400">
                                                   %{option.percentage}
                                                 </span>
                                               )}
@@ -2336,7 +2363,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       </motion.div>
                                       <AnimatedCounter 
                                         count={comment.likesCount || 0} 
-                                        className={`font-bold font-sans text-[10px] ${comment.isLiked ? "text-red-500 font-bold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-bold"}`}
+                                        className={`font-semibold font-sans text-[10px] ${comment.isLiked ? "text-red-500 font-semibold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-semibold"}`}
                                         containerClass="h-4 w-6"
                                       />
                                     </button>
@@ -2358,7 +2385,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       </motion.div>
                                       <AnimatedCounter 
                                         count={comment.repliesCount || 0} 
-                                        className="font-bold font-sans text-[10px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-bold"
+                                        className="font-semibold font-sans text-[10px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-semibold"
                                         containerClass="h-4 w-6"
                                       />
                                     </button>
@@ -2380,7 +2407,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       </motion.div>
                                       <AnimatedCounter 
                                         count={comment.repostsCount || 0} 
-                                        className={`font-bold font-sans text-[10px] ${comment.isReposted ? "text-emerald-500 font-bold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-bold"}`}
+                                        className={`font-semibold font-sans text-[10px] ${comment.isReposted ? "text-emerald-500 font-semibold" : "text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white font-semibold"}`}
                                         containerClass="h-4 w-6"
                                       />
                                     </button>
@@ -2427,7 +2454,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         ))}
                       </div>
                     ) : (
-                      <div className="text-center py-10 dark:bg-white/5 bg-black/5 rounded-3xl p-6 border border-dashed border-black/10 dark:border-white/10 text-neutral-500 text-sm">
+                      <div className="text-center py-10 dark:bg-white/5 bg-black/5 rounded-[24px] p-6 border border-dashed border-black/10 dark:border-white/10 text-neutral-500 text-sm">
                         Henüz yanıt verilmemiş. İlk yanıtı sen gönder!
                       </div>
                     )}
@@ -2435,9 +2462,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                 </div>
               )
             })() : (
-                <div className="text-center py-20 dark:bg-white/5 bg-black/5 rounded-3xl p-6">
+                <div className="text-center py-20 dark:bg-white/5 bg-black/5 rounded-[24px] p-6">
                   <AlertCircle className="w-12 h-12 text-neutral-400 mx-auto mb-3" />
-                  <h3 className="font-bold text-lg">Gönderi Bulunamadı</h3>
+                  <h3 className="font-semibold text-lg">Gönderi Bulunamadı</h3>
                   <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
                     Aradığınız gönderi silinmiş veya mevcut değil.
                   </p>
@@ -2447,7 +2474,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
             {/* Sağ Taraf */}
             <div className="hidden lg:block lg:w-80 lg:shrink-0">
-              <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+              <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
                 <RightSidebarContent trendingTags={trendingTags} />
               </StickyBox>
             </div>
@@ -2486,17 +2513,17 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                       }}
                       className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-85"
                     >
-                      <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-1 ring-black/5 dark:ring-white/10">
+                      <div className="w-9 h-9 rounded-full overflow-hidden bg-blue-600 shrink-0 ring-1 ring-black/5 dark:ring-white/10">
                         {targetPost.author.image ? (
-                          <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                          <img src={targetPost.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-semibold">
                             {targetPost.author.name.substring(0, 2).toUpperCase()}
                           </div>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate leading-tight">
+                        <h4 className="text-sm font-semibold text-neutral-900 dark:text-white truncate leading-tight">
                           {shortenName(targetPost.author.name)}
                         </h4>
                         <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
@@ -2543,7 +2570,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                               className="w-full max-h-[60vh] object-contain"
                             />
                             {targetImages.length > 1 && (
-                              <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full border border-white/20 shadow-md">
+                              <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/20 shadow-md">
                                 {imgIdx + 1} / {targetImages.length}
                               </div>
                             )}
@@ -2574,7 +2601,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                   {/* Anket */}
                   {targetPost.poll && (
                     <div className="p-3.5 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
-                      <p className="font-bold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
+                      <p className="font-semibold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
                       <div className="flex flex-col gap-1.5">
                         {targetPost.poll.options.map((opt: any) => (
                           <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">
@@ -2589,8 +2616,8 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                   {/* Tarih ve Görüntülenme */}
                   <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-2 border-t border-neutral-200 dark:border-neutral-800 font-sans">
                     <span>{formatFullDateTime(targetPost.createdAt)}</span>
-                    <span className="text-neutral-400 dark:text-neutral-600 font-bold">·</span>
-                    <span className="font-bold text-neutral-800 dark:text-neutral-200">
+                    <span className="text-neutral-400 dark:text-neutral-600 font-semibold">·</span>
+                    <span className="font-semibold text-neutral-800 dark:text-neutral-200">
                       {formatCount(targetPost.views || 0)}
                     </span>
                     <span>Görüntülenme</span>
@@ -2677,7 +2704,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                   {/* Yanıtlar Bölümü */}
                   <div className="space-y-3 pt-1">
                     <div className="flex items-center justify-between">
-                      <h5 className="text-xs font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
+                      <h5 className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-[0.06em]">
                         Yanıtlar ({mediaComments.length})
                       </h5>
                     </div>
@@ -2698,17 +2725,17 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                           }}
                         >
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
+                            <div className="w-7 h-7 rounded-full overflow-hidden bg-blue-600 shrink-0">
                               {comment.author.image ? (
-                                <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
+                                <img src={comment.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-semibold">
                                   {comment.author.name.substring(0, 2).toUpperCase()}
                                 </div>
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <span className="text-xs font-bold text-neutral-900 dark:text-white truncate block">
+                              <span className="text-xs font-semibold text-neutral-900 dark:text-white truncate block">
                                 {shortenName(comment.author.name)}
                               </span>
                             </div>
@@ -2829,7 +2856,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                   {mediaShowPollBuilder && (
                     <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-2.5 flex flex-col gap-1.5 mb-2">
                       <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-500">Anket Oluştur</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -2887,11 +2914,11 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                   )}
 
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 select-none">
+                    <div className="w-8 h-8 rounded-full overflow-hidden bg-blue-600 shrink-0 select-none">
                       {session?.user?.image ? (
-                        <img src={session.user.image} alt={session.user.name || "Profil"} className="w-full h-full object-cover" />
+                        <img src={session.user.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                        <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-semibold">
                           {session?.user?.name ? session.user.name.substring(0, 2).toUpperCase() : "ME"}
                         </div>
                       )}
@@ -2963,9 +2990,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                     setMediaContentDropdown(false);
                                     openLibraryPicker("media");
                                   }}
-                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-colors text-left"
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                 >
-                                  <Library size={13} className="text-violet-500 shrink-0" />
+                                  <Library size={13} className="text-blue-500 shrink-0" />
                                   <span>Kütüphaneden Eser</span>
                                 </button>
 
@@ -2991,9 +3018,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                     setPickerTarget("media");
                                     setShowBookPicker(true);
                                   }}
-                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 transition-colors text-left"
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-black/[0.04] hover:text-neutral-500 dark:hover:text-neutral-500 transition-colors text-left"
                                 >
-                                  <BookIcon size={13} className="text-orange-500 shrink-0" />
+                                  <BookIcon size={13} className="text-neutral-500 shrink-0" />
                                   <span>Kitap Ekle</span>
                                 </button>
 
@@ -3032,9 +3059,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                     setMediaContentDropdown(false);
                                     setGifPickerTarget("media");
                                   }}
-                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                 >
-                                  <Film size={13} className="text-purple-500 shrink-0" />
+                                  <Film size={13} className="text-blue-500 shrink-0" />
                                   <span>GIF Ekle</span>
                                 </button>
                               </motion.div>
@@ -3090,7 +3117,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
               </div>
 
               {/* MASAÜSTÜ GÖRÜNÜM (hidden md:flex) -> Yan Yana Twitter / Sinema Tiyatro Modu */}
-              <div className="hidden md:flex w-full h-full max-w-7xl max-h-[92vh] m-4 rounded-3xl overflow-hidden border border-neutral-300/80 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl">
+              <div className="hidden md:flex w-full h-full max-w-7xl max-h-[92vh] m-4 rounded-[24px] overflow-hidden border border-neutral-300/80 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl">
                 {/* Sol Taraf: Görsel Tiyatrosu */}
                 <div className="relative flex-1 bg-neutral-100/90 dark:bg-neutral-950 flex items-center justify-center p-6 select-none group min-w-0">
                   <button 
@@ -3128,7 +3155,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   e.stopPropagation();
                                   setActiveMediaImageIndex(prev => Math.max(0, prev - 1));
                                 }}
-                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer z-40"
                                 title="Önceki Görsel"
                               >
                                 <ChevronLeft size={22} />
@@ -3141,7 +3168,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                   e.stopPropagation();
                                   setActiveMediaImageIndex(prev => Math.min(targetImages.length - 1, prev + 1));
                                 }}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer z-40"
                                 title="Sonraki Görsel"
                               >
                                 <ChevronRight size={22} />
@@ -3150,7 +3177,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
 
                             {/* Belirgin Görsel Sayacı & İndikatör (Örn: 2 / 4) */}
                             <div className="absolute top-4 right-4 flex items-center gap-2.5 bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full z-40 shadow-2xl select-none">
-                              <span className="text-white text-xs font-bold tracking-wide">
+                              <span className="text-white text-xs font-semibold tracking-wide">
                                 {activeMediaImageIndex + 1} / {targetImages.length}
                               </span>
                               <div className="w-[1px] h-3.5 bg-white/30" />
@@ -3199,7 +3226,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                       </motion.div>
                       <AnimatedCounter 
                         count={targetPost.likesCount || 0} 
-                        className={`text-xs font-bold font-sans ${targetPost.isLiked ? "text-red-500 font-bold" : "text-neutral-600 dark:text-white/80 font-bold"}`}
+                        className={`text-xs font-semibold font-sans ${targetPost.isLiked ? "text-red-500 font-semibold" : "text-neutral-600 dark:text-white/80 font-semibold"}`}
                         containerClass="h-4"
                       />
                     </button>
@@ -3216,7 +3243,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                       <MessageCircle className="w-4 h-4" />
                       <AnimatedCounter 
                         count={targetPost.commentsCount || 0} 
-                        className="text-xs font-bold font-sans text-neutral-600 dark:text-white/80 font-bold"
+                        className="text-xs font-semibold font-sans text-neutral-600 dark:text-white/80 font-semibold"
                         containerClass="h-4"
                       />
                     </button>
@@ -3236,7 +3263,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                       <Repeat2 className="w-4 h-4" />
                       <AnimatedCounter 
                         count={targetPost.repostsCount || 0} 
-                        className={`text-xs font-bold font-sans ${targetPost.isReposted ? "text-emerald-500 font-bold" : "text-neutral-600 dark:text-white/80 font-bold"}`}
+                        className={`text-xs font-semibold font-sans ${targetPost.isReposted ? "text-emerald-500 font-semibold" : "text-neutral-600 dark:text-white/80 font-semibold"}`}
                         containerClass="h-4"
                       />
                     </button>
@@ -3286,17 +3313,17 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                         }}
                         className="flex items-center gap-3 cursor-pointer hover:opacity-85"
                       >
-                        <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-2 ring-blue-500/20">
+                        <div className="w-10 h-10 rounded-full overflow-hidden bg-blue-600 shrink-0 ring-2 ring-blue-500/20">
                           {targetPost.author.image ? (
-                            <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                            <img src={targetPost.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                            <div className="w-full h-full flex items-center justify-center text-white text-xs font-semibold">
                               {targetPost.author.name.substring(0, 2).toUpperCase()}
                             </div>
                           )}
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
+                          <h4 className="text-sm font-semibold text-neutral-900 dark:text-white truncate">{shortenName(targetPost.author.name)}</h4>
                           <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">@{targetPost.author.username}</p>
                         </div>
                       </div>
@@ -3331,7 +3358,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     {/* Anket */}
                     {targetPost.poll && (
                       <div className="p-3 bg-neutral-50 dark:bg-neutral-900/60 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
-                        <p className="font-bold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
+                        <p className="font-semibold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
                         <div className="flex flex-col gap-1.5">
                           {targetPost.poll.options.map((opt: any) => (
                             <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-lg border border-neutral-200 dark:border-neutral-700">
@@ -3346,8 +3373,8 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     {/* Tarih ve Görüntülenme */}
                     <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-2.5 border-t border-neutral-200 dark:border-neutral-800 font-sans">
                       <span>{formatFullDateTime(targetPost.createdAt)}</span>
-                      <span className="text-neutral-400 dark:text-neutral-600 font-bold">·</span>
-                      <span className="font-bold text-neutral-900 dark:text-white">
+                      <span className="text-neutral-400 dark:text-neutral-600 font-semibold">·</span>
+                      <span className="font-semibold text-neutral-900 dark:text-white">
                         {formatCount(targetPost.views || 0)}
                       </span>
                       <span>Görüntülenme</span>
@@ -3357,7 +3384,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                   {/* Yanıtlar Listesi */}
                   <div className="flex-1 overflow-y-auto p-4 space-y-2">
                     <div className="flex items-center justify-between mb-2">
-                      <h5 className="text-[11px] font-bold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">Yanıtlar</h5>
+                      <h5 className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-[0.06em]">Yanıtlar</h5>
                       <span className="text-[10px] font-semibold text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-full">{mediaComments.length}</span>
                     </div>
 
@@ -3383,12 +3410,12 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                 setActiveMediaPostId(null);
                                 router.push(`/kullanicilar/${comment.author.id}`);
                               }}
-                              className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 hover:opacity-85 cursor-pointer"
+                              className="w-8 h-8 rounded-full overflow-hidden bg-blue-600 shrink-0 hover:opacity-85 cursor-pointer"
                             >
                               {comment.author.image ? (
-                                <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
+                                <img src={comment.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-semibold">
                                   {comment.author.name.substring(0, 2).toUpperCase()}
                                 </div>
                               )}
@@ -3402,7 +3429,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                 }}
                                 className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
                               >
-                                <span className="text-xs font-bold text-neutral-900 dark:text-white truncate">{shortenName(comment.author.name)}</span>
+                                <span className="text-xs font-semibold text-neutral-900 dark:text-white truncate">{shortenName(comment.author.name)}</span>
                                 <span className="text-[10px] text-neutral-400">·</span>
                                 <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
                               </div>
@@ -3517,7 +3544,7 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                     {mediaShowPollBuilder && (
                       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-2.5 flex flex-col gap-1.5 mb-2">
                         <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-500">Anket Oluştur</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -3622,9 +3649,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       setMediaContentDropdown(false);
                                       openLibraryPicker("media");
                                     }}
-                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-colors text-left"
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                   >
-                                    <Library size={13} className="text-violet-500 shrink-0" />
+                                    <Library size={13} className="text-blue-500 shrink-0" />
                                     <span>Kütüphaneden Eser</span>
                                   </button>
 
@@ -3650,9 +3677,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       setPickerTarget("media");
                                       setShowBookPicker(true);
                                     }}
-                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 transition-colors text-left"
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-black/[0.04] hover:text-neutral-500 dark:hover:text-neutral-500 transition-colors text-left"
                                   >
-                                    <BookIcon size={13} className="text-orange-500 shrink-0" />
+                                    <BookIcon size={13} className="text-neutral-500 shrink-0" />
                                     <span>Kitap Ekle</span>
                                   </button>
 
@@ -3691,9 +3718,9 @@ export default function PostDetailPage({ params }: { params: Promise<{ id: strin
                                       setMediaContentDropdown(false);
                                       setGifPickerTarget("media");
                                     }}
-                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                   >
-                                    <Film size={13} className="text-purple-500 shrink-0" />
+                                    <Film size={13} className="text-blue-500 shrink-0" />
                                     <span>GIF Ekle</span>
                                   </button>
                                 </motion.div>

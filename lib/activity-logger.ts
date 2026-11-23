@@ -96,6 +96,31 @@ export const activityActionLabels: Record<ActivityAction, string> = {
   // Admin Aktiviteleri - Kütüphane Bölüm
   ADMIN_LIBRARY_ENTRY_EDIT: "Kütüphane eserine ait bölümü düzenledi",
   ADMIN_LIBRARY_ENTRY_DELETE: "Kütüphane eserine ait bölümü sildi",
+
+  // Admin Aktiviteleri - Kullanıcı, Topluluk, Oyunlaştırma, Sistem
+  ADMIN_USER_BAN: "Kullanıcıyı yasakladı",
+  ADMIN_USER_UNBAN: "Kullanıcının yasağını kaldırdı",
+  ADMIN_USER_GRANT_ADMIN: "Yönetici yetkisi verdi",
+  ADMIN_USER_REVOKE_ADMIN: "Yönetici yetkisini aldı",
+  ADMIN_USER_VERIFY: "Kullanıcıyı doğruladı",
+  ADMIN_USER_UNVERIFY: "Kullanıcı doğrulamasını kaldırdı",
+  ADMIN_USER_BADGE_GRANT: "Kullanıcıya rozet verdi",
+  ADMIN_USER_BADGE_REVOKE: "Kullanıcıdan rozet aldı",
+  ADMIN_POST_EDIT: "Gönderiyi düzenledi",
+  ADMIN_POST_DELETE: "Gönderiyi sildi",
+  ADMIN_COMMENT_DELETE: "Yorumu sildi",
+  ADMIN_REVIEW_DELETE: "Profil yorumunu sildi",
+  ADMIN_TAG_EDIT: "Etiketi yeniden adlandırdı",
+  ADMIN_TAG_DELETE: "Etiketi sildi",
+  ADMIN_MEDIA_DELETE: "Kullanıcı medyasını sildi",
+  ADMIN_ACHIEVEMENT_ADD: "Başarım ekledi",
+  ADMIN_ACHIEVEMENT_EDIT: "Başarımı düzenledi",
+  ADMIN_ACHIEVEMENT_DELETE: "Başarımı sildi",
+  ADMIN_ACHIEVEMENT_GRANT: "Başarım verdi",
+  ADMIN_DAILY_TASK_EDIT: "Günlük görevleri düzenledi",
+  ADMIN_NOTIFICATION_SEND: "Bildirim gönderdi",
+  ADMIN_UPLOAD_DELETE: "Yüklenen dosyayı sildi",
+  ADMIN_RATE_LIMIT_EDIT: "Hız limitlerini değiştirdi",
 };
 
 // Aktivite entity tiplerinin Türkçe karşılıkları
@@ -114,6 +139,16 @@ export const entityTypeLabels: Record<ActivityEntityType, string> = {
   EVENT: "Etkinlik",
   LIBRARY_WORK: "Kütüphane Eseri",
   LIBRARY_ENTRY: "Kütüphane Bölümü",
+  POST: "Gönderi",
+  COMMENT: "Yorum",
+  REVIEW: "Profil Yorumu",
+  TAG: "Etiket",
+  MEDIA: "Medya",
+  ACHIEVEMENT: "Başarım",
+  DAILY_TASK: "Günlük Görev",
+  NOTIFICATION: "Bildirim",
+  UPLOAD: "Dosya",
+  SYSTEM: "Sistem",
 };
 
 // Aktivite ikonları (Lucide icon isimleri)
@@ -185,6 +220,31 @@ export const activityActionIcons: Record<ActivityAction, string> = {
   ADMIN_LIBRARY_WORK_DELETE: "BookX",
   ADMIN_LIBRARY_ENTRY_EDIT: "FileEdit",
   ADMIN_LIBRARY_ENTRY_DELETE: "FileX",
+
+  // Admin Aktiviteleri - Kullanıcı, Topluluk, Oyunlaştırma, Sistem
+  ADMIN_USER_BAN: "Ban",
+  ADMIN_USER_UNBAN: "UserCheck",
+  ADMIN_USER_GRANT_ADMIN: "ShieldCheck",
+  ADMIN_USER_REVOKE_ADMIN: "ShieldOff",
+  ADMIN_USER_VERIFY: "BadgeCheck",
+  ADMIN_USER_UNVERIFY: "BadgeX",
+  ADMIN_USER_BADGE_GRANT: "Award",
+  ADMIN_USER_BADGE_REVOKE: "Award",
+  ADMIN_POST_EDIT: "MessageSquare",
+  ADMIN_POST_DELETE: "MessageSquareX",
+  ADMIN_COMMENT_DELETE: "MessageSquareX",
+  ADMIN_REVIEW_DELETE: "StarOff",
+  ADMIN_TAG_EDIT: "Hash",
+  ADMIN_TAG_DELETE: "Hash",
+  ADMIN_MEDIA_DELETE: "ImageOff",
+  ADMIN_ACHIEVEMENT_ADD: "Trophy",
+  ADMIN_ACHIEVEMENT_EDIT: "Trophy",
+  ADMIN_ACHIEVEMENT_DELETE: "Trophy",
+  ADMIN_ACHIEVEMENT_GRANT: "Trophy",
+  ADMIN_DAILY_TASK_EDIT: "ListChecks",
+  ADMIN_NOTIFICATION_SEND: "Bell",
+  ADMIN_UPLOAD_DELETE: "FileX",
+  ADMIN_RATE_LIMIT_EDIT: "Gauge",
 };
 
 // Aktivite renkleri
@@ -283,6 +343,31 @@ export const activityActionColors: Record<ActivityAction, { bg: string; text: st
   // Admin Aktiviteleri - Kütüphane Bölüm (mavi tonları)
   ADMIN_LIBRARY_ENTRY_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
   ADMIN_LIBRARY_ENTRY_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+
+  // Admin Aktiviteleri - Kullanıcı, Topluluk, Oyunlaştırma, Sistem
+  ADMIN_USER_BAN: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_USER_UNBAN: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  ADMIN_USER_GRANT_ADMIN: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_USER_REVOKE_ADMIN: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_USER_VERIFY: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_USER_UNVERIFY: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
+  ADMIN_USER_BADGE_GRANT: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
+  ADMIN_USER_BADGE_REVOKE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_POST_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_POST_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_COMMENT_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_REVIEW_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_TAG_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_TAG_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_MEDIA_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_ACHIEVEMENT_ADD: { bg: "dark:bg-emerald-500/20 bg-emerald-100", text: "dark:text-emerald-400 text-emerald-700", icon: "dark:text-emerald-400 text-emerald-700" },
+  ADMIN_ACHIEVEMENT_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_ACHIEVEMENT_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_ACHIEVEMENT_GRANT: { bg: "dark:bg-amber-500/20 bg-amber-100", text: "dark:text-amber-400 text-amber-700", icon: "dark:text-amber-400 text-amber-700" },
+  ADMIN_DAILY_TASK_EDIT: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_NOTIFICATION_SEND: { bg: "dark:bg-blue-500/20 bg-blue-100", text: "dark:text-blue-400 text-blue-700", icon: "dark:text-blue-400 text-blue-700" },
+  ADMIN_UPLOAD_DELETE: { bg: "dark:bg-red-500/20 bg-red-100", text: "dark:text-red-400 text-red-700", icon: "dark:text-red-400 text-red-700" },
+  ADMIN_RATE_LIMIT_EDIT: { bg: "dark:bg-white/10 bg-neutral-100", text: "dark:text-neutral-300 text-neutral-700", icon: "dark:text-neutral-300 text-neutral-700" },
 };
 
 export interface LogActivityParams {
@@ -423,4 +508,13 @@ export function getTimeAgo(date: Date): string {
 
   const diffInYears = Math.floor(diffInDays / 365);
   return `${diffInYears} yıl önce`;
+}
+
+
+/** İstekten IP ve tarayıcı bilgisini çıkarır (log kaydına eklemek için). */
+export function requestMeta(req?: Request | null): { ipAddress?: string; userAgent?: string } {
+  if (!req) return {};
+  const h = req.headers;
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || undefined;
+  return { ipAddress: ip, userAgent: h.get("user-agent") ?? undefined };
 }

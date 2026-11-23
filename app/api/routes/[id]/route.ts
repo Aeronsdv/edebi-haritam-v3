@@ -1,5 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireBrowserSession } from '@/lib/api-gateway/session';
+
+// Yalnızca rotanın sahibi veya bir yönetici değiştirebilir/silebilir.
+async function requireRouteOwner(id: string) {
+  const auth = await requireBrowserSession();
+  if (auth.error) return { error: auth.error };
+  const route = await prisma.route.findUnique({ where: { id }, select: { userId: true } });
+  if (!route) {
+    return { error: NextResponse.json({ message: 'Rota bulunamadı' }, { status: 404 }) };
+  }
+  if (route.userId !== auth.session.user.id && !auth.session.user.isAdmin) {
+    return { error: NextResponse.json({ message: 'Bu rotayı değiştirme yetkiniz yok.' }, { status: 403 }) };
+  }
+  return { error: null };
+}
 
 // Tek rota getir
 export async function GET(
@@ -53,6 +68,9 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
+    const owner = await requireRouteOwner(id);
+    if (owner.error) return owner.error;
+
     const data = await request.json();
     
     // Gerekli alanların kontrolü
@@ -101,6 +119,9 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
+    const owner = await requireRouteOwner(id);
+    if (owner.error) return owner.error;
+
     await prisma.route.delete({
       where: {
         id,

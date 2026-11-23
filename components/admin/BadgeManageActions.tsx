@@ -1,5 +1,6 @@
 "use client";
 
+import { islandAlert } from "@/lib/island";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus, X } from "lucide-react";
@@ -19,9 +20,9 @@ export default function BadgeManageActions() {
     { bg: 'bg-green-500/15', text: 'text-green-500', name: 'Yeşil' },
     { bg: 'bg-red-500/15', text: 'text-red-500', name: 'Kırmızı' },
     { bg: 'bg-yellow-500/15', text: 'text-yellow-500', name: 'Sarı' },
-    { bg: 'bg-purple-500/15', text: 'text-purple-500', name: 'Mor' },
+    { bg: 'bg-blue-500/15', text: 'text-blue-500', name: 'Mor' },
     { bg: 'bg-pink-500/15', text: 'text-pink-500', name: 'Pembe' },
-    { bg: 'bg-indigo-500/15', text: 'text-indigo-500', name: 'İndigo' },
+    { bg: 'bg-blue-500/15', text: 'text-blue-500', name: 'İndigo' },
     { bg: 'bg-gray-500/15', text: 'text-gray-500', name: 'Gri' },
   ];
 
@@ -29,7 +30,7 @@ export default function BadgeManageActions() {
     e.preventDefault();
     
     if (!formData.name.trim()) {
-      alert('Badge adı gereklidir');
+      islandAlert('Badge adı gereklidir');
       return;
     }
 
@@ -49,11 +50,11 @@ export default function BadgeManageActions() {
         window.location.reload();
       } else {
         const data = await response.json();
-        alert(data.error || 'Bir hata oluştu');
+        islandAlert(data.error || 'Bir hata oluştu');
       }
     } catch (error) {
       console.error('Error:', error);
-      alert('Bir hata oluştu');
+      islandAlert('Bir hata oluştu');
     } finally {
       setLoading(false);
     }
@@ -63,7 +64,7 @@ export default function BadgeManageActions() {
     <>
       <Button
         onClick={() => setShowModal(true)}
-        className="bg-blue-600 hover:bg-blue-700"
+        className="bg-blue-600 hover:bg-blue-500"
       >
         <Plus className="w-4 h-4 mr-2" />
         Badge Ekle
@@ -126,7 +127,7 @@ export default function BadgeManageActions() {
                         color: option.bg,
                         textColor: option.text 
                       })}
-                      className={`${option.bg} ${option.text} p-2 rounded text-xs font-medium border-2 transition-colors ${
+                      className={`${option.bg} ${option.text} p-2 rounded text-xs font-medium border transition-colors ${
                         formData.color === option.bg 
                           ? 'border-white' 
                           : 'border-transparent'
@@ -159,7 +160,7 @@ export default function BadgeManageActions() {
                 </Button>
                 <Button
                   type="submit"
-                  className="flex-1 bg-blue-600 hover:bg-blue-700"
+                  className="flex-1 bg-blue-600 hover:bg-blue-500"
                   disabled={loading}
                 >
                   {loading ? 'Ekleniyor...' : 'Badge Ekle'}

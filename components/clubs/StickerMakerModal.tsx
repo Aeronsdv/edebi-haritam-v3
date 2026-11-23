@@ -29,6 +29,10 @@ interface StickerMakerModalProps {
 
 const EMOJI_BADGES = ["📖", "✍️", "☕", "🎭", "🌟", "💡", "🔥", "👑", "📜", "📚", "❤️", "🦉"];
 const TEXT_COLORS = ["#FFFFFF", "#000000", "#3B82F6", "#EF4444", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899"];
+const SWATCH_BG: Record<string, string> = {
+  "#FFFFFF": "bg-[#FFFFFF]", "#000000": "bg-[#000000]", "#3B82F6": "bg-[#3B82F6]", "#EF4444": "bg-[#EF4444]",
+  "#10B981": "bg-[#10B981]", "#F59E0B": "bg-[#F59E0B]", "#8B5CF6": "bg-[#8B5CF6]", "#EC4899": "bg-[#EC4899]",
+};
 const TEXT_FONTS = ["font-sans", "font-serif", "font-mono"];
 
 export function StickerMakerModal({
@@ -293,15 +297,15 @@ export function StickerMakerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xl dark:border-white/15 dark:bg-neutral-900">
+      <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[24px] border border-black/10 bg-white shadow-2xl dark:border-white/15 dark:bg-neutral-900">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-black/5 px-5 py-4 dark:border-white/10">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-white">
               <Sparkles size={18} />
             </div>
             <div>
-              <h2 className="text-base font-black text-neutral-900 dark:text-white">Çıkartma Stüdyosu</h2>
+              <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Çıkartma Stüdyosu</h2>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">Kendi özel edebi çıkartmanı oluştur ve gönder</p>
             </div>
           </div>
@@ -337,7 +341,7 @@ export function StickerMakerModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 transition-all"
+                className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 transition-all"
               >
                 <Upload size={14} />
                 <span>Fotoğraf Seç</span>
@@ -385,8 +389,8 @@ export function StickerMakerModal({
           <div className="mt-4 flex flex-1 flex-col gap-4 sm:mt-0">
             {/* Shape & Border */}
             <div>
-              <label className="text-xs font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1 mb-1.5">
-                <Shapes size={13} className="text-amber-500" />
+              <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1 mb-1.5">
+                <Shapes size={13} className="text-neutral-400" />
                 Şekil & Kenarlık
               </label>
               <div className="flex gap-2">
@@ -417,7 +421,7 @@ export function StickerMakerModal({
                   onClick={() => setHasWhiteBorder((b) => !b)}
                   className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
                     hasWhiteBorder
-                      ? "border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 font-bold"
+                      ? "border-neutral-900 bg-neutral-900 text-white font-semibold dark:border-white dark:bg-white dark:text-neutral-900"
                       : "border-black/10 opacity-60 dark:border-white/10"
                   }`}
                 >
@@ -428,7 +432,7 @@ export function StickerMakerModal({
 
             {/* Custom Text */}
             <div>
-              <label className="text-xs font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1 mb-1.5">
+              <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1 mb-1.5">
                 <Type size={13} className="text-blue-500" />
                 Çıkartma Yazısı
               </label>
@@ -438,7 +442,7 @@ export function StickerMakerModal({
                 value={stickerText}
                 onChange={(e) => setStickerText(e.target.value)}
                 placeholder="Örn: MUAZZAM!, OKUYORUM..."
-                className="w-full rounded-xl border border-black/10 bg-black/5 px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5"
+                className="w-full rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2 text-xs font-semibold outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/[0.04]"
               />
 
               {/* Text position & colors */}
@@ -450,7 +454,7 @@ export function StickerMakerModal({
                         key={pos}
                         type="button"
                         onClick={() => setTextPosition(pos)}
-                        className={`rounded-lg px-2 py-1 text-[10px] font-bold uppercase transition-colors ${
+                        className={`rounded-lg px-2 py-1 text-[10px] font-semibold uppercase transition-colors ${
                           textPosition === pos
                             ? "bg-blue-600 text-white"
                             : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/20"
@@ -467,9 +471,8 @@ export function StickerMakerModal({
                         key={c}
                         type="button"
                         onClick={() => setTextColor(c)}
-                        style={{ backgroundColor: c }}
-                        className={`h-5 w-5 rounded-full border border-black/20 shadow-sm transition-transform ${
-                          textColor === c ? "scale-125 ring-2 ring-blue-500" : "hover:scale-110"
+                        className={`h-5 w-5 rounded-full ${SWATCH_BG[c]} border border-black/20 shadow-sm transition-transform ${
+                          textColor === c ? "scale-125 ring-2 ring-blue-500" : "hover:scale-[1.02]"
                         }`}
                       />
                     ))}
@@ -480,8 +483,8 @@ export function StickerMakerModal({
 
             {/* Emoji Stamp Badges */}
             <div>
-              <label className="text-xs font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1 mb-1.5">
-                <Smile size={13} className="text-emerald-500" />
+              <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 flex items-center gap-1 mb-1.5">
+                <Smile size={13} className="text-neutral-400" />
                 Damga Emojisi
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -504,7 +507,7 @@ export function StickerMakerModal({
                     className={`flex h-8 w-8 items-center justify-center rounded-xl text-base transition-transform ${
                       selectedEmoji === emoji
                         ? "bg-blue-500/15 scale-110 ring-2 ring-blue-500"
-                        : "hover:scale-110 hover:bg-black/5 dark:hover:bg-white/10"
+                        : "hover:bg-black/5 dark:hover:bg-white/10"
                     }`}
                   >
                     {emoji}
@@ -538,7 +541,7 @@ export function StickerMakerModal({
               ) : savedSuccess ? (
                 <Check size={14} className="text-emerald-500" />
               ) : (
-                <BookmarkPlus size={14} className="text-amber-500" />
+                <BookmarkPlus size={14} className="text-neutral-500" />
               )}
               <span>{savedSuccess ? "Kaydedildi!" : "Çıkartmalarıma Kaydet"}</span>
             </button>
@@ -557,7 +560,7 @@ export function StickerMakerModal({
               type="button"
               onClick={handleSend}
               disabled={sending}
-              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-blue-700 active:scale-95 transition-all disabled:opacity-50"
+              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-md hover:bg-blue-700 active:scale-[0.97] transition-all disabled:opacity-50"
             >
               {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
               <span>Sohbete Gönder</span>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { OpenRouter } from '@openrouter/sdk';
 import { AI_MODELS } from '@/lib/ai-config';
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 const openRouter = new OpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -9,6 +10,9 @@ const openRouter = new OpenRouter({
 });
 
 export async function POST(request: NextRequest) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const { artistName, artistContent, artistContentEdb } = await request.json();
 

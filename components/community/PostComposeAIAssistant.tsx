@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
 import { useToast } from "@/components/ui/use-toast"
+import { promptSignInIfNeeded } from "@/lib/sign-in-prompt";
 
 interface PostComposeAIAssistantProps {
   content: string
@@ -83,6 +84,11 @@ export function PostComposeAIAssistant({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, text: content }),
       })
+      if (response.status === 401) {
+        setModalState(null)
+        await promptSignInIfNeeded(response)
+        return
+      }
 
       const resData = await response.json()
 
@@ -178,10 +184,10 @@ export function PostComposeAIAssistant({
           className={`flex items-center justify-center p-2 rounded-full transition-all border shrink-0 ${
             dropdownOpen
               ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20"
-              : "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 hover:from-blue-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-blue-600 dark:text-blue-300 border-blue-500/20 hover:border-blue-500/40"
+              : "bg-blue-600/10 hover:bg-blue-600/15 text-blue-600 dark:text-blue-300 border-transparent"
           }`}
         >
-          <Sparkles size={16} className="text-blue-500 animate-pulse" />
+          <Sparkles size={16} className="text-blue-600 dark:text-blue-400" />
         </button>
       ) : (
         <button
@@ -191,7 +197,7 @@ export function PostComposeAIAssistant({
           className={`flex items-center gap-1 sm:gap-1.5 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full font-semibold text-[11px] sm:text-xs transition-all border shrink-0 ${
             dropdownOpen
               ? "bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-500/20"
-              : "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-blue-500/10 hover:from-blue-500/20 hover:via-indigo-500/20 hover:to-blue-500/20 text-blue-600 dark:text-blue-300 border-blue-500/20 hover:border-blue-500/40"
+              : "bg-blue-600/10 hover:bg-blue-600/15 text-blue-600 dark:text-blue-300 border-transparent"
           }`}
         >
           <Sparkles size={12} className="text-blue-500 animate-pulse shrink-0" />
@@ -215,7 +221,7 @@ export function PostComposeAIAssistant({
               position === "top" ? "bottom-full mb-2" : "top-full mt-2"
             }`}
           >
-            <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-black/5 dark:border-white/5 mb-1 flex items-center justify-between">
+            <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 border-b border-black/5 dark:border-white/5 mb-1 flex items-center justify-between">
               <span>AI Yazı Asistanı</span>
               <Bot size={12} className="text-blue-500" />
             </div>
@@ -225,7 +231,7 @@ export function PostComposeAIAssistant({
               onClick={() => handleSelectOption("refine", "✨ Metni İyileştir")}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left text-neutral-700 dark:text-neutral-200"
             >
-              <Wand2 size={14} className="text-purple-500" />
+              <Wand2 size={14} className="text-blue-500" />
               <span>Metni İyileştir</span>
             </button>
 
@@ -241,9 +247,9 @@ export function PostComposeAIAssistant({
             <button
               type="button"
               onClick={() => handleSelectOption("suggest_tags", "🏷️ Etiket Öner")}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors text-left text-neutral-700 dark:text-neutral-200"
+              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left text-neutral-700 dark:text-neutral-200"
             >
-              <Hash size={14} className="text-indigo-500" />
+              <Hash size={14} className="text-blue-500" />
               <span>Etiket Öner</span>
             </button>
 
@@ -276,7 +282,7 @@ export function PostComposeAIAssistant({
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="w-full max-w-lg rounded-3xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-900 shadow-2xl p-6 flex flex-col gap-4 max-h-[85vh] overflow-y-auto"
+              className="w-full max-w-lg rounded-[24px] border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-900 shadow-2xl p-6 flex flex-col gap-4 max-h-[85vh] overflow-y-auto"
             >
               {/* Modal Header */}
               <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-3">
@@ -284,7 +290,7 @@ export function PostComposeAIAssistant({
                   <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                     <Sparkles size={18} />
                   </div>
-                  <h3 className="text-base font-bold text-neutral-900 dark:text-white">
+                  <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
                     {modalState.actionTitle}
                   </h3>
                 </div>
@@ -328,14 +334,14 @@ export function PostComposeAIAssistant({
                         <button
                           type="button"
                           onClick={() => applyRefinedText("append")}
-                          className="px-4 py-2 rounded-xl text-xs font-semibold text-purple-600 dark:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 transition-all"
+                          className="px-4 py-2 rounded-xl text-xs font-semibold text-blue-600 dark:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 transition-all"
                         >
                           Altına Ekle
                         </button>
                         <button
                           type="button"
                           onClick={() => applyRefinedText("replace")}
-                          className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 transition-all shadow-md shadow-purple-600/20"
+                          className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-md shadow-blue-600/20"
                         >
                           Metni Değiştir
                         </button>
@@ -379,7 +385,7 @@ export function PostComposeAIAssistant({
                               type="button"
                               key={idx}
                               onClick={() => applyTag(tag)}
-                              className="px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20 border border-indigo-500/20 transition-all flex items-center gap-1 group"
+                              className="px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-300 hover:bg-blue-500/20 border border-blue-500/20 transition-all flex items-center gap-1 group"
                             >
                               <span>#{tag.replace(/^#/, "")}</span>
                               <Plus size={12} />
@@ -398,7 +404,7 @@ export function PostComposeAIAssistant({
                         <button
                           type="button"
                           onClick={() => applyAllTags(modalState.data)}
-                          className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md shadow-indigo-600/20"
+                          className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-md shadow-blue-600/20"
                         >
                           Tümünü Ekle
                         </button>
@@ -427,7 +433,7 @@ export function PostComposeAIAssistant({
                         <button
                           type="button"
                           onClick={() => applyQuote(modalState.data)}
-                          className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 transition-all shadow-md shadow-amber-600/20"
+                          className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 transition-all shadow-md shadow-amber-600/20"
                         >
                           Alıntıyı Ekle
                         </button>
@@ -439,7 +445,7 @@ export function PostComposeAIAssistant({
                   {modalState.action === "grammar_check" && (
                     <div className="flex flex-col gap-3">
                       <div className="flex flex-col gap-2">
-                        <p className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                        <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                           Düzeltilmiş Metin:
                         </p>
                         <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-xs text-neutral-800 dark:text-neutral-200 leading-relaxed whitespace-pre-wrap">
@@ -450,7 +456,7 @@ export function PostComposeAIAssistant({
                       {Array.isArray(modalState.data?.changes) &&
                         modalState.data.changes.length > 0 && (
                           <div className="flex flex-col gap-1 mt-1">
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-600 dark:text-emerald-400">
                               Yapılan Düzeltmeler:
                             </p>
                             <ul className="list-disc list-inside text-xs text-neutral-600 dark:text-neutral-400 flex flex-col gap-1">
@@ -472,7 +478,7 @@ export function PostComposeAIAssistant({
                         <button
                           type="button"
                           onClick={applyGrammarFix}
-                          className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1"
+                          className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1"
                         >
                           <Check size={14} />
                           Düzeltmeyi Uygula

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest) {
       badgeName: userBadge.badge.name
     });
 
+    await logAdminAction(request, { action: 'ADMIN_USER_BADGE_GRANT', entityType: 'USER', entityId: userId, entityName: userBadge.user?.name ?? userId, metadata: { badgeId, badgeName: userBadge.badge.name } });
     return NextResponse.json({ userBadge });
   } catch (error) {
     console.error('Error granting badge:', error);
@@ -104,6 +106,7 @@ export async function DELETE(request: NextRequest) {
       }
     });
 
+    await logAdminAction(request, { action: 'ADMIN_USER_BADGE_REVOKE', entityType: 'USER', entityId: userId, metadata: { badgeId } });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error removing badge:', error);

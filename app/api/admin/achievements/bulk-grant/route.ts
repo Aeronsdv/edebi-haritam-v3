@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.message }, { status: 400 });
     }
 
+    await logAdminAction(request, { action: 'ADMIN_ACHIEVEMENT_GRANT', entityType: 'ACHIEVEMENT', entityName: `${(achievementIds ?? []).length} başarım → ${(userIds ?? []).length} kullanıcı`, metadata: { userIds, achievementIds } });
     return NextResponse.json({
       success: true,
       message: result.message,

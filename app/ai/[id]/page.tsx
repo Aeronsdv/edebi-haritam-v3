@@ -1,27 +1,9 @@
 'use client';
 
 import { useState, useRef, useEffect, use } from 'react';
-import { Button } from '@/components/ui/button';
-import {
-  Send,
-  User,
-  ArrowLeft,
-  BookOpen,
-  Feather,
-  Sparkles,
-  RotateCcw,
-  Copy,
-  Check,
-  ExternalLink,
-  Bot,
-  Compass,
-  Eye,
-  Info,
-  Layers,
-  HelpCircle,
-} from 'lucide-react';
+import { Sparkles, ArrowUp, RotateCcw, Copy, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'react-hot-toast';
+import { useToast } from '@/components/ui/use-toast';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -29,7 +11,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import Image from 'next/image';
 import aiGif from '@/public/ai.gif';
-import { PageBreadcrumb } from '@/components/ui/PageBreadcrumb';
+import { promptSignInIfNeeded } from "@/lib/sign-in-prompt";
 
 interface Message {
   id: string;
@@ -42,10 +24,10 @@ type AgentStatus = 'idle' | 'ready' | 'researching' | 'thinking' | 'finalizing';
 
 const statusConfig: Record<AgentStatus, { text: string; color: string; ring: string }> = {
   idle: { text: 'Boşta', color: 'bg-neutral-400', ring: 'ring-neutral-400/20' },
-  ready: { text: 'Çevrimiçi & Hazır', color: 'bg-emerald-500', ring: 'ring-emerald-500/20' },
-  researching: { text: 'Veritabanı taranıyor...', color: 'bg-cyan-500', ring: 'ring-cyan-500/20' },
-  thinking: { text: 'Edebi analiz yapılıyor...', color: 'bg-amber-500', ring: 'ring-amber-500/20' },
-  finalizing: { text: 'Cevap düzenleniyor...', color: 'bg-indigo-500', ring: 'ring-indigo-500/20' },
+  ready: { text: 'Hazır', color: 'bg-emerald-500', ring: 'ring-emerald-500/20' },
+  researching: { text: 'Veritabanı taranıyor...', color: 'bg-blue-500', ring: 'ring-blue-500/20' },
+  thinking: { text: 'Yazıyor…', color: 'bg-amber-500', ring: 'ring-amber-500/20' },
+  finalizing: { text: 'Cevap düzenleniyor...', color: 'bg-blue-500', ring: 'ring-blue-500/20' },
 };
 
 interface EntityData {
@@ -76,6 +58,11 @@ export default function AiAgentPage({ params }: { params: Promise<{ id: string }
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { toast: notify } = useToast();
+  const toast = {
+    success: (title: string) => notify({ title }),
+    error: (title: string) => notify({ variant: 'destructive', title }),
+  };
 
   // Fetch entity data
   useEffect(() => {
@@ -83,7 +70,7 @@ export default function AiAgentPage({ params }: { params: Promise<{ id: string }
       setEntityLoading(true);
       try {
         // Try artist first
-        let res = await fetch(`/api/artist/${id}`);
+        let res = await fetch(`/api/artists/${id}`);
         if (res.ok) {
           const data = await res.json();
           setEntity({
@@ -203,13 +190,7 @@ Aşağıdaki hızlı soru önerilerinden birini seçebilir veya doğrudan sorunu
     setIsLoading(true);
 
     try {
-      setAgentStatus('researching');
-      await new Promise((resolve) => setTimeout(resolve, 600));
-
       setAgentStatus('thinking');
-      await new Promise((resolve) => setTimeout(resolve, 800));
-
-      setAgentStatus('finalizing');
 
       const response = await fetch('/api/ai/agent', {
         method: 'POST',
@@ -223,6 +204,7 @@ Aşağıdaki hızlı soru önerilerinden birini seçebilir veya doğrudan sorunu
           entityId: entity.id,
         }),
       });
+      if (await promptSignInIfNeeded(response)) { setAgentStatus('idle'); return; }
 
       if (!response.ok) {
         throw new Error('AI yanıt veremedi');
@@ -272,100 +254,47 @@ Aşağıdaki hızlı soru önerilerinden birini seçebilir veya doğrudan sorunu
           `Kitabın verdiği temel mesaj ve edebi eleştirisi nedir?`,
         ];
 
-  // Custom markdown renderer components
   const markdownComponents = {
-    h1: ({ children }: any) => (
-      <h1 className="text-lg sm:text-xl font-bold dark:text-white text-neutral-900 mt-4 mb-2 pb-1.5 border-b border-black/10 dark:border-white/10">
-        {children}
-      </h1>
-    ),
-    h2: ({ children }: any) => (
-      <h2 className="text-base sm:text-lg font-semibold dark:text-white text-neutral-900 mt-3 mb-2 flex items-center gap-1.5">
-        <Sparkles size={16} className="text-cyan-500 shrink-0" />
-        {children}
-      </h2>
-    ),
-    h3: ({ children }: any) => (
-      <h3 className="text-sm sm:text-base font-semibold dark:text-neutral-200 text-neutral-800 mt-3 mb-1.5">
-        {children}
-      </h3>
-    ),
-    p: ({ children }: any) => (
-      <p className="text-sm leading-relaxed dark:text-neutral-200 text-neutral-800 mb-3 last:mb-0">
-        {children}
-      </p>
-    ),
-    strong: ({ children }: any) => (
-      <strong className="font-semibold text-neutral-950 dark:text-white">{children}</strong>
-    ),
-    em: ({ children }: any) => <em className="italic opacity-90">{children}</em>,
-    ul: ({ children }: any) => <ul className="space-y-1.5 mb-3 pl-4 list-disc marker:text-cyan-500">{children}</ul>,
-    ol: ({ children }: any) => (
-      <ol className="space-y-1.5 mb-3 pl-4 list-decimal marker:text-cyan-500 marker:font-semibold">{children}</ol>
-    ),
-    li: ({ children }: any) => (
-      <li className="text-sm dark:text-neutral-200 text-neutral-800 leading-relaxed">{children}</li>
-    ),
-    blockquote: ({ children }: any) => (
-      <blockquote className="border-l-4 border-cyan-500 pl-4 py-2 my-3 rounded-r-2xl bg-cyan-500/5 dark:bg-cyan-500/10 text-sm dark:text-neutral-200 text-neutral-800 italic">
-        {children}
-      </blockquote>
-    ),
-    code: ({ children, className }: any) => {
-      const isInline = !className;
-      if (isInline) {
-        return (
-          <code className="px-1.5 py-0.5 rounded-md text-xs font-mono bg-black/5 dark:bg-white/10 text-cyan-600 dark:text-cyan-300 border border-black/5 dark:border-white/10">
-            {children}
-          </code>
-        );
-      }
-      return (
-        <pre className="p-3.5 rounded-2xl text-xs font-mono bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 overflow-x-auto my-3 text-neutral-900 dark:text-neutral-100">
+    h1: ({ children }: any) => <h3 className="mb-2 mt-4 text-[18px] font-semibold tracking-[-0.02em] text-neutral-900 dark:text-white">{children}</h3>,
+    h2: ({ children }: any) => <h3 className="mb-2 mt-4 text-[17px] font-semibold tracking-[-0.015em] text-neutral-900 dark:text-white">{children}</h3>,
+    h3: ({ children }: any) => <h4 className="mb-1.5 mt-3 text-[16px] font-semibold text-neutral-900 dark:text-white">{children}</h4>,
+    p: ({ children }: any) => <p className="mb-3 last:mb-0">{children}</p>,
+    strong: ({ children }: any) => <strong className="font-semibold text-neutral-900 dark:text-white">{children}</strong>,
+    em: ({ children }: any) => <em className="italic">{children}</em>,
+    ul: ({ children }: any) => <ul className="mb-3 list-disc space-y-1 pl-5 marker:text-neutral-400">{children}</ul>,
+    ol: ({ children }: any) => <ol className="mb-3 list-decimal space-y-1 pl-5 marker:text-neutral-400">{children}</ol>,
+    li: ({ children }: any) => <li className="pl-0.5">{children}</li>,
+    blockquote: ({ children }: any) => <blockquote className="my-3 border-l-2 border-blue-600 pl-4 text-neutral-600 dark:text-neutral-400">{children}</blockquote>,
+    code: ({ children, className }: any) =>
+      !className ? (
+        <code className="rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[0.08]">{children}</code>
+      ) : (
+        <pre className="my-3 overflow-x-auto rounded-2xl bg-black/[0.04] p-4 font-mono text-[13px] dark:bg-white/[0.06]">
           <code>{children}</code>
         </pre>
-      );
-    },
+      ),
     a: ({ href, children }: any) => (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-cyan-600 dark:text-cyan-400 hover:underline font-medium inline-flex items-center gap-0.5"
-      >
-        <span>{children}</span>
-        <ExternalLink size={12} className="inline opacity-70" />
+      <a href={href} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 underline decoration-blue-600/30 underline-offset-4 hover:decoration-blue-600 dark:text-blue-400">
+        {children}
       </a>
     ),
     table: ({ children }: any) => (
-      <div className="overflow-x-auto my-3 rounded-2xl border border-black/10 dark:border-white/10">
-        <table className="w-full text-left text-xs sm:text-sm">{children}</table>
+      <div className="my-3 overflow-x-auto rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+        <table className="w-full text-left text-[14px]">{children}</table>
       </div>
     ),
-    thead: ({ children }: any) => (
-      <thead className="bg-black/5 dark:bg-white/5 border-b border-black/10 dark:border-white/10 font-semibold">{children}</thead>
-    ),
-    tbody: ({ children }: any) => <tbody className="divide-y divide-black/5 dark:divide-white/5">{children}</tbody>,
-    tr: ({ children }: any) => <tr className="hover:bg-black/5 dark:hover:bg-white/5 transition-colors">{children}</tr>,
-    th: ({ children }: any) => <th className="p-2.5 sm:p-3 font-semibold">{children}</th>,
-    td: ({ children }: any) => <td className="p-2.5 sm:p-3">{children}</td>,
-    hr: () => <hr className="border-black/10 dark:border-white/10 my-4" />,
+    thead: ({ children }: any) => <thead className="bg-black/[0.03] dark:bg-white/[0.05]">{children}</thead>,
+    tbody: ({ children }: any) => <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">{children}</tbody>,
+    th: ({ children }: any) => <th className="px-3 py-2.5 font-semibold">{children}</th>,
+    td: ({ children }: any) => <td className="px-3 py-2.5">{children}</td>,
+    hr: () => <hr className="my-4 border-black/[0.08] dark:border-white/[0.1]" />,
   };
 
   if (entityLoading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-5">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="relative flex items-center justify-center">
-            <div className="w-20 h-20 rounded-3xl bg-cyan-500/10 dark:bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center animate-pulse">
-              <Sparkles size={36} className="text-cyan-500 animate-spin" style={{ animationDuration: '8s' }} />
-            </div>
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">Edebi Asistan Hazırlanıyor</h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">İçerik bilgileri ve yapay zeka taranıyor...</p>
-          </div>
-        </div>
+      <div className="flex min-h-[70vh] flex-col items-center justify-center px-5 text-center">
+        <Image src={aiGif} alt="" width={44} height={44} unoptimized />
+        <p className="mt-4 text-[16px] font-semibold">Asistan hazırlanıyor…</p>
       </div>
     );
   }
@@ -374,365 +303,116 @@ Aşağıdaki hızlı soru önerilerinden birini seçebilir veya doğrudan sorunu
 
   const isArtist = entity.type === 'artist';
   const entityUrl = isArtist ? `/sanatci/${entity.id}` : `/eser/${entity.id}`;
-  const breadcrumbItems = [
-    { label: 'Ana Sayfa', href: '/' },
-    { label: isArtist ? 'Sanatçılar' : 'Eserler', href: isArtist ? '/sanatcilar' : '/eserler' },
-    { label: entity.name, href: entityUrl },
-    { label: 'Edebi AI Asistan' },
-  ];
+  const hasConversation = messages.length > 1;
 
   return (
-    <div className="min-h-screen pb-20 pt-4">
-      <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
-        {/* Breadcrumb Header */}
-        <PageBreadcrumb
-          items={breadcrumbItems}
-          backHref={entityUrl}
-          backTitle={`${entity.name} sayfasına dön`}
-          actions={
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleResetChat}
-                className="rounded-2xl gap-1.5 text-xs h-9 bg-black/5 dark:bg-white/5 border-black/10 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/10"
-                title="Sohbeti Sıfırla"
-              >
-                <RotateCcw size={14} />
-                <span className="hidden sm:inline">Sohbeti Sıfırla</span>
-              </Button>
-
-              <Link
-                href={entityUrl}
-                className="flex items-center gap-1.5 text-xs font-medium h-9 px-3.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-neutral-800 dark:text-neutral-200 hover:bg-black/10 dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 shrink-0"
-              >
-                <span>{isArtist ? 'Sanatçı Profili' : 'Eser Detayı'}</span>
-                <ExternalLink size={13} />
-              </Link>
-            </div>
-          }
-        />
-
-        {/* Entity Banner Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-neutral-900/60 backdrop-blur-xl p-5 sm:p-6 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            {/* Left: Thumbnail & Details */}
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="relative shrink-0">
-                {entity.image ? (
-                  <img
-                    src={entity.image}
-                    alt={entity.name}
-                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-black/10 dark:border-white/10 shadow-md"
-                  />
-                ) : (
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-500/30 flex items-center justify-center">
-                    {isArtist ? <Feather size={26} className="text-cyan-500" /> : <BookOpen size={26} className="text-cyan-500" />}
-                  </div>
-                )}
-                <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-cyan-500 text-white flex items-center justify-center shadow-md">
-                  <Sparkles size={12} />
-                </div>
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-                    {isArtist ? 'Sanatçı AI Rehberi' : 'Eser AI Rehberi'}
-                  </span>
-                  {entity.bookType && (
-                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-neutral-600 dark:text-neutral-400 border border-black/5 dark:border-white/10">
-                      {entity.bookType}
-                    </span>
-                  )}
-                </div>
-
-                <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white mt-1 truncate">
-                  {entity.name}
-                </h1>
-
-                <p className="text-xs text-neutral-500 dark:text-neutral-400 flex flex-wrap items-center gap-2 mt-0.5">
-                  {isArtist && entity.bookCount ? (
-                    <span className="flex items-center gap-1">
-                      <BookOpen size={13} /> {entity.bookCount} kayıtlı eser
-                    </span>
-                  ) : null}
-                  {!isArtist && entity.artistName ? (
-                    <span className="flex items-center gap-1">
-                      <Feather size={13} /> {entity.artistName}
-                    </span>
-                  ) : null}
-                  {entity.views !== undefined && (
-                    <span className="flex items-center gap-1">
-                      <Eye size={13} /> {entity.views.toLocaleString('tr-TR')} görüntülenme
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {/* Right: Live AI Status Indicator */}
-            <div className="flex items-center gap-2.5 shrink-0 px-4 py-2 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
-              <span className="relative flex h-3 w-3">
-                <span
-                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                    isLoading ? 'bg-cyan-400' : 'bg-emerald-400'
-                  }`}
-                />
-                <span
-                  className={`relative inline-flex rounded-full h-3 w-3 ${
-                    isLoading ? statusConfig[agentStatus].color : 'bg-emerald-500'
-                  }`}
-                />
-              </span>
-              <div className="text-xs">
-                <span className="font-semibold text-neutral-900 dark:text-white block">
-                  {isLoading ? statusConfig[agentStatus].text : 'Çevrimiçi AI'}
-                </span>
-                <span className="text-[10px] text-neutral-500 dark:text-neutral-400 block">
-                  Edebi Bilgi Tabanı Aktif
-                </span>
-              </div>
-            </div>
-          </div>
+    <div className="mx-auto flex max-w-3xl flex-col px-4 pb-6 sm:px-5 lg:h-[calc(100dvh-6.5rem)]">
+      {/* Konu başlığı */}
+      <header className="flex items-center gap-3 py-4 lg:pt-6">
+        <Link href={entityUrl} className={`relative size-12 shrink-0 overflow-hidden bg-neutral-200 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.4)] dark:bg-white/[0.06] ${isArtist ? 'rounded-full' : 'aspect-[2/3] h-14 w-auto rounded-md'}`}>
+          {entity.image ? <Image src={entity.image} alt={entity.name} fill sizes="56px" className="object-cover" /> : <Sparkles className="absolute inset-0 m-auto size-5 text-neutral-400" />}
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="text-[12.5px] font-medium text-neutral-500">{isArtist ? 'Sanatçı' : entity.artistName ? `${entity.artistName} · eser` : 'Eser'} hakkında sohbet</p>
+          <h1 className="truncate text-[19px] font-semibold tracking-[-0.02em]">
+            <Link href={entityUrl} className="hover:underline">
+              {entity.name}
+            </Link>
+          </h1>
+          <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-500">
+            <span className={`size-1.5 rounded-full ${agentStatus === 'idle' ? 'bg-neutral-400' : agentStatus === 'ready' ? 'bg-[#30d158]' : 'animate-pulse bg-blue-600'}`} />
+            {statusConfig[agentStatus].text}
+          </p>
         </div>
+        {hasConversation && (
+          <button onClick={handleResetChat} className="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-black/[0.05] px-3.5 text-[13px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08]">
+            <RotateCcw className="size-3.5" /> <span className="max-sm:hidden">Yeni sohbet</span>
+          </button>
+        )}
+      </header>
 
-        {/* Main Grid: Chat Area + Sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Main Chat Area (8 Cols) */}
-          <div className="lg:col-span-8 flex flex-col rounded-3xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-neutral-900/60 backdrop-blur-xl shadow-xl shadow-black/5 overflow-hidden">
-            {/* Chat Messages Container */}
-            <div
-              ref={chatContainerRef}
-              className="h-[520px] sm:h-[580px] p-4 sm:p-6 overflow-y-auto space-y-5 scroll-smooth
-                [&::-webkit-scrollbar]:w-2
-                [&::-webkit-scrollbar-track]:bg-transparent
-                [&::-webkit-scrollbar-thumb]:bg-black/10 dark:[&::-webkit-scrollbar-thumb]:bg-white/10
-                [&::-webkit-scrollbar-thumb]:rounded-full"
-            >
-              <AnimatePresence initial={false}>
-                {messages.map((message) => {
-                  const isUser = message.role === 'user';
-                  return (
-                    <motion.div
-                      key={message.id}
-                      initial={{ opacity: 0, y: 12, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{ duration: 0.25, ease: 'easeOut' }}
-                      className={`flex items-start gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
-                    >
-                      {/* Avatar */}
-                      <div
-                        className={`w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 shadow-sm ${
-                          isUser
-                            ? 'bg-neutral-800 text-white dark:bg-neutral-200 dark:text-neutral-900'
-                            : 'bg-gradient-to-tr from-cyan-500 to-blue-600 text-white'
-                        }`}
-                      >
-                        {isUser ? (
-                          session?.user?.image ? (
-                            <img
-                              src={session.user.image}
-                              alt="Profil"
-                              className="w-full h-full object-cover rounded-2xl"
-                            />
-                          ) : (
-                            <User size={18} />
-                          )
-                        ) : (
-                          <Sparkles size={18} />
-                        )}
-                      </div>
-
-                      {/* Message Bubble */}
-                      <div className="flex flex-col max-w-[85%] sm:max-w-[78%] group">
-                        <div
-                          className={`relative p-4 sm:p-5 rounded-3xl shadow-sm text-sm leading-relaxed ${
-                            isUser
-                              ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 rounded-tr-md font-medium'
-                              : 'bg-black/[0.03] dark:bg-white/[0.05] border border-black/5 dark:border-white/10 text-neutral-800 dark:text-neutral-100 rounded-tl-md'
-                          }`}
-                        >
-                          {isUser ? (
-                            <p className="whitespace-pre-wrap">{message.content}</p>
-                          ) : (
-                            <div className="prose prose-sm dark:prose-invert max-w-none">
-                              <ReactMarkdown components={markdownComponents} remarkPlugins={[remarkGfm]}>
-                                {message.content}
-                              </ReactMarkdown>
-                            </div>
-                          )}
-
-                          {/* Action Bar for Assistant Messages */}
-                          {!isUser && (
-                            <div className="flex items-center justify-between pt-3 mt-3 border-t border-black/5 dark:border-white/10 text-[11px] text-neutral-400 dark:text-neutral-500">
-                              <span className="flex items-center gap-1 font-mono">
-                                {new Date(message.timestamp).toLocaleTimeString('tr-TR', {
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </span>
-
-                              <button
-                                onClick={() => handleCopy(message.content, message.id)}
-                                className="flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-neutral-500 dark:text-neutral-400 transition-colors"
-                                title="Metni Kopyala"
-                              >
-                                {copiedId === message.id ? (
-                                  <>
-                                    <Check size={12} className="text-emerald-500" />
-                                    <span className="text-emerald-500">Kopyalandı</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Copy size={12} />
-                                    <span>Kopyala</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Timestamp for user message */}
-                        {isUser && (
-                          <span className="text-[10px] text-neutral-400 dark:text-neutral-500 text-right mt-1 px-1 font-mono">
-                            {new Date(message.timestamp).toLocaleTimeString('tr-TR', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </span>
-                        )}
-                      </div>
-                    </motion.div>
-                  );
-                })}
-              </AnimatePresence>
-
-              {/* Loading Thinking Bubble */}
-              {isLoading && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-start gap-3"
-                >
-                  <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                    <Sparkles size={18} className="animate-spin" style={{ animationDuration: '3s' }} />
-                  </div>
-                  <div className="p-4 rounded-3xl rounded-tl-md bg-black/[0.03] dark:bg-white/[0.05] border border-black/5 dark:border-white/10 space-y-2 max-w-[80%]">
-                    <div className="flex items-center gap-1.5">
-                      <div className="w-2 h-2 rounded-full bg-cyan-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <div className="w-2 h-2 rounded-full bg-cyan-500 animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <div className="w-2 h-2 rounded-full bg-cyan-500 animate-bounce" style={{ animationDelay: '300ms' }} />
-                    </div>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-                      {statusConfig[agentStatus].text}
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Input Bar */}
-            <div className="p-4 sm:p-5 border-t border-black/10 dark:border-white/10 bg-white/40 dark:bg-neutral-900/40 backdrop-blur-md">
-              <form onSubmit={(e) => handleSubmit(e)} className="flex items-end gap-2.5">
-                <div className="flex-1 relative rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-950/80 focus-within:ring-2 focus-within:ring-cyan-500 focus-within:border-transparent transition-all shadow-inner">
-                  <textarea
-                    ref={inputRef}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={`${entity.name} hakkında ne öğrenmek istersiniz?`}
-                    disabled={isLoading}
-                    rows={1}
-                    className="w-full p-3.5 pr-10 text-sm bg-transparent resize-none focus:outline-none placeholder-neutral-400 dark:placeholder-neutral-500 text-neutral-900 dark:text-white max-h-32 min-h-[46px]"
-                    maxLength={1000}
-                  />
-                  {input.trim() && (
-                    <span className="absolute right-3 bottom-3 text-[10px] font-mono text-neutral-400">
-                      {input.length}/1000
-                    </span>
-                  )}
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={isLoading || !input.trim()}
-                  className="h-[46px] w-[46px] rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all hover:scale-105 active:scale-95 border-0"
-                >
-                  <Send size={18} />
-                </Button>
-              </form>
-
-              <div className="flex items-center justify-between mt-2.5 px-1 text-[11px] text-neutral-400 dark:text-neutral-500">
-                <span>Enter: Gönder · Shift+Enter: Yeni satır</span>
-                <span className="hidden sm:inline">Edebi Haritam Yapay Zekâ Motoru</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Sidebar: Quick Questions & Context Info (4 Cols) */}
-          <div className="lg:col-span-4 space-y-6">
-            {/* Quick Questions Card */}
-            <div className="rounded-3xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-neutral-900/60 backdrop-blur-xl p-5 sm:p-6 shadow-sm">
-              <div className="flex items-center gap-2 mb-3">
-                <Sparkles size={18} className="text-cyan-500" />
-                <h3 className="font-semibold text-neutral-900 dark:text-white text-sm">
-                  Önerilen Edebi Sorular
-                </h3>
-              </div>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-3.5">
-                Aşağıdaki sorulardan birine tıklayarak anında kapsamlı yanıt alabilirsiniz:
-              </p>
-
-              <div className="space-y-2">
-                {quickQuestions.map((q, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSubmit(undefined, q)}
-                    disabled={isLoading}
-                    className="w-full text-left p-3 rounded-2xl text-xs font-medium border border-black/5 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03] text-neutral-800 dark:text-neutral-200 hover:bg-cyan-500/10 hover:border-cyan-500/30 hover:text-cyan-700 dark:hover:text-cyan-300 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed group flex items-start gap-2"
-                  >
-                    <span className="shrink-0 text-cyan-500 font-mono mt-0.5">✦</span>
-                    <span className="leading-snug">{q}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Entity Summary Card */}
-            <div className="rounded-3xl border border-black/10 dark:border-white/10 bg-white/70 dark:bg-neutral-900/60 backdrop-blur-xl p-5 sm:p-6 shadow-sm">
-              <div className="flex items-center gap-2 mb-3">
-                {isArtist ? <Feather size={18} className="text-cyan-500" /> : <BookOpen size={18} className="text-cyan-500" />}
-                <h3 className="font-semibold text-neutral-900 dark:text-white text-sm">
-                  {isArtist ? 'Sanatçı Özeti' : 'Eser Özeti'}
-                </h3>
-              </div>
-
-              {entity.content ? (
-                <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400 line-clamp-4">
-                  {entity.content.replace(/<[^>]*>/g, '')}
-                </p>
+      {/* Mesajlar */}
+      <div ref={chatContainerRef} className="min-h-[55vh] flex-1 space-y-5 overflow-y-auto overscroll-contain py-4 lg:min-h-0">
+        <AnimatePresence initial={false}>
+          {messages.map((m) => (
+            <motion.div key={m.id} initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              {m.role === 'user' ? (
+                <div className="max-w-[85%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-blue-600 px-4 py-2.5 text-[15px] leading-relaxed text-white">{m.content}</div>
               ) : (
-                <p className="text-xs text-neutral-500 italic">Detaylı biyografi bilgisi kayıtlı.</p>
+                <div className="group flex max-w-full gap-3">
+                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-blue-600 dark:bg-white/[0.08] dark:text-blue-400">
+                    <Sparkles className="size-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                        {m.content}
+                      </ReactMarkdown>
+                    </div>
+                    {m.id !== 'welcome-message' && (
+                      <button onClick={() => handleCopy(m.content, m.id)} className="mt-1.5 inline-flex items-center gap-1 text-[12.5px] text-neutral-400 opacity-100 transition-opacity hover:text-neutral-700 dark:hover:text-neutral-200 sm:opacity-0 sm:group-hover:opacity-100">
+                        {copiedId === m.id ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} {copiedId === m.id ? 'Kopyalandı' : 'Kopyala'}
+                      </button>
+                    )}
+                  </div>
+                </div>
               )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
 
-              <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/10 flex items-center justify-between">
-                <span className="text-[11px] text-neutral-500">Kapsamlı İçerik</span>
-                <Link
-                  href={entityUrl}
-                  className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:underline inline-flex items-center gap-1"
+        {isLoading && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-blue-600 dark:bg-white/[0.08] dark:text-blue-400">
+              <Sparkles className="size-3.5" />
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-black/[0.04] px-3.5 py-2.5 dark:bg-white/[0.06]">
+              {[0, 1, 2].map((i) => (
+                <motion.span key={i} className="size-1.5 rounded-full bg-neutral-400" animate={{ opacity: [0.3, 1, 0.3], y: [0, -2, 0] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }} />
+              ))}
+            </span>
+          </motion.div>
+        )}
+
+        {!hasConversation && !isLoading && (
+          <div className="pt-4">
+            <p className="mb-3 text-[13px] font-medium text-neutral-500">Örnek sorular</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {quickQuestions.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => handleSubmit(undefined, q)}
+                  className="press group flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white px-4 py-3 text-left text-[14px] transition-colors hover:border-black/[0.12] dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-white/[0.14]"
                 >
-                  Sayfayı Görüntüle <ExternalLink size={12} />
-                </Link>
-              </div>
+                  {q}
+                  <ArrowUp className="size-4 shrink-0 rotate-45 text-neutral-400 transition-transform group-hover:rotate-90" />
+                </button>
+              ))}
             </div>
           </div>
-        </div>
+        )}
+        <div ref={messagesEndRef} />
       </div>
+
+      {/* Yazma alanı */}
+      <form onSubmit={handleSubmit} className="sticky bottom-[8.75rem] z-20 pt-2 lg:bottom-0">
+        <div className="flex items-end gap-2 rounded-[26px] border border-black/[0.08] bg-white/90 p-1.5 pl-4 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.25)] backdrop-blur-xl focus-within:border-blue-500/40 dark:border-white/10 dark:bg-neutral-900/90">
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            rows={1}
+            placeholder={`${entity.name} hakkında sorun…`}
+            className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none [field-sizing:content] placeholder:text-neutral-400"
+            disabled={isLoading}
+          />
+          <button type="submit" disabled={isLoading || !input.trim()} aria-label="Gönder" className="press flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-30">
+            <ArrowUp className="size-5" />
+          </button>
+        </div>
+        <p className="mt-2 text-center text-[11.5px] text-neutral-400">Yanıtlar yapay zekâ ile üretilir; ayrıntıları {isArtist ? 'sanatçı' : 'eser'} sayfasından doğrulayın.</p>
+      </form>
     </div>
   );
 }

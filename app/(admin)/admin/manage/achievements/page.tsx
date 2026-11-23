@@ -1,6 +1,9 @@
 'use client';
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useEffect, useCallback } from 'react';
+import * as kit from '@/components/admin/list-kit';
+import { Plus as PlusIcon, Trash2 as Trash2Icon, ArrowUpDown as SortIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -144,9 +147,9 @@ const categoryIcons: Record<string, React.ReactNode> = {
 
 const categoryColors: Record<string, string> = {
     EXPLORATION: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
-    CREATION: 'dark:bg-purple-500/15 bg-purple-100 dark:text-purple-400 text-purple-700',
+    CREATION: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
     SOCIAL: 'dark:bg-emerald-500/15 bg-emerald-100 dark:text-emerald-400 text-emerald-700',
-    LOYALTY: 'dark:bg-pink-500/15 bg-pink-100 dark:text-pink-400 text-pink-700',
+    LOYALTY: 'bg-black/[0.05] text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-300',
     SPECIAL: 'dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700',
 };
 
@@ -160,7 +163,7 @@ const rarityLabels: Record<string, string> = {
 const rarityColors: Record<string, string> = {
     COMMON: 'dark:bg-neutral-500/15 bg-neutral-100 dark:text-neutral-400 text-neutral-600',
     RARE: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
-    EPIC: 'dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700',
+    EPIC: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
     LEGENDARY: 'dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700',
 };
 
@@ -383,7 +386,7 @@ export default function AchievementsManagePage() {
     const handleDeleteSelected = async () => {
         const selectedIds = achievements.filter(a => a.selected).map(a => a.id);
         if (selectedIds.length === 0) return;
-        if (!window.confirm(`${selectedIds.length} başarımı silmek istediğinizden emin misiniz?`)) return;
+        if (!(await islandConfirm(`${selectedIds.length} başarımı silmek istediğinizden emin misiniz?`))) return;
 
         setIsDeleteLoading(true);
         try {
@@ -407,7 +410,7 @@ export default function AchievementsManagePage() {
 
     // Seed preset achievements
     const handleSeedAchievements = async () => {
-        if (!window.confirm('Tüm varsayılan ve yaratıcı başarımları sisteme yüklemek/senkronize etmek istiyor musunuz?')) return;
+        if (!(await islandConfirm('Tüm varsayılan ve yaratıcı başarımları sisteme yüklemek/senkronize etmek istiyor musunuz?'))) return;
         setSeeding(true);
         try {
             const res = await fetch('/api/admin/achievements/seed', { method: 'POST' });
@@ -651,589 +654,132 @@ export default function AchievementsManagePage() {
 
     const rarityCounts: Record<string, number> = { COMMON: 0, RARE: 0, EPIC: 0, LEGENDARY: 0 };
     achievements.forEach(a => { if (rarityCounts[a.rarity] !== undefined) rarityCounts[a.rarity]++; });
+    const setFilterNow = (patch: Partial<FilterState>) => {
+        setFilters((p) => ({ ...p, ...patch }));
+        setTempFilters((p) => ({ ...p, ...patch }));
+        setPage(1);
+    };
+    const filtersActive = !!(filters.category || filters.rarity || filters.search) || filters.sort !== 'name-asc';
+    const pageAllSelected = paginatedAchievements.length > 0 && paginatedAchievements.every((a) => a.selected);
+    const rarityTone: Record<string, 'neutral' | 'accent' | 'warn'> = { COMMON: 'neutral', RARE: 'accent', EPIC: 'accent', LEGENDARY: 'warn' };
+
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <BackButton />
-                    <div>
-                        <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-                            Başarımlar & Rozetler
-                        </h1>
-                        <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
-                            Platform başarımlarını yönetin, özel airdrop başarım atayın ve takip edin
-                        </p>
-                    </div>
+        <div>
+            <kit.ListHeader title="Başarımlar" description="Kullanıcıların kazandığı başarımları tanımlayın, koşullarını belirleyin ve elle verin." count={achievements.length} onRefresh={() => fetchAchievements(true)} refreshing={refreshing}>
+                {achievements.length === 0 && (
+                    <button onClick={handleSeedAchievements} disabled={seeding} className={kit.btn.secondary}>
+                        <Sparkles className="size-4" /> {seeding ? 'Yükleniyor…' : 'Varsayılanları yükle'}
+                    </button>
+                )}
+                <button onClick={() => openGrantModal()} className={kit.btn.secondary}><Gift className="size-4" /> Başarım ver</button>
+                <button onClick={openAddModal} className={kit.btn.primary}><PlusIcon className="size-4" /> Yeni başarım</button>
+            </kit.ListHeader>
+
+            <kit.StatStrip
+                items={[
+                    { label: 'Toplam', value: achievements.length, icon: Trophy },
+                    { label: 'Kazanılma', value: totalUsers, icon: Users },
+                    { label: 'Efsanevi', value: rarityCounts.LEGENDARY, icon: Flame },
+                    { label: 'Gizli', value: achievements.filter((a) => a.isHidden).length, icon: EyeOff },
+                ]}
+            />
+
+            <div className="no-scrollbar -mx-4 mb-3 overflow-x-auto px-4">
+                <kit.Segmented
+                    layoutId="ach-category"
+                    value={filters.category}
+                    onChange={(v) => setFilterNow({ category: v })}
+                    options={[{ value: '', label: 'Tümü' }, ...Object.entries(categoryLabels).map(([k, l]) => ({ value: k, label: l }))]}
+                />
+            </div>
+
+            <kit.Toolbar>
+                <kit.SearchField value={tempFilters.search} onChange={(v) => setTempFilters((p) => ({ ...p, search: v }))} placeholder="Başarım ara…" />
+                <div className="flex flex-wrap gap-2">
+                    <kit.FilterMenu label="Nadirlik" icon={Gem} value={filters.rarity} onChange={(v) => setFilterNow({ rarity: v })} options={[{ value: '', label: 'Tümü' }, ...Object.entries(rarityLabels).map(([k, l]) => ({ value: k, label: `${l} (${rarityCounts[k] ?? 0})` }))]} />
+                    <kit.FilterMenu
+                        label="Sıralama"
+                        icon={SortIcon}
+                        value={filters.sort}
+                        defaultValue="name-asc"
+                        onChange={(v) => setFilterNow({ sort: v })}
+                        options={Object.entries(sortLabels).map(([value, label]) => ({ value, label }))}
+                    />
+                    {filtersActive && <button onClick={resetFilters} className={kit.btn.ghost}>Sıfırla</button>}
                 </div>
+            </kit.Toolbar>
 
-                {/* Desktop Action Buttons (md and up) */}
-                <div className="hidden md:flex items-center gap-2">
-                    <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => fetchAchievements(true)}
-                        disabled={refreshing}
-                        className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-                    >
-                        <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                        Yenile
-                    </Button>
-
-                    <Button
-                        variant="default"
-                        size="sm"
-                        onClick={handleSeedAchievements}
-                        disabled={seeding}
-                        className="dark:bg-amber-500/15 bg-amber-100 border-2 dark:border-amber-500/20 border-amber-300 dark:text-amber-400 text-amber-700 dark:hover:bg-amber-500/25 hover:bg-amber-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl gap-1.5"
-                    >
-                        {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                        Varsayılanları Yükle
-                    </Button>
-
-                    <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => openGrantModal()}
-                        className="dark:bg-purple-500/15 bg-purple-100 border-2 dark:border-purple-500/20 border-purple-300 dark:text-purple-400 text-purple-700 dark:hover:bg-purple-500/25 hover:bg-purple-200 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl gap-1.5"
-                    >
-                        <Crown className="w-4 h-4" />
-                        Toplu Başarım Ata
-                    </Button>
-
-                    {selectedCount > 0 && (
+            <kit.ListPanel
+                header={
+                    paginatedAchievements.length > 0 && (
                         <>
-                            <Button
-                                variant="default"
-                                size="sm"
-                                onClick={() => openGrantModal(achievements.filter(a => a.selected).map(a => a.id))}
-                                className="bg-purple-600 hover:bg-purple-700 text-white border-2 border-purple-500 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl gap-1.5 font-bold shadow-md"
-                            >
-                                <Award className="w-4 h-4" />
-                                Seçilenleri Kullanıcılara Ata ({selectedCount})
-                            </Button>
-
-                            <Button
-                                variant="default"
-                                size="sm"
-                                onClick={handleDeleteSelected}
-                                disabled={isDeleteLoading}
-                                className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-                            >
-                                <Trash2 className="w-4 h-4 mr-2" />
-                                {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
-                            </Button>
+                            <kit.Checkbox checked={pageAllSelected} onChange={handleSelectAll} />
+                            <span>{filteredAchievements.length} sonuç</span>
                         </>
-                    )}
-
-                    <Button
-                        size="sm"
-                        onClick={openAddModal}
-                        className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-                    >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Yeni Başarım
-                    </Button>
-                </div>
-
-                {/* Mobile Action Controls (under md) */}
-                <div className="flex md:hidden items-center gap-2">
-                    <Button
-                        size="sm"
-                        onClick={openAddModal}
-                        className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs flex-1 gap-1.5 h-9"
-                    >
-                        <Plus className="w-4 h-4" />
-                        Yeni Başarım
-                    </Button>
-
-                    <Popover open={showMobileActions} onOpenChange={setShowMobileActions}>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant="default"
-                                size="sm"
-                                className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border-2 dark:text-white rounded-xl gap-1 px-3 h-9 text-xs"
-                            >
-                                <SlidersHorizontal className="w-3.5 h-3.5" />
-                                <span>İşlemler</span>
-                                <ChevronDown className="w-3 h-3 text-neutral-400" />
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-64 p-2 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl shadow-2xl backdrop-blur-xl" align="end">
-                            <div className="space-y-1">
-                                <button
-                                    onClick={() => { setShowMobileActions(false); openGrantModal(); }}
-                                    className="w-full px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 dark:hover:bg-purple-500/10 hover:bg-purple-50 text-xs font-medium dark:text-purple-300 text-purple-700 transition-colors"
-                                >
-                                    <Crown className="w-4 h-4 text-purple-400" />
-                                    <span>Toplu Başarım Ata</span>
-                                </button>
-
-                                {selectedCount > 0 && (
-                                    <button
-                                        onClick={() => { setShowMobileActions(false); openGrantModal(achievements.filter(a => a.selected).map(a => a.id)); }}
-                                        className="w-full px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 bg-purple-500/15 text-purple-400 text-xs font-bold transition-colors"
-                                    >
-                                        <Award className="w-4 h-4" />
-                                        <span>Seçilenleri Kullanıcılara Ata ({selectedCount})</span>
-                                    </button>
-                                )}
-
-                                <button
-                                    onClick={() => { setShowMobileActions(false); handleSeedAchievements(); }}
-                                    disabled={seeding}
-                                    className="w-full px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 dark:hover:bg-amber-500/10 hover:bg-amber-50 text-xs font-medium dark:text-amber-300 text-amber-700 transition-colors"
-                                >
-                                    <Sparkles className="w-4 h-4 text-amber-400" />
-                                    <span>Varsayılanları Yükle</span>
-                                </button>
-
-                                <button
-                                    onClick={() => { setShowMobileActions(false); fetchAchievements(true); }}
-                                    disabled={refreshing}
-                                    className="w-full px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 dark:hover:bg-white/5 hover:bg-black/5 text-xs font-medium dark:text-neutral-300 text-neutral-700 transition-colors"
-                                >
-                                    <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-                                    <span>Yenile</span>
-                                </button>
-
-                                {selectedCount > 0 && (
-                                    <button
-                                        onClick={() => { setShowMobileActions(false); handleDeleteSelected(); }}
-                                        disabled={isDeleteLoading}
-                                        className="w-full px-3 py-2.5 rounded-xl text-left flex items-center gap-2.5 dark:hover:bg-red-500/10 hover:bg-red-50 text-xs font-medium text-red-500 transition-colors border-t dark:border-white/5 border-black/5 mt-1 pt-2"
-                                    >
-                                        <Trash2 className="w-4 h-4 text-red-400" />
-                                        <span>Seçilenleri Sil ({selectedCount})</span>
-                                    </button>
-                                )}
-                            </div>
-                        </PopoverContent>
-                    </Popover>
-                </div>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <Trophy className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Başarım</div>
-                            <div className="text-2xl font-semibold dark:text-white">{achievements.length}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <Crown className="w-6 h-6 dark:text-violet-200 text-violet-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Destansı & Efsanevi</div>
-                            <div className="text-2xl font-semibold dark:text-white">{rarityCounts.EPIC + rarityCounts.LEGENDARY}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <Users className="w-6 h-6 dark:text-green-200 text-green-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Kazanılan Rozetler</div>
-                            <div className="text-2xl font-semibold dark:text-white">{totalUsers}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-                    <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
-                    <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <EyeOff className="w-6 h-6 dark:text-amber-200 text-amber-700" />
-                        </div>
-                        <div>
-                            <div className="text-sm dark:text-neutral-400 text-neutral-500">Gizli Başarım</div>
-                            <div className="text-2xl font-semibold dark:text-white">{achievements.filter(a => a.isHidden).length}</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Search & Filters */}
-            <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
-                <div className="flex flex-col md:flex-row gap-3">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                        <Input
-                            placeholder="Başarım adı veya açıklaması ara..."
-                            value={tempFilters.search}
-                            onChange={(e) => setTempFilters(prev => ({ ...prev, search: e.target.value }))}
-                            className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
-                        />
-                        {tempFilters.search && (
-                            <button
-                                className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors"
-                                onClick={() => setTempFilters(prev => ({ ...prev, search: '' }))}
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="default"
-                            size="default"
-                            onClick={handleSelectAll}
-                            className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
-                                }`}
-                        >
-                            <CheckSquare className="w-4 h-4" />
-                            {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
-                        </Button>
-
-                        <Popover open={showFilters} onOpenChange={setShowFilters}>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="default"
-                                    className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
-                                        }`}
-                                >
-                                    <SlidersHorizontal className="w-4 h-4" />
-                                    Filtreler
-                                    {activeFilterCount > 0 && (
-                                        <span className="ml-1 h-5 px-1.5 text-xs rounded-full dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600 flex items-center justify-center">
-                                            {activeFilterCount}
-                                        </span>
-                                    )}
-                                    <ChevronDown className="w-4 h-4" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl" align="end">
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <h3 className="font-semibold dark:text-white text-neutral-900">Filtreler</h3>
-                                        <button onClick={resetFilters} className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors">
-                                            <X className="w-3.5 h-3.5" /> Sıfırla
-                                        </button>
-                                    </div>
-
-                                    {/* Category Filter */}
-                                    <div className="space-y-2">
-                                        <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                                            <Compass className="w-4 h-4" /> Kategori
-                                        </Label>
-                                        <div className="relative">
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-                                                className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-4 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
-                                            >
-                                                {tempFilters.category ? (
-                                                    <>
-                                                        {categoryIcons[tempFilters.category]}
-                                                        {categoryLabels[tempFilters.category]}
-                                                    </>
-                                                ) : 'Tüm Kategoriler'}
-                                                <ChevronDown className="w-4 h-4 ml-auto dark:text-neutral-400 text-neutral-500" />
-                                            </button>
-                                            {showCategoryDropdown && (
-                                                <>
-                                                    <div className="fixed inset-0 z-[9998]" onClick={() => setShowCategoryDropdown(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-56">
-                                                        <button
-                                                            onClick={() => { setTempFilters(prev => ({ ...prev, category: '' })); setShowCategoryDropdown(false); }}
-                                                            className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${!tempFilters.category ? 'dark:bg-white/10 bg-black/10' : ''}`}
-                                                        >
-                                                            <span className="dark:text-white text-neutral-900">Tüm Kategoriler</span>
-                                                        </button>
-                                                        {Object.entries(categoryLabels).map(([key, label]) => (
-                                                            <button
-                                                                key={key}
-                                                                onClick={() => { setTempFilters(prev => ({ ...prev, category: key })); setShowCategoryDropdown(false); }}
-                                                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.category === key ? 'dark:bg-white/10 bg-black/10' : ''}`}
-                                                            >
-                                                                <div className={`w-7 h-7 rounded-full flex items-center justify-center ${categoryColors[key]}`}>
-                                                                    {categoryIcons[key]}
-                                                                </div>
-                                                                <span className="dark:text-white text-neutral-900">{label}</span>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Rarity Filter */}
-                                    <div className="space-y-2">
-                                        <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                                            <Gem className="w-4 h-4" /> Nadirlik
-                                        </Label>
-                                        <div className="relative">
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowRarityDropdown(!showRarityDropdown)}
-                                                className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-4 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
-                                            >
-                                                {tempFilters.rarity ? (
-                                                    <>
-                                                        {rarityIcons[tempFilters.rarity]}
-                                                        {rarityLabels[tempFilters.rarity]}
-                                                    </>
-                                                ) : 'Tüm Nadirlikler'}
-                                                <ChevronDown className="w-4 h-4 ml-auto dark:text-neutral-400 text-neutral-500" />
-                                            </button>
-                                            {showRarityDropdown && (
-                                                <>
-                                                    <div className="fixed inset-0 z-[9998]" onClick={() => setShowRarityDropdown(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-56">
-                                                        <button
-                                                            onClick={() => { setTempFilters(prev => ({ ...prev, rarity: '' })); setShowRarityDropdown(false); }}
-                                                            className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${!tempFilters.rarity ? 'dark:bg-white/10 bg-black/10' : ''}`}
-                                                        >
-                                                            <span className="dark:text-white text-neutral-900">Tüm Nadirlikler</span>
-                                                        </button>
-                                                        {Object.entries(rarityLabels).map(([key, label]) => (
-                                                            <button
-                                                                key={key}
-                                                                onClick={() => { setTempFilters(prev => ({ ...prev, rarity: key })); setShowRarityDropdown(false); }}
-                                                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.rarity === key ? 'dark:bg-white/10 bg-black/10' : ''}`}
-                                                            >
-                                                                <div className={`w-7 h-7 rounded-full flex items-center justify-center ${rarityColors[key]}`}>
-                                                                    {rarityIcons[key]}
-                                                                </div>
-                                                                <span className="dark:text-white text-neutral-900">{label}</span>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Sort */}
-                                    <div className="space-y-2">
-                                        <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                                            <ArrowUpDown className="w-4 h-4" /> Sıralama
-                                        </Label>
-                                        <div className="relative">
-                                            <button
-                                                type="button"
-                                                onClick={() => setShowSortDropdown(!showSortDropdown)}
-                                                className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-4 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
-                                            >
-                                                {sortLabels[tempFilters.sort] || 'A-Z'}
-                                                <ChevronDown className="w-4 h-4 ml-auto dark:text-neutral-400 text-neutral-500" />
-                                            </button>
-                                            {showSortDropdown && (
-                                                <>
-                                                    <div className="fixed inset-0 z-[9998]" onClick={() => setShowSortDropdown(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-56">
-                                                        {Object.entries(sortLabels).map(([key, label]) => (
-                                                            <button
-                                                                key={key}
-                                                                onClick={() => { setTempFilters(prev => ({ ...prev, sort: key })); setShowSortDropdown(false); }}
-                                                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.sort === key ? 'dark:bg-white/10 bg-black/10' : ''}`}
-                                                            >
-                                                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                                                                    <ArrowUpDown className="w-3.5 h-3.5 dark:text-neutral-400 text-neutral-500" />
-                                                                </div>
-                                                                <span className="dark:text-white text-neutral-900">{label}</span>
-                                                            </button>
-                                                        ))}
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
-                                        Filtreleri Uygula
-                                    </Button>
-                                </div>
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                </div>
-
-                {/* Active Filters */}
-                {(activeFilterCount > 0 || filters.sort !== 'name-asc') && (
-                    <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t dark:border-white/5 border-black/5">
-                        {filters.category && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                                {categoryIcons[filters.category]}
-                                {categoryLabels[filters.category]}
-                                <button onClick={() => { setFilters(prev => ({ ...prev, category: '' })); setTempFilters(prev => ({ ...prev, category: '' })); }} className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                        {filters.rarity && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                                {rarityIcons[filters.rarity]}
-                                {rarityLabels[filters.rarity]}
-                                <button onClick={() => { setFilters(prev => ({ ...prev, rarity: '' })); setTempFilters(prev => ({ ...prev, rarity: '' })); }} className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                        {filters.sort !== 'name-asc' && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                                <ArrowUpDown className="w-3 h-3" />
-                                {sortLabels[filters.sort]}
-                                <button onClick={() => { setFilters(prev => ({ ...prev, sort: 'name-asc' })); setTempFilters(prev => ({ ...prev, sort: 'name-asc' })); }} className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors">
-                                    <X className="w-3 h-3" />
-                                </button>
-                            </span>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* Achievement List */}
-            <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+                    )
+                }
+                footer={<AdminPagination page={page} setPage={setPage} totalCount={filteredAchievements.length} itemsPerPage={ITEMS_PER_PAGE} unitName="başarım" />}
+            >
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-20 gap-3">
-                        <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-                            <Loader2 className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
-                        </div>
-                        <p className="dark:text-neutral-400 text-neutral-500 text-sm">Başarımlar yükleniyor...</p>
-                    </div>
-                ) : filteredAchievements.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 gap-3">
-                        <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-                            <AlertCircle className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
-                        </div>
-                        <div className="text-center">
-                            <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">Başarım bulunamadı</p>
-                            <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">Filtrelerinizi değiştirin veya &apos;Varsayılanları Yükle&apos; butonuna basın</p>
-                        </div>
-                    </div>
+                    <kit.LoadingState text="Başarımlar yükleniyor…" />
+                ) : paginatedAchievements.length === 0 ? (
+                    <kit.EmptyState
+                        icon={Trophy}
+                        title="Başarım bulunamadı"
+                        text={achievements.length === 0 ? 'Varsayılan başarımları yükleyebilir veya yenisini oluşturabilirsiniz.' : 'Filtreleri değiştirin.'}
+                    />
                 ) : (
-                    <>
-                        <ScrollArea className="h-[600px] w-full">
-                            <div className="p-2 space-y-1 min-w-[600px]">
-                                {paginatedAchievements.map((achievement) => (
-                                    <div
-                                        key={achievement.id}
-                                        className={`flex items-center gap-4 p-3 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${achievement.selected ? 'dark:bg-blue-500/10 bg-blue-50' : ''
-                                            }`}
-                                    >
-                                        {/* Checkbox */}
-                                        <button
-                                            onClick={() => handleSelectAchievement(achievement.id)}
-                                            className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${achievement.selected
-                                                ? 'bg-blue-600 border-blue-600'
-                                                : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
-                                                }`}
-                                        >
-                                            {achievement.selected && (
-                                                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                                </svg>
-                                            )}
-                                        </button>
-
-                                        {/* Icon */}
-                                        <div className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${rarityColors[achievement.rarity]}`}>
-                                            <DynamicIcon name={achievement.icon} className="w-5 h-5" />
-                                        </div>
-
-                                        {/* Info */}
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2">
-                                                <h3 className="font-semibold text-sm truncate dark:text-white text-neutral-900">
-                                                    {achievement.name}
-                                                </h3>
-                                                {achievement.isHidden && (
-                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700">
-                                                        <EyeOff className="w-3 h-3" /> Gizli
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <p className="text-xs dark:text-neutral-400 text-neutral-500 truncate mt-0.5">
-                                                {achievement.description}
-                                            </p>
-                                            <div className="flex flex-wrap items-center gap-2 mt-1">
-                                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${categoryColors[achievement.category]}`}>
-                                                    {categoryIcons[achievement.category]}
-                                                    {categoryLabels[achievement.category]}
-                                                </span>
-                                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${rarityColors[achievement.rarity]}`}>
-                                                    {rarityIcons[achievement.rarity]}
-                                                    {rarityLabels[achievement.rarity]}
-                                                </span>
-                                                <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
-                                                    <Star className="w-3 h-3 text-amber-400" />
-                                                    {achievement.points} puan
-                                                </span>
-                                                <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
-                                                    <Users className="w-3 h-3" />
-                                                    {achievement._count?.userAchievements || 0} kullanıcı
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {/* Action Buttons */}
-                                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                                            {/* Quick Airdrop Button */}
-                                            <Button
-                                                variant="default"
-                                                size="sm"
-                                                onClick={() => openGrantModal(achievement.id)}
-                                                className="rounded-xl dark:bg-purple-500/15 bg-purple-100 hover:dark:bg-purple-500/25 hover:bg-purple-200 dark:text-purple-300 text-purple-700 border-2 dark:border-purple-500/20 border-purple-300 hover:scale-105 active:scale-95 active:rounded-3xl transition-all text-xs gap-1.5 px-3 h-8 shadow-xs"
-                                                title="Bu başarımı bir kullanıcıya ata"
-                                            >
-                                                <Crown className="w-3.5 h-3.5" />
-                                                <span className="hidden sm:inline">Ata</span>
-                                            </Button>
-
-                                            {/* Edit */}
-                                            <Button
-                                                variant="default"
-                                                size="sm"
-                                                onClick={() => openEditModal(achievement)}
-                                                className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5 px-3 h-8 text-xs shadow-xs"
-                                            >
-                                                <Pencil className="w-3.5 h-3.5" />
-                                                <span className="hidden sm:inline">Düzenle</span>
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </ScrollArea>
-                        <AdminPagination
-                            page={page}
-                            setPage={setPage}
-                            totalCount={filteredAchievements.length}
-                            itemsPerPage={ITEMS_PER_PAGE}
-                            unitName="başarım"
+                    paginatedAchievements.map((a) => (
+                        <kit.ListRow
+                            key={a.id}
+                            selected={!!a.selected}
+                            onSelect={() => handleSelectAchievement(a.id)}
+                            leading={
+                                <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${a.rarity === 'LEGENDARY' ? 'bg-[#ff9f0a]/12 text-[#c77700] dark:text-[#ffb340]' : 'bg-black/[0.05] text-neutral-600 dark:bg-white/[0.07] dark:text-neutral-300'}`}>
+                                    <DynamicIcon name={a.icon} className="size-5" />
+                                </span>
+                            }
+                            title={<button onClick={() => openEditModal(a)} className="truncate text-left hover:underline">{a.name}</button>}
+                            badges={
+                                <>
+                                    <kit.Pill>{categoryLabels[a.category] ?? a.category}</kit.Pill>
+                                    <kit.Pill tone={rarityTone[a.rarity] ?? 'neutral'}>{rarityLabels[a.rarity] ?? a.rarity}</kit.Pill>
+                                    {a.isHidden && <kit.Pill icon={EyeOff}>Gizli</kit.Pill>}
+                                </>
+                            }
+                            meta={
+                                <>
+                                    <span className="max-w-[380px] truncate">{a.description}</span>
+                                    <span className="flex items-center gap-1"><Star className="size-3" /> {a.points} puan</span>
+                                    <span className="flex items-center gap-1"><Users className="size-3" /> {a._count?.userAchievements || 0}</span>
+                                </>
+                            }
+                            actions={
+                                <>
+                                    <button onClick={() => openGrantModal(a.id)} className={kit.btn.ghost}><Gift className="size-3.5" /> Ver</button>
+                                    <button onClick={() => openEditModal(a)} className={kit.btn.icon} title="Düzenle"><Pencil className="size-4" /></button>
+                                </>
+                            }
                         />
-                    </>
+                    ))
                 )}
-            </div>
+            </kit.ListPanel>
+
+            <kit.BulkBar count={selectedCount} onClear={() => { setSelectAll(false); setAchievements((p) => p.map((a) => ({ ...a, selected: false }))); }}>
+                <button onClick={() => openGrantModal(achievements.filter((a) => a.selected).map((a) => a.id))} className={kit.bulkBtn}><Gift className="size-4" /> Ver</button>
+                <button onClick={handleDeleteSelected} disabled={isDeleteLoading} className={`${kit.bulkBtn} text-red-300`}><Trash2Icon className="size-4" /> Sil</button>
+            </kit.BulkBar>
 
             {/* Add / Edit Achievement Modal */}
             {showModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={closeModal} />
-                    <div className="relative w-full max-w-lg mx-auto dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+                    <div className="relative w-full max-w-lg mx-auto dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
                         <form onSubmit={handleSubmitAchievement} className="flex flex-col max-h-[90vh] overflow-hidden">
                             {/* Modal Header */}
                             <div className="flex items-center justify-between p-6 pb-0 flex-shrink-0">
-                                <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-                                    <Trophy className="w-5 h-5 dark:text-blue-400 text-blue-600" />
+                                <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900 flex items-center gap-2">
+                                    <Trophy className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
                                     {editingId ? 'Başarım Düzenle' : 'Yeni Başarım Oluştur'}
                                 </h2>
                                 <button type="button" onClick={closeModal} className="dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors">
@@ -1243,7 +789,7 @@ export default function AchievementsManagePage() {
 
                             <div className="p-6 space-y-4 flex-1 overflow-y-auto min-h-0">
                                 {/* Preview Card */}
-                                <div className="flex items-center gap-3 p-3 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5">
+                                <div className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${rarityColors[modalForm.rarity]}`}>
                                         <DynamicIcon name={modalForm.icon} className="w-6 h-6" />
                                     </div>
@@ -1251,7 +797,7 @@ export default function AchievementsManagePage() {
                                         <p className="font-semibold dark:text-white text-neutral-900 truncate">{modalForm.name || 'Başarım Adı'}</p>
                                         <p className="text-xs dark:text-neutral-400 text-neutral-500 truncate">{modalForm.description || 'Başarım açıklaması burada yer alır...'}</p>
                                     </div>
-                                    <span className="text-xs font-bold px-2 py-1 rounded-lg bg-amber-500/20 text-amber-500 flex items-center gap-1">
+                                    <span className="text-xs font-semibold px-2 py-1 rounded-lg bg-amber-500/20 text-amber-500 flex items-center gap-1">
                                         +{modalForm.points} XP
                                     </span>
                                 </div>
@@ -1264,7 +810,7 @@ export default function AchievementsManagePage() {
                                         onChange={(e) => setModalForm(prev => ({ ...prev, name: e.target.value }))}
                                         placeholder="Örn: İlk Adım, Kitap Kurdu"
                                         required
-                                        className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
+                                        className="dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
                                     />
                                 </div>
 
@@ -1276,14 +822,14 @@ export default function AchievementsManagePage() {
                                         onChange={(e) => setModalForm(prev => ({ ...prev, description: e.target.value }))}
                                         placeholder="Örn: Kütüphaneden ilk eserini yayınla"
                                         required
-                                        className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
+                                        className="dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
                                     />
                                 </div>
 
                                 {/* Icon Picker */}
                                 <div className="space-y-2">
                                     <Label className="dark:text-neutral-300 text-neutral-700 text-sm">İkon (Lucide)</Label>
-                                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1.5 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5">
+                                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1.5 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                                         {Object.keys(iconMap).map(name => (
                                             <button
                                                 key={name}
@@ -1309,7 +855,7 @@ export default function AchievementsManagePage() {
                                             <button
                                                 type="button"
                                                 onClick={() => { setShowModalCategoryDD(!showModalCategoryDD); setShowModalRarityDD(false); }}
-                                                className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
+                                                className="w-full h-10 rounded-xl bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
                                             >
                                                 <div className={`w-5 h-5 rounded-md flex items-center justify-center ${categoryColors[modalForm.category]}`}>
                                                     {categoryIcons[modalForm.category]}
@@ -1320,7 +866,7 @@ export default function AchievementsManagePage() {
                                             {showModalCategoryDD && (
                                                 <>
                                                     <div className="fixed inset-0 z-[9998]" onClick={() => setShowModalCategoryDD(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-48">
+                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border rounded-xl shadow-2xl overflow-y-auto max-h-48">
                                                         {Object.entries(categoryLabels).map(([key, label]) => (
                                                             <button
                                                                 key={key}
@@ -1347,7 +893,7 @@ export default function AchievementsManagePage() {
                                             <button
                                                 type="button"
                                                 onClick={() => { setShowModalRarityDD(!showModalRarityDD); setShowModalCategoryDD(false); }}
-                                                className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
+                                                className="w-full h-10 rounded-xl bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
                                             >
                                                 <div className={`w-5 h-5 rounded-md flex items-center justify-center ${rarityColors[modalForm.rarity]}`}>
                                                     {rarityIcons[modalForm.rarity]}
@@ -1358,7 +904,7 @@ export default function AchievementsManagePage() {
                                             {showModalRarityDD && (
                                                 <>
                                                     <div className="fixed inset-0 z-[9998]" onClick={() => setShowModalRarityDD(false)} />
-                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-48">
+                                                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border rounded-xl shadow-2xl overflow-y-auto max-h-48">
                                                         {Object.entries(rarityLabels).map(([key, label]) => (
                                                             <button
                                                                 key={key}
@@ -1387,13 +933,13 @@ export default function AchievementsManagePage() {
                                         min={0}
                                         value={modalForm.points}
                                         onChange={(e) => setModalForm(prev => ({ ...prev, points: parseInt(e.target.value) || 0 }))}
-                                        className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
+                                        className="dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
                                     />
                                 </div>
 
                                 {/* Criteria / Kazanma Koşulu */}
-                                <div className="space-y-3 p-3.5 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5">
-                                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                                <div className="space-y-3 p-3.5 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
+                                    <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                                         <Target className="w-4 h-4 text-blue-500" />
                                         Kazanma Koşulu & Tetikleyici
                                     </Label>
@@ -1404,7 +950,7 @@ export default function AchievementsManagePage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => { setShowModalCriteriaDD(!showModalCriteriaDD); setShowModalCategoryDD(false); setShowModalRarityDD(false); }}
-                                                    className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
+                                                    className="w-full h-10 rounded-xl bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-2"
                                                 >
                                                     <Target className="w-3.5 h-3.5 dark:text-neutral-400 text-neutral-500 flex-shrink-0" />
                                                     <span className="truncate">{criteriaTypeLabels[modalForm.criteriaType]}</span>
@@ -1413,7 +959,7 @@ export default function AchievementsManagePage() {
                                                 {showModalCriteriaDD && (
                                                     <>
                                                         <div className="fixed inset-0 z-[9998]" onClick={() => setShowModalCriteriaDD(false)} />
-                                                        <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-56">
+                                                        <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border rounded-xl shadow-2xl overflow-y-auto max-h-56">
                                                             {Object.entries(criteriaTypeLabels).map(([key, label]) => (
                                                                 <button
                                                                     key={key}
@@ -1439,7 +985,7 @@ export default function AchievementsManagePage() {
                                                     min={1}
                                                     value={modalForm.criteriaCount}
                                                     onChange={(e) => setModalForm(prev => ({ ...prev, criteriaCount: parseInt(e.target.value) || 1 }))}
-                                                    className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
+                                                    className="dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
                                                 />
                                             </div>
                                         )}
@@ -1451,7 +997,7 @@ export default function AchievementsManagePage() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setShowSpecialPresetDD(!showSpecialPresetDD)}
-                                                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-xs text-left transition-all flex items-center gap-1"
+                                                        className="w-full h-10 rounded-xl bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 border dark:text-white text-neutral-900 px-3 text-xs text-left transition-all flex items-center gap-1"
                                                     >
                                                         <Sparkles className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                                         <span className="truncate">
@@ -1462,7 +1008,7 @@ export default function AchievementsManagePage() {
                                                     {showSpecialPresetDD && (
                                                         <>
                                                             <div className="fixed inset-0 z-[9998]" onClick={() => setShowSpecialPresetDD(false)} />
-                                                            <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-56">
+                                                            <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-800 bg-white dark:border-white/10 border-black/10 border rounded-xl shadow-2xl overflow-y-auto max-h-56">
                                                                 {specialPresets.map(preset => (
                                                                     <button
                                                                         key={preset.id}
@@ -1494,7 +1040,7 @@ export default function AchievementsManagePage() {
                                 </div>
 
                                 {/* Hidden Toggle */}
-                                <div className="flex items-center gap-4 p-3.5 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5">
+                                <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                                     <button
                                         type="button"
                                         onClick={() => setModalForm(prev => ({ ...prev, isHidden: !prev.isHidden }))}
@@ -1518,10 +1064,10 @@ export default function AchievementsManagePage() {
 
                             {/* Modal Footer */}
                             <div className="p-6 pt-4 flex gap-3 flex-shrink-0 border-t dark:border-white/5 border-black/5">
-                                <Button type="button" variant="default" onClick={closeModal} className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+                                <Button type="button" variant="default" onClick={closeModal} className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border dark:text-white rounded-full active:scale-[0.98] transition-all">
                                     İptal
                                 </Button>
-                                <Button type="submit" disabled={modalSaving} className="flex-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
+                                <Button type="submit" disabled={modalSaving} className="flex-1 bg-blue-600 hover:bg-blue-500 text-white rounded-full active:scale-[0.98] transition-all">
                                     {modalSaving ? (
                                         <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Kaydediliyor...</>
                                     ) : editingId ? 'Güncelle' : 'Oluştur'}
@@ -1536,17 +1082,17 @@ export default function AchievementsManagePage() {
             {showGrantModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => !grantSaving && setShowGrantModal(false)} />
-                    <div className="relative w-full max-w-2xl mx-auto dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+                    <div className="relative w-full max-w-2xl mx-auto dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
                         <form onSubmit={handleBulkGrantSubmit} className="flex flex-col max-h-[85vh] overflow-hidden">
                             {/* Modal Header */}
                             <div className="p-4 pb-3 border-b dark:border-white/10 border-black/10 dark:bg-neutral-900 bg-white flex-shrink-0">
                                 <div className="flex items-center justify-between gap-3">
                                     <div className="flex items-center gap-2.5">
-                                        <div className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center flex-shrink-0">
+                                        <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center flex-shrink-0">
                                             <Crown className="w-4 h-4" />
                                         </div>
                                         <div>
-                                            <h2 className="text-sm font-bold dark:text-white text-neutral-900 flex items-center gap-2">
+                                            <h2 className="text-sm font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
                                                 Toplu Başarım Tanımlama (Airdrop)
                                             </h2>
                                             <p className="text-[10px] dark:text-neutral-400 text-neutral-500">
@@ -1571,7 +1117,7 @@ export default function AchievementsManagePage() {
                                         onClick={() => setGrantStep('achievements')}
                                         className={`px-3 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
                                             grantStep === 'achievements'
-                                                ? 'bg-purple-600 text-white shadow-sm'
+                                                ? 'bg-blue-600 text-white shadow-sm'
                                                 : 'dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10'
                                         }`}
                                     >
@@ -1587,7 +1133,7 @@ export default function AchievementsManagePage() {
                                         onClick={() => setGrantStep('users')}
                                         className={`px-3 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
                                             grantStep === 'users'
-                                                ? 'bg-purple-600 text-white shadow-sm'
+                                                ? 'bg-blue-600 text-white shadow-sm'
                                                 : 'dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10'
                                         }`}
                                     >
@@ -1603,7 +1149,7 @@ export default function AchievementsManagePage() {
                                         onClick={() => setGrantStep('message')}
                                         className={`px-3 py-1 rounded-xl text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
                                             grantStep === 'message'
-                                                ? 'bg-purple-600 text-white shadow-sm'
+                                                ? 'bg-blue-600 text-white shadow-sm'
                                                 : 'dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10'
                                         }`}
                                     >
@@ -1641,7 +1187,7 @@ export default function AchievementsManagePage() {
                                                         placeholder="Başarım ara..."
                                                         value={grantAchievementSearch}
                                                         onChange={(e) => setGrantAchievementSearch(e.target.value)}
-                                                        className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                                                        className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                                                     />
                                                     {grantAchievementSearch && (
                                                         <button
@@ -1660,7 +1206,7 @@ export default function AchievementsManagePage() {
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => handleToggleSelectAllGrantAchievements(filteredIds)}
-                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-purple-500/30 text-purple-500 hover:bg-purple-500/10 font-semibold"
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-blue-500/30 text-blue-500 hover:bg-blue-500/10 font-semibold"
                                                     >
                                                         {isAllSelected ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
                                                         {isAllSelected ? 'Tümünü Bırak' : 'Tümünü Seç'}
@@ -1682,7 +1228,7 @@ export default function AchievementsManagePage() {
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={handleSelectLegendaryGrantAchievements}
-                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-violet-500/30 text-violet-400 hover:bg-violet-500/10 font-semibold"
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-blue-500/30 text-blue-400 hover:bg-blue-500/10 font-semibold"
                                                     >
                                                         <Crown className="w-3 h-3" />
                                                         Efsanevi/Destansı
@@ -1697,7 +1243,7 @@ export default function AchievementsManagePage() {
                                                     onClick={() => setGrantAchievementCategory('')}
                                                     className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all ${
                                                         !grantAchievementCategory
-                                                            ? 'bg-purple-600 text-white'
+                                                            ? 'bg-blue-600 text-white'
                                                             : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
                                                     }`}
                                                 >
@@ -1712,7 +1258,7 @@ export default function AchievementsManagePage() {
                                                             onClick={() => setGrantAchievementCategory(grantAchievementCategory === catKey ? '' : catKey)}
                                                             className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all flex items-center gap-1 whitespace-nowrap ${
                                                                 grantAchievementCategory === catKey
-                                                                    ? 'bg-purple-600 text-white'
+                                                                    ? 'bg-blue-600 text-white'
                                                                     : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
                                                             }`}
                                                         >
@@ -1725,9 +1271,9 @@ export default function AchievementsManagePage() {
 
                                             {/* Selection Counter Bar */}
                                             {selectedGrantAchievementIds.length > 0 && (
-                                                <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs">
+                                                <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="font-bold text-purple-400">
+                                                        <span className="font-semibold text-blue-400">
                                                             {selectedGrantAchievementIds.length} başarım seçildi
                                                         </span>
                                                         <span className="text-[11px] text-amber-400 font-semibold">
@@ -1755,8 +1301,8 @@ export default function AchievementsManagePage() {
                                                                 onClick={() => handleToggleGrantAchievement(achievement.id)}
                                                                 className={`p-2.5 rounded-xl border transition-all cursor-pointer select-none flex items-start gap-2.5 ${
                                                                     isSelected
-                                                                        ? 'dark:bg-purple-500/15 bg-purple-100/70 border-purple-500 ring-1 ring-purple-500/40'
-                                                                        : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:border-purple-500/30'
+                                                                        ? 'dark:bg-blue-500/15 bg-blue-100/70 border-blue-500 ring-1 ring-blue-500/40'
+                                                                        : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:border-blue-500/30'
                                                                 }`}
                                                             >
                                                                 {/* Checkbox */}
@@ -1767,7 +1313,7 @@ export default function AchievementsManagePage() {
                                                                     }}
                                                                     className={`w-4 h-4 rounded flex items-center justify-center transition-all flex-shrink-0 mt-0.5 ${
                                                                         isSelected
-                                                                            ? 'bg-purple-600 text-white'
+                                                                            ? 'bg-blue-600 text-white'
                                                                             : 'border dark:border-white/30 border-black/30'
                                                                     }`}
                                                                 >
@@ -1782,10 +1328,10 @@ export default function AchievementsManagePage() {
                                                                 {/* Details */}
                                                                 <div className="min-w-0 flex-1">
                                                                     <div className="flex items-center justify-between gap-1">
-                                                                        <span className="text-xs font-bold dark:text-white text-neutral-900 truncate">
+                                                                        <span className="text-xs font-semibold dark:text-white text-neutral-900 truncate">
                                                                             {achievement.name}
                                                                         </span>
-                                                                        <span className="text-[10px] font-bold text-amber-400 flex-shrink-0">
+                                                                        <span className="text-[10px] font-semibold text-amber-400 flex-shrink-0">
                                                                             +{achievement.points} XP
                                                                         </span>
                                                                     </div>
@@ -1836,7 +1382,7 @@ export default function AchievementsManagePage() {
                                                         placeholder="Kullanıcı adı veya e-posta..."
                                                         value={grantUserSearch}
                                                         onChange={(e) => setGrantUserSearch(e.target.value)}
-                                                        className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                                                        className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                                                     />
                                                     {grantUserSearch && (
                                                         <button
@@ -1855,7 +1401,7 @@ export default function AchievementsManagePage() {
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={() => handleToggleSelectAllGrantUsers(filteredUserIds)}
-                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-purple-500/30 text-purple-500 hover:bg-purple-500/10 font-semibold"
+                                                        className="rounded-xl text-[11px] h-7.5 px-2.5 gap-1 border-blue-500/30 text-blue-500 hover:bg-blue-500/10 font-semibold"
                                                     >
                                                         {isAllUsersSelected ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
                                                         {isAllUsersSelected ? 'Tümünü Bırak' : 'Tümünü Seç'}
@@ -1892,7 +1438,7 @@ export default function AchievementsManagePage() {
                                                     onClick={() => setGrantUserRoleFilter('ALL')}
                                                     className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all ${
                                                         grantUserRoleFilter === 'ALL'
-                                                            ? 'bg-purple-600 text-white'
+                                                            ? 'bg-blue-600 text-white'
                                                             : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
                                                     }`}
                                                 >
@@ -1903,7 +1449,7 @@ export default function AchievementsManagePage() {
                                                     onClick={() => setGrantUserRoleFilter(grantUserRoleFilter === 'ADMIN' ? 'ALL' : 'ADMIN')}
                                                     className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all flex items-center gap-1 ${
                                                         grantUserRoleFilter === 'ADMIN'
-                                                            ? 'bg-purple-600 text-white'
+                                                            ? 'bg-blue-600 text-white'
                                                             : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
                                                     }`}
                                                 >
@@ -1915,7 +1461,7 @@ export default function AchievementsManagePage() {
                                                     onClick={() => setGrantUserRoleFilter(grantUserRoleFilter === 'VERIFIED' ? 'ALL' : 'VERIFIED')}
                                                     className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold transition-all flex items-center gap-1 ${
                                                         grantUserRoleFilter === 'VERIFIED'
-                                                            ? 'bg-purple-600 text-white'
+                                                            ? 'bg-blue-600 text-white'
                                                             : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-600'
                                                     }`}
                                                 >
@@ -1926,8 +1472,8 @@ export default function AchievementsManagePage() {
 
                                             {/* Users Selection Counter Bar */}
                                             {selectedGrantUserIds.length > 0 && (
-                                                <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs">
-                                                    <span className="font-bold text-purple-400">
+                                                <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs">
+                                                    <span className="font-semibold text-blue-400">
                                                         {selectedGrantUserIds.length} kullanıcı seçildi
                                                     </span>
                                                     <button
@@ -1944,7 +1490,7 @@ export default function AchievementsManagePage() {
                                             <ScrollArea className="h-[310px] w-full pr-1">
                                                 {loadingUsers ? (
                                                     <div className="py-12 text-center text-xs text-neutral-400 flex items-center justify-center gap-2">
-                                                        <Loader2 className="w-4 h-4 animate-spin text-purple-400" />
+                                                        <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
                                                         Kullanıcılar yükleniyor...
                                                     </div>
                                                 ) : filteredGrantUsers.length === 0 ? (
@@ -1961,8 +1507,8 @@ export default function AchievementsManagePage() {
                                                                     onClick={() => handleToggleGrantUser(u.id)}
                                                                     className={`p-2.5 rounded-xl border transition-all cursor-pointer select-none flex items-center gap-2.5 ${
                                                                         isSelected
-                                                                            ? 'dark:bg-purple-500/15 bg-purple-100/70 border-purple-500 ring-1 ring-purple-500/40'
-                                                                            : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:border-purple-500/30'
+                                                                            ? 'dark:bg-blue-500/15 bg-blue-100/70 border-blue-500 ring-1 ring-blue-500/40'
+                                                                            : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 hover:border-blue-500/30'
                                                                     }`}
                                                                 >
                                                                     {/* Checkbox */}
@@ -1973,7 +1519,7 @@ export default function AchievementsManagePage() {
                                                                         }}
                                                                         className={`w-4 h-4 rounded flex items-center justify-center transition-all flex-shrink-0 ${
                                                                             isSelected
-                                                                                ? 'bg-purple-600 text-white'
+                                                                                ? 'bg-blue-600 text-white'
                                                                                 : 'border dark:border-white/30 border-black/30'
                                                                         }`}
                                                                     >
@@ -1981,7 +1527,7 @@ export default function AchievementsManagePage() {
                                                                     </div>
 
                                                                     {/* Avatar */}
-                                                                    <div className="w-7 h-7 rounded-lg overflow-hidden dark:bg-white/10 bg-black/10 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                                                                    <div className="w-7 h-7 rounded-lg overflow-hidden dark:bg-white/10 bg-black/10 flex items-center justify-center font-semibold text-xs flex-shrink-0">
                                                                         {u.image ? (
                                                                             <img src={u.image} alt={u.name || ''} className="w-full h-full object-cover" />
                                                                         ) : (
@@ -1992,11 +1538,11 @@ export default function AchievementsManagePage() {
                                                                     {/* User Info */}
                                                                     <div className="min-w-0 flex-1">
                                                                         <div className="flex items-center gap-1">
-                                                                            <span className="text-xs font-bold dark:text-white text-neutral-900 truncate">
+                                                                            <span className="text-xs font-semibold dark:text-white text-neutral-900 truncate">
                                                                                 {u.name || 'İsimsiz'}
                                                                             </span>
                                                                             {u.isAdmin && (
-                                                                                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-500 font-bold border border-amber-500/30 flex-shrink-0">
+                                                                                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-500 font-semibold border border-amber-500/30 flex-shrink-0">
                                                                                     Admin
                                                                                 </span>
                                                                             )}
@@ -2027,33 +1573,33 @@ export default function AchievementsManagePage() {
                                     return (
                                         <div className="space-y-3.5 flex-1 flex flex-col">
                                             {/* Live Distribution Summary Card */}
-                                            <div className="dark:bg-white/5 bg-black/5 p-3.5 rounded-2xl border dark:border-white/5 border-black/5 space-y-3">
-                                                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400 block">
+                                            <div className="dark:bg-white/[0.04] bg-black/[0.03] p-3.5 rounded-2xl border dark:border-white/5 border-black/5 space-y-3">
+                                                <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-400 block">
                                                     Dağıtım Özeti
                                                 </span>
 
                                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                    <div className="p-2 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] text-center">
                                                         <span className="text-[10px] text-neutral-400 block">Başarım</span>
-                                                        <span className="text-base font-bold dark:text-white text-neutral-900">
+                                                        <span className="text-base font-semibold dark:text-white text-neutral-900">
                                                             {selectedGrantAchievementIds.length}
                                                         </span>
                                                     </div>
-                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                    <div className="p-2 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] text-center">
                                                         <span className="text-[10px] text-neutral-400 block">Kullanıcı</span>
-                                                        <span className="text-base font-bold dark:text-white text-neutral-900">
+                                                        <span className="text-base font-semibold dark:text-white text-neutral-900">
                                                             {selectedGrantUserIds.length}
                                                         </span>
                                                     </div>
-                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                    <div className="p-2 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] text-center">
                                                         <span className="text-[10px] text-neutral-400 block">Kişi Başı XP</span>
-                                                        <span className="text-base font-bold text-amber-400">
+                                                        <span className="text-base font-semibold text-amber-400">
                                                             +{totalXPPerUser} XP
                                                         </span>
                                                     </div>
-                                                    <div className="p-2 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-center">
+                                                    <div className="p-2 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] text-center">
                                                         <span className="text-[10px] text-neutral-400 block">Toplam Dağıtılacak</span>
-                                                        <span className="text-base font-bold text-emerald-400">
+                                                        <span className="text-base font-semibold text-emerald-400">
                                                             +{totalXPPerUser * selectedGrantUserIds.length} XP
                                                         </span>
                                                     </div>
@@ -2061,7 +1607,7 @@ export default function AchievementsManagePage() {
 
                                                 {/* Selected Achievements Chips Preview */}
                                                 <div>
-                                                    <span className="text-[10px] font-bold text-neutral-400 block mb-1.5">
+                                                    <span className="text-[10px] font-semibold text-neutral-400 block mb-1.5">
                                                         Seçili Başarımlar:
                                                     </span>
                                                     <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
@@ -2083,7 +1629,7 @@ export default function AchievementsManagePage() {
 
                                                 {/* Selected Users Chips Preview */}
                                                 <div>
-                                                    <span className="text-[10px] font-bold text-neutral-400 block mb-1.5">
+                                                    <span className="text-[10px] font-semibold text-neutral-400 block mb-1.5">
                                                         Seçili Kullanıcılar:
                                                     </span>
                                                     <div className="flex flex-wrap gap-1 max-h-20 overflow-y-auto">
@@ -2095,7 +1641,7 @@ export default function AchievementsManagePage() {
                                                                     key={u.id}
                                                                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-semibold dark:bg-white/10 bg-black/10 border dark:border-white/10 border-black/10 dark:text-neutral-200 text-neutral-800"
                                                                 >
-                                                                    <div className="w-3.5 h-3.5 rounded-full overflow-hidden flex items-center justify-center font-bold text-[8px] bg-purple-500/30 text-purple-300">
+                                                                    <div className="w-3.5 h-3.5 rounded-full overflow-hidden flex items-center justify-center font-semibold text-[8px] bg-blue-500/30 text-blue-300">
                                                                         {u.image ? (
                                                                             <img src={u.image} alt="" className="w-full h-full object-cover" />
                                                                         ) : (
@@ -2119,7 +1665,7 @@ export default function AchievementsManagePage() {
                                                     placeholder="Örn: Özel topluluk etkinliği ödülü olarak başarımlar profilinize tanımlandı!"
                                                     value={grantCustomMessage}
                                                     onChange={(e) => setGrantCustomMessage(e.target.value)}
-                                                    className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl text-xs h-9"
+                                                    className="dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl text-xs h-9"
                                                 />
 
                                                 {/* Preset suggestions */}
@@ -2157,9 +1703,9 @@ export default function AchievementsManagePage() {
                             {/* Modal Footer */}
                             <div className="p-3 px-4 border-t dark:border-white/10 border-black/10 flex items-center justify-between dark:bg-neutral-900 bg-white gap-2 flex-wrap flex-shrink-0">
                                 <div className="text-[11px] text-neutral-400">
-                                    <span className="font-bold text-purple-400">{selectedGrantAchievementIds.length} Başarım</span>
+                                    <span className="font-semibold text-blue-400">{selectedGrantAchievementIds.length} Başarım</span>
                                     <span> × </span>
-                                    <span className="font-bold text-purple-400">{selectedGrantUserIds.length} Kullanıcı</span>
+                                    <span className="font-semibold text-blue-400">{selectedGrantUserIds.length} Kullanıcı</span>
                                 </div>
 
                                 <div className="flex items-center gap-2 ml-auto">
@@ -2178,7 +1724,7 @@ export default function AchievementsManagePage() {
                                             type="button"
                                             onClick={() => setGrantStep('users')}
                                             disabled={selectedGrantAchievementIds.length === 0}
-                                            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-3 font-semibold gap-1"
+                                            className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-8 px-3 font-semibold gap-1"
                                         >
                                             <span>Kullanıcıları Seç</span>
                                             <ArrowRight className="w-3.5 h-3.5" />
@@ -2190,7 +1736,7 @@ export default function AchievementsManagePage() {
                                             type="button"
                                             onClick={() => setGrantStep('message')}
                                             disabled={selectedGrantUserIds.length === 0}
-                                            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-3 font-semibold gap-1"
+                                            className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-8 px-3 font-semibold gap-1"
                                         >
                                             <span>Özet & Mesaj</span>
                                             <ArrowRight className="w-3.5 h-3.5" />
@@ -2201,7 +1747,7 @@ export default function AchievementsManagePage() {
                                         <Button
                                             type="submit"
                                             disabled={grantSaving || selectedGrantAchievementIds.length === 0 || selectedGrantUserIds.length === 0}
-                                            className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs h-8 px-4 font-bold gap-1.5 shadow-md hover:scale-105 active:scale-95 transition-all"
+                                            className="bg-blue-600 hover:bg-blue-500 text-white rounded-full text-xs h-8 px-4 font-semibold gap-1.5 shadow-md active:scale-[0.97] transition-all"
                                         >
                                             {grantSaving ? (
                                                 <>

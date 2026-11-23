@@ -243,9 +243,9 @@ export function MediaPickerPopover({
             <button
               type="button"
               onClick={() => setActiveTab("gifs")}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === "gifs"
-                  ? "bg-white text-purple-600 shadow-sm dark:bg-neutral-800 dark:text-purple-400"
+                  ? "bg-white text-blue-600 shadow-sm dark:bg-neutral-800 dark:text-blue-400"
                   : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
               }`}
             >
@@ -256,9 +256,9 @@ export function MediaPickerPopover({
             <button
               type="button"
               onClick={() => setActiveTab("stickers")}
-              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+              className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === "stickers"
-                  ? "bg-white text-amber-600 shadow-sm dark:bg-neutral-800 dark:text-amber-400"
+                  ? "bg-white text-neutral-900 shadow-sm dark:bg-white/[0.14] dark:text-white"
                   : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
               }`}
             >
@@ -267,7 +267,7 @@ export function MediaPickerPopover({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-2 px-2 py-1 font-bold text-xs text-purple-600 dark:text-purple-400">
+          <div className="flex items-center gap-2 px-2 py-1 font-semibold text-xs text-blue-600 dark:text-blue-400">
             <Film size={15} />
             <span>GIF Arama & Seçici</span>
           </div>
@@ -298,21 +298,21 @@ export function MediaPickerPopover({
                 setSelectedCategory(null);
               }}
               placeholder="GIF ara... (kitap, alkış, düşünce...)"
-              className="w-full box-border rounded-xl border border-black/10 bg-black/5 py-2 pl-8 pr-3 text-xs outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/5 text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400"
+              className="w-full box-border rounded-xl border border-black/10 bg-black/[0.03] py-2 pl-8 pr-3 text-xs outline-none focus:border-blue-500 dark:border-white/10 dark:bg-white/[0.04] text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400"
             />
           </div>
 
           {/* Custom Saved GIFs Section */}
           {!searchQuery.trim() && !selectedCategory && customGifs.length > 0 && (
             <div className="mb-2.5 border-b border-black/5 dark:border-white/10 pb-2.5 shrink-0 w-full max-w-full min-w-0">
-              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-neutral-400">
                 Kaydedilen GIF&apos;lerim ({customGifs.length})
               </p>
               <div className="grid grid-cols-3 gap-2 max-h-28 sm:max-h-32 overflow-y-auto pr-1 w-full max-w-full min-w-0">
                 {customGifs.map((gif) => (
                   <div
                     key={gif.id}
-                    className="group relative flex h-20 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-95 transition-all dark:bg-white/5 cursor-pointer min-w-0"
+                    className="group relative flex h-20 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-[0.97] transition-all dark:bg-white/5 cursor-pointer min-w-0"
                     onClick={() => onSelectGif(gif.url)}
                   >
                     <img
@@ -330,7 +330,7 @@ export function MediaPickerPopover({
                       <Trash2 size={10} />
                     </button>
                     <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <span className="rounded-md bg-purple-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                      <span className="rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
                         Gönder
                       </span>
                     </div>
@@ -350,9 +350,9 @@ export function MediaPickerPopover({
                   setSelectedCategory(selectedCategory === cat.id ? null : cat.id);
                   setSearchQuery("");
                 }}
-                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
+                className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                   selectedCategory === cat.id
-                    ? "bg-purple-600 text-white shadow-sm"
+                    ? "bg-blue-600 text-white shadow-sm"
                     : "bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
                 }`}
               >
@@ -365,7 +365,7 @@ export function MediaPickerPopover({
           <div className="grid h-64 sm:h-56 grid-cols-3 gap-2 overflow-y-auto pr-1 w-full max-w-full min-w-0">
             {loadingGifs ? (
               <div className="col-span-3 flex h-full items-center justify-center py-10">
-                <Loader2 size={24} className="animate-spin text-purple-500" />
+                <Loader2 size={24} className="animate-spin text-blue-500" />
               </div>
             ) : gifs.length > 0 ? (
               gifs.map((gif) => (
@@ -373,7 +373,7 @@ export function MediaPickerPopover({
                   key={gif.id}
                   type="button"
                   onClick={() => onSelectGif(gif.url)}
-                  className="group relative flex h-24 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-95 transition-all dark:bg-white/5 min-w-0"
+                  className="group relative flex h-24 w-full overflow-hidden rounded-lg bg-black/5 hover:opacity-90 active:scale-[0.97] transition-all dark:bg-white/5 min-w-0"
                 >
                   <img
                     src={gif.previewUrl || gif.url}
@@ -382,7 +382,7 @@ export function MediaPickerPopover({
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <span className="rounded-md bg-purple-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow">
+                    <span className="rounded-md bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white shadow">
                       Gönder
                     </span>
                   </div>
@@ -399,7 +399,7 @@ export function MediaPickerPopover({
           {/* GIPHY Attribution */}
           <div className="mt-2 flex items-center justify-between border-t border-black/5 dark:border-white/10 pt-1.5 px-0.5 text-[10px] text-neutral-400 shrink-0 w-full max-w-full min-w-0">
             <span>GIF Arama & Trendler</span>
-            <span className="font-black tracking-wider uppercase text-purple-500/80">Powered by GIPHY</span>
+            <span className="font-semibold tracking-wider uppercase text-blue-500/80">Powered by GIPHY</span>
           </div>
         </div>
       )}
@@ -414,7 +414,7 @@ export function MediaPickerPopover({
               onClose();
               onOpenStickerMaker?.();
             }}
-            className="mb-2.5 flex w-full items-center justify-center gap-2 rounded-xl bg-black/5 py-2 px-3 text-xs font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10 transition-colors active:scale-95 shrink-0"
+            className="mb-2.5 flex w-full items-center justify-center gap-2 rounded-xl bg-black/5 py-2 px-3 text-xs font-semibold text-neutral-700 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10 transition-colors active:scale-[0.97] shrink-0"
           >
             <Plus size={14} />
             <span>Çıkartma Oluştur</span>
@@ -425,7 +425,7 @@ export function MediaPickerPopover({
             {/* Custom User Stickers */}
             {customStickers.length > 0 && (
               <div className="w-full min-w-0">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-neutral-400">
                   Özel Çıkartmalarım ({customStickers.length})
                 </p>
                 <div className="grid grid-cols-4 gap-2 w-full min-w-0">
@@ -456,7 +456,7 @@ export function MediaPickerPopover({
 
             {/* Curated Pre-made Stickers */}
             <div className="w-full min-w-0">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-neutral-400">
                 Edebi Çıkartmalar
               </p>
               <div className="grid grid-cols-4 gap-2 w-full min-w-0">
@@ -465,7 +465,7 @@ export function MediaPickerPopover({
                     key={sticker.id}
                     type="button"
                     onClick={() => onSelectSticker?.(sticker.url, sticker.name)}
-                    className="flex aspect-square items-center justify-center rounded-2xl border border-black/5 bg-black/5 p-1.5 hover:scale-105 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 active:scale-95 transition-all min-w-0"
+                    className="flex aspect-square items-center justify-center rounded-2xl border border-black/5 bg-black/5 p-1.5 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 active:scale-[0.97] transition-all min-w-0"
                   >
                     <img
                       src={sticker.url}
@@ -490,8 +490,7 @@ export function MediaPickerPopover({
       {/* Mobile only backdrop */}
       {isMobileScreen && (
         <div
-          style={{ zIndex: 100001 }}
-          className="fixed inset-0 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
+          className="fixed inset-0 z-[100001] bg-black/70 backdrop-blur-xs animate-in fade-in duration-150"
           onClick={onClose}
         />
       )}
@@ -499,10 +498,9 @@ export function MediaPickerPopover({
       {/* Popover Card: Floating dropdown on PC, Bottom sheet on mobile */}
       <div
         ref={popoverRef}
-        style={{ zIndex: 100002 }}
-        className={`fixed overflow-hidden border border-black/10 bg-white shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0c0d14]/98 flex flex-col box-border animate-in fade-in zoom-in-95 duration-150 ${
+        className={`fixed z-[100002] overflow-hidden border border-black/10 bg-white shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0c0d14]/98 flex flex-col box-border animate-in fade-in zoom-in-95 duration-150 ${
           isMobileScreen
-            ? "inset-x-3 bottom-3 max-h-[82vh] rounded-3xl slide-in-from-bottom-4"
+            ? "inset-x-3 bottom-3 max-h-[82vh] rounded-[24px] slide-in-from-bottom-4"
             : "bottom-24 right-7 sm:right-8 w-[22rem] max-h-[27rem] rounded-2xl slide-in-from-bottom-2 shadow-2xl ring-1 ring-black/5 dark:ring-white/10"
         }`}
       >

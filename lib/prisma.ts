@@ -26,6 +26,8 @@ const ALLOWED_MODELS_FOR_RESTRICTED = [
   "analyticsevent",
   "contact",
   "contactmessage",
+  "apiusage",
+  "apirequestlog",
 ];
 
 export const prisma = basePrisma.$extends({

@@ -1,6 +1,8 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useEffect, useCallback, useMemo } from "react";
+import * as kit from "@/components/admin/list-kit";
 import BackButton from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -282,7 +284,7 @@ export default function RateLimitsManagePage() {
 
   // Reset to factory defaults
   const handleResetDefaults = async () => {
-    if (!confirm("Tüm hız sınırı kurallarını fabrika ayarlarına döndürmek istediğinize emin misiniz?")) return;
+    if (!(await islandConfirm("Tüm hız sınırı kurallarını fabrika ayarlarına döndürmek istediğinize emin misiniz?"))) return;
     setResetting(true);
     try {
       const res = await fetch("/api/admin/rate-limits/reset-defaults", { method: "POST" });
@@ -471,8 +473,8 @@ export default function RateLimitsManagePage() {
     });
   };
 
-  const handleDeleteCustomRule = (ruleId: string) => {
-    if (!confirm("Bu özel kuralı silmek istediğinize emin misiniz?")) return;
+  const handleDeleteCustomRule = async (ruleId: string) => {
+    if (!(await islandConfirm("Bu özel kuralı silmek istediğinize emin misiniz?"))) return;
     setSettings((prev) => ({
       ...prev,
       customRules: (prev.customRules || []).filter((r) => r.id !== ruleId),
@@ -530,315 +532,114 @@ export default function RateLimitsManagePage() {
     });
   }, [rules, searchQuery, categoryFilter]);
 
+  const rlSwitch = (on: boolean, onClick: () => void, label: string) => (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onClick}
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${on ? 'bg-[#30d158]' : 'bg-neutral-300 dark:bg-white/20'}`}
+    >
+      <span className={`absolute top-[2px] size-[27px] rounded-full bg-white shadow transition-[left] duration-300 ${on ? 'left-[22px]' : 'left-[2px]'}`} />
+    </button>
+  );
+
   return (
-    <div className="space-y-6">
-      {/* 1. Header (Exact Match with Badges & Clubs Management) */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-                Hız Sınırı (Rate Limit) Yönetimi
-              </h1>
-              {hasUnsavedChanges && (
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full dark:bg-amber-500/20 bg-amber-100 dark:text-amber-400 text-amber-700 border dark:border-amber-500/30 border-amber-300 animate-pulse">
-                  Değişiklikler Kaydedilmedi
-                </span>
-              )}
-            </div>
-            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
-              Merkezi API koruma kalkanı, istek kotaları, beyaz listeler ve anlık ihlal denetimi
-            </p>
-          </div>
-        </div>
-
-        {/* Top Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => fetchData()}
-            disabled={loading}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-            title="Verileri Yenile"
-          >
-            <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-            Yenile
-          </Button>
-
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleFlush}
-            disabled={flushing}
-            className="dark:bg-orange-500/15 bg-orange-100 dark:border-orange-500/30 border-orange-200 border-2 dark:text-orange-400 text-orange-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl font-medium"
-            title="Tüm geçici IP sayaçlarını sıfırla"
-          >
-            <Flame className={`w-4 h-4 mr-2 ${flushing ? "animate-bounce" : ""}`} />
-            Havuzu Sıfırla
-          </Button>
-
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleResetDefaults}
-            disabled={resetting}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-            title="Fabrika Ayarlarına Dön"
-          >
-            <RotateCcw className="w-4 h-4 mr-2" />
-            Varsayılana Dön
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={handleSave}
-            disabled={saving || (!hasUnsavedChanges && !saving)}
-            className={`hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl font-semibold shadow-md ${
-              hasUnsavedChanges
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white animate-pulse"
-                : "bg-blue-600 hover:bg-blue-700 text-white"
-            }`}
-          >
-            <Save className={`w-4 h-4 mr-2 ${saving ? "animate-spin" : ""}`} />
-            {saving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
-          </Button>
-        </div>
-      </div>
-
-      {/* 2. Stats (Signature Glassmorphic Gradient 4-Grid) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Sistem Kalkanı */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className={`absolute inset-0 bg-gradient-to-br ${
-              settings.enabled
-                ? "dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100"
-                : "dark:from-rose-500/20 dark:via-red-500/10 dark:to-transparent from-rose-200 to-red-100"
-            }`}
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-12 h-12 rounded-2xl backdrop-blur flex items-center justify-center shadow-inner ${
-                  settings.enabled ? "bg-green-500/20" : "bg-rose-500/20"
-                }`}
-              >
-                {settings.enabled ? (
-                  <ShieldCheck className="w-6 h-6 dark:text-green-200 text-green-700" />
-                ) : (
-                  <ShieldOff className="w-6 h-6 dark:text-rose-200 text-rose-700" />
-                )}
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Sistem Kalkanı</div>
-                <div className="text-xl font-bold dark:text-white text-neutral-900">
-                  {settings.enabled ? "Koruma Aktif" : "Devre Dışı"}
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleToggleMaster}
-              className={`w-12 h-7 flex items-center rounded-full p-1 cursor-pointer transition-colors shadow-inner ${
-                settings.enabled ? "bg-emerald-500" : "bg-neutral-500"
-              }`}
-              title={settings.enabled ? "Hız Sınırını Kapat" : "Hız Sınırını Aç"}
-            >
-              <div
-                className={`bg-white w-5 h-5 rounded-full shadow-md transform transition-transform ${
-                  settings.enabled ? "translate-x-5" : "translate-x-0"
-                }`}
-              />
-            </button>
-          </div>
-        </div>
-
-        {/* Card 2: Çalışma Modu */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100"
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Radio className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Çalışma Modu</div>
-                <div className="text-xl font-bold dark:text-white text-neutral-900">
-                  {settings.mode === "enforce" ? "Engelleme (429)" : "İzleme (Dry-Run)"}
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleModeChange(settings.mode === "enforce" ? "monitor_only" : "enforce")}
-              className="text-xs font-semibold dark:bg-white/10 bg-black/10 hover:dark:bg-white/20 hover:bg-black/20 px-3 py-1.5 rounded-xl transition-all"
-            >
-              Değiştir
-            </button>
-          </div>
-        </div>
-
-        {/* Card 3: Bellek Havuzu */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100"
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Activity className="w-6 h-6 dark:text-violet-200 text-violet-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">İzlenen İstemci</div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">
-                  {stats?.activeTrackedKeys || 0}
-                </div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                {stats?.totalAllowed || 0}
-              </div>
-              <div className="text-[11px] dark:text-neutral-400 text-neutral-500">İzin Verilen</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Güvenlik Dengesi */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100"
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <ShieldAlert className="w-6 h-6 dark:text-amber-200 text-amber-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Gerçek Engellenen (429/403)</div>
-                <div className="text-2xl font-semibold text-rose-500">
-                  {stats?.totalBlocked || 0}
-                </div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-xs font-semibold text-rose-500 flex items-center justify-end gap-1">
-                <Bot className="w-3.5 h-3.5" />
-                {stats?.totalBotsBlocked || 0}
-              </div>
-              <div className="text-[11px] dark:text-neutral-400 text-neutral-500">Bot / CLI Engeli</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bot & Curl Protection Quick Control Bar */}
-      <div className="rounded-3xl border-2 dark:border-amber-500/20 border-amber-300/70 dark:bg-amber-500/5 bg-amber-50/60 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 backdrop-blur-xl">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0 shadow-inner">
-            <Bot className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-sm font-bold dark:text-white text-neutral-900 flex items-center gap-2">
-              Dış CLI & Otomatik İstek Kalkanı (curl, python, bot)
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                  settings.blockAutomatedWrites !== false
-                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                    : "bg-neutral-500/20 text-neutral-600 dark:text-neutral-400 border border-neutral-500/30"
-                }`}
-              >
-                {settings.blockAutomatedWrites !== false ? "Sıkı Yazma Kalkanı Aktif" : "Yalnızca Hız Sınırı"}
-              </span>
-            </div>
-            <p className="text-xs dark:text-neutral-400 text-neutral-600 mt-1 leading-relaxed">
-              Dışarıdan doğrudan curl, python veya script ile atılan oturumsuz veri değiştirme (POST/PUT/DELETE/PATCH) istekleri engellenir. Okuma istekleri dakikada maks 15 ile sınırlandırılır. Normal kullanıcıların hız kotaları botlardan izole edilir.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={handleToggleBotProtection}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-semibold transition-all hover:scale-105 active:scale-95 whitespace-nowrap shrink-0 shadow-md ${
-            settings.blockAutomatedWrites !== false
-              ? "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-500/20"
-              : "bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300"
-          }`}
-        >
-          {settings.blockAutomatedWrites !== false ? "Yazma Korumasını Gevşet" : "Sıkı Korumayı Aç"}
+    <div className="space-y-5">
+      <kit.ListHeader title="Hız Limitleri" description="API koruma kalkanı: istek kotaları, beyaz liste ve canlı ihlal kayıtları." onRefresh={() => fetchData()} refreshing={loading}>
+        <button onClick={handleFlush} disabled={flushing} className={kit.btn.secondary} title="Tüm geçici IP sayaçlarını sıfırla">
+          <Flame className="size-4" /> Sayaçları sıfırla
         </button>
-      </div>
+        <button onClick={handleResetDefaults} disabled={resetting} className={kit.btn.ghost}>
+          <RotateCcw className="size-4" /> Varsayılanlar
+        </button>
+      </kit.ListHeader>
 
-      {/* 3. Navigation Tabs (Clean Pill Bar) */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-2.5">
-        <div className="flex items-center gap-2 overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab("rules")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap hover:scale-105 active:scale-95 active:rounded-3xl ${
-              activeTab === "rules"
-                ? "bg-blue-600 text-white shadow-md shadow-blue-500/25"
-                : "dark:text-neutral-400 text-neutral-600 hover:dark:text-white hover:text-neutral-900 hover:dark:bg-white/5 hover:bg-black/5"
-            }`}
-          >
-            <Sliders className="w-4 h-4" />
-            API Kuralları & Limitler ({rules.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("whitelist")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap hover:scale-105 active:scale-95 active:rounded-3xl ${
-              activeTab === "whitelist"
-                ? "bg-blue-600 text-white shadow-md shadow-blue-500/25"
-                : "dark:text-neutral-400 text-neutral-600 hover:dark:text-white hover:text-neutral-900 hover:dark:bg-white/5 hover:bg-black/5"
-            }`}
-          >
-            <Globe className="w-4 h-4" />
-            Beyaz Liste & İstisnalar ({(settings.whitelistedIps?.length || 0) + (settings.whitelistedPaths?.length || 0)})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("logs")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap hover:scale-105 active:scale-95 active:rounded-3xl ${
-              activeTab === "logs"
-                ? "bg-blue-600 text-white shadow-md shadow-blue-500/25"
-                : "dark:text-neutral-400 text-neutral-600 hover:dark:text-white hover:text-neutral-900 hover:dark:bg-white/5 hover:bg-black/5"
-            }`}
-          >
-            <Ban className="w-4 h-4" />
-            Canlı İhlal Günlüğü ({stats?.recentBlocked?.length || 0})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("simulator")}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-semibold text-xs sm:text-sm transition-all whitespace-nowrap hover:scale-105 active:scale-95 active:rounded-3xl ${
-              activeTab === "simulator"
-                ? "bg-blue-600 text-white shadow-md shadow-blue-500/25"
-                : "dark:text-neutral-400 text-neutral-600 hover:dark:text-white hover:text-neutral-900 hover:dark:bg-white/5 hover:bg-black/5"
-            }`}
-          >
-            <Zap className="w-4 h-4" />
-            Canlı Test & Simülatör
-          </button>
+      {/* Ana ayarlar: iOS ayar listesi */}
+      <div className="overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+        <div className="flex items-center gap-3.5 px-5 py-4">
+          <span className={`flex size-9 shrink-0 items-center justify-center rounded-full ${settings.enabled ? 'bg-[#30d158]/15 text-[#1f8f47] dark:text-[#4cc98f]' : 'bg-red-500/10 text-red-600 dark:text-red-400'}`}>
+            {settings.enabled ? <ShieldCheck className="size-[18px]" /> : <ShieldOff className="size-[18px]" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-medium">Koruma kalkanı</p>
+            <p className="text-[12.5px] text-neutral-500">{settings.enabled ? 'Tüm API istekleri kurallara göre denetleniyor.' : 'Kapalı — istekler sınırlanmıyor.'}</p>
+          </div>
+          {rlSwitch(settings.enabled, handleToggleMaster, 'Koruma kalkanı')}
+        </div>
+        <div className="flex flex-col gap-3 border-t border-black/[0.05] px-5 py-4 dark:border-white/[0.06] sm:flex-row sm:items-center">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 dark:bg-white/[0.07]">
+            <Radio className="size-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-medium">Çalışma modu</p>
+            <p className="text-[12.5px] text-neutral-500">
+              {settings.mode === 'enforce' ? 'Sınırı aşan istekler 429 ile reddedilir.' : 'Yalnızca kaydedilir, hiçbir istek engellenmez (deneme).'}
+            </p>
+          </div>
+          <kit.Segmented
+            layoutId="rl-mode"
+            value={settings.mode}
+            onChange={(v) => handleModeChange(v as 'enforce' | 'monitor_only')}
+            options={[
+              { value: 'enforce', label: 'Engelle' },
+              { value: 'monitor_only', label: 'Yalnızca izle' },
+            ]}
+          />
+        </div>
+        <div className="flex items-center gap-3.5 border-t border-black/[0.05] px-5 py-4 dark:border-white/[0.06]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 dark:bg-white/[0.07]">
+            <Bot className="size-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-medium">Bot ve betik koruması</p>
+            <p className="text-[12.5px] text-neutral-500">Oturumsuz curl / python gibi araçlardan gelen yazma istekleri engellenir; okuma dakikada 15 ile sınırlanır.</p>
+          </div>
+          {rlSwitch(settings.blockAutomatedWrites !== false, handleToggleBotProtection, 'Bot ve betik koruması')}
         </div>
       </div>
+
+      <kit.StatStrip
+        items={[
+          { label: 'İzlenen istemci', value: stats?.activeTrackedKeys || 0, icon: Activity },
+          { label: 'İzin verilen', value: stats?.totalAllowed || 0, icon: ShieldCheck, tone: 'good' },
+          { label: 'Engellenen', value: stats?.totalBlocked || 0, icon: ShieldAlert, tone: (stats?.totalBlocked || 0) > 0 ? 'warn' : 'default' },
+          { label: 'Bot engeli', value: stats?.totalBotsBlocked || 0, icon: Bot },
+        ]}
+      />
+
+      <div className="no-scrollbar -mx-4 overflow-x-auto px-4">
+        <kit.Segmented
+          layoutId="rl-tabs"
+          value={activeTab}
+          onChange={(v) => setActiveTab(v as typeof activeTab)}
+          options={[
+            { value: 'rules', label: `Kurallar (${rules.length})` },
+            { value: 'whitelist', label: `Beyaz liste (${(settings.whitelistedIps?.length || 0) + (settings.whitelistedPaths?.length || 0)})` },
+            { value: 'logs', label: `İhlaller (${stats?.recentBlocked?.length || 0})` },
+            { value: 'simulator', label: 'Test' },
+          ]}
+        />
+      </div>
+
+      {/* Kaydedilmemiş değişiklik çubuğu */}
+      {hasUnsavedChanges && (
+        <div className="sticky bottom-[8.75rem] z-30 flex items-center justify-between gap-3 rounded-full border border-black/[0.08] bg-white/85 py-2 pl-5 pr-2 shadow-[0_18px_50px_-20px_rgb(0_0_0/0.35)] backdrop-blur-xl dark:border-white/10 dark:bg-neutral-900/85 lg:bottom-4">
+          <span className="flex items-center gap-2 text-[13.5px] font-medium">
+            <span className="size-2 rounded-full bg-[#ff9f0a]" /> Kaydedilmemiş değişiklikler var
+          </span>
+          <button onClick={handleSave} disabled={saving} className={kit.btn.primary}>
+            <Save className="size-4" /> {saving ? 'Kaydediliyor…' : 'Kaydet'}
+          </button>
+        </div>
+      )}
 
       {/* 4. TAB 1: RULES MANAGEMENT */}
       {activeTab === "rules" && (
         <div className="space-y-4">
           {/* Search & Filter Bar */}
-          <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
+          <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-4">
             <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
               <div className="relative flex-1 w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
@@ -846,7 +647,7 @@ export default function RateLimitsManagePage() {
                   placeholder="Kural adı, rota veya kimlik ile ara..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
+                  className="pl-10 dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
                 />
                 {searchQuery && (
                   <button
@@ -889,7 +690,7 @@ export default function RateLimitsManagePage() {
                 <Button
                   size="sm"
                   onClick={() => setIsCustomRuleModalOpen(true)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold gap-1.5 shadow-sm hover:scale-105 active:scale-95 transition-all"
+                  className="bg-blue-600 hover:bg-blue-500 text-white rounded-full text-xs font-semibold gap-1.5 shadow-sm active:scale-[0.97] transition-all"
                 >
                   <Plus className="w-4 h-4" />
                   Özel Kural Ekle
@@ -906,7 +707,7 @@ export default function RateLimitsManagePage() {
               return (
                 <div
                   key={rule.id}
-                  className={`rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6 hover:border-blue-500/30 transition-all ${
+                  className={`rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] backdrop-blur-2xl p-6 hover:border-blue-500/30 transition-all ${
                     !rule.enabled ? "opacity-60 border-dashed" : ""
                   }`}
                 >
@@ -931,7 +732,7 @@ export default function RateLimitsManagePage() {
 
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-bold text-base dark:text-white text-neutral-900">
+                          <h3 className="font-semibold text-base dark:text-white text-neutral-900">
                             {rule.name}
                           </h3>
                           <span className="font-mono text-xs dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-600 px-2 py-0.5 rounded-lg border dark:border-white/5 border-black/5">
@@ -945,7 +746,7 @@ export default function RateLimitsManagePage() {
                           )}
 
                           {rule.isCustom && (
-                            <span className="text-[11px] font-semibold dark:bg-purple-500/15 bg-purple-50 dark:text-purple-400 text-purple-700 border dark:border-purple-500/20 border-purple-200 px-2 py-0.5 rounded-full">
+                            <span className="text-[11px] font-semibold dark:bg-blue-500/15 bg-blue-50 dark:text-blue-400 text-blue-700 border dark:border-blue-500/20 border-blue-200 px-2 py-0.5 rounded-full">
                               Özel Kural
                             </span>
                           )}
@@ -971,7 +772,7 @@ export default function RateLimitsManagePage() {
                       {rule.methods.map((m) => (
                         <span
                           key={m}
-                          className="px-2 py-0.5 rounded-lg text-[10px] font-bold dark:bg-white/10 bg-black/10 dark:text-neutral-300 text-neutral-700"
+                          className="px-2 py-0.5 rounded-lg text-[10px] font-semibold dark:bg-white/10 bg-black/10 dark:text-neutral-300 text-neutral-700"
                         >
                           {m}
                         </span>
@@ -1013,7 +814,7 @@ export default function RateLimitsManagePage() {
                         max={2000}
                         value={rule.maxRequests}
                         onChange={(e) => handleRuleFieldChange(rule.id, "maxRequests", e.target.value)}
-                        className="h-9 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl font-semibold"
+                        className="h-9 dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl font-semibold"
                       />
                       <span className="text-[11px] text-neutral-400 mt-1 block">Pencere başına tavan istek</span>
                     </div>
@@ -1028,7 +829,7 @@ export default function RateLimitsManagePage() {
                         max={86400}
                         value={rule.windowSeconds}
                         onChange={(e) => handleRuleFieldChange(rule.id, "windowSeconds", e.target.value)}
-                        className="h-9 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl font-semibold"
+                        className="h-9 dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl font-semibold"
                       />
                       <span className="text-[11px] text-neutral-400 mt-1 block">Sayacın sıfırlanma süresi</span>
                     </div>
@@ -1043,7 +844,7 @@ export default function RateLimitsManagePage() {
                         step={50}
                         value={rule.minIntervalMs || 0}
                         onChange={(e) => handleRuleFieldChange(rule.id, "minIntervalMs", e.target.value)}
-                        className="h-9 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl font-semibold"
+                        className="h-9 dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl font-semibold"
                       />
                       <span className="text-[11px] text-neutral-400 mt-1 block">Spam önleme kalkanı (0 = serbest)</span>
                     </div>
@@ -1055,7 +856,7 @@ export default function RateLimitsManagePage() {
                       <Input
                         value={rule.errorMessage}
                         onChange={(e) => handleRuleFieldChange(rule.id, "errorMessage", e.target.value)}
-                        className="h-9 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl"
+                        className="h-9 dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl"
                       />
                       <span className="text-[11px] text-neutral-400 mt-1 block">429 anında kullanıcıya dönen metin</span>
                     </div>
@@ -1071,10 +872,10 @@ export default function RateLimitsManagePage() {
       {activeTab === "whitelist" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* IP Whitelist Card */}
-          <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6 space-y-4">
+          <div className="rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] backdrop-blur-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b dark:border-white/5 border-black/5">
               <div>
-                <h3 className="font-bold text-base dark:text-white text-neutral-900 flex items-center gap-2">
+                <h3 className="font-semibold text-base dark:text-white text-neutral-900 flex items-center gap-2">
                   <Globe className="w-4 h-4 text-blue-500" />
                   IP Adresi Beyaz Listesi
                 </h3>
@@ -1093,13 +894,13 @@ export default function RateLimitsManagePage() {
                 value={newIpInput}
                 onChange={(e) => setNewIpInput(e.target.value)}
                 placeholder="Örn: 192.168.1.50 veya 88.240.x.x"
-                className="h-9 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl font-mono"
+                className="h-9 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl font-mono"
                 onKeyDown={(e) => e.key === "Enter" && handleAddWhitelistIp()}
               />
               <Button
                 size="sm"
                 onClick={() => handleAddWhitelistIp()}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-9 px-4 font-semibold gap-1.5 shadow-sm"
+                className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-9 px-4 font-semibold gap-1.5 shadow-sm"
               >
                 <Plus className="w-4 h-4" /> Ekle
               </Button>
@@ -1126,7 +927,7 @@ export default function RateLimitsManagePage() {
                   key={ip}
                   className="flex items-center justify-between p-3 rounded-2xl dark:bg-white/[0.03] bg-black/[0.03] border dark:border-white/5 border-black/5 text-xs hover:border-blue-500/30 transition-all"
                 >
-                  <span className="font-mono font-bold dark:text-neutral-200 text-neutral-800">
+                  <span className="font-mono font-semibold dark:text-neutral-200 text-neutral-800">
                     {ip}
                   </span>
                   <button
@@ -1149,10 +950,10 @@ export default function RateLimitsManagePage() {
           </div>
 
           {/* Rota (Path) Whitelist Card */}
-          <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6 space-y-4">
+          <div className="rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] backdrop-blur-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b dark:border-white/5 border-black/5">
               <div>
-                <h3 className="font-bold text-base dark:text-white text-neutral-900 flex items-center gap-2">
+                <h3 className="font-semibold text-base dark:text-white text-neutral-900 flex items-center gap-2">
                   <Layers className="w-4 h-4 text-emerald-500" />
                   Rota (Path) Beyaz Listesi
                 </h3>
@@ -1171,13 +972,13 @@ export default function RateLimitsManagePage() {
                 value={newPathInput}
                 onChange={(e) => setNewPathInput(e.target.value)}
                 placeholder="Örn: /api/health veya /api/public"
-                className="h-9 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl font-mono"
+                className="h-9 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl font-mono"
                 onKeyDown={(e) => e.key === "Enter" && handleAddWhitelistPath()}
               />
               <Button
                 size="sm"
                 onClick={() => handleAddWhitelistPath()}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-9 px-4 font-semibold gap-1.5 shadow-sm"
+                className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-9 px-4 font-semibold gap-1.5 shadow-sm"
               >
                 <Plus className="w-4 h-4" /> Ekle
               </Button>
@@ -1211,7 +1012,7 @@ export default function RateLimitsManagePage() {
                   key={p}
                   className="flex items-center justify-between p-3 rounded-2xl dark:bg-white/[0.03] bg-black/[0.03] border dark:border-white/5 border-black/5 text-xs hover:border-emerald-500/30 transition-all"
                 >
-                  <span className="font-mono font-bold dark:text-neutral-200 text-neutral-800">
+                  <span className="font-mono font-semibold dark:text-neutral-200 text-neutral-800">
                     {p}
                   </span>
                   <button
@@ -1237,10 +1038,10 @@ export default function RateLimitsManagePage() {
 
       {/* 6. TAB 3: LIVE VIOLATION LOGS */}
       {activeTab === "logs" && (
-        <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6 space-y-4">
+        <div className="rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] backdrop-blur-2xl p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b dark:border-white/5 border-black/5">
             <div>
-              <h3 className="font-bold text-base dark:text-white text-neutral-900 flex items-center gap-2">
+              <h3 className="font-semibold text-base dark:text-white text-neutral-900 flex items-center gap-2">
                 <Ban className="w-4 h-4 text-rose-500" />
                 Canlı Hız Sınırı İhlal Günlüğü
               </h3>
@@ -1254,7 +1055,7 @@ export default function RateLimitsManagePage() {
                 variant="default"
                 size="sm"
                 onClick={() => fetchData(true)}
-                className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl text-xs h-8 px-3"
+                className="bg-black/[0.05] dark:bg-white/[0.08] text-neutral-800 dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.12] active:scale-[0.97] transition-all rounded-full text-xs h-8 px-3"
               >
                 <RefreshCw className="w-3.5 h-3.5 mr-1.5" /> Güncelle
               </Button>
@@ -1281,7 +1082,7 @@ export default function RateLimitsManagePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b dark:border-white/10 border-black/10 dark:text-neutral-400 text-neutral-500 uppercase tracking-wider font-semibold">
+                <tr className="border-b dark:border-white/10 border-black/10 dark:text-neutral-400 text-neutral-500 uppercase tracking-[0.06em] font-semibold">
                   <th className="py-3 px-3">Zaman</th>
                   <th className="py-3 px-3">İstemci IP</th>
                   <th className="py-3 px-3">Metot</th>
@@ -1299,21 +1100,21 @@ export default function RateLimitsManagePage() {
                     return (
                       <tr key={ev.id} className="dark:hover:bg-white/[0.02] hover:bg-black/[0.02] transition-colors">
                         <td className="py-3 px-3 dark:text-neutral-300 text-neutral-700">{dateStr}</td>
-                        <td className="py-3 px-3 font-bold dark:text-neutral-100 text-neutral-900">
+                        <td className="py-3 px-3 font-semibold dark:text-neutral-100 text-neutral-900">
                           <div className="flex flex-col gap-1">
                             <span>{ev.ip}</span>
                             {ev.clientType === "bot" ? (
-                              <span className="w-fit px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-500 dark:text-rose-400 border border-rose-500/30 flex items-center gap-1 font-sans">
+                              <span className="w-fit px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-500 dark:text-rose-400 border border-rose-500/30 flex items-center gap-1 font-sans">
                                 <Bot className="w-3 h-3 shrink-0" />
                                 {ev.clientLabel || "BOT / CURL"}
                               </span>
                             ) : ev.clientType === "user" ? (
-                              <span className="w-fit px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30 flex items-center gap-1 font-sans">
+                              <span className="w-fit px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30 flex items-center gap-1 font-sans">
                                 <User className="w-3 h-3 shrink-0" />
                                 {ev.clientLabel || "Kullanıcı"}
                               </span>
                             ) : (
-                              <span className="w-fit px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-sans">
+                              <span className="w-fit px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-1 font-sans">
                                 <Globe className="w-3 h-3 shrink-0" />
                                 {ev.clientLabel || "Misafir"}
                               </span>
@@ -1321,7 +1122,7 @@ export default function RateLimitsManagePage() {
                           </div>
                         </td>
                         <td className="py-3 px-3">
-                          <span className="px-2 py-0.5 rounded-md text-[10px] dark:bg-white/10 bg-black/10 font-bold">
+                          <span className="px-2 py-0.5 rounded-md text-[10px] dark:bg-white/10 bg-black/10 font-semibold">
                             {ev.method}
                           </span>
                         </td>
@@ -1333,10 +1134,10 @@ export default function RateLimitsManagePage() {
                             {ev.ruleName || ev.ruleId}
                           </span>
                         </td>
-                        <td className="py-3 px-3 text-amber-500 font-bold">{ev.retryAfter} sn</td>
+                        <td className="py-3 px-3 text-amber-500 font-semibold">{ev.retryAfter} sn</td>
                         <td className="py-3 px-3 font-sans">
                           <span
-                            className={`text-[10px] font-bold px-2 py-1 rounded-full border ${
+                            className={`text-[10px] font-semibold px-2 py-1 rounded-full border ${
                               ev.mode === "monitor_only"
                                 ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25"
                                 : "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25"
@@ -1378,9 +1179,9 @@ export default function RateLimitsManagePage() {
       {/* 7. TAB 4: LIVE SIMULATOR */}
       {activeTab === "simulator" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6 space-y-4">
+          <div className="rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] backdrop-blur-2xl p-6 space-y-4">
             <div className="pb-3 border-b dark:border-white/5 border-black/5">
-              <h3 className="font-bold text-base dark:text-white text-neutral-900 flex items-center gap-2">
+              <h3 className="font-semibold text-base dark:text-white text-neutral-900 flex items-center gap-2">
                 <Zap className="w-4 h-4 text-amber-500" />
                 Hız Sınırı Test Tezgahı (Simülasyon)
               </h3>
@@ -1396,7 +1197,7 @@ export default function RateLimitsManagePage() {
                   value={simPath}
                   onChange={(e) => setSimPath(e.target.value)}
                   placeholder="/api/ai"
-                  className="h-9 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl font-mono mt-1.5"
+                  className="h-9 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl font-mono mt-1.5"
                 />
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap text-[11px]">
                   <span className="text-neutral-400">Hızlı Test Rotaları:</span>
@@ -1435,7 +1236,7 @@ export default function RateLimitsManagePage() {
                     value={simIp}
                     onChange={(e) => setSimIp(e.target.value)}
                     placeholder={currentIp}
-                    className="h-9 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl font-mono mt-1.5"
+                    className="h-9 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl font-mono mt-1.5"
                   />
                 </div>
               </div>
@@ -1443,7 +1244,7 @@ export default function RateLimitsManagePage() {
               <Button
                 onClick={handleRunSimulator}
                 disabled={simLoading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-9 font-semibold gap-2 shadow-sm hover:scale-[1.01] active:scale-[0.99] transition-all mt-3"
+                className="w-full bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-9 font-semibold gap-2 shadow-sm active:scale-[0.99] transition-all mt-3"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 {simLoading ? "Simülasyon Çalıştırılıyor..." : "Simülasyonu Başlat"}
@@ -1452,11 +1253,11 @@ export default function RateLimitsManagePage() {
           </div>
 
           {/* Simülasyon Sonuç Paneli */}
-          <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6 flex flex-col justify-between">
+          <div className="rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] backdrop-blur-2xl p-6 flex flex-col justify-between">
             <div>
               <div className="pb-3 border-b dark:border-white/5 border-black/5">
-                <h3 className="font-bold text-base dark:text-white text-neutral-900 flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-purple-500" />
+                <h3 className="font-semibold text-base dark:text-white text-neutral-900 flex items-center gap-2">
+                  <Eye className="w-4 h-4 text-blue-500" />
                   Simülasyon Yanıt Çıktısı
                 </h3>
               </div>
@@ -1476,7 +1277,7 @@ export default function RateLimitsManagePage() {
                       <Ban className="w-8 h-8 flex-shrink-0" />
                     )}
                     <div>
-                      <h4 className="font-bold text-sm">
+                      <h4 className="font-semibold text-sm">
                         {simResult.allowed ? "İSTEĞE İZİN VERİLDİ (HTTP 200 OK)" : "İSTEK ENGELLENDİ (HTTP 429 TOO MANY REQUESTS)"}
                       </h4>
                       <p className="text-xs mt-0.5 opacity-90">{simResult.reason}</p>
@@ -1487,7 +1288,7 @@ export default function RateLimitsManagePage() {
                     <div className="p-4 rounded-2xl dark:bg-white/[0.03] bg-black/[0.03] border dark:border-white/5 border-black/5 space-y-2 text-xs">
                       <div className="flex justify-between">
                         <span className="text-neutral-400">Eşleşen Kural:</span>
-                        <span className="font-bold dark:text-white text-neutral-900">
+                        <span className="font-semibold dark:text-white text-neutral-900">
                           {simResult.matchedRule.name} ({simResult.matchedRule.id})
                         </span>
                       </div>
@@ -1497,7 +1298,7 @@ export default function RateLimitsManagePage() {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-neutral-400">Kalan Kota:</span>
-                        <span className="font-bold text-emerald-500">{simResult.remaining} istek</span>
+                        <span className="font-semibold text-emerald-500">{simResult.remaining} istek</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-neutral-400">Sıfırlanma Sayacı:</span>
@@ -1524,9 +1325,9 @@ export default function RateLimitsManagePage() {
 
       {/* 8. ÖZEL KURAL EKLEME MODALI via Dialog */}
       <Dialog open={isCustomRuleModalOpen} onOpenChange={setIsCustomRuleModalOpen}>
-        <DialogContent className="sm:max-w-md rounded-3xl dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10">
+        <DialogContent className="sm:max-w-md rounded-[24px] dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold dark:text-white text-neutral-900 flex items-center gap-2">
+            <DialogTitle className="text-base font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
               <Plus className="w-4 h-4 text-blue-500" />
               Yeni Özel API Kuralı Ekle
             </DialogTitle>
@@ -1542,7 +1343,7 @@ export default function RateLimitsManagePage() {
                 value={customRuleForm.id}
                 onChange={(e) => setCustomRuleForm({ ...customRuleForm, id: e.target.value })}
                 placeholder="örn: public-api-kurali"
-                className="h-9 text-xs font-mono dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl mt-1.5"
+                className="h-9 text-xs font-mono dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl mt-1.5"
               />
             </div>
 
@@ -1552,7 +1353,7 @@ export default function RateLimitsManagePage() {
                 value={customRuleForm.name}
                 onChange={(e) => setCustomRuleForm({ ...customRuleForm, name: e.target.value })}
                 placeholder="örn: Halka Açık Veri Servisi"
-                className="h-9 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl mt-1.5"
+                className="h-9 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl mt-1.5"
               />
             </div>
 
@@ -1562,7 +1363,7 @@ export default function RateLimitsManagePage() {
                 value={customRuleForm.pattern}
                 onChange={(e) => setCustomRuleForm({ ...customRuleForm, pattern: e.target.value })}
                 placeholder="/api/public"
-                className="h-9 text-xs font-mono dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl mt-1.5"
+                className="h-9 text-xs font-mono dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl mt-1.5"
               />
             </div>
 
@@ -1573,7 +1374,7 @@ export default function RateLimitsManagePage() {
                   type="number"
                   value={customRuleForm.maxRequests}
                   onChange={(e) => setCustomRuleForm({ ...customRuleForm, maxRequests: Number(e.target.value) })}
-                  className="h-9 text-xs font-semibold dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl mt-1.5"
+                  className="h-9 text-xs font-semibold dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl mt-1.5"
                 />
               </div>
 
@@ -1583,7 +1384,7 @@ export default function RateLimitsManagePage() {
                   type="number"
                   value={customRuleForm.windowSeconds}
                   onChange={(e) => setCustomRuleForm({ ...customRuleForm, windowSeconds: Number(e.target.value) })}
-                  className="h-9 text-xs font-semibold dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl mt-1.5"
+                  className="h-9 text-xs font-semibold dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl mt-1.5"
                 />
               </div>
             </div>
@@ -1595,7 +1396,7 @@ export default function RateLimitsManagePage() {
                 step={50}
                 value={customRuleForm.minIntervalMs}
                 onChange={(e) => setCustomRuleForm({ ...customRuleForm, minIntervalMs: Number(e.target.value) })}
-                className="h-9 text-xs font-semibold dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl mt-1.5"
+                className="h-9 text-xs font-semibold dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl mt-1.5"
               />
             </div>
 
@@ -1605,7 +1406,7 @@ export default function RateLimitsManagePage() {
                 value={customRuleForm.errorMessage}
                 onChange={(e) => setCustomRuleForm({ ...customRuleForm, errorMessage: e.target.value })}
                 placeholder="İstek sınırı aşıldı. Lütfen bekleyin."
-                className="h-9 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl mt-1.5"
+                className="h-9 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl mt-1.5"
               />
             </div>
           </div>
@@ -1615,14 +1416,14 @@ export default function RateLimitsManagePage() {
               variant="default"
               size="sm"
               onClick={() => setIsCustomRuleModalOpen(false)}
-              className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border rounded-xl text-xs h-8 px-3"
+              className="dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-200 border rounded-xl text-xs h-8 px-3"
             >
               İptal
             </Button>
             <Button
               size="sm"
               onClick={handleSaveCustomRule}
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-3.5 font-semibold gap-1.5 shadow-sm hover:scale-105 active:scale-95 transition-all"
+              className="bg-blue-600 hover:bg-blue-500 text-white rounded-full text-xs h-8 px-3.5 font-semibold gap-1.5 shadow-sm active:scale-[0.97] transition-all"
             >
               Kuralı Ekle
             </Button>

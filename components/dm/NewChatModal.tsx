@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Search, X, Loader2, UserPlus, ShieldCheck } from "lucide-react";
+import { Search, Loader2, UserPlus, ShieldCheck, ChevronRight } from "lucide-react";
+import { DMAvatar } from "./ConversationsList";
 import { DMUser, DMConversation } from "./types";
 
 interface NewChatModalProps {
@@ -39,9 +40,7 @@ export function NewChatModal({
   }, []);
 
   React.useEffect(() => {
-    if (isOpen) {
-      fetchUsers("");
-    } else {
+    if (!isOpen) {
       setQuery("");
       setUsers([]);
       setError(null);
@@ -70,126 +69,94 @@ export function NewChatModal({
     }
   };
 
+  // Yazmayı bırakınca ara (her tuşta istek atma)
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const t = setTimeout(() => fetchUsers(query), 250);
+    return () => clearTimeout(t);
+  }, [query, isOpen, fetchUsers]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150"
-        onClick={onClose}
-      />
+    <div className="fixed inset-0 z-[10000] flex items-end justify-center sm:items-center sm:p-4">
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150" onClick={onClose} />
 
-      {/* Modal Card */}
-      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-black/10 bg-white shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0e1017] animate-in zoom-in-95 duration-150 flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-black/5 px-4 py-3 dark:border-white/5">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-              <UserPlus size={15} />
-            </div>
-            <h3 className="text-xs font-bold text-neutral-900 dark:text-white">Yeni Mesaj Başlat</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Kapat"
-            className="flex h-6 w-6 items-center justify-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-900 dark:hover:bg-white/5 dark:hover:text-white"
-          >
-            <X size={15} />
+      <div className="relative flex max-h-[80vh] w-full flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl animate-in slide-in-from-bottom-4 duration-200 dark:bg-neutral-900 sm:max-w-sm sm:rounded-[24px] sm:zoom-in-95">
+        <div className="flex items-center justify-between px-4 pb-2 pt-4">
+          <button type="button" onClick={onClose} className="text-[15px] text-blue-600 dark:text-blue-400">
+            Vazgeç
           </button>
+          <h3 className="text-[16px] font-semibold">Yeni mesaj</h3>
+          <span className="w-12" />
         </div>
 
-        {/* Search Input */}
-        <div className="p-2.5">
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+        <div className="px-4 pb-3">
+          <label className="flex h-10 items-center rounded-[11px] bg-black/[0.05] px-3 dark:bg-white/[0.08]">
+            <span className="text-[15px] text-neutral-400">Kime:</span>
             <input
               type="text"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                fetchUsers(e.target.value);
-              }}
-              placeholder="Kullanıcı ara... (@kullaniciadi veya isim)"
-              className="w-full rounded-xl border border-black/10 bg-black/5 py-1.5 pl-8.5 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-blue-500 focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-blue-500"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="İsim veya kullanıcı adı"
+              className="h-full min-w-0 flex-1 bg-transparent px-2 text-[16px] outline-none placeholder:text-neutral-400 sm:text-[15px]"
               autoFocus
             />
-          </div>
+            {loading ? <Loader2 className="size-4 animate-spin text-neutral-400" /> : <Search className="size-4 text-neutral-400" />}
+          </label>
         </div>
 
-        {/* User List */}
-        <div className="max-h-64 flex-1 overflow-y-auto px-2.5 pb-2.5 space-y-1">
-          {error && (
-            <div className="rounded-lg bg-red-500/10 p-2 text-[11px] font-semibold text-red-600 dark:text-red-400">
-              {error}
-            </div>
-          )}
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-black/[0.06] dark:border-white/[0.07]">
+          {error && <p className="mx-4 mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-[13px] text-red-600 dark:text-red-400">{error}</p>}
 
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-8 text-neutral-400">
-              <Loader2 size={18} className="animate-spin text-blue-500" />
-              <p className="mt-1.5 text-[11px]">Aranıyor...</p>
+          {!loading && users.length === 0 ? (
+            <div className="flex flex-col items-center px-6 py-12 text-center">
+              <span className="flex size-12 items-center justify-center rounded-full bg-black/[0.04] text-neutral-400 dark:bg-white/[0.06]">
+                <UserPlus className="size-5" />
+              </span>
+              <p className="mt-3 text-[15px] font-semibold">Kullanıcı bulunamadı</p>
+              <p className="mt-1 text-[13px] text-neutral-500">Farklı bir isim dene.</p>
             </div>
-          ) : users.length > 0 ? (
-            users.map((user) => {
-              const isUserOnline = Boolean(onlineUserIds?.has(user.id));
-              return (
-                <button
-                  key={user.id}
-                  type="button"
-                  onClick={() => handleStartChat(user)}
-                  disabled={startingChatUserId === user.id}
-                  className="flex w-full items-center justify-between gap-2.5 rounded-xl p-2 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5 active:scale-[0.99]"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-[10px] font-bold text-white">
-                      <div className="h-full w-full overflow-hidden rounded-full flex items-center justify-center">
-                        {user.image ? (
-                          <img src={user.image} alt={user.name || "Kullanıcı"} className="h-full w-full object-cover" />
-                        ) : (
-                          <span>{(user.name || "EH").slice(0, 2).toUpperCase()}</span>
-                        )}
-                      </div>
-                      {isUserOnline && (
-                        <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-neutral-900 animate-pulse" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1">
-                        <p className="truncate text-xs font-bold text-neutral-900 dark:text-white">
-                          {user.name || "İsimsiz"}
-                        </p>
-                        {user.verified && (
-                          <ShieldCheck size={11} className="shrink-0 text-blue-500" />
-                        )}
-                      </div>
-                      <p className="text-[10px] text-neutral-400 truncate">
-                        {isUserOnline
-                          ? "🟢 Çevrim içi"
-                          : user.isFollower
-                          ? "Seni takip ediyor"
-                          : "Mesaj İsteği"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0">
-                    {startingChatUserId === user.id ? (
-                      <Loader2 size={13} className="animate-spin text-blue-500" />
-                    ) : (
-                      <span className="rounded-lg bg-blue-500/10 px-2 py-1 text-[11px] font-bold text-blue-600 dark:text-blue-400">
-                        Mesaj
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })
           ) : (
-            <div className="flex flex-col items-center justify-center py-8 text-neutral-400">
-              <p className="text-xs font-bold">Kullanıcı bulunamadı</p>
-            </div>
+            <ul className="py-1">
+              {users.map((user) => {
+                const online = Boolean(onlineUserIds?.has(user.id));
+                const starting = startingChatUserId === user.id;
+                return (
+                  <li key={user.id} className="group">
+                    <button
+                      type="button"
+                      onClick={() => handleStartChat(user)}
+                      disabled={starting}
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-black/[0.03] disabled:opacity-60 dark:hover:bg-white/[0.04]"
+                    >
+                      <span className="relative">
+                        <DMAvatar src={user.image} name={user.name} className="size-10 text-[14px]" />
+                        {online && <span className="absolute bottom-0 right-0 size-3 rounded-full bg-[#30d158] ring-2 ring-white dark:ring-neutral-900" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1 text-[15px] font-medium">
+                          <span className="truncate">{user.name || "İsimsiz"}</span>
+                          {user.verified && <ShieldCheck className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />}
+                        </span>
+                        <span className="block truncate text-[13px] text-neutral-500">
+                          {online ? "Çevrim içi" : user.isFollower ? "Seni takip ediyor" : "Mesaj isteği olarak gider"}
+                        </span>
+                      </span>
+                      {starting ? <Loader2 className="size-4 animate-spin text-neutral-400" /> : <ChevronRight className="size-4 text-neutral-300 dark:text-neutral-600" />}
+                    </button>
+                    <div className="ml-[4.25rem] h-px bg-black/[0.06] group-last:hidden dark:bg-white/[0.07]" />
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </div>

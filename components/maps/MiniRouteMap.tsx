@@ -43,7 +43,7 @@ export default function MiniRouteMap({ markers }: MiniRouteMapProps) {
 
   if (!mounted || markers.length === 0) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-blue-500/10 via-purple-500/5 to-transparent">
+      <div className="w-full h-full flex flex-col items-center justify-center bg-black/[0.04] dark:bg-white/[0.05]">
         <div className="h-10 w-10 rounded-2xl bg-blue-500/15 flex items-center justify-center text-blue-500">
           <RouteIcon size={20} />
         </div>
@@ -66,8 +66,7 @@ export default function MiniRouteMap({ markers }: MiniRouteMapProps) {
         keyboard={false}
         zoomControl={false}
         attributionControl={false}
-        style={{ height: "100%", width: "100%" }}
-        className="z-0 pointer-events-none"
+        className="pointer-events-none z-0 h-full w-full"
       >
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

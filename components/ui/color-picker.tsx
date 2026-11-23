@@ -60,7 +60,7 @@ export function ColorPicker({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3 backdrop-blur-3xl bg-white/95 dark:bg-zinc-950/95 border dark:border-white/10 border-black/10 shadow-2xl rounded-2xl" align="start">
+      <PopoverContent className="w-64 p-3 rounded-2xl bg-white/95 backdrop-blur-xl dark:bg-neutral-900/95 border dark:border-white/10 border-black/10 shadow-2xl rounded-2xl" align="start">
         <div className="space-y-3">
           <div className="flex items-center gap-2 px-1">
             <Palette className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
@@ -71,7 +71,7 @@ export function ColorPicker({
               <button
                 key={preset}
                 type="button"
-                className="w-7 h-7 rounded-full border border-black/10 dark:border-white/10 flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
+                className="w-7 h-7 rounded-full border border-black/10 dark:border-white/10 flex items-center justify-center transition-transform active:scale-[0.97]"
                 style={{ backgroundColor: preset }}
                 onClick={() => setColor(preset)}
                 title={preset}

@@ -1,5 +1,6 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -110,20 +111,6 @@ interface ClubLibraryPanelProps {
   onRefresh: () => Promise<void> | void;
 }
 
-type DeleteConfirmation =
-  | {
-      type: "work";
-      work: ClubLibraryWork;
-      step: 1 | 2;
-    }
-  | {
-      type: "entry";
-      entryId: string;
-      work: ClubLibraryWork | null;
-      entryLabel: string;
-      isLastEntryInWork: boolean;
-      step: 1 | 2;
-    };
 
 export const libraryCategoryLabels: Record<LibraryCategory, string> = {
   POETRY: "Şiir",
@@ -228,7 +215,7 @@ function getInitials(name?: string | null) {
 
 function Avatar({ user, className = "h-9 w-9 rounded-xl" }: { user: LibraryUserSummary; className?: string }) {
   return (
-    <div className={`${className} flex shrink-0 items-center justify-center overflow-hidden bg-neutral-900 text-xs font-bold text-white dark:bg-white dark:text-neutral-900`}>
+    <div className={`${className} flex shrink-0 items-center justify-center overflow-hidden bg-neutral-900 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900`}>
       {user.image ? <img src={user.image} alt={user.name || "Kullanıcı"} className="h-full w-full object-cover" /> : <span>{getInitials(user.name)}</span>}
     </div>
   );
@@ -329,12 +316,12 @@ function getWorkDeleteLabel(category: LibraryCategory) {
 }
 
 function NewBadge({ label = "Yeni" }: { label?: string }) {
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-black ${newBadgeClass}`}>{label}</span>;
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${newBadgeClass}`}>{label}</span>;
 }
 
 function FilterChip({ label, onClear }: { label: string; onClear: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
       {label}
       <button type="button" onClick={onClear} aria-label={`${label} filtresini temizle`} className="rounded-full p-0.5 hover:bg-blue-200 dark:hover:bg-blue-500/20">
         <X size={12} />
@@ -353,25 +340,25 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
 
   return (
     <>
-      <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+      <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
           <Library size={18} className="text-blue-500" />
           Kütüphane Özeti
         </h2>
         <div className="grid gap-2 text-sm">
-          <div className="flex items-center justify-between rounded-xl bg-black/5 p-3 dark:bg-white/5">
+          <div className="flex items-center justify-between rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
             <span className="text-neutral-500">Eser</span>
-            <span className="font-bold">{loading ? "..." : works.length}</span>
+            <span className="font-semibold">{loading ? "..." : works.length}</span>
           </div>
-          <div className="flex items-center justify-between rounded-xl bg-black/5 p-3 dark:bg-white/5">
+          <div className="flex items-center justify-between rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
             <span className="text-neutral-500">İçerik</span>
-            <span className="font-bold">{loading ? "..." : entries.length}</span>
+            <span className="font-semibold">{loading ? "..." : entries.length}</span>
           </div>
         </div>
       </div>
 
-      <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+      <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
           <Sparkles size={18} className="text-blue-500" />
           Son Yayınlar
         </h2>
@@ -381,10 +368,10 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
               const content = (
                 <>
                   <div className="mb-2 flex flex-wrap gap-1.5">
-                    <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${getEntryStatusClass(entry)}`}>{getEntryStatusLabel(entry)}</span>
+                    <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${getEntryStatusClass(entry)}`}>{getEntryStatusLabel(entry)}</span>
                     {isEntryNew(entry) && <NewBadge />}
                   </div>
-                  <p className="line-clamp-2 text-sm font-bold">{entry.title}</p>
+                  <p className="line-clamp-2 text-sm font-semibold">{entry.title}</p>
                   <p className="mt-1 text-xs text-neutral-500">{libraryCategoryLabels[work.category]} · {work.author.name || "İsimsiz"}</p>
                 </>
               );
@@ -394,30 +381,30 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
                   {content}
                 </button>
               ) : (
-                <div key={entry.id} className="rounded-2xl bg-black/5 p-3 text-left dark:bg-white/5">
+                <div key={entry.id} className="rounded-2xl bg-black/[0.03] p-3 text-left dark:bg-white/[0.04]">
                   {content}
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">
-            <p className="font-bold">Henüz yayın yok</p>
+          <div className="rounded-2xl border border-dashed border-black/10 p-4 text-sm dark:border-white/10">
+            <p className="font-semibold">Henüz yayın yok</p>
             <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Üyeler içerik ekledikçe burada görünür.</p>
           </div>
         )}
       </div>
 
-      <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+      <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
           <BookOpen size={18} className="text-blue-500" />
           Kategoriler
         </h2>
         <div className="flex flex-col gap-2">
           {categories.map((category) => (
-            <div key={category} className="flex items-center justify-between rounded-xl bg-black/5 p-3 text-sm dark:bg-white/5">
+            <div key={category} className="flex items-center justify-between rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
               <span>{libraryCategoryLabels[category]}</span>
-              <span className="font-bold">{works.filter((work) => work.category === category).length}</span>
+              <span className="font-semibold">{works.filter((work) => work.category === category).length}</span>
             </div>
           ))}
         </div>
@@ -461,7 +448,6 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
   const [deletingEntryId, setDeletingEntryId] = React.useState<string | null>(null);
   const [deletingWorkId, setDeletingWorkId] = React.useState<string | null>(null);
   const [followingWorkId, setFollowingWorkId] = React.useState<string | null>(null);
-  const [deleteConfirmation, setDeleteConfirmation] = React.useState<DeleteConfirmation | null>(null);
   const viewedEntryIdsRef = React.useRef<Set<string>>(new Set());
 
   const ownWorksForCategory = React.useMemo(
@@ -708,14 +694,25 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
     const isLastEntryInWork = !!workForEntry && workForEntry.entries.length <= 1;
     const entryLabel = workForEntry?.category === "POETRY" ? "sayfa" : workForEntry?.category === "STORY" || workForEntry?.category === "NOVEL" ? "bölüm" : "içerik";
 
-    setDeleteConfirmation({
-      type: "entry",
-      entryId,
-      work: workForEntry || null,
-      entryLabel,
-      isLastEntryInWork,
-      step: 1,
+    const ok = await islandConfirm({
+      title: isLastEntryInWork ? "Son içeriği sil" : "İçeriği sil",
+      description: isLastEntryInWork
+        ? `Bu son ${entryLabel} silinirse "${workForEntry?.title || "eser"}" tamamen silinir. Eser sahibinden 10 puan düşer.`
+        : `Bu ${entryLabel} silinecek.`,
+      confirmLabel: isLastEntryInWork ? "Devam et" : "Sil",
+      destructive: true,
     });
+    if (!ok) return;
+    if (isLastEntryInWork) {
+      const sure = await islandConfirm({
+        title: "Son onay",
+        description: "Bu işlem geri alınamaz ve 10 puan kaybı uygulanır.",
+        confirmLabel: "Sil",
+        destructive: true,
+      });
+      if (!sure) return;
+    }
+    void performDeleteEntry(entryId);
   };
 
   const performDeleteEntry = async (entryId: string) => {
@@ -743,14 +740,27 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
       toast({ title: "Silme başarısız", description: message, variant: "destructive" });
     } finally {
       setDeletingEntryId(null);
-      setDeleteConfirmation(null);
     }
   };
 
   const deleteWork = async (work: ClubLibraryWork) => {
     if (deletingWorkId) return;
 
-    setDeleteConfirmation({ type: "work", work, step: 1 });
+    const ok = await islandConfirm({
+      title: "Seriyi sil",
+      description: `"${work.title}" tamamen silinecek. İçindeki tüm sayfa ve bölümler kaldırılır; eser sahibinden 10 puan düşer.`,
+      confirmLabel: "Devam et",
+      destructive: true,
+    });
+    if (!ok) return;
+    const sure = await islandConfirm({
+      title: "Son onay",
+      description: "Bu işlem geri alınamaz ve 10 puan kaybı uygulanır.",
+      confirmLabel: "Sil",
+      destructive: true,
+    });
+    if (!sure) return;
+    void performDeleteWork(work);
   };
 
   const performDeleteWork = async (work: ClubLibraryWork) => {
@@ -777,85 +787,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
       toast({ title: "Seri silinemedi", description: message, variant: "destructive" });
     } finally {
       setDeletingWorkId(null);
-      setDeleteConfirmation(null);
     }
-  };
-
-  const confirmDeleteAction = () => {
-    if (!deleteConfirmation) return;
-
-    if (deleteConfirmation.step === 1 && (deleteConfirmation.type === "work" || deleteConfirmation.isLastEntryInWork)) {
-      setDeleteConfirmation({ ...deleteConfirmation, step: 2 });
-      return;
-    }
-
-    if (deleteConfirmation.type === "work") {
-      void performDeleteWork(deleteConfirmation.work);
-      return;
-    }
-
-    void performDeleteEntry(deleteConfirmation.entryId);
-  };
-
-  const renderDeleteConfirmation = () => {
-    if (!deleteConfirmation) return null;
-
-    const isDeleting =
-      deleteConfirmation.type === "work"
-        ? deletingWorkId === deleteConfirmation.work.id
-        : deletingEntryId === deleteConfirmation.entryId;
-    const isFinalStep = deleteConfirmation.step === 2 || (deleteConfirmation.type === "entry" && !deleteConfirmation.isLastEntryInWork);
-    const title =
-      deleteConfirmation.step === 2
-        ? "Son onay"
-        : deleteConfirmation.type === "work"
-          ? "Seriyi sil"
-          : deleteConfirmation.isLastEntryInWork
-            ? "Son içeriği sil"
-            : "İçeriği sil";
-    const description =
-      deleteConfirmation.type === "work"
-        ? deleteConfirmation.step === 1
-          ? `"${deleteConfirmation.work.title}" tamamen silinecek. İçindeki tüm sayfa ve bölümler kaldırılır. Seri/eser sahibinden 10 puan düşecek.`
-          : "Bu işlem geri alınamaz ve 10 puan kaybı uygulanır."
-        : deleteConfirmation.isLastEntryInWork
-          ? deleteConfirmation.step === 1
-            ? `Bu son ${deleteConfirmation.entryLabel} silinirse "${deleteConfirmation.work?.title || "eser"}" tamamen silinir. Seri/eser sahibinden 10 puan düşecek.`
-            : "Bu işlem geri alınamaz ve 10 puan kaybı uygulanır."
-          : `Bu ${deleteConfirmation.entryLabel} silinecek.`;
-
-    return (
-      <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-neutral-950/65 px-4 py-4 backdrop-blur-md sm:items-center sm:py-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => !isDeleting && setDeleteConfirmation(null)}>
-        <motion.div className="w-full max-w-md rounded-3xl border border-black/10 bg-white p-5 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10" initial={{ opacity: 0, scale: 0.96, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 12 }} onClick={(event) => event.stopPropagation()}>
-          <div className="mb-4 flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-700 ring-8 ring-red-50 dark:ring-red-500/5 dark:bg-red-500/15 dark:text-red-300">
-              <AlertTriangle size={21} />
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-lg font-black">{title}</h3>
-              <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">{description}</p>
-            </div>
-          </div>
-
-          {(deleteConfirmation.type === "work" || deleteConfirmation.isLastEntryInWork) && (
-            <div className="mb-4 rounded-2xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-200">
-              <p className="font-bold">Puan uyarısı</p>
-              <p className="mt-1 text-xs leading-5">Bu silme işlemi kullanıcı puanından 10 puan düşürür. Kulüp puanı düşmez.</p>
-            </div>
-          )}
-
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" disabled={isDeleting} onClick={() => setDeleteConfirmation(null)} className="inline-flex h-10 items-center justify-center rounded-xl bg-black/5 px-4 text-sm font-bold text-neutral-700 hover:bg-black/10 disabled:opacity-50 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15">
-              Vazgeç
-            </button>
-            <button type="button" disabled={isDeleting} onClick={confirmDeleteAction} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-60">
-              {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-              {isFinalStep ? "Sil" : "Devam Et"}
-            </button>
-          </div>
-        </motion.div>
-      </motion.div>
-    );
   };
 
   const toggleFollowWork = async (work: ClubLibraryWork) => {
@@ -894,9 +826,9 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
     return (
       <article
         key={work.id}
-        className={`group flex min-h-[17rem] flex-col justify-between rounded-3xl border-2 bg-black/5 p-4 sm:p-5 shadow-xs transition-all hover:border-blue-500/30 dark:bg-white/5 ${
+        className={`group flex min-h-[17rem] flex-col justify-between rounded-[24px] p-4 sm:p-5 shadow-xs transition-all hover:border-blue-500/30 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] ${
           work.isAnthology
-            ? "border-orange-500/40 ring-2 ring-orange-500/15 bg-orange-500/[0.04] dark:border-orange-500/40 dark:bg-orange-950/15 hover:border-orange-500"
+            ? "border-black/[0.08] ring-2 ring-orange-500/15 bg-neutral-900/[0.04] dark:border-black/[0.08] dark:bg-black/[0.04] hover:border-black/[0.08]"
             : work.isFollowing
             ? "border-yellow-400/60 ring-2 ring-yellow-500/10 dark:border-yellow-400/40"
             : hasNewEpisode
@@ -911,7 +843,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
               <div
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
                   work.isAnthology
-                    ? "bg-orange-500 text-white shadow-md shadow-orange-500/20"
+                    ? "bg-neutral-900 text-white shadow-md"
                     : "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
                 }`}
               >
@@ -919,17 +851,17 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                  <span className="inline-flex rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                     {libraryCategoryLabels[work.category]}
                   </span>
                   {work.isAnthology && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2.5 py-0.5 text-[11px] font-black shadow-xs">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 text-white px-2.5 py-0.5 text-[11px] font-semibold shadow-xs">
                       <Sparkles size={11} className="text-white" />
                       Kulüp Antolojisi
                     </span>
                   )}
                   {work.isFollowing && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-[11px] font-black text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-[11px] font-semibold text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300">
                       <Star size={11} className="fill-current" />
                       Takipte
                     </span>
@@ -938,16 +870,16 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </div>
               </div>
             </div>
-            <span className="shrink-0 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-bold text-neutral-500 dark:bg-white/10 dark:text-neutral-400">
+            <span className="shrink-0 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-semibold text-neutral-500 dark:bg-white/10 dark:text-neutral-400">
               {work.entryCount} {work.category === "POETRY" ? "sayfa" : "bölüm"}
             </span>
           </div>
 
           {/* Work Title */}
           <h3
-            className={`line-clamp-2 break-words text-base sm:text-lg font-bold leading-snug text-neutral-900 transition-colors ${
+            className={`line-clamp-2 break-words text-base sm:text-lg font-semibold leading-snug text-neutral-900 transition-colors ${
               work.isAnthology
-                ? "group-hover:text-orange-600 dark:text-white dark:group-hover:text-orange-400"
+                ? "group-hover:text-neutral-500 dark:text-white dark:group-hover:text-neutral-500"
                 : "group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400"
             }`}
           >
@@ -957,7 +889,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           {/* New episode callout */}
           {hasNewEpisode && latestNewEntry && (
             <div className="mt-2.5 rounded-xl bg-emerald-50 p-2.5 text-xs text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
-              <p className="font-bold">Yeni Bölüm: {latestNewEntry.season}. Sezon {latestNewEntry.episode}. Bölüm</p>
+              <p className="font-semibold">Yeni Bölüm: {latestNewEntry.season}. Sezon {latestNewEntry.episode}. Bölüm</p>
               <p className="mt-0.5 line-clamp-1 opacity-85">{latestNewEntry.title}</p>
             </div>
           )}
@@ -970,8 +902,8 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           </p>
 
           {work.category === "REVIEW" && work.reviewedSubject && (
-            <div className="mt-2.5 rounded-xl bg-black/5 p-2 text-xs dark:bg-white/5">
-              <span className="font-bold text-neutral-500">İncelenen: </span>
+            <div className="mt-2.5 rounded-xl bg-black/[0.03] p-2 text-xs dark:bg-white/[0.04]">
+              <span className="font-semibold text-neutral-500">İncelenen: </span>
               <span className="font-semibold">{work.reviewedSubject}</span>
             </div>
           )}
@@ -994,9 +926,9 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 setSelectedWork(work);
                 setSelectedEntry(sortedEntries[0] || null);
               }}
-              className={`flex-1 inline-flex min-h-[42px] h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold text-white transition-all active:scale-95 shadow-xs ${
+              className={`flex-1 inline-flex min-h-[42px] h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-semibold text-white transition-all active:scale-[0.97] shadow-xs ${
                 work.isAnthology
-                  ? "bg-orange-500 hover:bg-orange-600 shadow-md shadow-orange-500/25"
+                  ? "bg-neutral-900 hover:bg-neutral-900 shadow-md"
                   : "bg-blue-600 hover:bg-blue-700"
               }`}
             >
@@ -1010,7 +942,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 onClick={() => toggleFollowWork(work)}
                 disabled={followingWorkId === work.id}
                 aria-label={work.isFollowing ? "Takibi Bırak" : "Takip Et"}
-                className={`inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl transition-all active:scale-95 disabled:opacity-50 ${
+                className={`inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl transition-all active:scale-[0.97] disabled:opacity-50 ${
                   work.isFollowing
                     ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300"
                     : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 text-neutral-600 dark:text-neutral-300"
@@ -1031,7 +963,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 onClick={() => deleteWork(work)}
                 disabled={deletingWorkId === work.id}
                 aria-label="Sil"
-                className="inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-500/15 dark:text-red-300 transition-all active:scale-95 disabled:opacity-50"
+                className="inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-500/15 dark:text-red-300 transition-all active:scale-[0.97] disabled:opacity-50"
                 title="Sil"
               >
                 {deletingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
@@ -1048,7 +980,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
       {/* 1. Header: Balanced Title & Add Content Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
             Kulüp Kütüphanesi
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
@@ -1059,7 +991,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           <button
             type="button"
             onClick={openCreateModal}
-            className="w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 text-sm font-bold text-white transition-all hover:scale-102 active:scale-98 hover:bg-blue-700 shadow-sm"
+            className="w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 text-sm font-semibold text-white transition-all hover:bg-blue-700 shadow-sm"
           >
             <Plus size={18} />
             <span>İçerik Ekle</span>
@@ -1072,7 +1004,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         <button
           type="button"
           onClick={() => setCategoryFilter("all")}
-          className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+          className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
             categoryFilter === "all"
               ? "bg-blue-600 text-white shadow-xs"
               : "bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
@@ -1094,7 +1026,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
               key={catKey}
               type="button"
               onClick={() => setCategoryFilter(isSelected ? "all" : catKey)}
-              className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
                 isSelected
                   ? "bg-blue-600 text-white shadow-xs"
                   : "bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
@@ -1113,7 +1045,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
       </div>
 
       {/* 3. Search & Filter Bar */}
-      <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-3 sm:p-4 dark:border-white/5 dark:bg-white/5">
+      <div className="rounded-[24px] p-3 sm:p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
         <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
           {/* Instant Search Bar */}
           <div className="relative flex-1 w-full">
@@ -1145,7 +1077,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           <button
             type="button"
             onClick={() => setFiltersOpen((current) => !current)}
-            className={`w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-bold transition-all ${
+            className={`w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-semibold transition-all ${
               filtersOpen || activeFilterCount > 0
                 ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-xs"
                 : "bg-white/80 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30 border border-black/5 dark:border-white/10 text-neutral-700 dark:text-neutral-300"
@@ -1172,7 +1104,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
             >
               <div className="mt-3 pt-3 border-t border-black/5 dark:border-white/5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label>
-                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Yayın Durumu</span>
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-neutral-500">Yayın Durumu</span>
                   <select
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as LibraryStatusFilter)}
@@ -1187,7 +1119,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </label>
 
                 <label>
-                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Kapsam</span>
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-neutral-500">Kapsam</span>
                   <select
                     value={ownershipFilter}
                     onChange={(event) => setOwnershipFilter(event.target.value as LibraryOwnershipFilter)}
@@ -1202,7 +1134,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </label>
 
                 <label>
-                  <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-neutral-500">Sıralama</span>
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-neutral-500">Sıralama</span>
                   <select
                     value={sortFilter}
                     onChange={(event) => setSortFilter(event.target.value as LibrarySortFilter)}
@@ -1223,7 +1155,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         {/* Active Filter Badges */}
         {(activeSearch || activeFilterCount > 0) && (
           <div className="mt-3 pt-3 border-t border-black/5 dark:border-white/5 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-neutral-500">Aktif filtreler:</span>
+            <span className="text-xs font-semibold text-neutral-500">Aktif filtreler:</span>
             {activeSearch && <FilterChip label={`Arama: ${activeSearch}`} onClear={clearSearch} />}
             {categoryFilter !== "all" && <FilterChip label={libraryCategoryLabels[categoryFilter]} onClear={() => setCategoryFilter("all")} />}
             {statusFilter !== "all" && <FilterChip label={statusFilterLabels[statusFilter]} onClear={() => setStatusFilter("all")} />}
@@ -1232,7 +1164,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
             <button
               type="button"
               onClick={resetLibraryFilters}
-              className="rounded-full bg-black/5 px-3 py-1 text-xs font-bold text-neutral-600 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15"
+              className="rounded-full bg-black/5 px-3 py-1 text-xs font-semibold text-neutral-600 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15"
             >
               Hepsini Temizle
             </button>
@@ -1252,24 +1184,24 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         {loading ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div key={item} className="h-64 animate-pulse rounded-3xl bg-black/5 dark:bg-white/5" />
+              <div key={item} className="h-64 animate-pulse rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]" />
             ))}
           </div>
         ) : filteredWorks.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filteredWorks.map(renderWorkCard)}</div>
         ) : (
-          <div className="flex min-h-72 flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/10 text-center dark:border-white/10 p-8">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/5 dark:bg-white/5 text-neutral-400 mb-3">
+          <div className="flex min-h-72 flex-col items-center justify-center rounded-[24px] border border-dashed border-black/10 text-center dark:border-white/10 p-8">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] text-neutral-400 mb-3">
               <Library size={30} />
             </div>
-            <p className="font-bold text-base text-neutral-800 dark:text-neutral-200">Kütüphane henüz boş</p>
+            <p className="font-semibold text-base text-neutral-800 dark:text-neutral-200">Kütüphane henüz boş</p>
             <p className="mt-1 max-w-sm text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
               İlk şiiri, hikayeyi veya denemeyi ekleyerek kulüp rafını başlatabilirsin.
             </p>
             <button
               type="button"
               onClick={openCreateModal}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-bold text-white hover:bg-blue-700 transition-all"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-700 transition-all"
             >
               <Plus size={16} />
               <span>İlk İçeriği Ekle</span>
@@ -1330,17 +1262,14 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         }}
       />
 
-      {typeof document !== "undefined" &&
-        createPortal(<AnimatePresence>{deleteConfirmation && renderDeleteConfirmation()}</AnimatePresence>, document.body)}
-
       <AnimatePresence>
         {modalOpen && (
           <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-neutral-950/65 px-4 py-4 backdrop-blur-md sm:items-center sm:py-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => !submitting && setModalOpen(false)}>
-            <motion.form onSubmit={submitEntry} className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950" initial={{ opacity: 0, scale: 0.96, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 16 }} onClick={(event) => event.stopPropagation()}>
+            <motion.form onSubmit={submitEntry} className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-[24px] border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950" initial={{ opacity: 0, scale: 0.96, y: 24 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98, y: 16 }} onClick={(event) => event.stopPropagation()}>
               <div className="p-5 sm:p-6">
                 <div className="mb-5 flex items-start justify-between gap-4">
                   <div>
-                    <h2 className="text-2xl font-black">{editingEntry ? "İçeriği Düzenle" : "Kütüphaneye İçerik Ekle"}</h2>
+                    <h2 className="text-2xl font-semibold">{editingEntry ? "İçeriği Düzenle" : "Kütüphaneye İçerik Ekle"}</h2>
                     <p className="mt-1 text-sm text-neutral-500">Kategoriye göre form ve önizleme davranışı değişir.</p>
                   </div>
                   <button type="button" onClick={() => setModalOpen(false)} disabled={submitting} className="flex h-9 w-9 items-center justify-center rounded-xl bg-black/5 text-neutral-500 hover:bg-black/10 disabled:opacity-50 dark:bg-white/10">
@@ -1357,20 +1286,20 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Kategori</span>
-                    <select disabled={!!editingEntry} value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as LibraryCategory, workId: "new" }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 disabled:opacity-60 dark:border-white/10 dark:bg-black/20">
+                    <span className="mb-2 block text-sm font-semibold">Kategori</span>
+                    <select disabled={!!editingEntry} value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as LibraryCategory, workId: "new" }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 disabled:opacity-60 dark:border-white/10 dark:bg-black/20">
                       {categories.map((category) => <option key={category} value={category}>{libraryCategoryLabels[category]}</option>)}
                     </select>
                   </label>
 
                   {form.category === "POETRY" && !editingEntry && selectedPoetryWork && (
-                    <div className="sm:col-span-2 rounded-2xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/10 dark:bg-black/20">
+                    <div className="sm:col-span-2 rounded-2xl border border-black/5 bg-black/5 p-4 dark:border-white/10 dark:bg-black/20">
                       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p className="text-sm font-black">Şiir defterindeki sayfalar</p>
+                          <p className="text-sm font-semibold">Şiir defterindeki sayfalar</p>
                           <p className="mt-1 text-xs text-neutral-500">Var olan sayfayı düzenlemek için seç; yeni kayıt deftere ayrı sayfa olarak eklenir.</p>
                         </div>
-                        <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                        <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
                           Sonraki: {(sortEntries(selectedPoetryWork.entries).at(-1)?.pageNumber || selectedPoetryWork.entries.length || 0) + 1}. sayfa
                         </span>
                       </div>
@@ -1385,7 +1314,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                               className="rounded-xl bg-white/70 p-3 text-left text-sm transition-colors hover:bg-white dark:bg-white/5 dark:hover:bg-white/10"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <p className="font-bold">{entry.pageNumber || index + 1}. Sayfa</p>
+                                <p className="font-semibold">{entry.pageNumber || index + 1}. Sayfa</p>
                                 <Pencil size={14} className="text-blue-500" />
                               </div>
                               <p className="mt-1 line-clamp-1 text-xs text-neutral-500">{entry.title}</p>
@@ -1393,7 +1322,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                           ))}
                         </div>
                       ) : (
-                        <div className="rounded-xl border-2 border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">
+                        <div className="rounded-xl border border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">
                           Bu defterde henüz sayfa yok.
                         </div>
                       )}
@@ -1402,7 +1331,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
 
                   {(form.category === "STORY" || form.category === "NOVEL") && !editingEntry && ownWorksForCategory.length > 0 && (
                     <label>
-                      <span className="mb-2 block text-sm font-bold">Seri</span>
+                      <span className="mb-2 block text-sm font-semibold">Seri</span>
                       <select
                         value={form.workId}
                         onChange={(event) => {
@@ -1418,7 +1347,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                             episode: workId === "new" ? "1" : nextEpisode.episode,
                           }));
                         }}
-                        className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                        className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                       >
                         <option value="new">Yeni seri oluştur</option>
                         {ownWorksForCategory.map((work) => <option key={work.id} value={work.id}>{work.title}</option>)}
@@ -1427,13 +1356,13 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                   )}
 
                   {(form.category === "STORY" || form.category === "NOVEL") && !editingEntry && selectedFormWork && (
-                    <div className="sm:col-span-2 rounded-2xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/10 dark:bg-black/20">
+                    <div className="sm:col-span-2 rounded-2xl border border-black/5 bg-black/5 p-4 dark:border-white/10 dark:bg-black/20">
                       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p className="text-sm font-black">Bu serinin bölümleri</p>
+                          <p className="text-sm font-semibold">Bu serinin bölümleri</p>
                           <p className="mt-1 text-xs text-neutral-500">Var olan bölümü düzenlemek için seç; yeni kayıt ayrı bölüm sayfası olarak eklenir.</p>
                         </div>
-                        <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
+                        <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
                           Sonraki: {form.season}. sezon {form.episode}. bölüm
                         </span>
                       </div>
@@ -1448,7 +1377,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                               className="rounded-xl bg-white/70 p-3 text-left text-sm transition-colors hover:bg-white dark:bg-white/5 dark:hover:bg-white/10"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <p className="font-bold">
+                                <p className="font-semibold">
                                   {entry.season}. Sezon {entry.episode}. Bölüm
                                 </p>
                                 <Pencil size={14} className="text-blue-500" />
@@ -1458,7 +1387,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                           ))}
                         </div>
                       ) : (
-                        <div className="rounded-xl border-2 border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">
+                        <div className="rounded-xl border border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">
                           Bu seride henüz bölüm yok.
                         </div>
                       )}
@@ -1467,44 +1396,44 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
 
                   {!editingEntry && form.category !== "POETRY" && form.workId === "new" && (
                     <label className={form.category === "STORY" || form.category === "NOVEL" ? "" : "sm:col-span-2"}>
-                      <span className="mb-2 block text-sm font-bold">{form.category === "REVIEW" ? "İnceleme başlığı" : form.category === "ESSAY" ? "Deneme başlığı" : "Seri adı"}</span>
-                      <input value={form.workTitle} onChange={(event) => setForm((current) => ({ ...current, workTitle: event.target.value }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                      <span className="mb-2 block text-sm font-semibold">{form.category === "REVIEW" ? "İnceleme başlığı" : form.category === "ESSAY" ? "Deneme başlığı" : "Seri adı"}</span>
+                      <input value={form.workTitle} onChange={(event) => setForm((current) => ({ ...current, workTitle: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
                     </label>
                   )}
 
                   {form.category === "REVIEW" && !editingEntry && (
                     <label className="sm:col-span-2">
-                      <span className="mb-2 block text-sm font-bold">İncelenen eser / yazar</span>
-                      <input value={form.reviewedSubject} onChange={(event) => setForm((current) => ({ ...current, reviewedSubject: event.target.value }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                      <span className="mb-2 block text-sm font-semibold">İncelenen eser / yazar</span>
+                      <input value={form.reviewedSubject} onChange={(event) => setForm((current) => ({ ...current, reviewedSubject: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
                     </label>
                   )}
 
                   {(form.category === "STORY" || form.category === "NOVEL") && (
                     <>
                       <label>
-                        <span className="mb-2 block text-sm font-bold">Sezon</span>
-                        <input type="number" min={1} max={999} value={form.season} onChange={(event) => setForm((current) => ({ ...current, season: event.target.value }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                        <span className="mb-2 block text-sm font-semibold">Sezon</span>
+                        <input type="number" min={1} max={999} value={form.season} onChange={(event) => setForm((current) => ({ ...current, season: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
                       </label>
                       <label>
-                        <span className="mb-2 block text-sm font-bold">Bölüm</span>
-                        <input type="number" min={1} max={999} value={form.episode} onChange={(event) => setForm((current) => ({ ...current, episode: event.target.value }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                        <span className="mb-2 block text-sm font-semibold">Bölüm</span>
+                        <input type="number" min={1} max={999} value={form.episode} onChange={(event) => setForm((current) => ({ ...current, episode: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
                       </label>
                     </>
                   )}
 
                   <label className="sm:col-span-2">
-                    <span className="mb-2 block text-sm font-bold">{form.category === "POETRY" ? "Şiir başlığı" : form.category === "STORY" || form.category === "NOVEL" ? "Bölüm başlığı" : "Yazı başlığı"}</span>
-                    <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                    <span className="mb-2 block text-sm font-semibold">{form.category === "POETRY" ? "Şiir başlığı" : form.category === "STORY" || form.category === "NOVEL" ? "Bölüm başlığı" : "Yazı başlığı"}</span>
+                    <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
                   </label>
 
                   <label className="sm:col-span-2">
-                    <span className="mb-2 block text-sm font-bold">Kısa açıklama</span>
-                    <input value={form.description} maxLength={280} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                    <span className="mb-2 block text-sm font-semibold">Kısa açıklama</span>
+                    <input value={form.description} maxLength={280} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
                   </label>
 
                   <label className="sm:col-span-2">
-                    <span className="mb-2 block text-sm font-bold">İçerik</span>
-                    <div data-color-mode="auto" className="overflow-hidden rounded-xl border-2 border-black/5 bg-white dark:border-white/10 dark:bg-black/20">
+                    <span className="mb-2 block text-sm font-semibold">İçerik</span>
+                    <div data-color-mode="auto" className="overflow-hidden rounded-xl border border-black/5 bg-white dark:border-white/10 dark:bg-black/20">
                       <MDEditor
                         value={form.content}
                         onChange={(value) => setForm((current) => ({ ...current, content: value || "" }))}
@@ -1521,8 +1450,8 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                   </label>
 
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Yayın durumu</span>
-                    <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as LibraryStatus }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20">
+                    <span className="mb-2 block text-sm font-semibold">Yayın durumu</span>
+                    <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as LibraryStatus }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20">
                       <option value="PUBLISHED">Hemen yayınla</option>
                       <option value="DRAFT">Taslak</option>
                       <option value="SCHEDULED">İleri tarihli</option>
@@ -1531,14 +1460,14 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
 
                   {form.status === "SCHEDULED" && (
                     <label>
-                      <span className="mb-2 block text-sm font-bold">Yayın tarihi</span>
-                      <input type="datetime-local" value={form.publishedAt} onChange={(event) => setForm((current) => ({ ...current, publishedAt: event.target.value }))} className="h-11 w-full rounded-xl border-2 border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                      <span className="mb-2 block text-sm font-semibold">Yayın tarihi</span>
+                      <input type="datetime-local" value={form.publishedAt} onChange={(event) => setForm((current) => ({ ...current, publishedAt: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
                     </label>
                   )}
 
                   <label className={form.status === "SCHEDULED" ? "sm:col-span-2" : ""}>
-                    <span className="mb-2 block text-sm font-bold">Dosya eki</span>
-                    <span className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border-2 border-dashed border-black/10 bg-black/5 px-3 text-sm text-neutral-500 dark:border-white/10 dark:bg-black/20">
+                    <span className="mb-2 block text-sm font-semibold">Dosya eki</span>
+                    <span className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-black/10 bg-black/5 px-3 text-sm text-neutral-500 dark:border-white/10 dark:bg-black/20">
                       <Upload size={16} />
                       <span className="truncate">{form.file?.name || "PDF, DOC, TXT veya görsel"}</span>
                     </span>
@@ -1547,10 +1476,10 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </div>
 
                 <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                  <button type="button" onClick={() => setModalOpen(false)} disabled={submitting} className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-bold text-neutral-700 hover:bg-black/10 disabled:opacity-60 dark:bg-white/10 dark:text-neutral-200">
+                  <button type="button" onClick={() => setModalOpen(false)} disabled={submitting} className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-semibold text-neutral-700 hover:bg-black/10 disabled:opacity-60 dark:bg-white/10 dark:text-neutral-200">
                     Vazgeç
                   </button>
-                  <button type="submit" disabled={submitting} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60">
+                  <button type="submit" disabled={submitting} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60">
                     {submitting && <Loader2 size={17} className="animate-spin" />}
                     {editingEntry ? "Güncelle" : "Kaydet"}
                   </button>

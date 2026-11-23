@@ -3,6 +3,7 @@ import { Achievement, UserAchievement, UserStat } from "@prisma/client";
 import { AchievementsGrid } from "./AchievementsGrid";
 import { UserStatsCard } from "./UserStatsCard";
 import { LeaderboardDialogButton } from "@/components/leaderboard/LeaderboardDialogButton";
+import { widthPct } from "@/lib/tw";
 
 interface UserAchievementsSectionProps {
   achievements: Achievement[];
@@ -13,56 +14,33 @@ interface UserAchievementsSectionProps {
 }
 
 export function UserAchievementsSection({ achievements, userAchievements, userStats, themeColor, buttonColor }: UserAchievementsSectionProps) {
-  const totalCount = achievements.length;
-  const completedCount = userAchievements.length;
-  const completion = totalCount ? Math.round((completedCount / totalCount) * 100) : 0;
+  const total = achievements.length;
+  const done = userAchievements.length;
+  const completion = total ? Math.round((done / total) * 100) : 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <div className="lg:col-span-3 w-full flex flex-col gap-3 px-2 sm:px-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">Başarımlar</h2>
-            <p className="text-sm text-muted-foreground">İlerleyişini, tamamlanan rozetlerini ve genel oranını buradan takip et.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm">
-            <StatChip label="Tamamlanan" value={`${completedCount} / ${totalCount || 0}`} />
-            <StatChip label="Tamamlama" value={`${completion}%`} highlight />
-          </div>
-        </div>
-      </div>
+    <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)]">
+      {/* Sol: seviye ve istatistikler */}
+      <aside className="space-y-3 lg:sticky lg:top-40 lg:self-start">
+        <UserStatsCard stats={userStats} themeColor={themeColor} />
+        <LeaderboardDialogButton buttonColor={buttonColor} />
+      </aside>
 
-      {/* Left Column: Stats */}
-      <div className="lg:col-span-1">
-        <div className="sticky top-10">
-          <UserStatsCard stats={userStats} themeColor={themeColor} />
-          <div className="mt-3">
-            <LeaderboardDialogButton buttonColor={buttonColor} />
+      {/* Sağ: başarımlar */}
+      <div className="min-w-0">
+        <div className="mb-8 rounded-[22px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[19px] font-semibold tracking-[-0.02em]">Başarımlar</h2>
+            <p className="text-[14px] text-neutral-500">
+              <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">{done}</span> / {total} · %{completion}
+            </p>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
+            <div className={`h-full rounded-full bg-blue-600 dark:bg-blue-400 ${widthPct(completion)}`} />
           </div>
         </div>
+        <AchievementsGrid achievements={achievements} userAchievements={userAchievements} />
       </div>
-
-      {/* Right Column: Achievements Grid */}
-      <div className="lg:col-span-2">
-        <AchievementsGrid 
-          achievements={achievements} 
-          userAchievements={userAchievements} 
-        />
-      </div>
-    </div>
-  );
-}
-
-function StatChip({ label, value, highlight }: { label: string; value: string | number; highlight?: boolean }) {
-  const base = "inline-flex  min-w-[120px] flex-row items-center gap-3 rounded-xl px-3 py-2 shadow-xs border-2 ";
-  const styles = highlight
-    ? `${base} dark:border-white border-black`
-    : `${base} dark:border-white/5 border-black/15`;
-
-  return (
-    <div className={styles}>
-      <span className="text-[14px] font-medium tracking-wide dark:text-neutral-400 text-neutral-500">{label}</span>
-      <span className="text-sm font-semibold text-foreground">{value}</span>
     </div>
   );
 }

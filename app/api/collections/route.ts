@@ -8,7 +8,7 @@ import { notifyFollowersAboutPublish } from "@/lib/notifications";
 
 // Koleksiyonları getir
 export async function GET(request: NextRequest) {  try {
-    const session = await getServerSession(authOptions);
+    const { session } = await verifyUserSession();
     if (!session || !session.user || !session.user.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

@@ -169,7 +169,7 @@ export default function GoogleBooksModal({
   };
 
   const BookSkeleton = () => (
-    <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-2xl animate-pulse">
+    <div className="bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] p-4 rounded-2xl animate-pulse">
       <div className="flex gap-4">
         <div className="w-20 h-28 bg-black/10 dark:bg-white/10 rounded-lg flex-shrink-0"></div>
         <div className="flex-1 min-w-0">
@@ -223,7 +223,7 @@ export default function GoogleBooksModal({
         {/* Sonuçlar */}
         <div className="flex-1 overflow-hidden flex flex-col">
           {error && (
-            <div className="bg-red-500/15 border-2 border-red-500/15 text-red-500 p-3 rounded-xl flex items-center gap-2 mb-4">
+            <div className="bg-red-500/15 border border-red-500/15 text-red-500 p-3 rounded-xl flex items-center gap-2 mb-4">
               <CircleAlert className="w-5 h-5" />
               {error}
             </div>
@@ -307,17 +307,17 @@ export default function GoogleBooksModal({
                           </div>
                         )}
 
-                        {book.volumeInfo.averageRating && (
+                        {!!book.volumeInfo.averageRating && (
                           <div className="flex items-center gap-1 text-sm text-muted-foreground mb-1">
                             <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
                             {book.volumeInfo.averageRating}/5
-                            {book.volumeInfo.ratingsCount && (
+                            {!!book.volumeInfo.ratingsCount && (
                               <span>({book.volumeInfo.ratingsCount} değerlendirme)</span>
                             )}
                           </div>
                         )}
 
-                        {book.volumeInfo.pageCount && (
+                        {!!book.volumeInfo.pageCount && (
                           <div className="flex items-center gap-1 text-sm text-muted-foreground mb-1">
                             <FileText className="w-3 h-3" />
                             {book.volumeInfo.pageCount} sayfa

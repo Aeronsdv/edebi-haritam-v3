@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { objectY } from "@/lib/tw";
 import { Button } from '@/components/ui/button';
 import { X, GripHorizontal } from 'lucide-react';
 
@@ -76,13 +77,13 @@ export function BannerEditorModal({ imageUrl, initialPosition = 50, onConfirm, o
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-[95vw] dark:bg-neutral-900 bg-white rounded-3xl overflow-hidden border-2 dark:border-white/10 border-black/10 shadow-2xl">
+      <div className="w-full max-w-[95vw] dark:bg-neutral-900 bg-white rounded-[24px] overflow-hidden border dark:border-white/10 border-black/10 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b dark:border-white/10 border-black/10">
           <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Kapak Fotoğrafını Konumlandır</h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+            className="p-2 rounded-xl dark:hover:bg-white/5 hover:bg-black/5 transition-all active:scale-[0.97]"
           >
             <X className="w-5 h-5 dark:text-neutral-400 text-neutral-500" />
           </button>
@@ -102,7 +103,7 @@ export function BannerEditorModal({ imageUrl, initialPosition = 50, onConfirm, o
           {/* Preview — exact same h-74 as profile page */}
           <div
             ref={containerRef}
-            className={`relative h-74 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+            className={`relative h-74 w-full overflow-hidden rounded-2xl bg-blue-600 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
             onMouseDown={handleMouseDown}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -111,8 +112,7 @@ export function BannerEditorModal({ imageUrl, initialPosition = 50, onConfirm, o
             <img
               src={imageUrl}
               alt=""
-              className="absolute inset-0 w-full h-full pointer-events-none"
-              style={{ objectFit: 'cover', objectPosition: `center ${position}%` }}
+              className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${objectY(position)}`}
               onLoad={(e) => {
                 const img = e.currentTarget;
                 imgNaturalRef.current = { w: img.naturalWidth, h: img.naturalHeight };
@@ -155,14 +155,14 @@ export function BannerEditorModal({ imageUrl, initialPosition = 50, onConfirm, o
             <Button
               type="button"
               onClick={onClose}
-              className="flex-1 dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 dark:text-white text-neutral-900 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+              className="flex-1 dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 dark:text-white text-neutral-900 rounded-xl active:scale-[0.97] transition-all"
             >
               İptal
             </Button>
             <Button
               type="button"
               onClick={() => onConfirm(Math.round(position))}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
+              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl active:scale-[0.97] transition-all"
             >
               Uygula
             </Button>

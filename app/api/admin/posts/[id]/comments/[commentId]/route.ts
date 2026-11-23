@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -102,6 +103,7 @@ export async function DELETE(
       console.error("Daily task decrement error for COMMENT:", taskErr);
     }
 
+    await logAdminAction(request, { action: 'ADMIN_COMMENT_DELETE', entityType: 'COMMENT', entityId: commentId, entityName: String(comment?.content ?? '').slice(0, 80), metadata: { postId, authorId: comment?.authorId } });
     return NextResponse.json({
       success: true,
       message: "Yorum başarıyla silindi.",

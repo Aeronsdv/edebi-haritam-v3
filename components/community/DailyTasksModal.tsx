@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { widthPct } from "@/lib/tw";
 import Link from "next/link";
 import {
   Dialog,
@@ -177,7 +178,7 @@ export function DailyTasksModal({
         toast({
           title: "🎁 Sandık Açıldı!",
           description: `Tebrikler! +${data.pointsAwarded} XP Günün Sandığı ödülü kazandınız!`,
-          className: "bg-amber-500 text-white font-bold",
+          className: "bg-amber-500 text-white font-semibold",
         });
         onRefresh();
       } else {
@@ -232,10 +233,10 @@ export function DailyTasksModal({
           {/* Text & Progress */}
           <div className="flex flex-col gap-0.5 min-w-0 flex-1 overflow-hidden">
             <div className="flex items-center justify-between gap-1.5 min-w-0 w-full">
-              <h4 className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate min-w-0 flex-1">
+              <h4 className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate min-w-0 flex-1">
                 {task.title}
               </h4>
-              <span className="text-[10px] sm:text-[11px] font-extrabold text-blue-600 dark:text-blue-400 shrink-0">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-blue-600 dark:text-blue-400 shrink-0">
                 +{task.points} XP
               </span>
             </div>
@@ -257,11 +258,10 @@ export function DailyTasksModal({
                       : isReadyToClaim
                       ? "bg-amber-500"
                       : "bg-blue-600 dark:bg-blue-500"
-                  }`}
-                  style={{ width: `${task.progress}%` }}
+                  } ${widthPct(task.progress)}`}
                 />
               </div>
-              <span className="text-[10px] font-bold shrink-0 text-neutral-500">
+              <span className="text-[10px] font-semibold shrink-0 text-neutral-500">
                 {task.progressLabel}
               </span>
             </div>
@@ -270,7 +270,7 @@ export function DailyTasksModal({
           {/* Action / Claim Button */}
           <div className="shrink-0 pl-0.5">
             {isClaimed ? (
-              <span className="flex items-center gap-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">
+              <span className="flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg">
                 <CheckCircle2 size={12} />
                 <span>Alındı</span>
               </span>
@@ -279,7 +279,7 @@ export function DailyTasksModal({
                 size="sm"
                 onClick={(e) => handleClaimTask(task.id, e)}
                 disabled={isClaiming}
-                className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] sm:text-xs h-6 sm:h-7 px-2.5 rounded-xl shadow-sm animate-pulse"
+                className="bg-amber-500 hover:bg-amber-600 text-white font-semibold text-[10px] sm:text-xs h-6 sm:h-7 px-2.5 rounded-xl shadow-sm animate-pulse"
               >
                 {isClaiming ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -307,11 +307,11 @@ export function DailyTasksModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100vw-24px)] sm:w-full max-w-lg max-h-[88vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 rounded-3xl border-2 dark:border-white/10 border-black/10 box-border">
+      <DialogContent className="w-[calc(100vw-24px)] sm:w-full max-w-lg max-h-[88vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6 rounded-[24px] border dark:border-white/10 border-black/10 box-border">
         <DialogHeader className="gap-2 pb-1 pr-7 text-left">
           <div className="flex flex-col gap-1.5 w-full">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <DialogTitle className="text-base sm:text-lg font-bold">
+              <DialogTitle className="text-base sm:text-lg font-semibold">
                 Günlük Görevler & Ödül Merkezi
               </DialogTitle>
             </div>
@@ -323,7 +323,7 @@ export function DailyTasksModal({
 
               {/* Streak & Timer Badges */}
               <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400 font-bold text-[11px]">
+                <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/[0.04] text-neutral-500 dark:text-neutral-500 font-semibold text-[11px]">
                   <Flame size={12} className="fill-current" />
                   <span>{streak} Gün</span>
                 </div>
@@ -361,10 +361,10 @@ export function DailyTasksModal({
               </div>
               <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
+                  <h3 className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 truncate">
                     Günün Bonus Sandığı
                   </h3>
-                  <span className="text-[10px] font-extrabold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md shrink-0">
+                  <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-md shrink-0">
                     +{chestPoints} XP
                   </span>
                 </div>
@@ -382,7 +382,7 @@ export function DailyTasksModal({
 
             <div className="shrink-0 pl-1">
               {isChestClaimed ? (
-                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-xl flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-xl flex items-center gap-1">
                   <CheckCircle2 size={12} /> Açıldı
                 </span>
               ) : canClaimChest ? (
@@ -390,7 +390,7 @@ export function DailyTasksModal({
                   size="sm"
                   onClick={handleClaimChest}
                   disabled={claimingChest}
-                  className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] h-7 px-2.5 rounded-xl shadow-sm animate-pulse"
+                  className="bg-amber-500 hover:bg-amber-600 text-white font-semibold text-[11px] h-7 px-2.5 rounded-xl shadow-sm animate-pulse"
                 >
                   {claimingChest ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -399,7 +399,7 @@ export function DailyTasksModal({
                   )}
                 </Button>
               ) : (
-                <span className="text-[11px] font-bold text-neutral-500 bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-lg">
+                <span className="text-[11px] font-semibold text-neutral-500 bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-lg">
                   {completedCount}/{totalCount}
                 </span>
               )}
@@ -413,7 +413,7 @@ export function DailyTasksModal({
           {pinnedTasks.length > 0 && (
             <div className="flex flex-col gap-2 w-full max-w-full">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500">
                   Ana Görevler
                 </span>
                 <span className="text-[10px] text-neutral-400 font-medium">
@@ -430,7 +430,7 @@ export function DailyTasksModal({
           {otherTasks.length > 0 && (
             <div className="flex flex-col gap-2 w-full max-w-full">
               <div className="flex items-center justify-between px-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500">
                   Günün Havuz Görevleri
                 </span>
                 <span className="text-[10px] text-neutral-400 font-medium">

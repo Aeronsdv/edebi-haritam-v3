@@ -10,6 +10,8 @@ import { ProfilePostsList } from '@/components/ProfilePostsList';
 import { PersonalizedRecommendationsTab } from '@/components/PersonalizedRecommendationsTab';
 import { LiteraryIdentityCard } from '@/components/LiteraryIdentityCard';
 import Link from 'next/link';
+import { RouteCard } from '@/components/site/RouteCard';
+import { CollectionCard } from '@/components/site/CollectionCard';
 import { UserAchievementsSection } from '@/components/achievements/UserAchievementsSection';
 import { UserHeaderClient } from '@/components/UserHeaderClient';
 import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, GraduationCap, BadgeCheck, Trophy, UserPlus, MessageSquare, User, Crown, Heart, MessageCircle, Repeat2 } from 'lucide-react';
@@ -151,7 +153,7 @@ function UserBadge({ userBadge }: { userBadge: any }) {
     <Tooltip>
       <TooltipTrigger asChild>
         <div
-          className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium ${badge.color} ${badge.textColor} cursor-help transition-all duration-200 hover:scale-105 hover:shadow-lg`}
+          className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium ${badge.color} ${badge.textColor} cursor-help transition-all duration-200 hover:scale-[1.02] hover:shadow-lg`}
         >
           <IconComponent className="w-3 h-3 mr-1" />
           <span>{badge.name}</span>
@@ -319,161 +321,51 @@ const getCategoryName = (category: string) => {
 };
 
 
-function RoutesTab({ routes, themeColor }: { routes: any[], themeColor?: string | null }) {
-  if (routes.length === 0) {
-    return (
-      <div className="text-center py-16">
-        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
-          <MapPin className="w-12 h-12 text-neutral-400" />
-        </div>
-        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz rota yok</h3>
-        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç rota oluşturmamış.</p>
-      </div>
-    );
-  }
+const themedCard = (themeColor?: string | null) =>
+  themeColor
+    ? {
+        backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)',
+        borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)',
+      }
+    : undefined;
 
+function TabEmpty({ icon: Icon, title, text }: { icon: any; title: string; text: string }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {routes.map((route) => (
-        <Link key={route.id} href={`/harita/rotalar/${route.id}`}>
-          <div
-            className="rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm overflow-hidden hover:scale-105 hover:shadow-md transition-all cursor-pointer h-full"
-            style={themeColor ? {
-              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)',
-              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)'
-            } : undefined}
-          >
-            <div className="p-6">
-              <h2 className="text-xl font-semibold mb-2 line-clamp-2 dark:text-white text-neutral-900">
-                {route.title}
-              </h2>
-              {route.description && (
-                <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3">
-                  {route.description}
-                </p>
-              )}
+    <div className="flex flex-col items-center rounded-[28px] border border-dashed border-black/[0.08] px-6 py-16 text-center dark:border-white/[0.08]">
+      <Icon className="size-8 text-neutral-400" strokeWidth={1.5} />
+      <p className="mt-3 text-[17px] font-semibold">{title}</p>
+      <p className="mt-1 text-[14px] text-neutral-500">{text}</p>
+    </div>
+  );
+}
 
-              {/* Route Stats */}
-              <div className="flex items-center gap-4 text-sm dark:text-neutral-400 text-neutral-500 mb-4">
-                <div className="flex items-center gap-1">
-                  <MapPin className="w-4 h-4" />
-                  <span>{route.markers?.length || 0} durak</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Users className="w-4 h-4" />
-                  <span>{route._count?.routeViews || 0}</span>
-                </div>
-              </div>
-
-              {/* Markers Preview */}
-              {route.markers && route.markers.length > 0 && (
-                <div className="space-y-2 mb-4">
-                  <h4 className="text-sm font-medium dark:text-neutral-300 text-neutral-600">Duraklar:</h4>
-                  <div className="space-y-1">
-                    {route.markers.slice(0, 3).map((marker: any, index: number) => (
-                      <div key={marker.id} className="flex items-center gap-2 text-sm">
-                        <span className="text-blue-400 font-mono">
-                          {index + 1}.
-                        </span>
-                        <span className="dark:text-neutral-300 text-neutral-600 truncate">
-                          {marker.title}
-                        </span>
-                        <span className="text-xs dark:text-neutral-500 text-neutral-700 px-2 py-1 dark:bg-white/10 bg-neutral-100 rounded-md">
-                          {getCategoryName(marker.category)}
-                        </span>
-                      </div>
-                    ))}
-                    {route.markers.length > 3 && (
-                      <div className="text-xs dark:text-neutral-500 text-neutral-600 pl-6">
-                        +{route.markers.length - 3} durak daha...
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Date */}
-              <div className="pt-4 border-t dark:border-white/10 border-black/10 flex items-center justify-center">
-                <div className="flex items-center gap-1 text-xs dark:text-neutral-500 text-neutral-600">
-                  <Calendar className="w-3 h-3" />
-                  <span>{formatDate(route.createdAt)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Link>
+function RoutesTab({ routes, themeColor, author }: { routes: any[]; themeColor?: string | null; author?: { name: string | null; image: string | null } }) {
+  if (routes.length === 0) return <TabEmpty icon={MapPin} title="Henüz rota yok" text="Bu okur henüz rota oluşturmamış." />;
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {routes.map((route, i) => (
+        <RouteCard key={route.id} index={i} accentStyle={themedCard(themeColor)} route={{ ...route, views: route._count?.routeViews ?? route.views, user: author }} />
       ))}
     </div>
   );
 }
 
-function CollectionsTab({ collections, themeColor, buttonColor }: { collections: any[], themeColor?: string | null, buttonColor?: string | null }) {
-  if (collections.length === 0) {
-    return (
-      <div className="text-center py-16">
-        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
-          <BookOpen className="w-12 h-12 text-neutral-400" />
-        </div>
-        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-3">Henüz koleksiyon yok</h3>
-        <p className="dark:text-neutral-300 text-neutral-600">Bu kullanıcı henüz hiç koleksiyon oluşturmamış.</p>
-      </div>
-    );
-  }
-
+function CollectionsTab({ collections, themeColor, author }: { collections: any[]; themeColor?: string | null; buttonColor?: string | null; author?: { name: string | null; image: string | null } }) {
+  if (collections.length === 0) return <TabEmpty icon={BookOpen} title="Henüz koleksiyon yok" text="Bu okur henüz koleksiyon oluşturmamış." />;
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {collections.map((collection) => (
-        <Link href={`/koleksiyonlar/${collection.id}`} key={collection.id} className="group">
-          <div
-            className="rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm p-6 h-full transition-all duration-300 hover:scale-105 hover:shadow-md flex flex-col"
-            style={themeColor ? {
-              backgroundColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.02)' : 'var(--user-theme-bg)',
-              borderColor: isWhiteOrNearWhite(themeColor) ? 'rgba(0, 0, 0, 0.08)' : 'var(--user-theme-border)'
-            } : undefined}
-          >
-            {/* Header */}
-            <div className="mb-4 flex-1">
-              <h2 className="text-xl font-semibold dark:text-white text-neutral-900 mb-2 line-clamp-2">
-                {collection.title}
-              </h2>
-              {collection.description && (
-                <p className="text-sm dark:text-neutral-400 text-neutral-500 line-clamp-2">
-                  {collection.description}
-                </p>
-              )}
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-3 mb-4">
-              <div className="dark:bg-white/5 bg-neutral-50 border border-neutral-100/50 dark:border-transparent rounded-xl p-3 text-center">
-                <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.routes?.length || 0}</p>
-                <p className="text-xs dark:text-neutral-400 text-neutral-500">Rota</p>
-              </div>
-              <div className="dark:bg-white/5 bg-neutral-50 border border-neutral-100/50 dark:border-transparent rounded-xl p-3 text-center">
-                <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.artists?.length || 0}</p>
-                <p className="text-xs dark:text-neutral-400 text-neutral-500">Sanatçı</p>
-              </div>
-              <div className="dark:bg-white/5 bg-neutral-50 border border-neutral-100/50 dark:border-transparent rounded-xl p-3 text-center">
-                <p className="text-lg font-bold dark:text-white text-neutral-900">{collection.books?.length || 0}</p>
-                <p className="text-xs dark:text-neutral-400 text-neutral-500">Eser</p>
-              </div>
-            </div>
-
-            {/* View Button */}
-            <div
-              className="w-full text-center px-4 py-2 bg-blue-600 text-white rounded-xl font-medium group-hover:opacity-90 transition-opacity"
-              style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
-            >
-              Görüntüle
-            </div>
-          </div>
-        </Link>
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {collections.map((c, i) => (
+        <CollectionCard
+          key={c.id}
+          index={i}
+          href={`/koleksiyonlar/${c.id}`}
+          accentStyle={themedCard(themeColor)}
+          c={{ ...c, views: c._count?.collectionViews ?? c.views, user: author, _count: { routes: c.routes?.length || 0, artists: c.artists?.length || 0, books: c.books?.length || 0 } }}
+        />
       ))}
     </div>
   );
 }
-
-
 
 export default async function UserProfilePage({
   params,
@@ -514,7 +406,7 @@ export default async function UserProfilePage({
 
   return (
     <TooltipProvider delayDuration={100}>
-      <div className="container mx-auto px-5 py-8" style={customStyles}>
+      <div className="mx-auto max-w-[83rem] px-3 pb-24 pt-2 lg:px-6" style={customStyles}>
         <UserHeaderClient user={user} isOwnProfile={isOwnProfile} />
         <UserProfileTabs
           themeColor={user.themeColor}
@@ -555,8 +447,8 @@ export default async function UserProfilePage({
               buttonColor={user.buttonColor}
             />
           }
-          routesTab={<RoutesTab routes={user.routes} themeColor={user.themeColor} />}
-          collectionsTab={<CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} />}
+          routesTab={<RoutesTab routes={user.routes} themeColor={user.themeColor} author={{ name: user.name, image: user.image }} />}
+          collectionsTab={<CollectionsTab collections={user.collections} themeColor={user.themeColor} buttonColor={user.buttonColor} author={{ name: user.name, image: user.image }} />}
           recommendationsTab={
             isOwnProfile ? (
               <PersonalizedRecommendationsTab

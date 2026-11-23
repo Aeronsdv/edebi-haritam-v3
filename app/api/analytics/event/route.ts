@@ -1,104 +1,71 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import {
+  analyticsIp,
+  analyticsUserId,
+  cleanJson,
+  cleanSessionId,
+  cleanText,
+  ensureAnalyticsSession,
+  readAnalyticsBody,
+} from '@/lib/analytics-server';
 
+const EVENT_TYPES = [
+  'PAGE_VIEW',
+  'CLICK',
+  'FORM_SUBMIT',
+  'SCROLL',
+  'DOWNLOAD',
+  'SEARCH',
+  'LOGIN',
+  'LOGOUT',
+  'NAVIGATION',
+  'CONVERSION',
+] as const;
+type EventType = (typeof EVENT_TYPES)[number];
+
+// Olay kaydı. Herkese açıktır; kullanıcı kimliği istemciden değil oturumdan alınır.
 export async function POST(request: NextRequest) {
+  const data = await readAnalyticsBody(request);
+  const sessionId = cleanSessionId(data?.sessionId);
+  if (!data || !sessionId) {
+    return NextResponse.json({ success: false, error: 'Geçersiz veri' }, { status: 400 });
+  }
+
+  const eventType: EventType = EVENT_TYPES.includes(data.eventType as EventType)
+    ? (data.eventType as EventType)
+    : 'NAVIGATION';
+
   try {
-    const data = await request.json();
-    const {
+    const userId = await analyticsUserId();
+
+    await ensureAnalyticsSession({
       sessionId,
       userId,
-      eventType,
-      eventName,
-      path,
-      element,
-      elementText,
-      additionalData
-    } = data;
+      userAgent: cleanText(request.headers.get('user-agent'), 500),
+      ip: analyticsIp(request),
+    });
 
-    // Valid event types listesi
-    const validEventTypes = [
-      'PAGE_VIEW',
-      'CLICK', 
-      'FORM_SUBMIT',
-      'SCROLL',
-      'DOWNLOAD',
-      'SEARCH',
-      'LOGIN',
-      'LOGOUT',
-      'NAVIGATION',
-      'CONVERSION'
-    ];
-
-    // EventType validation
-    let validatedEventType = eventType;
-    if (!validEventTypes.includes(eventType)) {
-      // Eğer geçersiz bir eventType gelirse, NAVIGATION olarak kaydet
-      console.warn(`Invalid eventType: ${eventType}, defaulting to NAVIGATION`);
-      validatedEventType = 'NAVIGATION';
-    }
-
-    // Session kontrolü ve oluşturma (Foreign Key hatasını önlemek için)
-    if (!sessionId) {
-      return NextResponse.json({ success: false, message: 'SessionId gerekli' }, { status: 200 });
-    }
-
-    // Kullanıcı doğrulaması (Varsa ve geçerliyse ekle)
-    let validUserId: string | null = null;
-    if (userId && typeof userId === 'string') {
-      try {
-        const userExists = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { id: true }
-        });
-        if (userExists) {
-          validUserId = userId;
-        }
-      } catch {
-        validUserId = null;
-      }
-    }
-
-    // Session kaydını garantiye al
-    try {
-      await prisma.analyticsSession.upsert({
-        where: { sessionId },
-        update: {
-          isActive: true,
-          ...(validUserId ? { userId: validUserId } : {})
-        },
-        create: {
-          sessionId,
-          userId: validUserId,
-          startTime: new Date(),
-          isActive: true
-        }
-      });
-    } catch (sessionErr) {
-      console.warn('[AnalyticsEvent] Session upsert uyarı:', sessionErr);
-    }
-
-    // Event kaydı oluştur
+    const extra = cleanJson(data.additionalData);
     await prisma.analyticsEvent.create({
       data: {
         sessionId,
-        userId: validUserId,
-        eventType: validatedEventType,
-        eventName,
-        path: path || '/',
-        element,
-        elementText,
-        data: additionalData || null,
-        timestamp: new Date()
-      }
+        userId,
+        eventType,
+        eventName: cleanText(data.eventName, 100) ?? eventType,
+        path: cleanText(data.path, 500) ?? '/',
+        element: cleanText(data.element, 300),
+        elementText: cleanText(data.elementText, 300),
+        ...(extra ? { data: extra as Prisma.InputJsonValue } : {}),
+        timestamp: new Date(),
+      },
     });
 
-    return NextResponse.json({ success: true }, { status: 200 });
+    return NextResponse.json({ success: true });
   } catch (error) {
     console.warn('Analytics event tracking non-fatal error:', error);
-    // İstemcinin veya sayfa akışının bozulmaması için 200 ile güvenli dönüş yap
-    return NextResponse.json(
-      { success: false, error: 'Event could not be recorded' },
-      { status: 200 }
-    );
+    // Sayfa akışını bozmamak için 200 döner
+    return NextResponse.json({ success: false, error: 'Event could not be recorded' });
   }
 }

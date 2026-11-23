@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { prisma } from '@/lib/prisma';
+import { getArtistDetail } from '@/lib/public-data';
 import { cleanDescription } from '@/lib/seo';
 
 interface Props {
@@ -13,26 +13,10 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const decodedId = decodeURIComponent(id).trim();
 
   try {
-    const artist = await prisma.artist.findFirst({
-      where: {
-        OR: [
-          { id: id },
-          { id: decodedId },
-          { name: id },
-          { name: decodedId },
-        ],
-      },
-      select: {
-        id: true,
-        name: true,
-        image: true,
-        content_tr: true,
-        content_edb: true,
-      },
-    });
+    // Sayfayla aynı önbellek kaydı kullanılır; veritabanına ikinci kez gidilmez
+    const artist = await getArtistDetail(id);
 
     if (!artist) {
       return {

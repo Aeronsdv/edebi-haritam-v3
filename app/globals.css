@@ -8,11 +8,157 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ==========================================================================
+   Edebî Haritam — "Mürekkep & Kâğıt" tasarım sistemi
+   Apple'dan ilham alan sakin nötrler + "Iris" mürekkep mavisi vurgu rengi.
+   Uygulama genelindeki neutral-* ve blue-* sınıfları bu ölçeklere bağlanır,
+   böylece tüm sayfalar tek kaynaktan yeni paleti kullanır.
+   ========================================================================== */
+@theme {
+  /* Nötr — Apple sistem grileri (hafif soğuk) */
+  --color-neutral-50: #f9f9fb;
+  --color-neutral-100: #f2f2f5;
+  --color-neutral-200: #e5e5ea;
+  --color-neutral-300: #d1d1d6;
+  --color-neutral-400: #a1a1a6;
+  --color-neutral-500: #74747a;
+  --color-neutral-600: #5f5f65;
+  --color-neutral-700: #424247;
+  --color-neutral-800: #2c2c2e;
+  --color-neutral-900: #1d1d1f;
+  --color-neutral-950: #111113;
+
+  /* Vurgu — "Iris" mürekkep mavisi (blue-* yerine) */
+  --color-blue-50: #f0f3ff;
+  --color-blue-100: #e2e8ff;
+  --color-blue-200: #c9d3ff;
+  --color-blue-300: #a3b3ff;
+  --color-blue-400: #7a8cff;
+  --color-blue-500: #5b6cf9;
+  --color-blue-600: #4552e6;
+  --color-blue-700: #3a42c4;
+  --color-blue-800: #31389c;
+  --color-blue-900: #2c337b;
+  --color-blue-950: #1b1f4a;
+
+  /* Sade palet: mor / menekşe / çivit / fuşya tonları vurgu ailesine
+     yakın, düşük doygunluklu tek bir "lavanta-arduvaz" ölçeğine bağlanır.
+     Böylece uygulama genelindeki gökkuşağı gradyanları sakinleşir. */
+  --color-violet-50: #f4f4fb;
+  --color-violet-100: #e9e9f7;
+  --color-violet-200: #d4d4ef;
+  --color-violet-300: #b4b5e2;
+  --color-violet-400: #8f90d0;
+  --color-violet-500: #7173bd;
+  --color-violet-600: #5b5ca6;
+  --color-violet-700: #4a4b88;
+  --color-violet-800: #3d3e6d;
+  --color-violet-900: #33345a;
+  --color-violet-950: #1f1f37;
+
+  --color-purple-50: #f4f4fb;
+  --color-purple-100: #e9e9f7;
+  --color-purple-200: #d4d4ef;
+  --color-purple-300: #b4b5e2;
+  --color-purple-400: #8f90d0;
+  --color-purple-500: #7173bd;
+  --color-purple-600: #5b5ca6;
+  --color-purple-700: #4a4b88;
+  --color-purple-800: #3d3e6d;
+  --color-purple-900: #33345a;
+  --color-purple-950: #1f1f37;
+
+  --color-indigo-50: #f0f3ff;
+  --color-indigo-100: #e2e8ff;
+  --color-indigo-200: #c9d3ff;
+  --color-indigo-300: #a3b3ff;
+  --color-indigo-400: #7a8cff;
+  --color-indigo-500: #5b6cf9;
+  --color-indigo-600: #4552e6;
+  --color-indigo-700: #3a42c4;
+  --color-indigo-800: #31389c;
+  --color-indigo-900: #2c337b;
+  --color-indigo-950: #1b1f4a;
+
+  --color-fuchsia-50: #f4f4fb;
+  --color-fuchsia-100: #e9e9f7;
+  --color-fuchsia-200: #d4d4ef;
+  --color-fuchsia-300: #b4b5e2;
+  --color-fuchsia-400: #8f90d0;
+  --color-fuchsia-500: #7173bd;
+  --color-fuchsia-600: #5b5ca6;
+  --color-fuchsia-700: #4a4b88;
+  --color-fuchsia-800: #3d3e6d;
+  --color-fuchsia-900: #33345a;
+  --color-fuchsia-950: #1f1f37;
+
+  /* Pembe — gül kurusu (beğeni vb. için korunur ama yumuşatılır) */
+  --color-pink-50: #fdf3f5;
+  --color-pink-100: #fbe6eb;
+  --color-pink-200: #f5ccd6;
+  --color-pink-300: #eca7b8;
+  --color-pink-400: #e07f96;
+  --color-pink-500: #d1607b;
+  --color-pink-600: #b84a65;
+  --color-pink-700: #993c53;
+  --color-pink-800: #7d3446;
+  --color-pink-900: #682f3d;
+  --color-pink-950: #3b161f;
+
+  /* Gök / camgöbeği — vurgu mavisinin açık akrabası */
+  --color-sky-400: #7aa7f5;
+  --color-sky-500: #5a8ded;
+  --color-sky-600: #4675d6;
+  --color-cyan-400: #6fb5d6;
+  --color-cyan-500: #4f9cc2;
+  --color-cyan-600: #3d82a6;
+
+  /* Apple sistem renklerine yakın semantik tonlar (biraz daha sakin) */
+  --color-emerald-400: #4cc98f;
+  --color-emerald-500: #2fb57a;
+  --color-emerald-600: #219866;
+  --color-green-400: #4cc98f;
+  --color-green-500: #2fb57a;
+  --color-green-600: #219866;
+  --color-amber-400: #f5b544;
+  --color-amber-500: #ec9f1c;
+  --color-amber-600: #cc8410;
+  --color-orange-400: #f59a52;
+  --color-orange-500: #ec8232;
+  --color-orange-600: #d06a1f;
+  --color-red-400: #f2706f;
+  --color-red-500: #e5484d;
+  --color-red-600: #cc3a3f;
+
+  /* Marka renkleri */
+  --color-iris: #5b6cf9;
+  --color-saffron: #f5a524;
+  --color-rose-ink: #ef5d8f;
+  --color-sage: #34c38f;
+
+  /* Hareket eğrileri (Apple benzeri yumuşak yaylanma) */
+  --ease-apple: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -8px rgb(0 0 0 / 0.08);
+  --shadow-lifted: 0 2px 4px rgb(0 0 0 / 0.04), 0 24px 48px -16px rgb(0 0 0 / 0.18);
+
+  --animate-float: float 8s ease-in-out infinite;
+  --animate-aurora: aurora 18s ease-in-out infinite alternate;
+  --animate-shine: shine 6s linear infinite;
+  --animate-fade-up: fade-up 0.7s var(--ease-out-expo) both;
+  /* Yıllık özet hikâyesindeki ilerleme çubuğu (6 sn) */
+  --animate-story-progress: story-progress 6s linear forwards;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --font-serif: var(--font-serif-display), "New York", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -43,6 +189,8 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-hairline: var(--hairline);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -50,74 +198,239 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #fbfbfd;
+  --foreground: #1d1d1f;
+  --surface: #ffffff;
+  --hairline: rgb(0 0 0 / 0.08);
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --popover: rgb(255 255 255 / 0.82);
+  --popover-foreground: #1d1d1f;
+  --primary: #4552e6;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f2f5;
+  --secondary-foreground: #1d1d1f;
+  --muted: #f2f2f5;
+  --muted-foreground: #74747a;
+  --accent: #f0f3ff;
+  --accent-foreground: #3a42c4;
+  --destructive: #e5484d;
+  --destructive-foreground: #ffffff;
+  --border: rgb(0 0 0 / 0.08);
+  --input: rgb(0 0 0 / 0.1);
+  --ring: #5b6cf9;
+  --chart-1: #5b6cf9;
+  --chart-2: #34c38f;
+  --chart-3: #f5a524;
+  --chart-4: #ef5d8f;
+  --chart-5: #8b5cf6;
+  --radius: 0.875rem;
+  --sidebar: #f9f9fb;
+  --sidebar-foreground: #1d1d1f;
+  --sidebar-primary: #4552e6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f2f2f5;
+  --sidebar-accent-foreground: #1d1d1f;
+  --sidebar-border: rgb(0 0 0 / 0.08);
+  --sidebar-ring: #5b6cf9;
+  --glass: rgb(251 251 253 / 0.72);
+  --aurora-1: rgb(91 108 249 / 0.14);
+  --aurora-2: rgb(143 144 208 / 0.12);
+  --aurora-3: rgb(122 167 245 / 0.08);
+  color-scheme: light;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --background: #050507;
+  --foreground: #f5f5f7;
+  --surface: #121214;
+  --hairline: rgb(255 255 255 / 0.09);
+  --card: #121214;
+  --card-foreground: #f5f5f7;
+  --popover: rgb(28 28 30 / 0.8);
+  --popover-foreground: #f5f5f7;
+  --primary: #7a8cff;
+  --primary-foreground: #0b0b14;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #1c1c1e;
+  --muted-foreground: #a1a1a6;
+  --accent: rgb(122 140 255 / 0.12);
+  --accent-foreground: #c9d3ff;
+  --destructive: #ff6369;
+  --destructive-foreground: #ffffff;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: #7a8cff;
+  --chart-1: #7a8cff;
+  --chart-2: #4cd9a6;
+  --chart-3: #ffb340;
+  --chart-4: #ff7aa8;
+  --chart-5: #a78bfa;
+  --sidebar: #0c0c0e;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #7a8cff;
+  --sidebar-primary-foreground: #0b0b14;
+  --sidebar-accent: #1c1c1e;
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: rgb(255 255 255 / 0.09);
+  --sidebar-ring: #7a8cff;
+  --glass: rgb(10 10 12 / 0.68);
+  --aurora-1: rgb(91 108 249 / 0.16);
+  --aurora-2: rgb(113 115 189 / 0.12);
+  --aurora-3: rgb(90 141 237 / 0.06);
+  color-scheme: dark;
+}
+
+/* ---------- Temel ---------- */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv11", "ss01", "ss03";
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.022em;
+  }
+
+  h1 {
+    letter-spacing: -0.03em;
+  }
+
+  ::selection {
+    background: rgb(91 108 249 / 0.22);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button, [role="button"], a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Tasarım yardımcıları ---------- */
+@utility glass {
+  background-color: var(--glass);
+  @apply backdrop-blur-xl backdrop-saturate-[1.8];
+}
+
+@utility surface {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-soft);
+}
+
+@utility hairline {
+  border-color: var(--hairline);
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(120deg, #3a42c4 0%, #5b6cf9 50%, #8f90d0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@utility text-gradient-subtle {
+  background-image: linear-gradient(180deg, var(--foreground) 30%, color-mix(in oklab, var(--foreground) 55%, transparent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@utility press {
+  transition: transform 0.2s var(--ease-apple), background-color 0.2s, box-shadow 0.25s, color 0.2s, opacity 0.2s;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+@utility lift {
+  transition: transform 0.45s var(--ease-out-expo), box-shadow 0.45s var(--ease-out-expo), border-color 0.3s;
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lifted);
+  }
+}
+
+@utility app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 28%;
+  color: white;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 12px -4px rgb(0 0 0 / 0.3);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes aurora {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4%, -3%, 0) scale(1.08); }
+  100% { transform: translate3d(-4%, 3%, 0) scale(1.02); }
+}
+
+@keyframes shine {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+@keyframes story-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Apple Intelligence tarzı akan kenarlık */
+.glow-border {
+  position: relative;
+  isolation: isolate;
+}
+.glow-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, #5b6cf9, #8f90d0, #7aa7f5, #5b6cf9);
+  background-size: 200% 100%;
+  animation: shine 6s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .hero {
@@ -130,11 +443,11 @@
   background-size: 300% 100%;
   background-image: linear-gradient(
     125deg, 
-    rgb(40, 192, 231, 0.2), 
-    rgb(57, 141, 240, 0.2), 
-    rgb(50, 199, 169, 0.2), 
-    rgb(52, 162, 255, 0.2), 
-    rgb(40, 192, 231, 0.2)
+    rgba(91, 108, 249, 0.18), 
+    rgba(168, 85, 247, 0.18), 
+    rgba(239, 93, 143, 0.16), 
+    rgba(245, 165, 36, 0.16), 
+    rgba(91, 108, 249, 0.18)
   );
   animation: ai 5s infinite alternate ease-in-out;
 }
@@ -166,11 +479,11 @@
   background-size: 300% 100%;
   background-image: linear-gradient(
     125deg, 
-    rgba(40, 192, 231, 0.25), 
-    rgba(57, 141, 240, 0.25), 
-    rgba(50, 199, 169, 0.25), 
-    rgba(52, 162, 255, 0.25), 
-    rgba(40, 192, 231, 0.25)
+    rgba(91, 108, 249, 0.25), 
+    rgba(168, 85, 247, 0.25), 
+    rgba(239, 93, 143, 0.25), 
+    rgba(245, 165, 36, 0.25), 
+    rgba(91, 108, 249, 0.25)
   );
   animation: ai 3s infinite alternate ease-in-out;
 }
@@ -179,11 +492,11 @@
   background-size: 300% 100%;
   background-image: linear-gradient(
     125deg,
-    rgb(40, 192, 231),
-    rgb(57, 141, 240),
-    rgb(50, 199, 169),
-    rgb(52, 162, 255),
-    rgb(40, 192, 231)
+    rgba(91, 108, 249),
+    rgba(168, 85, 247),
+    rgba(239, 93, 143),
+    rgba(245, 165, 36),
+    rgba(91, 108, 249)
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -206,11 +519,11 @@
   background-size: 300% 100%;
   background-image: linear-gradient(
     125deg,
-    rgba(40, 192, 231, 0.08),
-    rgba(57, 141, 240, 0.08),
-    rgba(50, 199, 169, 0.08),
-    rgba(52, 162, 255, 0.08),
-    rgba(40, 192, 231, 0.08)
+    rgba(91, 108, 249, 0.08),
+    rgba(168, 85, 247, 0.08),
+    rgba(239, 93, 143, 0.08),
+    rgba(245, 165, 36, 0.08),
+    rgba(91, 108, 249, 0.08)
   );
   animation: ai 3s infinite alternate ease-in-out;
   z-index: 0;
@@ -226,21 +539,21 @@
   background-size: 300% 100%;
   background-image: linear-gradient(
     125deg,
-    rgba(40, 192, 231, 0.3),
-    rgba(57, 141, 240, 0.3),
-    rgba(50, 199, 169, 0.3),
-    rgba(52, 162, 255, 0.3),
-    rgba(40, 192, 231, 0.3)
+    rgba(91, 108, 249, 0.3),
+    rgba(168, 85, 247, 0.3),
+    rgba(239, 93, 143, 0.3),
+    rgba(245, 165, 36, 0.3),
+    rgba(91, 108, 249, 0.3)
   );
   animation: ai-border 3s infinite alternate ease-in-out;
 }
 
 @keyframes ai-border {
-  0% { border-color: rgba(40, 192, 231, 0.3); }
-  25% { border-color: rgba(57, 141, 240, 0.3); }
-  50% { border-color: rgba(50, 199, 169, 0.3); }
-  75% { border-color: rgba(52, 162, 255, 0.3); }
-  100% { border-color: rgba(40, 192, 231, 0.3); }
+  0% { border-color: rgba(91, 108, 249, 0.3); }
+  25% { border-color: rgba(168, 85, 247, 0.3); }
+  50% { border-color: rgba(239, 93, 143, 0.3); }
+  75% { border-color: rgba(245, 165, 36, 0.3); }
+  100% { border-color: rgba(91, 108, 249, 0.3); }
 }
 
 
@@ -276,11 +589,11 @@
 #nprogress .bar {
   background: linear-gradient(
     90deg, 
-    rgba(40, 192, 231, 0.9), 
-    rgba(57, 141, 240, 0.95), 
-    rgba(50, 199, 169, 0.9), 
-    rgba(52, 162, 255, 0.95),
-    rgba(40, 192, 231, 0.9)
+    rgba(91, 108, 249, 0.9), 
+    rgba(168, 85, 247, 0.95), 
+    rgba(239, 93, 143, 0.9), 
+    rgba(245, 165, 36, 0.95),
+    rgba(91, 108, 249, 0.9)
   );
   position: fixed;
   z-index: 9999;
@@ -291,7 +604,7 @@
   border-radius: 0 2px 2px 0;
   background-size: 300% 100%;
   animation: nprogress-gradient 3s ease-in-out infinite;
-  box-shadow: 0 0 10px rgba(40, 192, 231, 0.4), 0 0 20px rgba(40, 192, 231, 0.2);
+  box-shadow: 0 0 10px rgba(91, 108, 249, 0.4), 0 0 20px rgba(91, 108, 249, 0.2);
 }
 
 /* Gradient animation for the progress bar */
@@ -315,17 +628,17 @@
   width: 120px;
   height: 100%;
   box-shadow: 
-    0 0 15px rgba(40, 192, 231, 0.8), 
-    0 0 8px rgba(57, 141, 240, 0.6),
-    0 0 25px rgba(40, 192, 231, 0.3);
+    0 0 15px rgba(91, 108, 249, 0.8), 
+    0 0 8px rgba(168, 85, 247, 0.6),
+    0 0 25px rgba(91, 108, 249, 0.3);
   opacity: 1;
   transform: rotate(3deg) translate(0px, -4px);
   background: linear-gradient(
     90deg, 
     transparent, 
-    rgba(40, 192, 231, 0.4), 
-    rgba(57, 141, 240, 0.5),
-    rgba(40, 192, 231, 0.4),
+    rgba(91, 108, 249, 0.4), 
+    rgba(168, 85, 247, 0.5),
+    rgba(91, 108, 249, 0.4),
     transparent
   );
 }
@@ -340,8 +653,8 @@
   height: 18px;
   box-sizing: border-box;
   border: solid 2px transparent;
-  border-top-color: rgba(40, 192, 231, 0.9);
-  border-left-color: rgba(57, 141, 240, 0.9);
+  border-top-color: rgba(91, 108, 249, 0.9);
+  border-left-color: rgba(168, 85, 247, 0.9);
   border-radius: 50%;
   animation: nprogress-spinner 400ms linear infinite;
 }
@@ -356,15 +669,47 @@
   transition: opacity 0.4s ease-in-out;
 }
 
-/* Mobile Bottom Navigation Padding */
-@media (max-width: 1024px) {
-
-  
-  /* Additional padding for pages that might need extra space */
+/* Mobil alt sekme çubuğu için içerik boşluğu */
+@media (max-width: 1023px) {
   main {
-    min-height: calc(100vh - 120px); /* Top ve bottom padding için ayarlama */
-    margin-top: 80px; /* Toaster için üst margin */
+    min-height: calc(100vh - 120px);
+    padding-bottom: 96px;
   }
+}
+
+/* Görünüm geçişleri (tema değişimi vb.) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+/* Kaydırmayla ortaya çıkan içerik (Apple tarzı) */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* Klavye kısayolu rozeti */
+@layer components {
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.3rem;
+  border-radius: 0.375rem;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+  border: 1px solid var(--hairline);
+}
 }
 
 /* Leaflet popup modern glassmorphism styling */
@@ -520,7 +865,7 @@
 
 .wmde-markdown code {
   background-color: rgba(0, 0, 0, 0.06) !important;
-  color: #2563eb !important;
+  color: #4552e6 !important;
 }
 
 .wmde-markdown pre {
@@ -533,7 +878,7 @@
 }
 
 .wmde-markdown a {
-  color: #2563eb !important;
+  color: #4552e6 !important;
 }
 
 .wmde-markdown blockquote {
@@ -601,7 +946,7 @@
 
 .dark .wmde-markdown code {
   background-color: rgba(255, 255, 255, 0.1) !important;
-  color: #60a5fa !important;
+  color: #a3b3ff !important;
 }
 
 .dark .wmde-markdown pre {
@@ -614,7 +959,7 @@
 }
 
 .dark .wmde-markdown a {
-  color: #60a5fa !important;
+  color: #a3b3ff !important;
 }
 
 .dark .wmde-markdown blockquote {
@@ -635,87 +980,49 @@
   background-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-/* Modern Scrollbar Styles */
-/* Light Mode - Siyah scrollbar */
+/* Modern Scrollbar — ince, macOS tarzı */
 :root {
   scrollbar-width: thin;
-  scrollbar-color: transparent;
+  scrollbar-color: rgb(0 0 0 / 0.22) transparent;
 }
 
-/* WebKit browsers (Chrome, Safari, Edge) - Light Mode */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 5px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.5);
-  border-radius: 5px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-::-webkit-scrollbar-thumb:active {
-  background: rgba(0, 0, 0, 0.7);
-  border-radius: 5px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-/* Dark Mode - Beyaz scrollbar */
 .dark {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
 }
 
-.dark ::-webkit-scrollbar {
+::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-.dark ::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 1);
-  border-radius: 5px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
-  border-radius: 5px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.dark ::-webkit-scrollbar-thumb:active {
-  background: rgba(255, 255, 255, 0.7);
-  border-radius: 5px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-/* Scrollbar corner (where horizontal and vertical scrollbars meet) */
+::-webkit-scrollbar-track,
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-.dark ::-webkit-scrollbar-corner {
-  background: transparent;
+::-webkit-scrollbar-thumb {
+  background: rgb(0 0 0 / 0.2);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(0 0 0 / 0.35);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.2);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgb(255 255 255 / 0.35);
+  border: 3px solid transparent;
+  background-clip: padding-box;
 }
 
 /* Artist Markdown Preview Custom Styles */
@@ -783,27 +1090,27 @@
 }
 
 .artist-markdown .wmde-markdown a {
-  color: rgb(59 130 246) !important;
+  color: rgb(69 82 230) !important;
   text-decoration: none !important;
   font-weight: 500 !important;
   transition: color 0.2s ease !important;
 }
 
 .artist-markdown .wmde-markdown a:hover {
-  color: rgb(37 99 235) !important;
+  color: rgb(58 66 196) !important;
   text-decoration: underline !important;
 }
 
 .dark .artist-markdown .wmde-markdown a {
-  color: rgb(96 165 250) !important;
+  color: rgb(163 179 255) !important;
 }
 
 .dark .artist-markdown .wmde-markdown a:hover {
-  color: rgb(147 197 253) !important;
+  color: rgb(201 211 255) !important;
 }
 
 .artist-markdown .wmde-markdown blockquote {
-  border-left: 3px solid rgb(59 130 246 / 0.4) !important;
+  border-left: 3px solid rgb(69 82 230 / 0.4) !important;
   background: rgb(0 0 0 / 0.03) !important;
   padding: 0.75rem 1.25rem !important;
   margin: 1.25em 0 !important;
@@ -813,7 +1120,7 @@
 }
 
 .dark .artist-markdown .wmde-markdown blockquote {
-  border-left-color: rgb(96 165 250 / 0.4) !important;
+  border-left-color: rgb(163 179 255 / 0.4) !important;
   background: rgb(255 255 255 / 0.03) !important;
   color: rgb(212 212 212) !important;
 }
@@ -829,16 +1136,16 @@
 }
 
 .artist-markdown .wmde-markdown li::marker {
-  color: rgb(59 130 246 / 0.6) !important;
+  color: rgb(69 82 230 / 0.6) !important;
 }
 
 .dark .artist-markdown .wmde-markdown li::marker {
-  color: rgb(96 165 250 / 0.6) !important;
+  color: rgb(163 179 255 / 0.6) !important;
 }
 
 .artist-markdown .wmde-markdown code {
   background: rgb(0 0 0 / 0.06) !important;
-  color: rgb(59 130 246) !important;
+  color: rgb(69 82 230) !important;
   padding: 0.15em 0.4em !important;
   border-radius: 0.375rem !important;
   font-size: 0.875em !important;
@@ -847,7 +1154,7 @@
 
 .dark .artist-markdown .wmde-markdown code {
   background: rgb(255 255 255 / 0.08) !important;
-  color: rgb(96 165 250) !important;
+  color: rgb(163 179 255) !important;
 }
 
 .artist-markdown .wmde-markdown pre {
@@ -996,27 +1303,27 @@
 }
 
 .book-markdown .wmde-markdown a {
-  color: rgb(59 130 246) !important;
+  color: rgb(69 82 230) !important;
   text-decoration: none !important;
   font-weight: 500 !important;
   transition: color 0.2s ease !important;
 }
 
 .book-markdown .wmde-markdown a:hover {
-  color: rgb(37 99 235) !important;
+  color: rgb(58 66 196) !important;
   text-decoration: underline !important;
 }
 
 .dark .book-markdown .wmde-markdown a {
-  color: rgb(96 165 250) !important;
+  color: rgb(163 179 255) !important;
 }
 
 .dark .book-markdown .wmde-markdown a:hover {
-  color: rgb(147 197 253) !important;
+  color: rgb(201 211 255) !important;
 }
 
 .book-markdown .wmde-markdown blockquote {
-  border-left: 3px solid rgb(59 130 246 / 0.4) !important;
+  border-left: 3px solid rgb(69 82 230 / 0.4) !important;
   background: rgb(0 0 0 / 0.03) !important;
   padding: 0.75rem 1.25rem !important;
   margin: 1.25em 0 !important;
@@ -1026,7 +1333,7 @@
 }
 
 .dark .book-markdown .wmde-markdown blockquote {
-  border-left-color: rgb(96 165 250 / 0.4) !important;
+  border-left-color: rgb(163 179 255 / 0.4) !important;
   background: rgb(255 255 255 / 0.03) !important;
   color: rgb(212 212 212) !important;
 }
@@ -1042,16 +1349,16 @@
 }
 
 .book-markdown .wmde-markdown li::marker {
-  color: rgb(59 130 246 / 0.6) !important;
+  color: rgb(69 82 230 / 0.6) !important;
 }
 
 .dark .book-markdown .wmde-markdown li::marker {
-  color: rgb(96 165 250 / 0.6) !important;
+  color: rgb(163 179 255 / 0.6) !important;
 }
 
 .book-markdown .wmde-markdown code {
   background: rgb(0 0 0 / 0.06) !important;
-  color: rgb(59 130 246) !important;
+  color: rgb(69 82 230) !important;
   padding: 0.15em 0.4em !important;
   border-radius: 0.375rem !important;
   font-size: 0.875em !important;
@@ -1060,7 +1367,7 @@
 
 .dark .book-markdown .wmde-markdown code {
   background: rgb(255 255 255 / 0.08) !important;
-  color: rgb(96 165 250) !important;
+  color: rgb(163 179 255) !important;
 }
 
 .book-markdown .wmde-markdown pre {
@@ -1194,3 +1501,93 @@
   color: inherit !important;
 }
 
+
+/* Kaydırma çubuğunu gizle (yatay sekme şeritleri için) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Ana sayfa önizleme haritası: sade, tek tonlu döşemeler */
+.preview-map .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.95) brightness(1.04);
+}
+.dark .preview-map .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(0.82) contrast(1.15);
+}
+.preview-map,
+.preview-map * {
+  cursor: inherit !important;
+}
+
+/* Uzun okuma metni (sanatçı/eser detayları) */
+.artist-markdown.reading .wmde-markdown {
+  font-size: 17px !important;
+  line-height: 1.75 !important;
+  letter-spacing: -0.003em !important;
+  color: rgb(64 64 64) !important;
+}
+.dark .artist-markdown.reading .wmde-markdown {
+  color: rgb(212 212 212) !important;
+}
+.artist-markdown.reading .wmde-markdown p {
+  margin-bottom: 1.1em !important;
+}
+.artist-markdown.reading .wmde-markdown,
+.artist-markdown.reading .wmde-markdown p {
+  text-align: left !important;
+}
+
+/* Arka plandaki ince kâğıt dokusu */
+@utility paper-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* iOS Safari 16px altındaki alanlara odaklanınca sayfayı yakınlaştırıp kaydırır; mobilde engelle */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Etiket vurgulu yazma kutusu: yazı arka plandaki renkli katmandan görünsün */
+@utility text-fill-transparent {
+  -webkit-text-fill-color: transparent;
+}
+
+/* Renkli zemin üzerindeki markdown (ör. mavi mesaj balonu): yazı rengini kapsayıcıdan al.
+   Yukarıdaki açık/koyu tema .wmde-markdown kurallarını ezmek için dosyanın sonunda durmalı. */
+.md-on-color .wmde-markdown,
+.md-on-color .wmde-markdown :is(p, li, h1, h2, h3, h4, h5, h6, strong, em, blockquote, a, code, pre, span, td, th) {
+  color: inherit !important;
+  background-color: transparent !important;
+  border-color: color-mix(in srgb, currentColor 25%, transparent) !important;
+}
+.md-on-color .wmde-markdown a {
+  text-decoration: underline !important;
+}
+.md-on-color .wmde-markdown code {
+  background-color: color-mix(in srgb, currentColor 18%, transparent) !important;
+}
+
+/* Mesaj balonlarındaki markdown: sade boyut ve aralık */
+.md-bubble .wmde-markdown {
+  background-color: transparent !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+}
+.md-bubble .wmde-markdown > :first-child { margin-top: 0 !important; }
+.md-bubble .wmde-markdown > :last-child { margin-bottom: 0 !important; }
+
+/* Okuma penceresi gibi kendi yazı boyutunu/rengini veren kapsayıcılarda markdown kökü bunları devralsın */
+.wmde-markdown.md-inherit {
+  background-color: transparent !important;
+  color: inherit !important;
+  padding: 0 !important;
+  font-size: inherit !important;
+  line-height: inherit !important;
+}

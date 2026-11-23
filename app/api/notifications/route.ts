@@ -54,3 +54,21 @@ export async function DELETE() {
     )
   }
 }
+
+// Tüm bildirimleri okundu olarak işaretle (eski: POST /api/notifications/mark-all-read)
+export async function PATCH() {
+  try {
+    const session = await getServerSession(authOptions)
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    await prisma.notification.updateMany({
+      where: { userId: session.user.id, isRead: false },
+      data: { isRead: true },
+    })
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error('Error marking all notifications as read:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

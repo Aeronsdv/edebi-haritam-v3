@@ -1,16 +1,23 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import { useEffect, useState } from 'react';
-import MapComponent from '@/components/maps/map';
+import dynamic from 'next/dynamic';
 import SidePanel from '@/components/maps/SidePanel';
 import SmartRouteModal from '@/components/maps/SmartRouteModal';
 import { MarkerCategory } from '@prisma/client';
 import { useViewIncrement } from '@/lib/hooks/useViewIncrement';
 
 import EditMarkerModal from '@/components/maps/EditMarkerModal';
+
+// Leaflet `window` gerektirdiği için harita yalnızca tarayıcıda yüklenir
+const MapComponent = dynamic(() => import('@/components/maps/map'), {
+  ssr: false,
+  loading: () => <div className="size-full animate-pulse bg-black/[0.04] dark:bg-white/[0.04]" />,
+});
 import { useToast } from '@/components/ui/use-toast';
 
-interface Marker {
+export interface Marker {
   id: string;
   title: string;
   description: string;
@@ -36,18 +43,20 @@ interface Route {
   markers: Marker[]; // Array of Marker objects
 }
 
-export default function ClientMap() {
-  const [markers, setMarkers] = useState<Marker[]>([]);
+/** initialMarkers sunucuda (önbellekten) hazırlanır; işaretler için ayrıca istek atılmaz. */
+export default function ClientMap({ initialMarkers }: { initialMarkers?: Marker[] | null }) {
+  const [markers, setMarkers] = useState<Marker[]>(initialMarkers ?? []);
   const [rawRoutes, setRawRoutes] = useState<RawRoute[]>([]); // Now properly typed
   const [routes, setRoutes] = useState<Route[]>([]); // Store enriched routes
-  const [filteredMarkers, setFilteredMarkers] = useState<Marker[]>([]);
+  const [filteredMarkers, setFilteredMarkers] = useState<Marker[]>(initialMarkers ?? []);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialMarkers);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [isSmartRouteModalOpen, setIsSmartRouteModalOpen] = useState(false);
   const [editingMarker, setEditingMarker] = useState<Marker | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [focusMarker, setFocusMarker] = useState<Marker | null>(null);
   const { incrementRouteView } = useViewIncrement();
   const { toast } = useToast();
 
@@ -79,8 +88,9 @@ export default function ClientMap() {
       }
     };
 
-    fetchMarkers();
+    if (!initialMarkers) fetchMarkers();
     fetchRoutes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnızca ilk yüklemede çalışır
   }, []);
 
   // Enrich routes when markers or raw routes change
@@ -188,7 +198,7 @@ export default function ClientMap() {
     const targetMarker = markers.find(m => m.id === markerId);
     const title = targetMarker ? targetMarker.title : 'Bu marker';
 
-    if (!window.confirm(`"${title}" konumunu silmek istediğinize emin misiniz?`)) return;
+    if (!(await islandConfirm(`"${title}" konumunu silmek istediğinize emin misiniz?`))) return;
 
     try {
       const response = await fetch(`/api/admin/markers/${markerId}`, {
@@ -224,22 +234,23 @@ export default function ClientMap() {
   };
 
   return (
-    <div className="w-full max-w-[98.6rem] mx-auto relative">
-      <div className="flex flex-col lg:flex-row gap-6 h-full">
-        {/* Harita Bölümü */}
-        <div className="flex-1 order-2 lg:order-1 relative z-0">
-          <MapComponent 
-            markers={filteredMarkers} 
-            isLoading={isLoading} 
+    <div className="relative">
+      <div className="relative isolate flex flex-col overflow-hidden rounded-[28px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] lg:block lg:h-[calc(100dvh-13rem)] lg:min-h-[560px]">
+        {/* Harita */}
+        <div className="relative z-0 h-[58vh] lg:absolute lg:inset-0 lg:h-auto">
+          <MapComponent
+            markers={filteredMarkers}
+            isLoading={isLoading}
             selectedRoute={selectedRoute}
             onEditMarker={handleEditMarker}
             onDeleteMarker={handleDeleteMarker}
+            focusMarker={focusMarker}
           />
         </div>
-        
-        {/* Side Panel Bölümü */}
-        <div className="w-full lg:w-80 order-1 lg:order-2 relative z-10">
-          <SidePanel 
+
+        {/* Yüzen panel (masaüstü) / haritanın altı (mobil) */}
+        <aside className="relative z-[500] flex h-[70vh] flex-col border-t border-black/[0.06] dark:border-white/[0.07] lg:absolute lg:bottom-3 lg:left-3 lg:top-3 lg:h-auto lg:w-[360px] lg:rounded-[24px] lg:border lg:bg-white/95 lg:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.35)] lg:backdrop-blur-xl lg:backdrop-saturate-[1.8] lg:dark:bg-neutral-950/95">
+          <SidePanel
             categories={Object.values(MarkerCategory)}
             selectedCategories={selectedCategories}
             onCategoryToggle={handleCategoryToggle}
@@ -250,24 +261,19 @@ export default function ClientMap() {
             selectedRoute={selectedRoute}
             isLoading={isLoading}
             onOpenSmartRouteModal={() => setIsSmartRouteModalOpen(true)}
+            markers={filteredMarkers}
+            totalMarkers={markers.length}
+            onMarkerFocus={(m) => {
+              setFocusMarker(m);
+              if (typeof window !== 'undefined' && window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            focusedMarkerId={focusMarker?.id ?? null}
           />
-        </div>
+        </aside>
       </div>
 
-      {/* AI Smart Route Modal */}
-      <SmartRouteModal 
-        isOpen={isSmartRouteModalOpen}
-        onClose={() => setIsSmartRouteModalOpen(false)}
-        onPreviewOnMap={handlePreviewSmartRoute}
-      />
-
-      {/* Edit Marker Modal */}
-      <EditMarkerModal
-        marker={editingMarker}
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        onSuccess={handleMarkerUpdateSuccess}
-      />
+      <SmartRouteModal isOpen={isSmartRouteModalOpen} onClose={() => setIsSmartRouteModalOpen(false)} onPreviewOnMap={handlePreviewSmartRoute} />
+      <EditMarkerModal marker={editingMarker} isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} onSuccess={handleMarkerUpdateSuccess} />
     </div>
   );
-}
+}

@@ -117,11 +117,11 @@ export default function EditMarkerModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[500px] rounded-3xl dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10">
+      <DialogContent className="sm:max-w-[500px] rounded-[24px] dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold dark:text-white text-neutral-900">
+          <DialogTitle className="flex items-center gap-2 text-xl font-semibold dark:text-white text-neutral-900">
             <MapPin className="w-5 h-5 text-blue-500" />
-            Marker Düzenle
+            Noktayı düzenle
           </DialogTitle>
           <DialogDescription className="dark:text-neutral-400 text-neutral-500">
             Harita konum bilgilerini ve detaylarını güncelleyin.
@@ -140,7 +140,7 @@ export default function EditMarkerModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Marker başlığı"
               required
-              className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
+              className="rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
             />
           </div>
 
@@ -177,7 +177,7 @@ export default function EditMarkerModal({
                 onChange={(e) => setLat(e.target.value)}
                 placeholder="41.0140"
                 required
-                className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
+                className="rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
               />
             </div>
             <div className="space-y-1.5">
@@ -192,7 +192,7 @@ export default function EditMarkerModal({
                 onChange={(e) => setLng(e.target.value)}
                 placeholder="28.9646"
                 required
-                className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
+                className="rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
               />
             </div>
           </div>
@@ -207,7 +207,7 @@ export default function EditMarkerModal({
               value={image}
               onChange={(e) => setImage(e.target.value)}
               placeholder="https://..."
-              className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
+              className="rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900"
             />
           </div>
 
@@ -222,7 +222,7 @@ export default function EditMarkerModal({
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Marker detay açıklaması"
               rows={3}
-              className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 resize-none"
+              className="rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 dark:text-white text-neutral-900 resize-none"
             />
           </div>
 

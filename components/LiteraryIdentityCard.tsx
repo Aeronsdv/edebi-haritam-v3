@@ -18,13 +18,7 @@ import {
   Quote,
   Feather,
 } from 'lucide-react';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
+import { widthPct } from '@/lib/tw';
 import aiGif from '@/public/ai.gif';
 import { LiteraryIdentityData } from '@/app/api/ai/literary-identity/route';
 
@@ -139,10 +133,10 @@ export function LiteraryIdentityCard({
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-64 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 animate-pulse" />
+        <div className="h-64 animate-pulse rounded-[28px] bg-black/[0.04] dark:bg-white/[0.04]" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="h-48 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 animate-pulse" />
-          <div className="h-48 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 animate-pulse" />
+          <div className="h-48 animate-pulse rounded-[24px] bg-black/[0.04] dark:bg-white/[0.04]" />
+          <div className="h-48 animate-pulse rounded-[24px] bg-black/[0.04] dark:bg-white/[0.04]" />
         </div>
       </div>
     );
@@ -150,9 +144,9 @@ export function LiteraryIdentityCard({
 
   if (error || !data) {
     return (
-      <div className="p-8 rounded-3xl text-center dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+      <div className="rounded-[28px] border border-dashed border-black/[0.08] p-10 text-center dark:border-white/[0.08]">
         <Feather className="w-12 h-12 mx-auto text-neutral-400 mb-3" />
-        <h4 className="text-lg font-bold dark:text-white text-neutral-800">
+        <h4 className="text-lg font-semibold dark:text-white text-neutral-800">
           Edebi Kimlik Analizi Yüklenemedi
         </h4>
         <p className="text-xs dark:text-neutral-400 text-neutral-500 max-w-md mx-auto mt-1 mb-4">
@@ -162,7 +156,7 @@ export function LiteraryIdentityCard({
           type="button"
           onClick={() => fetchIdentity(true)}
           style={buttonStyle}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs shadow-md transition-transform hover:scale-105 active:scale-95"
+          className="press inline-flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-medium"
         >
           <RefreshCw className="w-4 h-4" />
           Tekrar Deneyin
@@ -183,337 +177,132 @@ export function LiteraryIdentityCard({
     unexploredSuggestions,
   } = data;
 
-  const titlePrefix = isOwnProfile ? 'Senin Edebi Kimliğin' : `${userName || 'Kullanıcının'} Edebi Kimliği`;
-
-  const genreSummaryText = genreBreakdown
-    .map((g) => `${g.genre} (%${g.percentage})`)
-    .join(' > ');
-
-  const chartData = genreBreakdown.map((g) => ({
-    name: g.genre,
-    value: g.percentage,
-  }));
+  const heading = isOwnProfile ? 'Edebî kimliğin' : `${userName || 'Okurun'} edebî kimliği`;
+  // Tür dağılımı için sade tonlar (Tailwind sınıfları)
+  const SHADES = ['bg-blue-600 dark:bg-blue-400', 'bg-neutral-900 dark:bg-white', 'bg-blue-300 dark:bg-blue-200', 'bg-neutral-400', 'bg-neutral-300 dark:bg-neutral-600', 'bg-blue-100 dark:bg-blue-900'];
+  const total = Math.max(1, genreBreakdown.reduce((n, g) => n + g.percentage, 0));
+  const attrs = [
+    { icon: BookOpen, label: 'En sevdiği tür', value: favoriteGenre },
+    { icon: Clock, label: 'Favori dönem', value: favoriteEra },
+    { icon: UserCheck, label: 'Akım', value: topMovement },
+    { icon: Compass, label: 'İlgi alanı', value: focusArea },
+  ];
 
   return (
     <div className="space-y-8">
-      {/* MAIN HERO CARD */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
+      {/* Kimlik kartı */}
+      <motion.section
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        style={{
-          backgroundColor: userThemeBg,
-          borderColor: userThemeBorder,
-        }}
-        className="relative overflow-hidden rounded-3xl border-2 backdrop-blur-xl p-6 sm:p-8 transition-all"
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="relative overflow-hidden rounded-[28px] border border-black/[0.06] bg-white p-6 dark:border-white/[0.07] dark:bg-white/[0.03] sm:p-8"
+        // Kullanıcının profilinde seçtiği kart rengi (serbest renk)
+        style={themeColor ? { backgroundColor: userThemeBg, borderColor: userThemeBorder } : undefined}
       >
-        {/* Ambient Glow */}
-        <div
-          aria-hidden
-          className="absolute -top-24 -right-24 w-96 h-96 rounded-full blur-3xl opacity-20 pointer-events-none -z-10"
-          style={{ backgroundColor: activeThemeColor }}
-        />
-
-        {/* Card Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 mb-6 border-b dark:border-white/10 border-black/10">
-          <div className="flex items-center gap-3.5">
-            <div
-              style={buttonStyle}
-              className="p-3 rounded-2xl shadow-lg shrink-0"
-            >
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="text-2xl font-bold dark:text-white text-neutral-900 tracking-tight">
-                  {titlePrefix}
-                </h2>
-                <span
-                  style={buttonStyle}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1 text-xs font-black rounded-full shadow-md shrink-0"
-                >
-                  🏆 &ldquo;{literaryType}&rdquo;
-                </span>
-              </div>
-              <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
-                Görüntüleme geçmişi, eser tercihleri ve etkileşimlerden yapay zekâ ile derlendi.
-              </p>
-            </div>
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
+              <Sparkles className="size-4" /> {heading}
+            </p>
+            <h2 className="mt-2 text-balance font-serif text-[32px] leading-tight sm:text-[40px]">{literaryType}</h2>
+            <p className="mt-2 text-[14px] text-neutral-500">Okunan eserler, incelenen yazarlar ve etkinliklerden yapay zekâ ile çıkarıldı.</p>
           </div>
-
-          <div
-            style={buttonStyle}
-            className="px-4 py-2 rounded-2xl text-center shrink-0 self-start sm:self-auto shadow-md"
-          >
-            <span className="text-[11px] opacity-85 block font-semibold">Toplam Keşif</span>
-            <span className="text-sm font-black">
-              {totalDiscovered} Eser & Rota
-            </span>
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="text-right">
+              <p className="text-[28px] font-semibold leading-none tabular-nums">{totalDiscovered}</p>
+              <p className="mt-1 text-[12px] text-neutral-500">keşfedilen içerik</p>
+            </div>
+            {isOwnProfile && (
+              <button
+                type="button"
+                onClick={() => fetchIdentity(true)}
+                disabled={refreshing}
+                title="Yeniden analiz et"
+                aria-label="Yeniden analiz et"
+                className="press flex size-10 items-center justify-center rounded-full bg-black/[0.05] text-neutral-600 hover:bg-black/[0.08] disabled:opacity-50 dark:bg-white/[0.08] dark:text-neutral-300"
+              >
+                <RefreshCw className={`size-4 ${refreshing ? 'animate-spin' : ''}`} />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Core Attributes Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          {/* En Sevdiğin Tür - VIOLET */}
-          <div className="p-4 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-violet-500/40 transition-all">
-            <div className="flex items-center gap-2 mb-1.5 dark:text-violet-400 text-violet-500">
-              <BookOpen className="w-4 h-4" />
-              <span className="text-xs font-medium tracking-wider">En Sevdiğin Tür</span>
+        <dl className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {attrs.map((a) => (
+            <div key={a.label} className="rounded-2xl bg-white/70 p-4 dark:bg-black/20">
+              <dt className="flex items-center gap-1.5 text-[12.5px] text-neutral-500">
+                <a.icon className="size-3.5" /> {a.label}
+              </dt>
+              <dd className="mt-1 text-[15.5px] font-semibold leading-snug">{a.value}</dd>
             </div>
-            <p className="text-base font-bold dark:text-white text-neutral-900">{favoriteGenre}</p>
-          </div>
+          ))}
+        </dl>
 
-          {/* Favori Dönem - BLUE */}
-          <div className="p-4 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-blue-500/40 transition-all">
-            <div className="flex items-center gap-2 mb-1.5 dark:text-blue-400 text-blue-500">
-              <Clock className="w-4 h-4" />
-              <span className="text-xs font-medium tracking-wider">Favori Dönem</span>
-            </div>
-            <p className="text-base font-bold dark:text-white text-neutral-900">{favoriteEra}</p>
-          </div>
-
-          {/* Sanatçı Tipi / Akım - ORANGE */}
-          <div className="p-4 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-orange-500/40 transition-all">
-            <div className="flex items-center gap-2 mb-1.5 dark:text-orange-400 text-orange-500">
-              <UserCheck className="w-4 h-4" />
-              <span className="text-xs font-medium tracking-wider">Sanatçı Tipi / Akım</span>
-            </div>
-            <p className="text-base font-bold dark:text-white text-neutral-900">{topMovement}</p>
-          </div>
-
-          {/* İlgi Alanı - NEUTRAL */}
-          <div className="p-4 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-neutral-400/40 transition-all">
-            <div className="flex items-center gap-2 mb-1.5 text-neutral-500 dark:text-neutral-400">
-              <Compass className="w-4 h-4" />
-              <span className="text-xs font-medium tracking-wider">İlgi Alanı</span>
-            </div>
-            <p className="text-base font-bold dark:text-white text-neutral-900">{focusArea}</p>
-          </div>
-        </div>
-
-        {/* Kişisel Edebi Değerlendirme & AI Yorumu - Sadece profil sahibine gösterilir */}
         {aiComment && isOwnProfile && (
-          <div className="p-4 sm:p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-md flex items-start gap-3.5">
-            <div
-              style={buttonStyle}
-              className="p-2.5 rounded-2xl shrink-0 shadow-md mt-0.5"
-            >
-              <Quote className="w-4 h-4" />
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider dark:text-neutral-300 text-neutral-700">
-                  Edebi Analiz & Değerlendirme
-                </span>
-              </div>
-              <p className="text-sm font-medium dark:text-neutral-200 text-neutral-800 leading-relaxed italic">
-                &ldquo;{aiComment}&rdquo;
-              </p>
-            </div>
-          </div>
+          <blockquote className="mt-6 flex gap-3 rounded-2xl bg-white/70 p-5 dark:bg-black/20">
+            <Quote className="size-5 shrink-0 text-neutral-400" />
+            <p className="text-[15.5px] leading-relaxed text-neutral-700 dark:text-neutral-300">{aiComment}</p>
+          </blockquote>
         )}
-      </motion.div>
+      </motion.section>
 
-      {/* STATISTICAL CHARTS & GENRE BREAKDOWN */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Genre Breakdown Progress */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          style={{
-            backgroundColor: userThemeBg,
-            borderColor: userThemeBorder,
-          }}
-          className="lg:col-span-2 p-6 rounded-3xl border-2 backdrop-blur-xl flex flex-col justify-between"
-        >
-          <div>
-            <div className="flex items-center gap-3 mb-5">
-              <div
-                style={buttonStyle}
-                className="p-2.5 rounded-2xl shrink-0 shadow-md"
-              >
-                <BarChart3 className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold dark:text-white text-neutral-900 leading-tight">
-                  Edebi Tür Dağılımı (% Oranları)
-                </h3>
-                <p className="text-xs dark:text-neutral-400 text-neutral-500">
-                  En çok okuduğunuz ve keşfettiğiniz edebi kategorilerin yüzde oranları.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-4 my-3">
-              {genreBreakdown.map((item, index) => {
-                const color = genreColors[index % genreColors.length];
-                return (
-                  <div key={item.genre} className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold dark:text-neutral-200 text-neutral-700 flex items-center gap-2">
-                        <span
-                          className="w-3 h-3 rounded-full inline-block shrink-0 shadow-sm"
-                          style={{ backgroundColor: color }}
-                        />
-                        {item.genre}
-                      </span>
-                      <span
-                        style={{
-                          backgroundColor: hexToRgba(color, 0.12),
-                          color: color,
-                        }}
-                        className="font-mono font-bold px-2.5 py-0.5 rounded-full text-[11px]"
-                      >
-                        %{item.percentage}
-                      </span>
-                    </div>
-                    <div className="w-full h-3 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden p-0.5">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${item.percentage}%` }}
-                        transition={{ duration: 0.8, delay: index * 0.1 }}
-                        className="h-full rounded-full"
-                        style={{ backgroundColor: color }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-6 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-            <span className="px-3 py-1.5 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700">
-              Toplam İncelenen Eser: <strong className="dark:text-white text-neutral-900">{data.stats.viewedBooksCount}</strong>
-            </span>
-            <span className="px-3 py-1.5 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700">
-              İncelenen Sanatçı: <strong className="dark:text-white text-neutral-900">{data.stats.viewedArtistsCount}</strong>
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Recharts Pie Chart */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2 }}
-          style={{
-            backgroundColor: userThemeBg,
-            borderColor: userThemeBorder,
-          }}
-          className="p-6 rounded-3xl border-2 backdrop-blur-xl flex flex-col items-center justify-between min-h-[280px]"
-        >
-          <div className="w-full flex items-center justify-between mb-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider dark:text-white text-neutral-900">
-              Tür Dağılım Grafiği
-            </h4>
-          </div>
-
-          <div className="w-full h-52 relative flex items-center justify-center my-auto">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={48}
-                  outerRadius={78}
-                  paddingAngle={5}
-                  dataKey="value"
-                  stroke="transparent"
-                >
-                  {chartData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${entry.name}`}
-                      fill={genreColors[index % genreColors.length]}
-                      className="transition-opacity duration-200 hover:opacity-80 focus:outline-none cursor-pointer"
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(val: any, name: any) => [`%${val}`, name]}
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: 'rgba(255, 255, 255, 0.15)',
-                    borderRadius: '14px',
-                    color: '#ffffff',
-                    fontSize: '12px',
-                    fontWeight: 'bold',
-                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.4)',
-                    padding: '8px 12px',
-                  }}
-                  itemStyle={{
-                    color: '#ffffff',
-                    fontWeight: 700,
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
-              <span className="text-[10px] dark:text-neutral-400 text-neutral-600 font-bold uppercase tracking-wider">
-                Lider Tür
-              </span>
-              <span
-                style={!isWhiteBtn && activeBtnColor ? { color: activeBtnColor } : undefined}
-                className="text-xs sm:text-sm font-black mt-0.5 dark:text-white text-black"
-              >
-                {favoriteGenre}
-              </span>
-            </div>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* UNEXPLORED SUGGESTIONS SECTION */}
-      {unexploredSuggestions.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.3 }}
-          className="space-y-4"
-        >
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold dark:text-white text-neutral-900 flex items-center gap-2">
-              <Compass className="w-5 h-5 text-blue-500" />
-              Henüz Keşfetmediğin İçerik Önerileri
-            </h3>
-            <span className="text-xs text-neutral-400 font-semibold">Edebi Kimliğinize Özel</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {unexploredSuggestions.map((item) => (
-              <Link key={item.id} href={item.url} className="group block">
-                <div className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-blue-500/40 transition-all duration-200 flex items-center justify-between gap-4 h-full cursor-pointer">
-                  <div className="space-y-1.5">
-                    <span
-                      style={{
-                        backgroundColor: hexToRgba(activeBtnColor, 0.1),
-                        color: activeBtnColor,
-                        borderColor: hexToRgba(activeBtnColor, 0.25),
-                      }}
-                      className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border"
-                    >
-                      {item.subtitle || (item.type === 'artist' ? 'Yazar' : 'Eser')}
-                    </span>
-                    <h4 className="text-base font-bold dark:text-white text-neutral-900 group-hover:text-blue-400 transition-colors line-clamp-1">
-                      {item.title}
-                    </h4>
-                    <p className="text-xs dark:text-neutral-400 text-neutral-500 line-clamp-2 leading-relaxed">
-                      💡 {item.reason}
-                    </p>
-                  </div>
-                  <div
-                    style={buttonStyle}
-                    className="p-2.5 rounded-xl shadow-sm transition-transform group-hover:scale-110 shrink-0"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </div>
-                </div>
-              </Link>
+      {/* Tür dağılımı */}
+      {genreBreakdown.length > 0 && (
+        <section className="rounded-[24px] border border-black/[0.06] bg-white p-6 dark:border-white/[0.07] dark:bg-white/[0.03]">
+          <h3 className="text-[19px] font-semibold tracking-[-0.02em]">Tür dağılımı</h3>
+          <p className="text-[13px] text-neutral-500">En çok okunan ve keşfedilen türler</p>
+          <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.07]">
+            {genreBreakdown.map((g, i) => (
+              <motion.div
+                key={g.genre}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: i * 0.08 }}
+                className={`h-full ${SHADES[i % SHADES.length]} ${widthPct((g.percentage / total) * 100)}`}
+                title={`${g.genre} %${g.percentage}`}
+              />
             ))}
           </div>
-        </motion.div>
+          <ul className="mt-5 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+            {genreBreakdown.map((g, i) => (
+              <li key={g.genre} className="flex items-center justify-between gap-3 text-[14px]">
+                <span className="flex items-center gap-2">
+                  <span className={`size-2.5 rounded-full ${SHADES[i % SHADES.length]}`} /> {g.genre}
+                </span>
+                <span className="tabular-nums text-neutral-500">
+                  %{g.percentage} · {g.count}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Öneriler */}
+      {unexploredSuggestions.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-end justify-between">
+            <h3 className="text-[19px] font-semibold tracking-[-0.02em]">{isOwnProfile ? 'Henüz keşfetmediklerin' : 'Bu kimliğe göre öneriler'}</h3>
+            <span className="text-[12.5px] text-neutral-500">Kimliğe özel</span>
+          </div>
+          <ul className="divide-y divide-black/[0.05] overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:divide-white/[0.06] dark:border-white/[0.07] dark:bg-white/[0.03]">
+            {unexploredSuggestions.map((item) => (
+              <li key={item.id}>
+                <Link href={item.url} className="group flex items-center gap-4 p-4 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
+                  <span className={`relative shrink-0 overflow-hidden bg-black/[0.05] dark:bg-white/[0.07] ${item.type === 'artist' ? 'size-12 rounded-full' : 'h-14 w-10 rounded-md'}`}>
+                    {item.image ? <Image src={item.image} alt="" fill sizes="48px" className="object-cover" /> : <Feather className="absolute inset-0 m-auto size-4 text-neutral-400" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12px] font-medium uppercase tracking-[0.06em] text-neutral-500">{item.subtitle || (item.type === 'artist' ? 'Yazar' : 'Eser')}</span>
+                    <span className="block truncate text-[15.5px] font-semibold">{item.title}</span>
+                    <span className="line-clamp-1 block text-[13px] text-neutral-500">{item.reason}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-neutral-300 transition-transform group-hover:translate-x-0.5 dark:text-neutral-600" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

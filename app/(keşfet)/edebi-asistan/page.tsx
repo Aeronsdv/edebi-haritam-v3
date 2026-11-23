@@ -1,13 +1,13 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Send, Bot, User } from 'lucide-react';
+import { Sparkles, ArrowUp, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { toast } from 'react-hot-toast';
+import { useToast } from '@/components/ui/use-toast';
 import { useSession } from 'next-auth/react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { promptSignInIfNeeded } from "@/lib/sign-in-prompt";
 
 interface Message {
   id: string;
@@ -22,17 +22,11 @@ const statusTexts: Record<AgentStatus, string> = {
   idle: 'Boşta',
   ready: 'Hazır',
   researching: 'Araştırıyor',
-  thinking: 'Düşünüyor',
-  finalizing: 'Son dokunuşları yapıyor'
+  thinking: 'Yazıyor…',
+  finalizing: 'Toparlıyor'
 };
 
-const statusColors: Record<AgentStatus, string> = {
-  idle: 'bg-gray-500',
-  ready: 'bg-green-500',
-  researching: 'bg-blue-500',
-  thinking: 'bg-yellow-500',
-  finalizing: 'bg-purple-500'
-};
+
 
 export default function EdebiAsistanPage() {
   const { data: session } = useSession();
@@ -43,25 +37,27 @@ export default function EdebiAsistanPage() {
   const [agentStatus, setAgentStatus] = useState<AgentStatus>('ready');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const { toast } = useToast();
 
   // Custom markdown components
   const markdownComponents = {
-    h1: ({children}: any) => <h1 className="text-xl font-bold dark:text-white mb-3 border-b border-white/10 pb-2">{children}</h1>,
-    h2: ({children}: any) => <h2 className="text-lg font-semibold dark:text-white mb-3 mt-4">{children}</h2>,
-    h3: ({children}: any) => <h3 className="text-base font-medium dark:text-white mb-2 mt-3">{children}</h3>,
-    h4: ({children}: any) => <h4 className="text-sm font-medium dark:text-white mb-2 mt-2">{children}</h4>,
-    h5: ({children}: any) => <h5 className="text-sm font-medium dark:text-white mb-1 mt-2">{children}</h5>,
-    h6: ({children}: any) => <h6 className="text-xs font-medium dark:text-white mb-1 mt-2">{children}</h6>,
-    p: ({children}: any) => <p className="text-sm leading-relaxed dark:text-white mb-3 last:mb-0">{children}</p>,
-    strong: ({children}: any) => <strong className="font-semibold dark:text-white">{children}</strong>,
-    em: ({children}: any) => <em className="italic dark:text-white">{children}</em>,
-    del: ({children}: any) => <del className="line-through dark:text-white opacity-70">{children}</del>,
-    hr: () => <hr className="border-white/20 my-4" />,
-    ul: ({children}: any) => <ul className="list-disc list-inside space-y-1 mb-3 ml-4">{children}</ul>,
-    ol: ({children}: any) => <ol className="list-decimal list-inside space-y-1 mb-3 ml-4">{children}</ol>,
-    li: ({children}: any) => <li className="text-sm dark:text-white leading-relaxed">{children}</li>,
+    h1: ({children}: any) => <h3 className="mb-2 mt-4 text-[18px] font-semibold tracking-[-0.02em] text-neutral-900 dark:text-white">{children}</h3>,
+    h2: ({children}: any) => <h3 className="mb-2 mt-4 text-[17px] font-semibold tracking-[-0.015em] text-neutral-900 dark:text-white">{children}</h3>,
+    h3: ({children}: any) => <h4 className="mb-2 mt-3 text-[16px] font-semibold text-neutral-900 dark:text-white">{children}</h4>,
+    h4: ({children}: any) => <h4 className="mb-1.5 mt-3 text-[15px] font-semibold text-neutral-900 dark:text-white">{children}</h4>,
+    h5: ({children}: any) => <h5 className="mb-1 mt-2 text-[15px] font-semibold">{children}</h5>,
+    h6: ({children}: any) => <h6 className="mb-1 mt-2 text-[14px] font-semibold">{children}</h6>,
+    p: ({children}: any) => <p className="mb-3 last:mb-0">{children}</p>,
+    strong: ({children}: any) => <strong className="font-semibold text-neutral-900 dark:text-white">{children}</strong>,
+    em: ({children}: any) => <em className="italic">{children}</em>,
+    del: ({children}: any) => <del className="line-through opacity-70">{children}</del>,
+    hr: () => <hr className="my-4 border-black/[0.08] dark:border-white/[0.1]" />,
+    ul: ({children}: any) => <ul className="mb-3 list-disc space-y-1 pl-5 marker:text-neutral-400">{children}</ul>,
+    ol: ({children}: any) => <ol className="mb-3 list-decimal space-y-1 pl-5 marker:text-neutral-400">{children}</ol>,
+    li: ({children}: any) => <li className="pl-0.5">{children}</li>,
     blockquote: ({children}: any) => (
-      <blockquote className="border-l-4 border-blue-500 pl-4 py-2 dark:bg-white/5 bg-black/5 rounded-r-lg text-sm dark:text-white mb-3 italic">
+      <blockquote className="mb-3 border-l-2 border-blue-600 pl-4 text-neutral-600 dark:text-neutral-400">
         {children}
       </blockquote>
     ),
@@ -69,7 +65,7 @@ export default function EdebiAsistanPage() {
       const isInline = !className;
       if (isInline) {
         return (
-          <code className="bg-white/15 px-2 py-1 rounded text-xs font-mono text-blue-200 border border-white/10">
+          <code className="rounded-md bg-black/[0.05] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[0.08]">
             {children}
           </code>
         );
@@ -77,7 +73,7 @@ export default function EdebiAsistanPage() {
       return children;
     },
     pre: ({children}: any) => (
-      <pre className="bg-white/10 p-4 rounded-lg text-xs font-mono text-blue-200 overflow-x-auto mb-3 border border-white/10">
+      <pre className="mb-3 overflow-x-auto rounded-2xl bg-black/[0.04] p-4 font-mono text-[13px] dark:bg-white/[0.06]">
         {children}
       </pre>
     ),
@@ -86,7 +82,7 @@ export default function EdebiAsistanPage() {
         href={href} 
         target="_blank" 
         rel="noopener noreferrer"
-        className="text-blue-300 hover:text-blue-200 underline decoration-blue-300/50 hover:decoration-blue-200 transition-colors"
+        className="font-medium text-blue-600 underline decoration-blue-600/30 underline-offset-4 hover:decoration-blue-600 dark:text-blue-400"
       >
         {children}
       </a>
@@ -97,7 +93,7 @@ export default function EdebiAsistanPage() {
           src={src} 
           alt={alt}
           title={title}
-          className="max-w-full h-auto rounded-lg border border-white/10"
+          className="h-auto max-w-full rounded-2xl"
           loading="lazy"
         />
         {alt && <p className="text-xs text-neutral-400 mt-1 text-center italic">{alt}</p>}
@@ -105,34 +101,34 @@ export default function EdebiAsistanPage() {
     ),
     // Table components
     table: ({children}: any) => (
-      <div className="overflow-x-auto my-4">
-        <table className="w-full border-collapse border border-white/20 rounded-lg overflow-hidden bg-white/5">
+      <div className="my-4 overflow-x-auto rounded-2xl border border-black/[0.06] dark:border-white/[0.08]">
+        <table className="w-full border-collapse overflow-hidden rounded-2xl text-[14px]">
           {children}
         </table>
       </div>
     ),
     thead: ({children}: any) => (
-      <thead className="bg-white/15">
+      <thead className="bg-black/[0.03] dark:bg-white/[0.05]">
         {children}
       </thead>
     ),
     tbody: ({children}: any) => (
-      <tbody className="divide-y divide-white/10">
+      <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
         {children}
       </tbody>
     ),
     tr: ({children}: any) => (
-      <tr className="hover:bg-white/10 transition-colors duration-200">
+      <tr>
         {children}
       </tr>
     ),
     th: ({children}: any) => (
-      <th className="px-4 py-3 text-left text-sm font-semibold dark:text-white border-r border-white/10 last:border-r-0 bg-white/5">
+      <th className="px-4 py-2.5 text-left font-semibold">
         {children}
       </th>
     ),
     td: ({children}: any) => (
-      <td className="px-4 py-3 text-sm dark:text-white border-r border-white/10 last:border-r-0">
+      <td className="px-4 py-2.5">
         {children}
       </td>
     ),
@@ -144,7 +140,7 @@ export default function EdebiAsistanPage() {
             type="checkbox" 
             checked={checked} 
             disabled={disabled}
-            className="mr-2 rounded border-white/20 bg-white/10 text-blue-500 focus:ring-blue-500"
+            className="mr-2 accent-blue-600"
             readOnly
           />
         );
@@ -153,24 +149,24 @@ export default function EdebiAsistanPage() {
     },
     // Details/Summary for expandable content
     details: ({children, open}: any) => (
-      <details className="border border-white/20 rounded-lg p-3 mb-3 bg-white/5" open={open}>
+      <details className="mb-3 rounded-2xl bg-black/[0.03] p-3 dark:bg-white/[0.05]" open={open}>
         {children}
       </details>
     ),
     summary: ({children}: any) => (
-      <summary className="cursor-pointer font-medium dark:text-white hover:text-blue-300 transition-colors">
+      <summary className="cursor-pointer font-medium">
         {children}
       </summary>
     ),
     // Mark/highlight text
     mark: ({children}: any) => (
-      <mark className="bg-yellow-300/30 text-yellow-100 px-1 rounded">
+      <mark className="rounded bg-blue-600/15 px-1 text-inherit">
         {children}
       </mark>
     ),
     // Keyboard key styling
     kbd: ({children}: any) => (
-      <kbd className="bg-white/20 border border-white/30 rounded px-1.5 py-0.5 text-xs font-mono dark:text-white">
+      <kbd className="kbd">
         {children}
       </kbd>
     ),
@@ -204,581 +200,174 @@ export default function EdebiAsistanPage() {
     scrollToBottom();
   }, [messages]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      content: input.trim(),
-      role: 'user',
-      timestamp: new Date()
-    };
-
-    setMessages(prev => [...prev, userMessage]);
+  const send = async (text: string) => {
+    const content = text.trim();
+    if (!content || isLoading) return;
+    const userMessage: Message = { id: Date.now().toString(), content, role: 'user', timestamp: new Date() };
+    setMessages((prev) => [...prev, userMessage]);
     setInput('');
     setIsLoading(true);
-
+    setAgentStatus('thinking');
     try {
-      // Status updates simulation
-      setAgentStatus('researching');
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      setAgentStatus('thinking');
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      setAgentStatus('finalizing');
-      await new Promise(resolve => setTimeout(resolve, 800));
-
       const response = await fetch('/api/ai', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message: input.trim(),
-          conversationHistory: messages.slice(-5) // Son 5 mesajı gönder
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: content, conversationHistory: messages.slice(-5) }),
       });
-
-      if (!response.ok) {
-        throw new Error('AI response failed');
-      }      const data = await response.json();
-
-      const assistantMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        content: data.message,
-        role: 'assistant',
-        timestamp: new Date()
-      };
-
-      setMessages(prev => [...prev, assistantMessage]);
-      
+      if (await promptSignInIfNeeded(response)) { setAgentStatus('idle'); return; }
+      if (!response.ok) throw new Error('AI response failed');
+      const data = await response.json();
+      setMessages((prev) => [...prev, { id: (Date.now() + 1).toString(), content: data.message, role: 'assistant', timestamp: new Date() }]);
       setAgentStatus('ready');
     } catch (error) {
       console.error('Error sending message:', error);
-      toast.error('Bir hata oluştu. Lütfen tekrar deneyin.');
+      toast({ variant: 'destructive', title: 'Yanıt alınamadı', description: 'Biraz sonra tekrar deneyin.' });
       setAgentStatus('idle');
     } finally {
       setIsLoading(false);
+      inputRef.current?.focus();
     }
   };
-  return (
-    <div className="pb-24">
-      <section id="hero" className="flex flex-col mx-auto items-center justify-center max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5 max-2xl:mt-20">
-        {/* Header */}
-        <div className="flex flex-row items-center justify-between gap-4 mb-4 w-full">
-          <div className="flex flex-col items-start">
-            <h4 className="text-4xl font-semibold dark:text-white text-neutral-900 text-center">
-              Edebi Asistan
-            </h4>
-          </div>
-            {/* Status Bar */}             
-            <motion.div 
-            className="dark:bg-white/5 bg-black/5 backdrop-blur-3xl border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden"
-            layout
-            transition={{ 
-              type: "tween", 
-              duration: 0.4,
-              ease: [0.25, 0.46, 0.45, 0.94]
-            }}
-            style={{
-              willChange: "auto",
-              transform: "translateZ(0)",
-              backfaceVisibility: "hidden"
-            }}
-          >
-            <motion.div 
-              className="p-4"
-              layout="position"
-              transition={{ 
-                type: "tween", 
-                duration: 0.35,
-                ease: [0.25, 0.46, 0.45, 0.94]
-              }}
-              style={{
-                willChange: "transform",
-                transform: "translateZ(0)"
-              }}
-            >
-              <motion.div 
-                className="flex items-center justify-center gap-4"
-                layout="position"
-                transition={{
-                  type: "tween",
-                  duration: 0.3,
-                  ease: [0.25, 0.46, 0.45, 0.94]
-                }}
-                style={{
-                  willChange: "transform",
-                  transform: "translateZ(0)"
-                }}
-              >
-                <div className="flex items-center gap-2">                    
-                  <motion.div 
-                    className={`w-4 h-4 rounded-full ${statusColors[agentStatus]}`}
-                    animate={{ 
-                      scale: isLoading ? [1, 1.06, 1] : 1,
-                      opacity: isLoading ? [1, 0.8, 1] : 1
-                    }}
-                    transition={{ 
-                      duration: 2.2, 
-                      repeat: isLoading ? Infinity : 0,
-                      ease: "easeInOut",
-                      repeatType: "reverse"
-                    }}
-                    style={{
-                      willChange: isLoading ? "transform, opacity" : "auto",
-                      transform: "translateZ(0)",
-                      backfaceVisibility: "hidden"
-                    }}
-                  />                  
-                  <motion.span 
-                    className="text-sm font-medium dark:text-white text-neutral-900"
-                    key={agentStatus}
-                    initial={{ opacity: 0, y: -1, scale: 0.99 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ 
-                      type: "tween", 
-                      duration: 0.25,
-                      ease: [0.25, 0.46, 0.45, 0.94]
-                    }}
-                    style={{
-                      willChange: "transform, opacity",
-                      transform: "translateZ(0)",
-                      backfaceVisibility: "hidden"
-                    }}
-                  >
-                    {statusTexts[agentStatus]}
-                  </motion.span>
-                </div>                
-                <AnimatePresence mode="wait">
-                  {isLoading && (                      
-                    <motion.div 
-                      className="flex items-center gap-2 text-xs dark:text-neutral-400 text-neutral-500"
-                      initial={{ opacity: 0, x: -8, scale: 0.98 }}
-                      animate={{ opacity: 1, x: 0, scale: 1 }}
-                      exit={{ opacity: 0, x: 8, scale: 0.98 }}
-                      transition={{ 
-                        type: "tween", 
-                        duration: 0.2,
-                        ease: [0.25, 0.46, 0.45, 0.94]
-                      }}
-                      style={{
-                        willChange: "transform, opacity",
-                        transform: "translateZ(0)",
-                        backfaceVisibility: "hidden"
-                      }}
-                    ><div className="flex gap-1">                        
-                    <motion.div 
-                          className="w-1 h-1 dark:bg-neutral-400 bg-neutral-500 rounded-full"
-                          animate={{ y: [0, -2, 0] }}
-                          transition={{ 
-                            duration: 1.6, 
-                            repeat: Infinity, 
-                            ease: "easeInOut",
-                            delay: 0,
-                            repeatType: "reverse"
-                          }}
-                          style={{ 
-                            willChange: "transform",
-                            transform: "translateZ(0)",
-                            backfaceVisibility: "hidden"
-                          }}
-                        />
-                        <motion.div 
-                          className="w-1 h-1 dark:bg-neutral-400 bg-neutral-500 rounded-full"
-                          animate={{ y: [0, -2, 0] }}
-                          transition={{ 
-                            duration: 1.6, 
-                            repeat: Infinity, 
-                            ease: "easeInOut",
-                            delay: 0.2,
-                            repeatType: "reverse"
-                          }}
-                          style={{ 
-                            willChange: "transform",
-                            transform: "translateZ(0)",
-                            backfaceVisibility: "hidden"
-                          }}
-                        />
-                        <motion.div 
-                          className="w-1 h-1 dark:bg-neutral-400 bg-neutral-500 rounded-full"
-                          animate={{ y: [0, -2, 0] }}
-                          transition={{ 
-                            duration: 1.6, 
-                            repeat: Infinity, 
-                            ease: "easeInOut",
-                            delay: 0.4,
-                            repeatType: "reverse"
-                          }}
-                          style={{ 
-                            willChange: "transform",
-                            transform: "translateZ(0)",
-                            backfaceVisibility: "hidden"
-                          }}
-                        />
-                      </div>                      
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>                
-              <AnimatePresence mode="wait">
-                {(agentStatus === 'researching' || agentStatus === 'thinking' || agentStatus === 'finalizing') && (                  
-                  <motion.div 
-                    key={agentStatus}
-                    className="mt-3 text-xs text-center dark:text-neutral-400 text-neutral-500"
-                    initial={{ 
-                      opacity: 0, 
-                      y: 8,
-                      scale: 0.98
-                    }}
-                    animate={{ 
-                      opacity: 1, 
-                      y: 0,
-                      scale: 1
-                    }}
-                    exit={{ 
-                      opacity: 0, 
-                      y: -8,
-                      scale: 0.98
-                    }}
-                    transition={{ 
-                      type: "tween",
-                      duration: 0.25,
-                      ease: [0.25, 0.46, 0.45, 0.94]
-                    }}
-                    style={{
-                      willChange: "transform, opacity",
-                      transform: "translateZ(0)",
-                      backfaceVisibility: "hidden"
-                    }}
-                  >
-                    {agentStatus === 'researching' && 'Site verileri ve web kaynaklarından bilgi topluyorum...'}
-                    {agentStatus === 'thinking' && 'Yanıtınızı hazırlayıp en uygun bilgiyi sunuyorum...'}
-                    {agentStatus === 'finalizing' && 'Yanıtı düzenleyip size sunuyorum...'}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          </motion.div>
-        </div>
-        <div className='w-full flex flex-col gap-8'>          
-          {/* Chat Card */}
-          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden">
-            {/* Messages Area */}            
-            <div 
-              ref={chatContainerRef}
-              className="h-[600px] p-6 overflow-y-auto space-y-4 scroll-smooth
-                [&::-webkit-scrollbar]:w-2
-                [&::-webkit-scrollbar]:h-2
-                [&::-webkit-scrollbar-track]:bg-transparent
-                [&::-webkit-scrollbar-track]:rounded-full
-                [&::-webkit-scrollbar-thumb]:bg-white/20
-                [&::-webkit-scrollbar-thumb]:rounded-full
-                [&::-webkit-scrollbar-thumb]:border-transparent
-                hover:[&::-webkit-scrollbar-thumb]:bg-white/10
-                [&::-webkit-scrollbar-corner]:bg-transparent
-                scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/20 hover:scrollbar-thumb-white/10"
-              style={{
-                scrollbarWidth: 'thin',
-                scrollbarColor: 'rgba(255, 255, 255, 0.1) transparent'
-              }}
-            >
-              <AnimatePresence>
-                {messages.map((message) => (                
-                  <motion.div
-                  key={message.id}
-                  initial={{ opacity: 0, y: 20, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -15, scale: 0.98 }}
-                  transition={{
-                    type: "tween",
-                    duration: 0.3,
-                    ease: [0.25, 0.46, 0.45, 0.94]
-                  }}
-                  style={{
-                    willChange: "transform, opacity",
-                    transform: "translateZ(0)",
-                    backfaceVisibility: "hidden"
-                  }}
-                  className={`flex items-start gap-3 ${
-                    message.role === 'user' ? 'flex-row-reverse' : 'flex-row'
-                  }`}
-                >                    
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center overflow-hidden ${
-                      message.role === 'user' 
-                        ? 'dark:text-white text-neutral-900' 
-                        : 'bg-blue-500 dark:text-white text-white'
-                    }`}>
-                      {message.role === 'user' ? (
-                        session?.user?.image ? (
-                          <img 
-                            src={session.user.image} 
-                            alt="User Avatar"
-                            className="w-full h-full object-cover rounded-full"
-                          />
-                        ) : (
-                          <User size={20} />
-                        )
-                      ) : (
-                        <Bot size={20} />
-                      )}
-                    </div>
-                      <div className={`max-w-[80%] p-4 rounded-3xl ${
-                      message.role === 'user'
-                        ? 'bg-blue-500 dark:text-white text-white'
-                        : 'dark:bg-white/5 bg-black/5 backdrop-blur-sm dark:text-white text-neutral-900'
-                    }`}>                        <motion.div 
-                        className="text-sm leading-relaxed"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ 
-                          delay: 0.1, 
-                          duration: 0.25,
-                          ease: "easeOut"
-                        }}
-                        style={{
-                          willChange: "opacity",
-                          transform: "translateZ(0)"
-                        }}
-                      >                        {message.role === 'assistant' ? (
-                          <ReactMarkdown 
-                            components={markdownComponents}
-                            remarkPlugins={[remarkGfm]}
-                          >
-                            {message.content}
-                          </ReactMarkdown>
-                        ) : (
-                          <p className="text-sm leading-relaxed whitespace-pre-wrap dark:text-white">
-                            {message.content}
-                          </p>
-                        )}
-                      </motion.div>
-                      <motion.div 
-                        className={`text-xs mt-2 ${
-                          message.role === 'user' ? 'text-blue-100' : 'dark:text-neutral-400 text-neutral-500'
-                        }`}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ 
-                          delay: 0.2, 
-                          duration: 0.2,
-                          ease: "easeOut"
-                        }}
-                        style={{
-                          willChange: "opacity",
-                          transform: "translateZ(0)"
-                        }}
-                      >
-                        {message.timestamp.toLocaleTimeString('tr-TR', { 
-                          hour: '2-digit', 
-                          minute: '2-digit' 
-                        })}
-                      </motion.div>
-                    </div>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-                {isLoading && (
-                <motion.div
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    type: "tween",
-                    duration: 0.25,
-                    ease: [0.25, 0.46, 0.45, 0.94]
-                  }}
-                  style={{
-                    willChange: "transform, opacity",
-                    transform: "translateZ(0)",
-                    backfaceVisibility: "hidden"
-                  }}
-                  className="flex items-start gap-3"
-                >
-                  <div className="w-8 h-8 rounded-full bg-blue-500 dark:text-white text-white flex items-center justify-center">
-                    <Bot size={16} />
-                  </div>                 
-                  <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm dark:border-white/5 border-black/5 p-4 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <motion.div 
-                        className="w-2 h-2 bg-blue-500 rounded-full"
-                        animate={{ y: [0, -3, 0] }}
-                        transition={{ 
-                          duration: 1.4, 
-                          repeat: Infinity, 
-                          ease: "easeInOut",
-                          delay: 0,
-                          repeatType: "reverse"
-                        }}
-                        style={{
-                          willChange: "transform",
-                          transform: "translateZ(0)",
-                          backfaceVisibility: "hidden"
-                        }}
-                      />
-                      <motion.div 
-                        className="w-2 h-2 bg-blue-500 rounded-full"
-                        animate={{ y: [0, -3, 0] }}
-                        transition={{ 
-                          duration: 1.4, 
-                          repeat: Infinity, 
-                          ease: "easeInOut",
-                          delay: 0.15,
-                          repeatType: "reverse"
-                        }}
-                        style={{
-                          willChange: "transform",
-                          transform: "translateZ(0)",
-                          backfaceVisibility: "hidden"
-                        }}
-                      />
-                      <motion.div 
-                        className="w-2 h-2 bg-blue-500 rounded-full"
-                        animate={{ y: [0, -3, 0] }}
-                        transition={{ 
-                          duration: 1.4, 
-                          repeat: Infinity, 
-                          ease: "easeInOut",
-                          delay: 0.3,
-                          repeatType: "reverse"
-                        }}
-                        style={{
-                          willChange: "transform",
-                          transform: "translateZ(0)",
-                          backfaceVisibility: "hidden"
-                        }}
-                      />
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-              
-              <div ref={messagesEndRef} />
-            </div>
 
-            {/* Input Area */}
-            <div className="p-4 backdrop-blur-3xl">
-              <form onSubmit={handleSubmit} className="flex items-center justify-center gap-2">
-                <input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Sorunuzu yazın... (örn: Harita nasıl kullanılır?)"
-                  disabled={isLoading}
-                  className="flex-1 p-3 rounded-xl border-2 dark:border-white/5 border-black/5 dark:bg-transparent bg-white dark:text-white text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  maxLength={500}
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    send(input);
+  };
+
+  const hasConversation = messages.length > 1;
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col px-4 pb-6 sm:px-5 lg:h-[calc(100dvh-6.5rem)]">
+      {/* Başlık */}
+      <header className="flex items-center justify-between gap-3 py-4 lg:pt-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-blue-500 to-blue-700 text-white shadow-[0_6px_16px_-6px_rgba(69,82,230,0.6)]">
+            <Sparkles className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-[19px] font-semibold tracking-[-0.02em]">Edebî Asistan</h1>
+            <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-500">
+              <span className={`size-1.5 rounded-full ${agentStatus === 'idle' ? 'bg-neutral-400' : agentStatus === 'ready' ? 'bg-[#30d158]' : 'animate-pulse bg-blue-600'}`} />
+              {statusTexts[agentStatus]}
+            </p>
+          </div>
+        </div>
+        {hasConversation && (
+          <button
+            onClick={() => setMessages((m) => m.slice(0, 1))}
+            className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-black/[0.05] px-3.5 text-[13px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08]"
+          >
+            <RotateCcw className="size-3.5" /> Yeni sohbet
+          </button>
+        )}
+      </header>
+
+      {/* Mesajlar */}
+      <div ref={chatContainerRef} className="min-h-[55vh] flex-1 space-y-5 overflow-y-auto overscroll-contain py-4 lg:min-h-0">
+        <AnimatePresence initial={false}>
+          {messages.map((m) => (
+            <motion.div
+              key={m.id}
+              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
+              {m.role === 'user' ? (
+                <div className="max-w-[85%] whitespace-pre-wrap rounded-[22px] rounded-br-md bg-blue-600 px-4 py-2.5 text-[15px] leading-relaxed text-white">{m.content}</div>
+              ) : (
+                <div className="flex max-w-full gap-3">
+                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-blue-600 dark:bg-white/[0.08] dark:text-blue-400">
+                    <Sparkles className="size-3.5" />
+                  </span>
+                  <div className="min-w-0 text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                      {m.content}
+                    </ReactMarkdown>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+
+        {isLoading && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-blue-600 dark:bg-white/[0.08] dark:text-blue-400">
+              <Sparkles className="size-3.5" />
+            </span>
+            <span className="flex items-center gap-1 rounded-full bg-black/[0.04] px-3.5 py-2.5 dark:bg-white/[0.06]">
+              {[0, 1, 2].map((i) => (
+                <motion.span
+                  key={i}
+                  className="size-1.5 rounded-full bg-neutral-400"
+                  animate={{ opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
+                  transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
                 />
-                <Button 
-                  type="submit" 
-                  disabled={isLoading || !input.trim()}
-                  className="p-6 !bg-blue-600 hover:!bg-blue-700 dark:text-white text-white rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
-                >
-                  <Send size={18} />
-                </Button>
-              </form>
-              <div className="text-xs dark:text-neutral-400 text-neutral-500 mt-2 text-center">
-               Edebi Asistan hata yapabilir. Önemli bilgileri kontrol edin.
-              </div>
-            </div>
-          </div>            {/* Quick Questions */}
-          <div>
-            <h3 className="text-xl font-semibold dark:text-white text-neutral-900 mb-4">💡 Hızlı Sorular</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 ">
-              {[
-                "Edebi Haritam sitesi ne işe yarar?",
-                "Haritada sanatçıları nasıl bulabilirim?",
-                "Eser arama nasıl yapılır?",
-                "Nasıl koleksiyon oluşturabilirim?",
-                "Edebi rota planlaması nedir?",
-                "Haritada hangi bilgiler var?",
-                "Site üye olmadan kullanılabilir mi?",
-                "Sanatçı profilleri neyi içerir?",
-                "Eserler hangi kategorilerde?",
-                "Haritada şehir bazında arama yapabilir miyim?",
-                "İnteraktif harita nasıl çalışır?",
-                "Site mobil cihazlarda kullanılabilir mi?",
-                "Yeni içerikler nasıl eklenir?",
-                "Hangi dönemlere ait eserler var?",
-                "Edebi geziler nasıl planlanır?"
-              ].map((question, index) => (
+              ))}
+            </span>
+          </motion.div>
+        )}
+
+        {/* Önerilen sorular (sohbet başlamadan) */}
+        {!hasConversation && !isLoading && (
+          <div className="pt-6">
+            <p className="mb-3 text-[13px] font-medium text-neutral-500">Şunlardan biriyle başlayın</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {QUICK_QUESTIONS.map((q) => (
                 <button
-                  key={index}
-                  className="text-left justify-start h-auto p-3 text-sm dark:bg-white/5 bg-black/5 border-2 dark:border-white/10 border-black/10 rounded-xl dark:text-white text-neutral-900 dark:hover:bg-white/10 hover:bg-black/10 hover:border-white/10 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105 active:scale-95 active:rounded-3xl transition-all"
-                  onClick={() => setInput(question)}
-                  disabled={isLoading}
+                  key={q}
+                  onClick={() => send(q)}
+                  className="press group flex items-center justify-between gap-3 rounded-2xl border border-black/[0.06] bg-white px-4 py-3 text-left text-[14px] transition-colors hover:border-black/[0.12] dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-white/[0.14]"
                 >
-                  {question}
+                  {q}
+                  <ArrowUp className="size-4 shrink-0 rotate-45 text-neutral-400 transition-transform group-hover:rotate-90" />
                 </button>
               ))}
             </div>
           </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
 
-          {/* Features */}
-          <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl p-6">
-            <h3 className="text-xl font-semibold dark:text-white text-neutral-900 mb-6">🚀 AI Asistan Özellikleri</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    🗺️
-                  </div>
-                  <div>
-                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Site Rehberi</h4>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Site haritası ve sayfalar hakkında detaylı bilgi</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    🔍
-                  </div>
-                  <div>
-                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Akıllı Arama</h4>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Site içi ve web araması ile kapsamlı sonuçlar</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    📚
-                  </div>
-                  <div>
-                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">İçerik Bilgisi</h4>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Sanatçılar, eserler ve koleksiyonlar hakkında bilgi</p>
-                  </div>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-yellow-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    📍
-                  </div>
-                  <div>
-                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Lokasyon Bilgisi</h4>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Şehir bazında sanatçı ve eser bilgileri</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-red-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    📈
-                  </div>
-                  <div>
-                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Trend Analizi</h4>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Popüler içerikler ve istatistikler</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
-                    🌐
-                  </div>
-                  <div>
-                    <h4 className="font-medium dark:text-white text-neutral-900 mb-1">Web Araştırması</h4>
-                    <p className="text-sm dark:text-neutral-400 text-neutral-500">Güncel edebiyat bilgileri için web araması</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+      {/* Yazma alanı */}
+      <form onSubmit={handleSubmit} className="sticky bottom-[8.75rem] z-20 pt-2 lg:bottom-0">
+        <div className="flex items-end gap-2 rounded-[26px] border border-black/[0.08] bg-white/90 p-1.5 pl-4 shadow-[0_10px_40px_-14px_rgba(0,0,0,0.25)] backdrop-blur-xl focus-within:border-blue-500/40 dark:border-white/10 dark:bg-neutral-900/90">
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+            rows={1}
+            placeholder="Bir yazar, eser ya da site hakkında sorun…"
+            className="max-h-40 min-h-10 flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none [field-sizing:content] placeholder:text-neutral-400"
+            disabled={isLoading}
+          />
+          <button
+            type="submit"
+            disabled={isLoading || !input.trim()}
+            aria-label="Gönder"
+            className="press flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white transition-opacity hover:bg-blue-500 disabled:opacity-30"
+          >
+            <ArrowUp className="size-5" />
+          </button>
         </div>
-      </section>
+        <p className="mt-2 text-center text-[11.5px] text-neutral-400">Asistan hata yapabilir; önemli bilgileri sanatçı ve eser sayfalarından doğrulayın.</p>
+      </form>
     </div>
   );
 }
+
+const QUICK_QUESTIONS = [
+  'Ahmet Hamdi Tanpınar İstanbul’da nerelerde yaşadı?',
+  'Bana Servet-i Fünun dönemini anlatır mısın?',
+  'Haritada sanatçıları nasıl bulabilirim?',
+  'Nasıl koleksiyon oluşturabilirim?',
+  'Edebi rota nasıl planlanır?',
+  'Şiir sevenler için hangi eserleri önerirsin?',
+];

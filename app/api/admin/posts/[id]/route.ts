@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -264,6 +265,7 @@ export async function PUT(
       },
     });
 
+    await logAdminAction(request, { action: 'ADMIN_POST_EDIT', entityType: 'POST', entityId: id });
     return NextResponse.json({
       success: true,
       message: "Gönderi başarıyla güncellendi.",
@@ -475,6 +477,7 @@ export async function DELETE(
       console.error("Daily task decrement error on admin post delete:", taskErr);
     }
 
+    await logAdminAction(request, { action: 'ADMIN_POST_DELETE', entityType: 'POST', entityId: id, entityName: String(post?.content ?? '').slice(0, 80), metadata: { authorId: post?.authorId } });
     return NextResponse.json({
       success: true,
       message: "Gönderi başarıyla silindi.",

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdminSession } from '@/lib/api-gateway/session';
 
 interface GoogleBookItem {
   id: string;
@@ -164,7 +165,11 @@ export async function GET(request: NextRequest) {
 }
 
 // POST endpoint: Seçilen kitabı veritabanına kaydet
+// Google Books'tan veritabanına eser ekler: yalnızca yöneticiler.
 export async function POST(request: NextRequest) {
+  const authCheck = await requireAdminSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const body = await request.json();
     const { googleBookId, artistId } = body;

@@ -1,5 +1,8 @@
 'use client';
 
+import { islandConfirm } from "@/lib/island";
+import * as React from "react";
+import { widthPct } from '@/lib/tw';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -66,6 +69,23 @@ import {
 } from 'lucide-react';
 import { AdminPostItem, AdminPostUser } from './page';
 import { usePersistedState, useSkipFirstEffect } from '@/hooks/useAdminPersistedState';
+import {
+  ListHeader,
+  StatStrip,
+  Toolbar,
+  SearchField,
+  FilterMenu,
+  Segmented,
+  ListPanel,
+  Thumb,
+  Pill,
+  Checkbox as ListCheckbox,
+  LoadingState,
+  EmptyState,
+  BulkBar,
+  bulkBtn,
+  btn,
+} from '@/components/admin/list-kit';
 
 interface FilterState {
   category: string;
@@ -967,694 +987,262 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
   const totalViews = posts.reduce((sum, p) => sum + (p.views || 0), 0);
   const selectedCount = selectedIds.length;
 
+  const setFilterNow = (key: keyof FilterState, value: string) => {
+    setFilters((p) => ({ ...p, [key]: value }));
+    setTempFilters((p) => ({ ...p, [key]: value }));
+    setPage(1);
+    setSelectAll(false);
+    setSelectedIds([]);
+  };
+  const filtersActive = activeFilterCount > 0 || !!search;
+  const pageAllSelected = paginatedPosts.length > 0 && paginatedPosts.every((p) => selectedIds.includes(p.id));
+  const openInspect = (post: AdminPostItem) => {
+    setViewPost(post);
+    setInspectTab('details');
+    setUserTabSearch('');
+  };
+
+  // ---- Onaylar Dinamik Ada'da: ilgili durum dolunca ada sorar ----
+  const MOD_TEXT = {
+    comment: { t: "Yorum silinsin mi?", d: "Yorum ve altındaki tüm yanıtlar kalıcı olarak silinecek. Bu işlem geri alınamaz.", l: "Sil", bt: "yorum silinsin mi?", bd: "Seçilen yorumlar ve alt yanıtları kalıcı olarak silinecek. Bu işlem geri alınamaz." },
+    like: { t: "Beğeni kaldırılsın mı?", d: "Bu kullanıcının gönderiye ait beğenisi kaldırılacak.", l: "Kaldır", bt: "beğeni kaldırılsın mı?", bd: "Seçilen kullanıcıların bu gönderiye ait beğenileri kaldırılacak." },
+    repost: { t: "Repost silinsin mi?", d: "Bu kullanıcının repostu yayından kaldırılıp silinecek.", l: "Sil", bt: "repost silinsin mi?", bd: "Seçilen repost kayıtları yayından kaldırılıp silinecek." },
+    bookmark: { t: "Kaydetme kaldırılsın mı?", d: "Bu kaydetme kaydı kaldırılacak.", l: "Kaldır", bt: "kaydetme kaldırılsın mı?", bd: "Seçilen kaydetme kayıtları kaldırılacak." },
+  } as const;
+
+  React.useEffect(() => {
+    if (!deleteTargetPost) return;
+    let live = true;
+    islandConfirm({
+      title: "Gönderi silinsin mi?",
+      description: "Gönderiye ait tüm yorumlar, beğeniler ve anket oyları silinecek. Bu işlem geri alınamaz.",
+      confirmLabel: "Sil",
+      destructive: true,
+    }).then((ok) => {
+      if (!live) return;
+      if (ok) void handleDeleteSingle().finally(() => setDeleteTargetPost(null));
+      else setDeleteTargetPost(null);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deleteTargetPost]);
+
+  React.useEffect(() => {
+    if (!showBatchDeleteDialog) return;
+    let live = true;
+    islandConfirm({
+      title: `${selectedCount} gönderi silinsin mi?`,
+      description: "Seçilen gönderiler ve tüm etkileşimleri kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+      confirmLabel: "Tümünü sil",
+      destructive: true,
+    }).then((ok) => {
+      if (!live) return;
+      if (ok) void handleBulkDelete().finally(() => setShowBatchDeleteDialog(false));
+      else setShowBatchDeleteDialog(false);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showBatchDeleteDialog]);
+
+  React.useEffect(() => {
+    if (!moderationDeleteItem) return;
+    let live = true;
+    const tx = MOD_TEXT[moderationDeleteItem.type as keyof typeof MOD_TEXT];
+    islandConfirm({
+      title: tx.t,
+      description: `${tx.d}${moderationDeleteItem.userName ? ` Kullanıcı: ${moderationDeleteItem.userName}.` : ""}`,
+      confirmLabel: tx.l,
+      destructive: true,
+    }).then((ok) => {
+      if (!live) return;
+      if (ok) void handleConfirmModerationDelete().finally(() => setModerationDeleteItem(null));
+      else setModerationDeleteItem(null);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moderationDeleteItem]);
+
+  React.useEffect(() => {
+    if (!bulkModerationTarget) return;
+    let live = true;
+    const tx = MOD_TEXT[bulkModerationTarget.type as keyof typeof MOD_TEXT];
+    islandConfirm({
+      title: `${bulkModerationTarget.ids.length} ${tx.bt}`,
+      description: tx.bd,
+      confirmLabel: tx.l,
+      destructive: true,
+    }).then((ok) => {
+      if (!live) return;
+      if (ok) void handleConfirmBulkModerationDelete().finally(() => setBulkModerationTarget(null));
+      else setBulkModerationTarget(null);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bulkModerationTarget]);
+
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-              Topluluk Gönderileri
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-0.5">
-              Gönderileri yönetin, filtreleyin ve etkileşimleri inceleyin
-            </p>
-          </div>
-        </div>
+    <div>
+      <ListHeader
+        title="Gönderiler"
+        description="Topluluk gönderilerini inceleyin; beğeni, yorum, paylaşım ve kaydetmeleri yönetin."
+        count={totalCount}
+        onRefresh={() => fetchPosts(true)}
+        refreshing={refreshing}
+      >
+        <Link href="/topluluk" target="_blank" className={btn.secondary}>
+          <ExternalLink className="size-4" /> Toplulukta gör
+        </Link>
+      </ListHeader>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => fetchPosts(true)}
-            disabled={refreshing}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all rounded-xl text-xs h-8 px-3"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${refreshing ? 'animate-spin' : ''}`} />
-            Yenile
-          </Button>
+      <StatStrip
+        items={[
+          { label: 'Toplam gönderi', value: totalCount, icon: MessageSquare },
+          { label: 'Etkileşim', value: totalInteractions, icon: Heart },
+          { label: 'Görüntülenme', value: totalViews, icon: Eye },
+          { label: 'Yazar', value: uniqueAuthors.length, icon: Users },
+        ]}
+      />
 
-          {selectedCount > 0 && (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setShowBatchDeleteDialog(true)}
-              disabled={isDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs h-8 px-3 font-semibold shadow-sm hover:scale-105 active:scale-95 transition-all"
-            >
-              <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-              {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
-            </Button>
-          )}
-
-          <Link href="/topluluk" target="_blank">
-            <Button
-              size="sm"
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-3.5 font-semibold gap-1.5 shadow-sm hover:scale-105 active:scale-95 transition-all"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Toplulukta Gör
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Stats 3-Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {/* Toplam Gönderi (Mavi) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <MessageSquare className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Gönderi</div>
-                <div className="text-2xl font-semibold dark:text-white">{totalCount}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Toplam Etkileşim (Mor) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-purple-500/20 dark:via-violet-500/10 dark:to-transparent from-purple-200 to-violet-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-purple-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Heart className="w-6 h-6 dark:text-purple-200 text-purple-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Etkileşim</div>
-              <div className="text-2xl font-semibold dark:text-white">{totalInteractions}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Görüntülenme / Seçili (Turuncu) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-orange-500/20 dark:via-amber-500/10 dark:to-transparent from-orange-200 to-amber-100" aria-hidden />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-orange-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <BarChart3 className="w-6 h-6 dark:text-orange-200 text-orange-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">
-                  {selectedCount > 0 ? 'Seçili Gönderi' : 'Okunma'}
-                </div>
-                <div className="text-2xl font-semibold dark:text-white">
-                  {selectedCount > 0 ? selectedCount : totalViews}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filters */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border dark:border-white/10 border-black/10 rounded-2xl p-3">
-        <div className="flex flex-col md:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-            <Input
-              placeholder="Gönderi ara (metin, yazar, e-posta, etiket, kulüp)..."
-              value={tempSearch}
-              onChange={(e) => setTempSearch(e.target.value)}
-              className="pl-9 h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
-            />
-            {tempSearch && (
-              <button
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:dark:text-white hover:text-neutral-900 transition-colors"
-                onClick={() => {
-                  setTempSearch('');
-                  setSearch('');
-                }}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Select All Toggle */}
-            <Button
-              variant="default"
-              size="sm"
-              onClick={handleSelectAll}
-              className={`gap-1.5 dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 rounded-xl text-xs h-8.5 px-3 ${
-                selectAll ? 'border-blue-500 dark:!bg-blue-500/20 !bg-blue-100 dark:text-blue-300 text-blue-700' : ''
-              }`}
-            >
-              <CheckSquare className="w-3.5 h-3.5" />
-              {selectAll ? 'Seçimi Bırak' : 'Tümünü Seç'}
-            </Button>
-
-            {/* Filter Button */}
-            <Popover open={showFilters} onOpenChange={setShowFilters}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="default"
-                  size="sm"
-                  className={`gap-1.5 dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 rounded-xl text-xs h-8.5 px-3 ${
-                    activeFilterCount > 0 ? 'border-blue-500 dark:!bg-blue-500/15 !bg-blue-50 text-blue-600 dark:text-blue-400' : ''
-                  }`}
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>Filtreler</span>
-                  {activeFilterCount > 0 && (
-                    <span className="h-4 px-1 text-[10px] rounded-full bg-blue-600 text-white font-bold flex items-center justify-center">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                  <ChevronDown className="w-3 h-3 text-neutral-400" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-3.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100 space-y-3 shadow-2xl"
-                align="end"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-xs dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
-                  <button
-                    onClick={resetFilters}
-                    className="text-xs dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                    Sıfırla
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                    <Tag className="w-4 h-4" />
-                    Kategori
-                  </Label>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left flex items-center justify-between transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
-                    >
-                      <span>
-                        {tempFilters.category === ''
-                          ? 'Tüm Kategoriler'
-                          : CATEGORY_LABELS[tempFilters.category]?.label || tempFilters.category}
-                      </span>
-                      <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                    </button>
-                    {showCategoryDropdown && (
-                      <>
-                        <div className="fixed inset-0 z-[9998]" onClick={() => setShowCategoryDropdown(false)} />
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-60 p-1 space-y-0.5 animate-in fade-in slide-in-from-top-1 duration-100">
-                          {[
-                            { value: '', label: 'Tüm Kategoriler' },
-                            { value: 'KESFET', label: 'Keşfet' },
-                            { value: 'DUYURU', label: 'Duyuru' },
-                            { value: 'PROJE', label: 'Proje' },
-                          ].map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                setTempFilters((prev) => ({ ...prev, category: opt.value }));
-                                setShowCategoryDropdown(false);
-                              }}
-                              className={`w-full px-3 py-2 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center justify-between text-sm transition-all ${
-                                tempFilters.category === opt.value ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''
-                              }`}
-                            >
-                              <span>{opt.label}</span>
-                              {tempFilters.category === opt.value && <Check className="w-4 h-4 text-blue-500" />}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Yazar / Kullanıcı Filtresi */}
-                <div className="space-y-2">
-                  <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                    <User className="w-4 h-4" />
-                    Yazar / Kullanıcı
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      placeholder="Kullanıcı ara..."
-                      value={
-                        tempFilters.authorId
-                          ? uniqueAuthors.find((a) => a.id === tempFilters.authorId)?.name || 'Seçili Kullanıcı'
-                          : authorSearchQuery
-                      }
-                      onChange={(e) => {
-                        setAuthorSearchQuery(e.target.value);
-                        setTempFilters((prev) => ({ ...prev, authorId: '' }));
-                        setShowAuthorDropdown(true);
-                      }}
-                      onFocus={() => setShowAuthorDropdown(true)}
-                      className="pr-8 h-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl text-sm"
-                    />
-                    {tempFilters.authorId || authorSearchQuery ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTempFilters((prev) => ({ ...prev, authorId: '' }));
-                          setAuthorSearchQuery('');
-                        }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 hover:dark:text-white"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    ) : (
-                      <ChevronDown
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 cursor-pointer"
-                        onClick={() => setShowAuthorDropdown(!showAuthorDropdown)}
-                      />
-                    )}
-
-                    {showAuthorDropdown && (
-                      <>
-                        <div className="fixed inset-0 z-[9998]" onClick={() => setShowAuthorDropdown(false)} />
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-52 p-1 space-y-0.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTempFilters((prev) => ({ ...prev, authorId: '' }));
-                              setAuthorSearchQuery('');
-                              setShowAuthorDropdown(false);
-                            }}
-                            className={`w-full px-3 py-2 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 text-sm ${
-                              !tempFilters.authorId ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''
-                            }`}
-                          >
-                            Tüm Kullanıcılar
-                          </button>
-                          {uniqueAuthors
-                            .filter(
-                              (a) =>
-                                !authorSearchQuery ||
-                                a.name?.toLowerCase().includes(authorSearchQuery.toLowerCase()) ||
-                                a.email?.toLowerCase().includes(authorSearchQuery.toLowerCase())
-                            )
-                            .map((author) => (
-                              <button
-                                key={author.id}
-                                type="button"
-                                onClick={() => {
-                                  setTempFilters((prev) => ({ ...prev, authorId: author.id }));
-                                  setAuthorSearchQuery('');
-                                  setShowAuthorDropdown(false);
-                                }}
-                                className={`w-full px-3 py-2 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-2 text-sm ${
-                                  tempFilters.authorId === author.id ? 'dark:bg-blue-500/20 bg-blue-100 font-semibold' : ''
-                                }`}
-                              >
-                                {author.image ? (
-                                  <Image
-                                    src={author.image}
-                                    alt={author.name || ''}
-                                    width={20}
-                                    height={20}
-                                    className="rounded-full w-5 h-5 object-cover"
-                                  />
-                                ) : (
-                                  <div className="w-5 h-5 rounded-full bg-blue-500/20 text-blue-500 flex items-center justify-center text-[10px] font-bold">
-                                    {author.name?.charAt(0) || 'U'}
-                                  </div>
-                                )}
-                                <span className="truncate">{author.name || 'İsimsiz'}</span>
-                              </button>
-                            ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* İçerik Türü */}
-                <div className="space-y-2">
-                  <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                    <Sparkles className="w-4 h-4" />
-                    İçerik Türü
-                  </Label>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setShowTypeDropdown(!showTypeDropdown)}
-                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left flex items-center justify-between transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
-                    >
-                      <span>{TYPE_OPTIONS.find((t) => t.value === tempFilters.type)?.label || 'Tüm Türler'}</span>
-                      <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                    </button>
-                    {showTypeDropdown && (
-                      <>
-                        <div className="fixed inset-0 z-[9998]" onClick={() => setShowTypeDropdown(false)} />
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-60 p-1 space-y-0.5">
-                          {TYPE_OPTIONS.map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                setTempFilters((prev) => ({ ...prev, type: opt.value }));
-                                setShowTypeDropdown(false);
-                              }}
-                              className={`w-full px-3 py-2 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center justify-between text-sm ${
-                                tempFilters.type === opt.value ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''
-                              }`}
-                            >
-                              <span>{opt.label}</span>
-                              {tempFilters.type === opt.value && <Check className="w-4 h-4 text-blue-500" />}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Sıralama */}
-                <div className="space-y-2">
-                  <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                    <ArrowUpDown className="w-4 h-4" />
-                    Sıralama
-                  </Label>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setShowSortDropdown(!showSortDropdown)}
-                      className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left flex items-center justify-between transition-all focus:ring-2 focus:ring-blue-500/40 outline-none"
-                    >
-                      <span>{SORT_OPTIONS.find((s) => s.value === tempFilters.sort)?.label || 'Tarihe Göre (Yeni Önce)'}</span>
-                      <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                    </button>
-                    {showSortDropdown && (
-                      <>
-                        <div className="fixed inset-0 z-[9998]" onClick={() => setShowSortDropdown(false)} />
-                        <div className="absolute left-0 right-0 top-full mt-1.5 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-60 p-1 space-y-0.5">
-                          {SORT_OPTIONS.map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                setTempFilters((prev) => ({ ...prev, sort: opt.value }));
-                                setShowSortDropdown(false);
-                              }}
-                              className={`w-full px-3 py-2 text-left rounded-lg dark:hover:bg-white/5 hover:bg-black/5 flex items-center justify-between text-sm ${
-                                tempFilters.sort === opt.value ? 'dark:bg-white/10 bg-black/10 font-semibold' : ''
-                              }`}
-                            >
-                              <span>{opt.label}</span>
-                              {tempFilters.sort === opt.value && <Check className="w-4 h-4 text-blue-500" />}
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <Button
-                  onClick={applyFilters}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all"
-                >
-                  Filtreleri Uygula
-                </Button>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        {/* Active Filter Pills Bar */}
-        {(activeFilterCount > 0 || filters.sort !== 'date-desc') && (
-          <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t dark:border-white/5 border-black/5">
-            {filters.category && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <Tag className="w-3 h-3" />
-                {CATEGORY_LABELS[filters.category]?.label || filters.category}
-                <button
-                  onClick={() => {
-                    setFilters((prev) => ({ ...prev, category: '' }));
-                    setTempFilters((prev) => ({ ...prev, category: '' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.authorId && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <User className="w-3 h-3" />
-                {uniqueAuthors.find((a) => a.id === filters.authorId)?.name || 'Kullanıcı'}
-                <button
-                  onClick={() => {
-                    setFilters((prev) => ({ ...prev, authorId: '' }));
-                    setTempFilters((prev) => ({ ...prev, authorId: '' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.type && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <Sparkles className="w-3 h-3" />
-                {TYPE_OPTIONS.find((t) => t.value === filters.type)?.label || filters.type}
-                <button
-                  onClick={() => {
-                    setFilters((prev) => ({ ...prev, type: '' }));
-                    setTempFilters((prev) => ({ ...prev, type: '' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-
-            {filters.sort !== 'date-desc' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <ArrowUpDown className="w-3 h-3" />
-                {SORT_OPTIONS.find((s) => s.value === filters.sort)?.label || filters.sort}
-                <button
-                  onClick={() => {
-                    setFilters((prev) => ({ ...prev, sort: 'date-desc' }));
-                    setTempFilters((prev) => ({ ...prev, sort: 'date-desc' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Main Posts List View (Consistent with other admin manage pages) */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-              <RefreshCw className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
-            </div>
-            <p className="dark:text-neutral-400 text-neutral-500 text-sm">Gönderiler yükleniyor...</p>
-          </div>
-        ) : filteredPosts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-              <AlertCircle className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
-            </div>
-            <div className="text-center">
-              <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">
-                Gönderi bulunamadı
-              </p>
-              <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">
-                Arama kriterlerinizi veya filtrelerinizi değiştirerek tekrar deneyin.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <ScrollArea className="h-[650px] w-full">
-            <div className="p-3 space-y-1.5 min-w-[700px]">
-              {paginatedPosts.map((post) => {
-                const isSelected = selectedIds.includes(post.id);
-                const categoryConfig = CATEGORY_LABELS[post.category] || CATEGORY_LABELS.KESFET;
-
-                return (
-                  <div
-                    key={post.id}
-                    className={`flex items-center gap-3 p-3 rounded-2xl transition-all ${
-                      isSelected
-                        ? 'dark:bg-blue-500/15 bg-blue-100/70'
-                        : 'bg-transparent dark:hover:bg-white/5 hover:bg-black/5'
-                    }`}
-                  >
-                    {/* Checkbox */}
-                    <button
-                      type="button"
-                      onClick={() => handleSelectPost(post.id)}
-                      className={`flex-shrink-0 w-4.5 h-4.5 rounded-md border-2 flex items-center justify-center transition-all ${
-                        isSelected
-                          ? 'bg-blue-600 border-blue-600 text-white'
-                          : 'dark:border-neutral-600 border-neutral-300 hover:border-blue-500'
-                      }`}
-                    >
-                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                    </button>
-
-                    {/* Author Avatar */}
-                    <div className="flex-shrink-0 w-9 h-9 rounded-xl dark:bg-white/10 bg-black/10 flex items-center justify-center overflow-hidden border dark:border-white/10 border-black/10">
-                      {post.author?.image ? (
-                        <Image
-                          src={post.author.image}
-                          alt={post.author.name || ''}
-                          width={36}
-                          height={36}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-xs font-bold dark:text-neutral-200 text-neutral-800">
-                          {post.author?.name?.charAt(0).toUpperCase() || 'U'}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Post & Author Details */}
-                    <div className="flex-1 min-w-0">
-                      {/* Top row */}
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-semibold dark:text-white text-neutral-900 text-xs">
-                          {post.author?.name || 'İsimsiz'}
-                        </span>
-
-                        {post.author?.isAdmin && (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md text-[9px] font-bold dark:bg-white/10 bg-black/5 dark:text-neutral-200 text-neutral-800 border dark:border-white/10 border-black/10">
-                            <Shield className="w-2.5 h-2.5 text-blue-500" /> Admin
-                          </span>
-                        )}
-
-                        {post.author?.verified && (
-                          <BadgeCheck className="w-3 h-3 text-blue-500 flex-shrink-0" />
-                        )}
-
-                        <span className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-semibold border ${categoryConfig.badge}`}>
-                          {categoryConfig.label}
-                        </span>
-
-                        {/* Attachments Pills (Clean & Compact) */}
-                        {post.poll && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-[10px] font-semibold dark:bg-blue-500/10 bg-blue-50 dark:text-blue-400 text-blue-700 border dark:border-blue-500/20 border-blue-200">
-                            <Radio className="w-2.5 h-2.5" /> Anket
-                          </span>
-                        )}
-
-                        {post.image && (() => {
-                          const imgs = parseCommentImages(post.image);
-                          return (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-[10px] font-semibold dark:bg-white/10 bg-black/5 dark:text-neutral-300 text-neutral-700 border dark:border-white/10 border-black/10">
-                              <ImageIcon className="w-2.5 h-2.5" /> {imgs.length > 1 ? `${imgs.length} Görsel` : 'Görsel'}
-                            </span>
-                          );
-                        })()}
-
-                        {post.attachedWork && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-[10px] font-semibold dark:bg-blue-600/15 bg-blue-100 dark:text-blue-300 text-blue-800 border dark:border-blue-500/30 border-blue-300">
-                            <BookOpen className="w-2.5 h-2.5" /> Eser
-                          </span>
-                        )}
-
-                        {post.club && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-[10px] font-semibold dark:bg-white/10 bg-black/5 dark:text-neutral-300 text-neutral-700 border dark:border-white/10 border-black/10">
-                            <Users className="w-2.5 h-2.5" /> {post.club.name}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Content Snippet */}
-                      <p className="text-xs dark:text-neutral-300 text-neutral-700 mt-0.5 line-clamp-1">
-                        {post.content}
-                      </p>
-
-                      {/* Bottom Meta & Metrics (High Contrast) */}
-                      <div className="flex items-center gap-3.5 mt-1 text-xs dark:text-neutral-400 text-neutral-500 flex-wrap font-medium">
-                        <span className="flex items-center gap-1">
-                          <Eye className="w-3.5 h-3.5 text-neutral-400" />
-                          {post.views || 0}
-                        </span>
-
-                        <span className="flex items-center gap-1">
-                          <Heart className="w-3.5 h-3.5 text-neutral-400" />
-                          {post.likes?.length || post._count.likes}
-                        </span>
-
-                        <span className="flex items-center gap-1">
-                          <MessageCircle className="w-3.5 h-3.5 text-neutral-400" />
-                          {post.comments?.length || post._count.comments}
-                        </span>
-
-                        <span className="flex items-center gap-1">
-                          <Share2 className="w-3.5 h-3.5 text-neutral-400" />
-                          {post.reposts?.length || post._count.reposts}
-                        </span>
-
-                        <span className="flex items-center gap-1">
-                          <Bookmark className="w-3.5 h-3.5 text-neutral-400" />
-                          {post.bookmarks?.length || post._count.bookmarks}
-                        </span>
-
-                        <span className="ml-auto text-[10px] dark:text-neutral-400 text-neutral-500">
-                          {formatDate(post.createdAt)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Action Buttons (Blue / White / Black & High Contrast) */}
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => {
-                          setViewPost(post);
-                          setInspectTab('details');
-                          setUserTabSearch('');
-                        }}
-                        className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:opacity-90 active:scale-95 transition-all gap-1.5 h-7.5 px-3 text-xs font-semibold shadow-xs"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        İncele
-                      </Button>
-
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => setDeleteTargetPost(post)}
-                        className="rounded-xl dark:bg-red-500/15 bg-red-50 border dark:border-red-500/20 border-red-200 dark:text-red-400 text-red-700 hover:bg-red-500/25 active:scale-95 transition-all h-7.5 px-2"
-                        title="Sil"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </ScrollArea>
-        )}
-
-        <AdminPagination
-          page={page}
-          setPage={setPage}
-          totalCount={filteredPosts.length}
-          itemsPerPage={ITEMS_PER_PAGE}
-          unitName="gönderi"
+      <div className="no-scrollbar -mx-4 mb-3 overflow-x-auto px-4">
+        <Segmented
+          layoutId="posts-category"
+          value={filters.category}
+          onChange={(v) => setFilterNow('category', v)}
+          options={[
+            { value: '', label: `Tümü (${posts.length})` },
+            ...Object.entries(CATEGORY_LABELS).map(([k, c]) => ({ value: k, label: `${c.label} (${posts.filter((p) => p.category === k).length})` })),
+          ]}
         />
       </div>
+
+      <Toolbar>
+        <SearchField value={tempSearch} onChange={setTempSearch} placeholder="İçerik, yazar, etiket, kulüp veya eser ara…" />
+        <div className="flex flex-wrap gap-2">
+          <FilterMenu label="İçerik türü" icon={Layers} value={filters.type} onChange={(v) => setFilterNow('type', v)} options={TYPE_OPTIONS.map((t) => ({ value: t.value, label: t.label }))} />
+          <FilterMenu
+            label="Yazar"
+            icon={User}
+            value={filters.authorId}
+            searchable
+            onChange={(v) => setFilterNow('authorId', v)}
+            options={[{ value: '', label: 'Tüm yazarlar' }, ...uniqueAuthors.map((a) => ({ value: a.id, label: a.name || a.email || 'İsimsiz' }))]}
+          />
+          {uniqueClubs.length > 0 && (
+            <FilterMenu
+              label="Kulüp"
+              icon={Users}
+              value={filters.clubId}
+              searchable
+              onChange={(v) => setFilterNow('clubId', v)}
+              options={[{ value: '', label: 'Tüm kulüpler' }, ...uniqueClubs.map((c) => ({ value: c.id, label: c.name }))]}
+            />
+          )}
+          <FilterMenu label="Sıralama" icon={ArrowUpDown} value={filters.sort} defaultValue="date-desc" onChange={(v) => setFilterNow('sort', v)} options={SORT_OPTIONS.map((s) => ({ value: s.value, label: s.label }))} />
+          {filtersActive && (
+            <button
+              onClick={() => {
+                resetFilters();
+                resetSearch();
+                setTempSearch('');
+              }}
+              className={btn.ghost}
+            >
+              Sıfırla
+            </button>
+          )}
+        </div>
+      </Toolbar>
+
+      <ListPanel
+        header={
+          paginatedPosts.length > 0 && (
+            <>
+              <ListCheckbox checked={pageAllSelected} onChange={handleSelectAll} label="Bu sayfadakilerin tümünü seç" />
+              <span>{filteredPosts.length} sonuç</span>
+            </>
+          )
+        }
+        footer={<AdminPagination page={page} setPage={setPage} totalCount={filteredPosts.length} itemsPerPage={ITEMS_PER_PAGE} unitName="gönderi" />}
+      >
+        {loading ? (
+          <LoadingState text="Gönderiler yükleniyor…" />
+        ) : paginatedPosts.length === 0 ? (
+          <EmptyState icon={MessageSquare} title="Gönderi bulunamadı" text="Aramayı veya filtreleri değiştirin." />
+        ) : (
+          paginatedPosts.map((post) => {
+            const cat = CATEGORY_LABELS[post.category] || CATEGORY_LABELS.KESFET;
+            const imgs = post.image ? parseCommentImages(post.image) : [];
+            return (
+              <div
+                key={post.id}
+                className={`group flex gap-3.5 border-b border-black/[0.04] px-4 py-3.5 transition-colors last:border-b-0 dark:border-white/[0.05] ${
+                  selectedIds.includes(post.id) ? 'bg-blue-600/[0.05] dark:bg-blue-400/[0.07]' : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.025]'
+                }`}
+              >
+                <div className="pt-2.5"><ListCheckbox checked={selectedIds.includes(post.id)} onChange={() => handleSelectPost(post.id)} /></div>
+                <Thumb src={post.author?.image} text={post.author?.name ?? 'U'} round />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Link href={`/admin/manage/users/${post.author?.id}`} className="text-[14px] font-semibold hover:underline">
+                      {post.author?.name || 'İsimsiz'}
+                    </Link>
+                    {post.author?.verified && <BadgeCheck className="size-4 text-blue-600 dark:text-blue-400" />}
+                    {post.author?.isAdmin && <Pill tone="accent" icon={Shield}>Yönetici</Pill>}
+                    <span className="text-[12px] text-neutral-400">· {formatDate(post.createdAt)}</span>
+                  </div>
+                  <button onClick={() => openInspect(post)} className="mt-0.5 block w-full text-left">
+                    <p className="line-clamp-2 text-[14px] leading-relaxed text-neutral-700 dark:text-neutral-300">{post.content || <span className="italic text-neutral-400">(metin yok)</span>}</p>
+                  </button>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <Pill>{cat.label}</Pill>
+                    {post.poll && <Pill icon={Radio}>Anket</Pill>}
+                    {imgs.length > 0 && <Pill icon={ImageIcon}>{imgs.length > 1 ? `${imgs.length} görsel` : 'Görsel'}</Pill>}
+                    {post.attachedWork && <Pill icon={BookOpen}>Eser</Pill>}
+                    {post.repostOfId && <Pill icon={Share2}>Yeniden paylaşım</Pill>}
+                    {post.club && (
+                      <button onClick={() => setFilterNow('clubId', post.club!.id)}>
+                        <Pill icon={Users}>{post.club.name}</Pill>
+                      </button>
+                    )}
+                    <span className="ml-1 flex flex-wrap items-center gap-3 text-[12.5px] tabular-nums text-neutral-500">
+                      <span className="flex items-center gap-1"><Eye className="size-3.5" /> {post.views || 0}</span>
+                      <span className="flex items-center gap-1"><Heart className="size-3.5" /> {post.likes?.length || post._count.likes}</span>
+                      <span className="flex items-center gap-1"><MessageCircle className="size-3.5" /> {post.comments?.length || post._count.comments}</span>
+                      <span className="flex items-center gap-1"><Share2 className="size-3.5" /> {post.reposts?.length || post._count.reposts}</span>
+                      <span className="flex items-center gap-1"><Bookmark className="size-3.5" /> {post.bookmarks?.length || post._count.bookmarks}</span>
+                    </span>
+                  </div>
+                  {/* Mobilde eylemler içeriğin altında */}
+                  <div className="-ml-2 mt-1.5 flex items-center gap-1 sm:hidden">
+                    <button onClick={() => openInspect(post)} className={btn.ghost}><Eye className="size-3.5" /> İncele</button>
+                    <button onClick={() => handleOpenEdit(post)} className={btn.ghost}><Pencil className="size-3.5" /> Düzenle</button>
+                    <button onClick={() => setDeleteTargetPost(post)} className={btn.ghost + " text-red-600 dark:text-red-400"}><Trash2 className="size-3.5" /> Sil</button>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-start gap-1 opacity-80 transition-opacity group-hover:opacity-100 max-sm:hidden">
+                  <button onClick={() => openInspect(post)} className={btn.ghost}><Eye className="size-3.5" /> İncele</button>
+                  <button onClick={() => handleOpenEdit(post)} className={btn.icon} title="Düzenle"><Pencil className="size-4" /></button>
+                  <button onClick={() => setDeleteTargetPost(post)} className={btn.icon} title="Sil"><Trash2 className="size-4" /></button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </ListPanel>
+
+      <BulkBar count={selectedCount} onClear={() => { setSelectedIds([]); setSelectAll(false); }}>
+        <button onClick={() => setShowBatchDeleteDialog(true)} disabled={isDeleteLoading} className={`${bulkBtn} text-red-300`}>
+          <Trash2 className="size-4" /> {isDeleteLoading ? 'Siliniyor…' : 'Sil'}
+        </button>
+      </BulkBar>
 
       {/* INSPECT DETAIL MODAL WITH USER INTERACTION TABS & COMPACT MULTI-SELECT */}
       <Dialog
@@ -1669,7 +1257,8 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
           }
         }}
       >
-        <DialogContent className="max-w-2xl max-h-[85vh] p-0 flex flex-col overflow-hidden dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 rounded-3xl shadow-2xl">
+        <DialogContent className="max-w-2xl max-h-[85vh] p-0 flex flex-col overflow-hidden dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10 rounded-[24px] shadow-2xl">
+          <DialogTitle className="sr-only">Gönderiyi incele</DialogTitle>
           {viewPost && (
             <>
               {/* MODAL COMPACT HEADER */}
@@ -1691,18 +1280,18 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-xs font-bold dark:text-white text-neutral-800">
+                        <span className="text-xs font-semibold dark:text-white text-neutral-800">
                           {viewPost.author?.name?.charAt(0).toUpperCase() || 'U'}
                         </span>
                       )}
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold dark:text-white text-neutral-900 group-hover:text-blue-500 transition-colors truncate">
+                        <span className="text-xs font-semibold dark:text-white text-neutral-900 group-hover:text-blue-500 transition-colors truncate">
                           {viewPost.author?.name || 'İsimsiz'}
                         </span>
                         {viewPost.author?.isAdmin && (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded-md dark:bg-white/10 bg-black/5 dark:text-neutral-200 text-neutral-800 font-bold border dark:border-white/10 border-black/10">
+                          <span className="text-[9px] px-1.5 py-0.2 rounded-md dark:bg-white/10 bg-black/5 dark:text-neutral-200 text-neutral-800 font-semibold border dark:border-white/10 border-black/10">
                             Admin
                           </span>
                         )}
@@ -1738,7 +1327,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                     <Link
                       href={`/topluluk/${viewPost.id}`}
                       target="_blank"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-sm"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition-all shadow-sm"
                     >
                       <ExternalLink className="w-3 h-3" />
                       Toplulukta Aç
@@ -1852,9 +1441,9 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                 {inspectTab === 'details' && (
                   <div className="space-y-4">
                     {/* Post Content */}
-                    <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-3.5 border dark:border-white/5 border-black/5 space-y-1.5">
+                    <div className="dark:bg-white/[0.04] bg-black/[0.03] rounded-2xl p-3.5 border dark:border-white/5 border-black/5 space-y-1.5">
                       <div className="flex items-center justify-between text-[10px] text-neutral-400">
-                        <span className="font-bold uppercase tracking-wider">İçerik</span>
+                        <span className="font-semibold uppercase tracking-[0.06em]">İçerik</span>
                         <span>{viewPost.content.length} karakter</span>
                       </div>
                       <p className="text-xs dark:text-neutral-100 text-neutral-800 leading-relaxed whitespace-pre-wrap font-normal">
@@ -1868,7 +1457,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                       if (images.length === 0) return null;
                       return (
                         <div className="space-y-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 block">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 block">
                             {images.length > 1 ? `Görseller (${images.length})` : 'Görsel'}
                           </span>
                           {images.length === 1 ? (
@@ -1921,9 +1510,9 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
 
                     {/* Attached Poll */}
                     {viewPost.poll && (
-                      <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-3.5 border dark:border-white/5 border-black/5 space-y-2">
+                      <div className="dark:bg-white/[0.04] bg-black/[0.03] rounded-2xl p-3.5 border dark:border-white/5 border-black/5 space-y-2">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold dark:text-white text-neutral-900 flex items-center gap-1.5">
+                          <span className="font-semibold dark:text-white text-neutral-900 flex items-center gap-1.5">
                             <Radio className="w-3.5 h-3.5 text-blue-500" />
                             {viewPost.poll.question}
                           </span>
@@ -1947,12 +1536,11 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                 <div key={opt.id} className="space-y-1">
                                   <div className="flex justify-between text-[11px] font-medium dark:text-neutral-300 text-neutral-700">
                                     <span>{opt.text}</span>
-                                    <span className="text-blue-500 font-bold">%{percentage} ({voteCount})</span>
+                                    <span className="text-blue-500 font-semibold">%{percentage} ({voteCount})</span>
                                   </div>
                                   <div className="w-full h-1.5 bg-black/10 dark:bg-white/10 rounded-full overflow-hidden">
                                     <div
-                                      className="h-full bg-blue-600 rounded-full transition-all duration-300"
-                                      style={{ width: `${percentage}%` }}
+                                      className={`h-full rounded-full bg-blue-600 transition-all duration-300 ${widthPct(percentage)}`}
                                     />
                                   </div>
                                 </div>
@@ -1967,10 +1555,10 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                     {(viewPost.attachedWork || viewPost.attachedEntry || viewPost.club || (viewPost.tags && viewPost.tags.length > 0)) && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                         {viewPost.attachedWork && (
-                          <div className="p-2.5 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 flex items-center gap-2">
+                          <div className="p-2.5 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] flex items-center gap-2">
                             <BookOpen className="w-4 h-4 text-blue-500 flex-shrink-0" />
                             <div className="min-w-0">
-                              <span className="text-[10px] text-blue-500 font-bold block">Eser</span>
+                              <span className="text-[10px] text-blue-500 font-semibold block">Eser</span>
                               <span className="font-semibold dark:text-white text-neutral-900 truncate block">
                                 {viewPost.attachedWork.title}
                               </span>
@@ -1979,10 +1567,10 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                         )}
 
                         {viewPost.attachedEntry && (
-                          <div className="p-2.5 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 flex items-center gap-2">
+                          <div className="p-2.5 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] flex items-center gap-2">
                             <BookOpen className="w-4 h-4 text-blue-500 flex-shrink-0" />
                             <div className="min-w-0">
-                              <span className="text-[10px] text-blue-500 font-bold block">Alıntı/Bölüm</span>
+                              <span className="text-[10px] text-blue-500 font-semibold block">Alıntı/Bölüm</span>
                               <span className="font-semibold dark:text-white text-neutral-900 truncate block">
                                 {viewPost.attachedEntry.title}
                               </span>
@@ -1991,10 +1579,10 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                         )}
 
                         {viewPost.club && (
-                          <div className="p-2.5 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 flex items-center gap-2">
+                          <div className="p-2.5 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] flex items-center gap-2">
                             <Users className="w-4 h-4 text-neutral-400 flex-shrink-0" />
                             <div className="min-w-0">
-                              <span className="text-[10px] text-neutral-400 font-bold block">Kulüp</span>
+                              <span className="text-[10px] text-neutral-400 font-semibold block">Kulüp</span>
                               <span className="font-semibold dark:text-white text-neutral-900 truncate block">
                                 {viewPost.club.name}
                               </span>
@@ -2003,7 +1591,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                         )}
 
                         {viewPost.tags && viewPost.tags.length > 0 && (
-                          <div className="p-2.5 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 flex items-center gap-1.5 flex-wrap">
+                          <div className="p-2.5 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] flex items-center gap-1.5 flex-wrap">
                             <Tag className="w-3 h-3 text-neutral-400 flex-shrink-0" />
                             {viewPost.tags.map((tm) => (
                               <span key={tm.tagId || tm.tag?.id} className="text-[10px] text-blue-500 font-medium">
@@ -2042,7 +1630,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                             placeholder="Beğenenlerde ara..."
                             value={userTabSearch}
                             onChange={(e) => setUserTabSearch(e.target.value)}
-                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                           />
                           {userTabSearch && (
                             <button
@@ -2073,7 +1661,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                       {selectedInThisTabCount > 0 && (
                         <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-blue-500">
+                            <span className="font-semibold text-blue-500">
                               {selectedInThisTabCount} beğeni seçildi
                             </span>
                             <button
@@ -2093,7 +1681,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                 ids: selectedInspectLikeIds,
                               })
                             }
-                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-bold h-6.5 px-2.5 gap-1"
+                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold h-6.5 px-2.5 gap-1"
                           >
                             <Trash2 className="w-3 h-3" />
                             Seçilenleri Kaldır ({selectedInThisTabCount})
@@ -2155,7 +1743,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                           className="w-7 h-7 rounded-lg object-cover flex-shrink-0"
                                         />
                                       ) : (
-                                        <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-bold flex items-center justify-center text-[10px] flex-shrink-0">
+                                        <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-semibold flex items-center justify-center text-[10px] flex-shrink-0">
                                           {like.user?.name?.charAt(0) || 'U'}
                                         </div>
                                       )}
@@ -2224,7 +1812,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                             placeholder="Yorumlarda ara..."
                             value={userTabSearch}
                             onChange={(e) => setUserTabSearch(e.target.value)}
-                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                           />
                           {userTabSearch && (
                             <button
@@ -2255,7 +1843,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                       {selectedInThisTabCount > 0 && (
                         <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-blue-500">
+                            <span className="font-semibold text-blue-500">
                               {selectedInThisTabCount} yorum seçildi
                             </span>
                             <button
@@ -2275,7 +1863,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                 ids: selectedInspectCommentIds,
                               })
                             }
-                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-bold h-6.5 px-2.5 gap-1"
+                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold h-6.5 px-2.5 gap-1"
                           >
                             <Trash2 className="w-3 h-3" />
                             Seçilenleri Sil ({selectedInThisTabCount})
@@ -2338,7 +1926,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                             className="w-7 h-7 rounded-lg object-cover flex-shrink-0"
                                           />
                                         ) : (
-                                          <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-bold flex items-center justify-center text-[10px] flex-shrink-0">
+                                          <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-semibold flex items-center justify-center text-[10px] flex-shrink-0">
                                             {comment.author?.name?.charAt(0) || 'U'}
                                           </div>
                                         )}
@@ -2452,7 +2040,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                             placeholder="Repostlarda ara..."
                             value={userTabSearch}
                             onChange={(e) => setUserTabSearch(e.target.value)}
-                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                           />
                           {userTabSearch && (
                             <button
@@ -2483,7 +2071,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                       {selectedInThisTabCount > 0 && (
                         <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-blue-500">
+                            <span className="font-semibold text-blue-500">
                               {selectedInThisTabCount} repost seçildi
                             </span>
                             <button
@@ -2503,7 +2091,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                 ids: selectedInspectRepostIds,
                               })
                             }
-                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-bold h-6.5 px-2.5 gap-1"
+                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold h-6.5 px-2.5 gap-1"
                           >
                             <Trash2 className="w-3 h-3" />
                             Seçilenleri Sil ({selectedInThisTabCount})
@@ -2563,7 +2151,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                           className="w-7 h-7 rounded-lg object-cover flex-shrink-0"
                                         />
                                       ) : (
-                                        <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-bold flex items-center justify-center text-[10px] flex-shrink-0">
+                                        <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-semibold flex items-center justify-center text-[10px] flex-shrink-0">
                                           {repost.author?.name?.charAt(0) || 'U'}
                                         </div>
                                       )}
@@ -2631,7 +2219,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                             placeholder="Kaydedenlerde ara..."
                             value={userTabSearch}
                             onChange={(e) => setUserTabSearch(e.target.value)}
-                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                            className="pl-8 h-7.5 text-xs rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                           />
                           {userTabSearch && (
                             <button
@@ -2662,7 +2250,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                       {selectedInThisTabCount > 0 && (
                         <div className="flex items-center justify-between p-2 px-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-blue-500">
+                            <span className="font-semibold text-blue-500">
                               {selectedInThisTabCount} kaydetme seçildi
                             </span>
                             <button
@@ -2682,7 +2270,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                 ids: selectedInspectBookmarkIds,
                               })
                             }
-                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-bold h-6.5 px-2.5 gap-1"
+                            className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold h-6.5 px-2.5 gap-1"
                           >
                             <Trash2 className="w-3 h-3" />
                             Seçilenleri Kaldır ({selectedInThisTabCount})
@@ -2742,7 +2330,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                           className="w-7 h-7 rounded-lg object-cover flex-shrink-0"
                                         />
                                       ) : (
-                                        <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-bold flex items-center justify-center text-[10px] flex-shrink-0">
+                                        <div className="w-7 h-7 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-semibold flex items-center justify-center text-[10px] flex-shrink-0">
                                           {bookmark.user?.name?.charAt(0) || 'U'}
                                         </div>
                                       )}
@@ -2802,7 +2390,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                               key={interaction.id}
                               href={`/kullanicilar/${interaction.user?.id}`}
                               target="_blank"
-                              className="flex items-center justify-between p-2 px-2.5 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 hover:border-blue-500/40 transition-all group"
+                              className="flex items-center justify-between p-2 px-2.5 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] hover:border-blue-500/40 transition-all group"
                             >
                               <div className="flex items-center gap-2 min-w-0">
                                 {interaction.user?.image ? (
@@ -2814,7 +2402,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                     className="w-6.5 h-6.5 rounded-lg object-cover"
                                   />
                                 ) : (
-                                  <div className="w-6.5 h-6.5 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-bold flex items-center justify-center text-[10px]">
+                                  <div className="w-6.5 h-6.5 rounded-lg dark:bg-white/10 bg-black/10 dark:text-neutral-200 text-neutral-800 font-semibold flex items-center justify-center text-[10px]">
                                     {interaction.user?.name?.charAt(0) || 'U'}
                                   </div>
                                 )}
@@ -2828,7 +2416,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                                 </div>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-blue-500/15 text-blue-500 border border-blue-500/30">
+                                <span className="px-2 py-0.5 rounded-md text-[9px] font-semibold bg-blue-500/15 text-blue-500 border border-blue-500/30">
                                   {interaction.type}
                                 </span>
                                 <span className="text-[10px] text-neutral-400">
@@ -2918,9 +2506,9 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
 
       {/* EDIT POST MODAL */}
       <Dialog open={!!editPost} onOpenChange={(open) => !open && setEditPost(null)}>
-        <DialogContent className="max-w-lg dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-5 shadow-2xl">
+        <DialogContent className="max-w-lg dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] p-5 shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold dark:text-white flex items-center gap-2">
+            <DialogTitle className="text-base font-semibold dark:text-white flex items-center gap-2">
               <Pencil className="w-4 h-4 text-blue-500" />
               Gönderiyi Düzenle
             </DialogTitle>
@@ -2938,7 +2526,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                     key={cat}
                     type="button"
                     onClick={() => setEditForm((prev) => ({ ...prev, category: cat }))}
-                    className={`py-1.5 px-2.5 rounded-xl text-xs font-semibold border-2 transition-all ${
+                    className={`py-1.5 px-2.5 rounded-xl text-xs font-semibold border transition-all ${
                       editForm.category === cat
                         ? 'border-blue-600 bg-blue-600 text-white shadow-sm'
                         : 'border-transparent dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10'
@@ -2957,7 +2545,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                 value={editForm.content}
                 onChange={(e) => setEditForm((prev) => ({ ...prev, content: e.target.value }))}
                 placeholder="Gönderi metnini yazın..."
-                className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl text-xs"
+                className="dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10 rounded-xl text-xs"
               />
             </div>
 
@@ -2973,7 +2561,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
               <Button
                 type="submit"
                 disabled={isEditLoading}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
+                className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
               >
                 {isEditLoading ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
               </Button>
@@ -2982,212 +2570,6 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
         </DialogContent>
       </Dialog>
 
-      {/* SINGLE DELETE DIALOG */}
-      <Dialog open={!!deleteTargetPost} onOpenChange={(open) => !open && setDeleteTargetPost(null)}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              Gönderiyi Silmek İstiyor Musunuz?
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              Bu işlem geri alınamaz. Gönderiye ait tüm yorumlar, beğeniler ve anket oyları silinecektir.
-            </DialogDescription>
-          </DialogHeader>
-
-          {deleteTargetPost && (
-            <div className="dark:bg-white/5 bg-black/5 p-3 rounded-xl border dark:border-white/5 border-black/5 text-xs dark:text-neutral-300 text-neutral-700 italic line-clamp-3">
-              "{deleteTargetPost.content}"
-            </div>
-          )}
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDeleteTargetPost(null)}
-              className="rounded-xl flex-1"
-            >
-              İptal
-            </Button>
-            <Button
-              type="button"
-              disabled={isSingleDeleteLoading}
-              onClick={handleDeleteSingle}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1"
-            >
-              {isSingleDeleteLoading ? 'Siliniyor...' : 'Evet, Sil'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* BULK DELETE DIALOG */}
-      <Dialog open={showBatchDeleteDialog} onOpenChange={setShowBatchDeleteDialog}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              Seçilen {selectedCount} Gönderiyi Sil
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              Seçtiğiniz {selectedCount} adet gönderi kalıcı olarak kaldırılacaktır.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowBatchDeleteDialog(false)}
-              className="rounded-xl flex-1"
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isDeleteLoading}
-              onClick={handleBulkDelete}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1"
-            >
-              {isDeleteLoading ? 'Siliniyor...' : `Tümünü Sil (${selectedCount})`}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* MODERATION ITEM DELETE DIALOG */}
-      <Dialog
-        open={!!moderationDeleteItem}
-        onOpenChange={(open) => !open && !isModerationDeleteLoading && setModerationDeleteItem(null)}
-      >
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              {moderationDeleteItem?.type === 'comment' && 'Yorumu Silmek İstiyor Musunuz?'}
-              {moderationDeleteItem?.type === 'like' && 'Beğeniyi Kaldırmak İstiyor Musunuz?'}
-              {moderationDeleteItem?.type === 'repost' && 'Repost Kaydını Silmek İstiyor Musunuz?'}
-              {moderationDeleteItem?.type === 'bookmark' && 'Kaydetme Kaydını Kaldırmak İstiyor Musunuz?'}
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              {moderationDeleteItem?.type === 'comment' &&
-                'Bu işlem geri alınamaz. Seçilen yorum ve altındaki tüm yanıtlar kalıcı olarak silinecektir.'}
-              {moderationDeleteItem?.type === 'like' &&
-                'Bu kullanıcının gönderiye ait beğenisi kaldırılacaktır.'}
-              {moderationDeleteItem?.type === 'repost' &&
-                'Bu kullanıcının yaptığı repost yayından kaldırılacak ve silinecektir.'}
-              {moderationDeleteItem?.type === 'bookmark' &&
-                'Bu kaydetme kaydı kaldırılacaktır.'}
-            </DialogDescription>
-          </DialogHeader>
-
-          {moderationDeleteItem && (
-            <div className="dark:bg-white/5 bg-black/5 p-3.5 rounded-2xl border dark:border-white/5 border-black/5 text-xs space-y-1.5 my-1">
-              <div className="font-semibold dark:text-neutral-200 text-neutral-800">
-                Kullanıcı: <span className="font-normal">{moderationDeleteItem.userName || 'Bilinmiyor'}</span>
-              </div>
-              {moderationDeleteItem.snippet && (
-                <div className="italic dark:text-neutral-400 text-neutral-600 line-clamp-3 pt-1 border-t dark:border-white/5 border-black/5">
-                  "{moderationDeleteItem.snippet}"
-                </div>
-              )}
-            </div>
-          )}
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setModerationDeleteItem(null)}
-              disabled={isModerationDeleteLoading}
-              className="rounded-xl flex-1"
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isModerationDeleteLoading}
-              onClick={handleConfirmModerationDelete}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1"
-            >
-              {isModerationDeleteLoading ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> Siliniyor...
-                </>
-              ) : (
-                'Evet, Sil'
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* BULK MODERATION ITEM DELETE DIALOG */}
-      <Dialog
-        open={!!bulkModerationTarget}
-        onOpenChange={(open) => !open && !isBulkModerationLoading && setBulkModerationTarget(null)}
-      >
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              {bulkModerationTarget?.type === 'comment' &&
-                `Seçilen ${bulkModerationTarget.ids.length} Yorumu Silmek İstiyor Musunuz?`}
-              {bulkModerationTarget?.type === 'like' &&
-                `Seçilen ${bulkModerationTarget.ids.length} Beğeniyi Kaldırmak İstiyor Musunuz?`}
-              {bulkModerationTarget?.type === 'repost' &&
-                `Seçilen ${bulkModerationTarget.ids.length} Repostu Silmek İstiyor Musunuz?`}
-              {bulkModerationTarget?.type === 'bookmark' &&
-                `Seçilen ${bulkModerationTarget.ids.length} Kaydetmeyi Kaldırmak İstiyor Musunuz?`}
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              {bulkModerationTarget?.type === 'comment' &&
-                `Seçtiğiniz ${bulkModerationTarget.ids.length} adet yorum ve varsa alt yanıtları kalıcı olarak silinecektir. Bu işlem geri alınamaz.`}
-              {bulkModerationTarget?.type === 'like' &&
-                `Seçtiğiniz ${bulkModerationTarget.ids.length} adet kullanıcının bu gönderiye ait beğenisi kaldırılacaktır.`}
-              {bulkModerationTarget?.type === 'repost' &&
-                `Seçtiğiniz ${bulkModerationTarget.ids.length} adet repost kaydı yayından kaldırılacak ve silinecektir.`}
-              {bulkModerationTarget?.type === 'bookmark' &&
-                `Seçtiğiniz ${bulkModerationTarget.ids.length} adet kaydetme kaydı kaldırılacaktır.`}
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setBulkModerationTarget(null)}
-              disabled={isBulkModerationLoading}
-              className="rounded-xl flex-1"
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isBulkModerationLoading}
-              onClick={handleConfirmBulkModerationDelete}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1 font-bold shadow-md"
-            >
-              {isBulkModerationLoading ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> Siliniyor...
-                </>
-              ) : (
-                `Tümünü Sil (${bulkModerationTarget?.ids.length || 0})`
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

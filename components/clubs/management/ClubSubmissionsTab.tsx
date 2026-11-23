@@ -52,11 +52,11 @@ interface ClubSubmissionsTabProps {
 
 const statusBadges: Record<string, { label: string; color: string; bg: string }> = {
   SUBMITTED: { label: "İletildi", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
-  UNDER_REVIEW: { label: "İnceleniyor", color: "text-indigo-500", bg: "bg-indigo-500/10 border-indigo-500/20" },
+  UNDER_REVIEW: { label: "İnceleniyor", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
   REVISION_REQUESTED: { label: "Revizyon İstendi", color: "text-amber-500", bg: "bg-amber-500/10 border-amber-500/20" },
   APPROVED: { label: "Editör Onayladı", color: "text-emerald-500", bg: "bg-emerald-500/10 border-emerald-500/20" },
-  ACCEPTED_BY_AUTHOR: { label: "Yazar Onayladı", color: "text-teal-500", bg: "bg-teal-500/10 border-teal-500/20" },
-  PUBLISHED: { label: "Yayımlandı", color: "text-purple-500", bg: "bg-purple-500/10 border-purple-500/20" },
+  ACCEPTED_BY_AUTHOR: { label: "Yazar Onayladı", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
+  PUBLISHED: { label: "Yayımlandı", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
   REJECTED: { label: "Kabul Edilmedi", color: "text-red-500", bg: "bg-red-500/10 border-red-500/20" }
 };
 
@@ -290,11 +290,11 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
       {/* Top Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-black/5 bg-white p-4 sm:p-5 shadow-sm dark:border-white/5 dark:bg-neutral-900/60">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
             <BookOpen size={20} />
           </div>
           <div>
-            <h3 className="text-base font-black text-neutral-900 dark:text-white">Eser Çağrıları & Seçkiler</h3>
+            <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Eser Çağrıları & Seçkiler</h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Tematik eser çağrıları açın, gelen yazıları inceleyin ve onaylananları kulüp antolojisi olarak yayımlayın.
             </p>
@@ -305,14 +305,14 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               onClick={() => setIsCallModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition-all shadow-sm"
+              className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-all shadow-sm"
             >
               <Plus size={15} />
               <span>Yeni Çağrı</span>
             </button>
             <button
               onClick={() => setIsPublishModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-purple-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-purple-700 transition-all shadow-sm"
+              className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 transition-all shadow-sm"
             >
               <Sparkles size={15} />
               <span>Antoloji Yayınla</span>
@@ -324,7 +324,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
       {/* 1. Active Calls List */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-black uppercase tracking-wider text-neutral-400">Aktif Eser Çağrıları</h4>
+          <h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-neutral-400">Aktif Eser Çağrıları</h4>
           <span className="text-[11px] text-neutral-500">
             Çağrıya tıklayarak gelen eserleri filtreleyebilirsiniz
           </span>
@@ -350,21 +350,21 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                   }}
                   className={`group relative rounded-2xl border p-4 shadow-sm transition-all cursor-pointer ${
                     isSelected
-                      ? "border-indigo-500 bg-indigo-50/20 dark:border-indigo-500 dark:bg-indigo-950/20 ring-2 ring-indigo-500/20 shadow-md"
+                      ? "border-blue-500 bg-blue-50/20 dark:border-blue-500 dark:bg-blue-950/20 ring-2 ring-blue-500/20 shadow-md"
                       : "border-black/5 bg-white dark:border-white/5 dark:bg-neutral-900/60 hover:border-black/15 dark:hover:border-white/15 hover:shadow-md"
                   } space-y-2.5`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded-lg bg-indigo-500/10 px-2 py-0.5 text-[10px] font-black text-indigo-500">
+                      <span className="rounded-lg bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-500">
                         {getCallCategory(call.type)}
                       </span>
                       {isCompleted ? (
-                        <span className="rounded-lg bg-neutral-200 dark:bg-neutral-800 px-2 py-0.5 text-[10px] font-bold text-neutral-500">
+                        <span className="rounded-lg bg-neutral-200 dark:bg-neutral-800 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
                           Süresi Doldu
                         </span>
                       ) : (
-                        <span className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <span className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                           <span className="relative flex h-1.5 w-1.5">
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                             <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
@@ -375,11 +375,11 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                     </div>
                     <div className="flex items-center gap-2">
                       {callPendingSubs.length > 0 && (
-                        <span className="rounded-lg bg-amber-500/15 border border-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-600 dark:text-amber-400 animate-pulse">
+                        <span className="rounded-lg bg-amber-500/15 border border-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400 animate-pulse">
                           {callPendingSubs.length} Bekleyen
                         </span>
                       )}
-                      <span className="text-[11px] font-bold text-neutral-400 flex items-center gap-1">
+                      <span className="text-[11px] font-semibold text-neutral-400 flex items-center gap-1">
                         <FileText size={12} /> {callSubs.length} Eser
                       </span>
                     </div>
@@ -387,11 +387,11 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
 
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <h5 className="text-sm font-black text-neutral-900 dark:text-white line-clamp-1 group-hover:text-indigo-600 transition-colors">
+                      <h5 className="text-sm font-semibold text-neutral-900 dark:text-white line-clamp-1 group-hover:text-blue-600 transition-colors">
                         {call.title}
                       </h5>
                       {isSelected && (
-                        <span className="rounded-full bg-indigo-600 text-white text-[9px] font-black px-1.5 py-0.2 shrink-0">
+                        <span className="rounded-full bg-blue-600 text-white text-[9px] font-semibold px-1.5 py-0.2 shrink-0">
                           Seçili
                         </span>
                       )}
@@ -414,10 +414,10 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                           setSelectedCallId(isSelected ? null : call.id);
                           document.getElementById("submissions-management-section")?.scrollIntoView({ behavior: "smooth" });
                         }}
-                        className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
+                        className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                           isSelected
-                            ? "bg-indigo-600 text-white shadow-sm ring-1 ring-indigo-400"
-                            : "bg-indigo-500/10 text-indigo-600 hover:bg-indigo-500/20 dark:text-indigo-300"
+                            ? "bg-blue-600 text-white shadow-sm ring-1 ring-blue-400"
+                            : "bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 dark:text-blue-300"
                         }`}
                       >
                         <Eye size={12} />
@@ -426,7 +426,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
 
                       <Link
                         href={`/topluluk/kuluplerim/${clubId}?tab=events`}
-                        className="flex items-center gap-1 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-800 px-2 py-1 text-[11px] font-bold text-neutral-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-all shadow-sm"
+                        className="flex items-center gap-1 rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-800 px-2 py-1 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-all shadow-sm"
                       >
                         <ExternalLink size={11} />
                       </Link>
@@ -444,7 +444,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
         <div className="flex flex-col gap-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-black uppercase tracking-wider text-neutral-400">
+              <h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-neutral-400">
                 {selectedCall ? `Gelen Eserler: ${selectedCall.title}` : `Tüm Gelen Eserler (${submissions.length})`}
               </h4>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
@@ -458,7 +458,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
               <button
                 type="button"
                 onClick={() => setSelectedCallId(null)}
-                className="flex items-center gap-1 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-800 px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-all shadow-sm w-fit"
+                className="flex items-center gap-1 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-800 px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-all shadow-sm w-fit"
               >
                 <X size={13} />
                 <span>Filtreyi Temizle</span>
@@ -470,15 +470,15 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
           {selectedCall && (
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800">
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white font-black shadow-sm">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-semibold shadow-sm">
                   <BookOpen size={16} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="rounded-md bg-indigo-600 text-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                    <span className="rounded-md bg-blue-600 text-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em]">
                       {getCallCategory(selectedCall.type)}
                     </span>
-                    <h3 className="text-sm font-black text-neutral-900 dark:text-white">
+                    <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
                       {selectedCall.title}
                     </h3>
                   </div>
@@ -490,7 +490,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                   <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
                     <span>📅 Son Teslim: {selectedCall.submissionDeadline ? new Date(selectedCall.submissionDeadline).toLocaleDateString("tr-TR") : "Belirtilmedi"}</span>
                     <span>•</span>
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                    <span className="font-semibold text-blue-600 dark:text-blue-400">
                       Toplam {callSubmissions.length} Eser
                     </span>
                   </div>
@@ -500,7 +500,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
               <div className="flex items-center gap-2 shrink-0">
                 <Link
                   href={`/topluluk/kuluplerim/${clubId}?tab=events`}
-                  className="flex items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-800 px-3 py-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-all shadow-sm"
+                  className="flex items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-800 px-3 py-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-all shadow-sm"
                 >
                   <ExternalLink size={12} />
                   <span>Kulüp Sayfasında Gör</span>
@@ -515,7 +515,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
               <button
                 type="button"
                 onClick={() => setSelectedCallId(null)}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all shrink-0 ${
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 ${
                   selectedCallId === null
                     ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-sm"
                     : "bg-black/5 text-neutral-600 dark:bg-white/5 dark:text-neutral-400 hover:bg-black/10"
@@ -534,9 +534,9 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedCallId(c.id)}
-                    className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all shrink-0 ${
+                    className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 ${
                       isCurrent
-                        ? "bg-indigo-600 text-white shadow-sm"
+                        ? "bg-blue-600 text-white shadow-sm"
                         : "bg-black/5 text-neutral-600 dark:bg-white/5 dark:text-neutral-400 hover:bg-black/10"
                     }`}
                   >
@@ -563,9 +563,9 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all shrink-0 ${
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all shrink-0 ${
                   statusFilter === tab.key
-                    ? "bg-black/10 text-neutral-900 dark:bg-white/15 dark:text-white font-black"
+                    ? "bg-black/10 text-neutral-900 dark:bg-white/15 dark:text-white font-semibold"
                     : "text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
                 }`}
               >
@@ -594,20 +594,20 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                   <div key={sub.id} className="p-3.5 sm:p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors">
                     <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold ${badge.bg} ${badge.color}`}>
+                        <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold ${badge.bg} ${badge.color}`}>
                           {badge.label}
                         </span>
                         {sub.category && (
-                          <span className="rounded-lg bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
+                          <span className="rounded-lg bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                             {sub.category}
                           </span>
                         )}
-                        <span className="text-[11px] font-bold text-neutral-400 truncate">
+                        <span className="text-[11px] font-semibold text-neutral-400 truncate">
                           Çağrı: {sub.event?.title}
                         </span>
                       </div>
 
-                      <h5 className="text-sm font-black text-neutral-900 dark:text-white truncate">{sub.title}</h5>
+                      <h5 className="text-sm font-semibold text-neutral-900 dark:text-white truncate">{sub.title}</h5>
 
                       {sub.content && (
                         <p className="text-xs text-neutral-500 dark:text-neutral-400 line-clamp-2 font-serif italic">
@@ -624,7 +624,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                         {sub.revisions && sub.revisions.length > 0 && (
                           <>
                             <span>•</span>
-                            <span className="text-amber-500 font-bold">
+                            <span className="text-amber-500 font-semibold">
                               {sub.revisions.length} Revizyon
                             </span>
                           </>
@@ -638,7 +638,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                           type="button"
                           onClick={(e) => handleQuickApprove(sub.id, e)}
                           disabled={quickApprovingId === sub.id}
-                          className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-sm disabled:opacity-50"
+                          className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 active:scale-[0.97] transition-all shadow-sm disabled:opacity-50"
                           title="Hızlı Onayla"
                         >
                           {quickApprovingId === sub.id ? (
@@ -653,7 +653,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                       <button
                         type="button"
                         onClick={() => setSelectedSub(sub)}
-                        className="flex items-center gap-1.5 rounded-xl border border-black/10 bg-black/[0.02] px-3 py-1.5 text-xs font-bold text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.02] dark:text-neutral-300 dark:hover:bg-white/10 transition-all"
+                        className="flex items-center gap-1.5 rounded-xl border border-black/10 bg-black/[0.02] px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.02] dark:text-neutral-300 dark:hover:bg-white/10 transition-all"
                       >
                         <Eye size={13} />
                         <span>İncele</span>
@@ -670,27 +670,27 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
       {/* Submission Detail & Review Modal */}
       {selectedSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900 max-h-[90vh] overflow-y-auto space-y-6">
+          <div className="w-full max-w-2xl rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900 max-h-[90vh] overflow-y-auto space-y-6">
             <div className="flex items-center justify-between border-b border-black/5 pb-4 dark:border-white/5">
               <div>
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   {selectedSub.event?.title && (
-                    <span className="rounded-lg bg-indigo-500/10 px-2 py-0.5 text-[10px] font-black text-indigo-600 dark:text-indigo-400">
+                    <span className="rounded-lg bg-blue-500/10 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                       Çağrı: {selectedSub.event.title}
                     </span>
                   )}
                   {selectedSub.category && (
-                    <span className="rounded-lg bg-black/5 px-2 py-0.5 text-[10px] font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                    <span className="rounded-lg bg-black/5 px-2 py-0.5 text-[10px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                       {selectedSub.category}
                     </span>
                   )}
                   {selectedSub.status && statusBadges[selectedSub.status] && (
-                    <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-black ${statusBadges[selectedSub.status].bg} ${statusBadges[selectedSub.status].color}`}>
+                    <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold ${statusBadges[selectedSub.status].bg} ${statusBadges[selectedSub.status].color}`}>
                       {statusBadges[selectedSub.status].label}
                     </span>
                   )}
                 </div>
-                <h3 className="text-base font-black text-neutral-900 dark:text-white">{selectedSub.title}</h3>
+                <h3 className="text-base font-semibold text-neutral-900 dark:text-white">{selectedSub.title}</h3>
                 <span className="text-xs text-neutral-400">Yazar: {selectedSub.user?.name || "İsimsiz"} {selectedSub.user?.email ? `(${selectedSub.user.email})` : ""}</span>
               </div>
               <button onClick={() => setSelectedSub(null)} className="rounded-xl p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5">
@@ -699,7 +699,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
             </div>
 
             <div className="rounded-2xl border border-black/5 bg-black/[0.01] p-4 dark:border-white/5 dark:bg-white/[0.01]">
-              <span className="text-[10px] font-black uppercase text-neutral-400 block mb-2">Eser İçeriği</span>
+              <span className="text-[10px] font-semibold uppercase text-neutral-400 block mb-2">Eser İçeriği</span>
               <div className="text-xs leading-relaxed text-neutral-800 dark:text-neutral-200 whitespace-pre-wrap">
                 {selectedSub.content}
               </div>
@@ -707,11 +707,11 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
 
             {selectedSub.revisions && selectedSub.revisions.length > 0 && (
               <div className="rounded-2xl border border-black/5 bg-black/[0.01] p-4 dark:border-white/5 dark:bg-white/[0.01] space-y-2">
-                <span className="text-[10px] font-black uppercase text-neutral-400 block">Revizyon Geçmişi</span>
+                <span className="text-[10px] font-semibold uppercase text-neutral-400 block">Revizyon Geçmişi</span>
                 {selectedSub.revisions.map((rev: any) => (
                   <div key={rev.id} className="text-xs text-neutral-600 dark:text-neutral-400 border-t border-black/5 pt-2 first:border-0 first:pt-0">
-                    <span className="font-bold">İsteyen: {rev.requestedBy?.name}</span> - {rev.requestedNote}
-                    {rev.authorResponse && <p className="mt-1 text-[11px] text-teal-600 dark:text-teal-400">Yanıt: {rev.authorResponse}</p>}
+                    <span className="font-semibold">İsteyen: {rev.requestedBy?.name}</span> - {rev.requestedNote}
+                    {rev.authorResponse && <p className="mt-1 text-[11px] text-blue-600 dark:text-blue-400">Yanıt: {rev.authorResponse}</p>}
                   </div>
                 ))}
               </div>
@@ -719,9 +719,9 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
 
             {isManager && (
               <div className="border-t border-black/5 pt-4 dark:border-white/5 space-y-4">
-                <h4 className="text-xs font-black uppercase tracking-wider text-neutral-400">Editör Değerlendirmesi</h4>
+                <h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-neutral-400">Editör Değerlendirmesi</h4>
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Editör Notu</label>
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Editör Notu</label>
                   <input
                     type="text"
                     placeholder="Yazara iletilecek genel not..."
@@ -732,7 +732,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Revizyon Talep Notu (Revizyon isteniyorsa)</label>
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Revizyon Talep Notu (Revizyon isteniyorsa)</label>
                   <input
                     type="text"
                     placeholder="Düzeltilmesi istenen kısımlar..."
@@ -746,21 +746,21 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                   <button
                     onClick={() => handleReviewAction("REJECT")}
                     disabled={reviewing}
-                    className="flex items-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2 text-xs font-bold text-red-500 hover:bg-red-500/20 disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-500 hover:bg-red-500/20 disabled:opacity-50"
                   >
                     <XCircle size={15} /> Reddet
                   </button>
                   <button
                     onClick={() => handleReviewAction("REQUEST_REVISION")}
                     disabled={reviewing || !revisionNote.trim()}
-                    className="flex items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs font-bold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 disabled:opacity-50"
                   >
                     <Edit3 size={15} /> Revizyon İste
                   </button>
                   <button
                     onClick={() => handleReviewAction("APPROVE")}
                     disabled={reviewing}
-                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-black text-white hover:bg-emerald-700 disabled:opacity-50 shadow-sm"
+                    className="flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 shadow-sm"
                   >
                     <CheckCircle2 size={15} /> Onayla
                   </button>
@@ -774,9 +774,9 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
       {/* Create Submission Call Modal */}
       {isCallModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900 space-y-4">
+          <div className="w-full max-w-lg rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900 space-y-4">
             <div className="flex items-center justify-between border-b border-black/5 pb-4 dark:border-white/5">
-              <h3 className="text-base font-black text-neutral-900 dark:text-white">Yeni Eser Çağrısı</h3>
+              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Yeni Eser Çağrısı</h3>
               <button onClick={() => setIsCallModalOpen(false)} className="rounded-xl p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5">
                 <X size={18} />
               </button>
@@ -784,24 +784,24 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
 
             <form onSubmit={handleCreateCall} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Çağrı Başlığı</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Çağrı Başlığı</label>
                 <input
                   type="text"
                   placeholder="Örn: Sonbahar Şiirleri Seçkisi"
                   value={callTitle}
                   onChange={(e) => setCallTitle(e.target.value)}
                   required
-                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Kategori</label>
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Kategori</label>
                   <select
                     value={callCategory}
                     onChange={(e) => setCallCategory(e.target.value)}
-                    className="mt-1.5 w-full rounded-2xl border border-black/10 bg-white p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                    className="mt-1.5 w-full rounded-2xl border border-black/10 bg-white p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-blue-500"
                   >
                     <option value="Şiir">Şiir</option>
                     <option value="Öykü">Öykü</option>
@@ -812,7 +812,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                     Bitiş Tarihi (Son Teslim) *
                   </label>
                   <input
@@ -821,31 +821,31 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                     onChange={(e) => setCallDeadline(e.target.value)}
                     min={new Date().toISOString().split("T")[0]}
                     required
-                    className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-indigo-500"
+                    className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-blue-500"
                   />
                   <p className="mt-1 text-[10px] text-neutral-400">Çağrı hemen başlar, bu tarihte sonlanır.</p>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Çağrı Açıklaması</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Çağrı Açıklaması</label>
                 <textarea
                   placeholder="Çağrının konusu, teması ve detayları..."
                   value={callDesc}
                   onChange={(e) => setCallDesc(e.target.value)}
                   rows={3}
-                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Katılım Kuralları / Yönergeler</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Katılım Kuralları / Yönergeler</label>
                 <textarea
                   placeholder="Kelime sınırı, format kuralları vb..."
                   value={callGuidelines}
                   onChange={(e) => setCallGuidelines(e.target.value)}
                   rows={2}
-                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-indigo-500"
+                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -853,14 +853,14 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                 <button
                   type="button"
                   onClick={() => setIsCallModalOpen(false)}
-                  className="rounded-2xl px-4 py-2 text-xs font-bold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
+                  className="rounded-2xl px-4 py-2 text-xs font-semibold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   Vazgeç
                 </button>
                 <button
                   type="submit"
                   disabled={creatingCall}
-                  className="rounded-2xl bg-indigo-600 px-5 py-2.5 text-xs font-black text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="rounded-2xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {creatingCall ? "Başlatılıyor..." : "Çağrıyı Başlat"}
                 </button>
@@ -873,10 +873,10 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
       {/* Publish Anthology Modal */}
       {isPublishModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900 space-y-4">
+          <div className="w-full max-w-lg rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900 space-y-4">
             <div className="flex items-center justify-between border-b border-black/5 pb-4 dark:border-white/5">
-              <h3 className="text-base font-black text-neutral-900 dark:text-white flex items-center gap-2">
-                <Sparkles size={18} className="text-purple-500" /> Antoloji Olarak Yayımla
+              <h3 className="text-base font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
+                <Sparkles size={18} className="text-blue-500" /> Antoloji Olarak Yayımla
               </h3>
               <button onClick={() => setIsPublishModalOpen(false)} className="rounded-xl p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5">
                 <X size={18} />
@@ -885,30 +885,30 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
 
             <form onSubmit={handlePublishAnthology} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Antoloji Kitap Başlığı</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Antoloji Kitap Başlığı</label>
                 <input
                   type="text"
                   placeholder="Örn: 2026 Kulüp Bahar Antolojisi"
                   value={anthologyTitle}
                   onChange={(e) => setAnthologyTitle(e.target.value)}
                   required
-                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-purple-500"
+                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Antoloji Açıklaması</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Antoloji Açıklaması</label>
                 <textarea
                   placeholder="Antolojinin ön sözü veya teması..."
                   value={anthologyDesc}
                   onChange={(e) => setAnthologyDesc(e.target.value)}
                   rows={2}
-                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-purple-500"
+                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300 mb-2">
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
                   Dahil Edilecek Onaylı Eserler ({selectedSubIds.length} Seçili)
                 </label>
                 <div className="max-h-48 overflow-y-auto rounded-2xl border border-black/10 p-2 dark:border-white/10 space-y-1">
@@ -927,12 +927,12 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                             }
                           }}
                           className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer text-xs transition-colors ${
-                            isChecked ? "bg-purple-500/10 text-purple-600 dark:text-purple-400" : "hover:bg-black/5 dark:hover:bg-white/5"
+                            isChecked ? "bg-blue-500/10 text-blue-600 dark:text-blue-400" : "hover:bg-black/5 dark:hover:bg-white/5"
                           }`}
                         >
-                          <input type="checkbox" checked={isChecked} readOnly className="h-4 w-4 rounded text-purple-600" />
+                          <input type="checkbox" checked={isChecked} readOnly className="h-4 w-4 rounded text-blue-600" />
                           <div className="flex-1 truncate">
-                            <span className="font-bold">{s.title}</span> - {s.user.name}
+                            <span className="font-semibold">{s.title}</span> - {s.user.name}
                           </div>
                         </div>
                       );
@@ -944,14 +944,14 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
                 <button
                   type="button"
                   onClick={() => setIsPublishModalOpen(false)}
-                  className="rounded-2xl px-4 py-2 text-xs font-bold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
+                  className="rounded-2xl px-4 py-2 text-xs font-semibold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   Vazgeç
                 </button>
                 <button
                   type="submit"
                   disabled={publishing || selectedSubIds.length === 0}
-                  className="rounded-2xl bg-purple-600 px-5 py-2.5 text-xs font-black text-white hover:bg-purple-700 disabled:opacity-50"
+                  className="rounded-2xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   {publishing ? "Yayımlanıyor..." : "Antolojiyi Yayımla"}
                 </button>

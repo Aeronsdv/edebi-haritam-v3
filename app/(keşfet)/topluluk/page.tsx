@@ -1,6 +1,9 @@
 "use client"
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react"
+import { widthPct } from "@/lib/tw";
+import SignInGate from "@/components/SignInGate";
 import { useSession, signIn } from "next-auth/react"
 import { 
   PencilLine, Eye, Sparkles, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ChartLine, 
@@ -36,7 +39,7 @@ const ClientMap = dynamic(
   () => import('@/app/(araştırmaya başla)/harita/ClientMap'),
   { 
     ssr: false,
-    loading: () => <div className="flex items-center justify-center h-96 bg-white/5 rounded-3xl">Harita yükleniyor...</div>
+    loading: () => <div className="flex items-center justify-center h-96 bg-white/5 rounded-[24px]">Harita yükleniyor...</div>
   }
 );
 
@@ -226,9 +229,9 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
   return (
     <div className="flex flex-col gap-6">
       {/* Popüler Başlıklar */}
-      <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+      <div className="flex flex-col gap-6 rounded-[24px] p-6 bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
         <div className="flex flex-col ">
-          <h1 className="text-2xl font-bold">Şu an Popüler</h1>
+          <h1 className="text-2xl font-semibold tracking-[-0.03em]">Şu an Popüler</h1>
           <p className="text-sm dark:text-neutral-400 text-neutral-500">En çok konuşulan başlıklar.</p>
         </div>
 
@@ -236,7 +239,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
           <ul className="flex flex-col gap-2">
             {trendingTags.length > 0 ? (
               trendingTags.map((tag) => (
-                <li key={tag.id} className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl min-w-0">
+                <li key={tag.id} className="dark:bg-blue-500/15 bg-blue-100 dark:hover:bg-blue-500/25 hover:bg-blue-200 rounded-xl p-4 flex items-center justify-between transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px] min-w-0">
                   <div className="flex items-center justify-between gap-4 w-full min-w-0">
                     <div className="flex flex-col min-w-0 flex-1">
                       <h3 className="text-base font-medium truncate w-full">#{tag.name}</h3>
@@ -262,10 +265,10 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
       </div>
 
       {/* Önerilen Yazarlar */}
-      <div className="rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+      <div className="rounded-[24px] p-6 bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
         <div className="flex flex-col">
           <div className="flex flex-col mb-6">
-            <h1 className="text-2xl font-bold">Senin için</h1>
+            <h1 className="text-2xl font-semibold tracking-[-0.03em]">Senin için</h1>
             <p className="text-sm dark:text-neutral-400 text-neutral-500">Senin için özel kullanıcılar.</p>
           </div>
           <div className="flex flex-col">
@@ -290,7 +293,7 @@ const RightSidebarContent = ({ trendingTags }: { trendingTags: any[] }) => {
                           </div>
                         ) : (
                           <div className="w-10 h-10 rounded-full dark:bg-white bg-black flex items-center justify-center flex-shrink-0">
-                            <span className="dark:text-black text-white font-bold text-base">
+                            <span className="dark:text-black text-white font-semibold text-base">
                               {user.name.charAt(0).toUpperCase()}
                             </span>
                           </div>
@@ -372,7 +375,7 @@ const AnimatedCounter = ({ count, className, containerClass }: { count: number, 
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -12, opacity: 0 }}
           transition={{ type: "spring", stiffness: 350, damping: 20 }}
-          className={className || "font-bold font-sans text-xs tracking-tight"}
+          className={className || "font-semibold font-sans text-xs tracking-tight"}
         >
           {formatCount(count)}
         </motion.span>
@@ -1369,7 +1372,7 @@ export default function Home() {
 
   // Gönderi silme
   const handleDeletePost = async (postId: string) => {
-    if (!confirm("Bu gönderiyi silmek istediğinizden emin misiniz?")) return
+    if (!(await islandConfirm("Bu gönderiyi silmek istediğinizden emin misiniz?"))) return
     try {
       const res = await fetch(`/api/community/posts/${postId}`, { method: "DELETE" })
       const data = await res.json()
@@ -1756,30 +1759,18 @@ export default function Home() {
 
   if (status === "unauthenticated") {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
-        <AlertCircle className="h-16 w-16 text-yellow-500 mb-4" />
-        <h1 className="text-3xl font-bold mb-2">Topluluğa Katılmak İçin Giriş Yap</h1>
-        <p className="text-neutral-500 max-w-md mb-6">
-          Edebi Haritam topluluğunun paylaşımlarını görmek, fikirlerini yazmak ve tartışmalara katılmak için giriş yapmalısın.
-        </p>
-        <button 
-          onClick={() => signIn("google")} 
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-2xl transition-all"
-        >
-          Giriş Yap
-        </button>
-      </div>
+      <SignInGate />
     );
   }
 
   return (
     <>
       <div className="pb-24">
-        <section id="hero" className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] px-0 sm:px-10">
+        <section id="hero" className="flex mx-auto items-start justify-between max-w-[83rem] min-h-[40vh] px-0 sm:px-6">
           <div className="flex flex-col lg:flex-row relative gap-6 w-full">
             {/* Sol Taraf */}
             <div className="hidden lg:block lg:w-80 lg:shrink-0">
-              <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+              <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
                 <CommunityLeftSidebar />
               </StickyBox>
             </div>
@@ -1789,7 +1780,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => setMobileRightSidebarOpen(!mobileRightSidebarOpen)}
-                className="flex w-full items-center justify-between rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-bold dark:border-white/5 dark:bg-white/5"
+                className="flex w-full items-center justify-between rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm font-semibold dark:border-white/5 dark:bg-white/5"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles size={18} className="text-blue-500" />
@@ -1808,20 +1799,21 @@ export default function Home() {
             <div className="w-full lg:flex-1 lg:min-w-0 flex flex-col gap-6 mt-5 lg:mt-0">
               <div className="w-full flex items-start justify-between px-5 sm:px-0">
                 <div>
-                  <h1 className="text-4xl font-bold">Topluluk Akışı</h1>
-                  <p className="text-sm dark:text-neutral-400 text-neutral-500">Edebi Haritam topluluğunun güncel paylaşımlarını takip edebilirsin.</p>
+                  <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">Topluluk</p>
+                  <h1 className="mt-1 text-4xl font-semibold tracking-[-0.04em] sm:text-[44px]">Akış</h1>
+                  <p className="mt-1 text-[15px] text-neutral-500 dark:text-neutral-400">Okurların paylaşımları, duyurular ve projeler.</p>
                 </div>
               </div>
 
               {/* Gönderi Paylaşma Kutusu */}
               <div className="w-full relative z-30">
-                <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 p-5 backdrop-blur-lg relative z-30">
+                <div className="relative z-30 rounded-none border-y p-5 sm:rounded-[24px] sm:border border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
                   <div className="flex gap-4">
                     {/* Sol Sütun: Avatar */}
                     <div className="shrink-0">
-                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm select-none">
+                      <div className="flex size-10 select-none items-center justify-center overflow-hidden rounded-full bg-neutral-200 text-[13px] font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                         {session?.user?.image ? (
-                          <img src={session.user.image} alt={session.user.name || "Profil"} className="w-full h-full object-cover" />
+                          <img src={session.user.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                         ) : (
                           session?.user?.name ? session.user.name.substring(0, 2).toUpperCase() : "EH"
                         )}
@@ -1843,7 +1835,7 @@ export default function Home() {
                           <button
                             type="button"
                             onClick={() => setCategory("PROJE")}
-                            className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all border ${category === "PROJE" ? "bg-indigo-600/10 text-indigo-500 border-indigo-500/20" : "bg-transparent text-neutral-500 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:bg-black/5 dark:hover:bg-white/5"}`}
+                            className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-all border ${category === "PROJE" ? "bg-blue-600/10 text-blue-500 border-blue-500/20" : "bg-transparent text-neutral-500 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:bg-black/5 dark:hover:bg-white/5"}`}
                           >
                             Kulüp Projesi
                           </button>
@@ -1878,8 +1870,7 @@ export default function Home() {
                         {/* Arka Plan Highlight Katmanı */}
                         <div
                           ref={backdropRef}
-                          className="absolute inset-0 px-4 py-3 text-base font-sans font-normal leading-relaxed tracking-normal text-neutral-900 dark:text-white pointer-events-none select-none overflow-y-auto border border-transparent whitespace-pre-wrap break-words m-0"
-                          style={{ scrollbarWidth: "none" }}
+                          className="absolute inset-0 px-4 py-3 text-base font-sans font-normal leading-relaxed tracking-normal text-neutral-900 dark:text-white pointer-events-none select-none overflow-y-auto border border-transparent whitespace-pre-wrap break-words m-0 no-scrollbar"
                         >
                           {highlightText(content)}
                         </div>
@@ -1889,8 +1880,7 @@ export default function Home() {
                           value={content}
                           onChange={handleTextareaChange}
                           onScroll={handleScroll}
-                          className="w-full bg-transparent resize-none outline-none text-base font-sans font-normal leading-relaxed tracking-normal text-neutral-900 dark:text-white caret-neutral-900 dark:caret-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 overflow-y-auto relative z-10 p-0 m-0 border-0"
-                          style={{ WebkitTextFillColor: content ? "transparent" : "initial" }}
+                          className={`w-full bg-transparent resize-none outline-none text-base font-sans font-normal leading-relaxed tracking-normal text-neutral-900 dark:text-white caret-neutral-900 dark:caret-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 overflow-y-auto relative z-10 p-0 m-0 border-0 ${content ? "text-fill-transparent" : ""}`}
                           placeholder="Bugün edebiyat adına ne paylaşmak istersin? (Etiket için #, kullanıcı için @)"
                           aria-label="Topluluk paylaşımı yaz"
                         />
@@ -1902,9 +1892,9 @@ export default function Home() {
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: 10 }}
-                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border-2 dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2 backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto shadow-xl"
+                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2 backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto shadow-xl"
                             >
-                              <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-widest text-neutral-400">
+                              <div className="px-2 py-1 text-[10px] uppercase font-semibold tracking-widest text-neutral-400">
                                 Etiket Önerileri
                               </div>
                               {tagSuggestions.map((tag) => (
@@ -1929,9 +1919,9 @@ export default function Home() {
                               initial={{ opacity: 0, y: 10 }}
                               animate={{ opacity: 1, y: 0 }}
                               exit={{ opacity: 0, y: 10 }}
-                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border-2 dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2 backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto shadow-xl"
+                              className="absolute z-50 left-4 bottom-full mb-2 min-w-[200px] rounded-2xl border dark:border-white/10 border-black/10 bg-neutral-100 dark:bg-neutral-900 p-2 backdrop-blur-xl flex flex-col gap-1 max-h-48 overflow-y-auto shadow-xl"
                             >
-                              <div className="px-2 py-1 text-[10px] uppercase font-bold tracking-widest text-neutral-400">
+                              <div className="px-2 py-1 text-[10px] uppercase font-semibold tracking-widest text-neutral-400">
                                 Kullanıcı Önerileri
                               </div>
                               {mentionSuggestions.map((u) => (
@@ -1942,7 +1932,7 @@ export default function Home() {
                                   className="w-full flex items-center justify-between text-left text-xs font-semibold hover:bg-blue-600 hover:text-white p-2 rounded-xl transition-all group"
                                 >
                                   <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-blue-500 group-hover:text-white font-bold">@</span>
+                                    <span className="text-blue-500 group-hover:text-white font-semibold">@</span>
                                     <span className="truncate">{u.name}</span>
                                   </div>
                                   <span className="text-[10px] opacity-75 shrink-0">@{u.username}</span>
@@ -1988,7 +1978,7 @@ export default function Home() {
                       {showPollBuilder && (
                         <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-4 flex flex-col gap-3">
                           <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                            <span className="text-xs font-semibold uppercase tracking-[0.06em] text-blue-500">Anket Oluştur</span>
                             <button
                               type="button"
                               onClick={() => { setShowPollBuilder(false); setPollQuestion(""); setPollOptions(["", ""]) }}
@@ -2078,9 +2068,9 @@ export default function Home() {
                                       setLibraryPickerActiveCommentPostId(null);
                                       openLibraryPicker("main");
                                     }}
-                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-violet-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-blue-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
                                   >
-                                    <div className="p-1 rounded-lg bg-violet-500/10 text-violet-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                    <div className="p-1 rounded-lg bg-blue-500/10 text-blue-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
                                       <Library size={13} />
                                     </div>
                                     <span>Kütüphaneden Eser Ekle</span>
@@ -2110,9 +2100,9 @@ export default function Home() {
                                       setPickerTarget("main");
                                       setShowBookPicker(true);
                                     }}
-                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-orange-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-neutral-900 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
                                   >
-                                    <div className="p-1 rounded-lg bg-orange-500/10 text-orange-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                    <div className="p-1 rounded-lg bg-black/[0.04] text-neutral-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
                                       <BookIcon size={13} />
                                     </div>
                                     <span>Kitap Ekle</span>
@@ -2157,9 +2147,9 @@ export default function Home() {
                                       setShowContentDropdown(false);
                                       setGifPickerTarget("main");
                                     }}
-                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-purple-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
+                                    className="w-full flex items-center gap-2.5 text-left text-xs font-semibold px-3 py-2 hover:bg-blue-600 hover:text-white rounded-xl transition-all text-neutral-800 dark:text-neutral-200 group"
                                   >
-                                    <div className="p-1 rounded-lg bg-purple-500/10 text-purple-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
+                                    <div className="p-1 rounded-lg bg-blue-500/10 text-blue-500 group-hover:bg-white/20 group-hover:text-white transition-colors">
                                       <Film size={13} />
                                     </div>
                                     <span>GIF Ekle</span>
@@ -2254,7 +2244,7 @@ export default function Home() {
                             type="button"
                             onClick={handlePublishPost}
                             disabled={isSubmitting}
-                            className="inline-flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-full text-xs font-bold hover:bg-blue-700 disabled:opacity-50 transition-all cursor-pointer"
+                            className="inline-flex items-center gap-2 bg-blue-600 text-white px-5 py-2 rounded-full text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 transition-all cursor-pointer"
                           >
                             {isSubmitting ? (
                               <>
@@ -2275,34 +2265,30 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Navbar ve Filtreler */}
-              <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between px-5 sm:px-0">
-                <ul className="flex flex-row items-center group overflow-x-auto max-w-full">
-                  <li className={`rounded-l-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "all" ? "bg-blue-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
-                    <button onClick={() => setActiveTab("all")} className="flex items-center gap-2 w-full text-base font-medium">
-                      <Compass size={20} />
-                      <span>Tümü</span>
+              {/* Filtreler */}
+              <div className="no-scrollbar overflow-x-auto px-5 sm:px-0">
+                <div className="inline-flex rounded-[14px] bg-black/[0.04] p-1 dark:bg-white/[0.06]">
+                  {([
+                    { key: "all", label: "Tümü", icon: Compass },
+                    { key: "KESFET", label: "Keşfet", icon: Compass },
+                    { key: "DUYURU", label: "Duyurular", icon: Megaphone },
+                    { key: "PROJE", label: "Projeler", icon: FolderKanban },
+                  ] as const).map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      onClick={() => setActiveTab(t.key)}
+                      className={`relative flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-4 text-[13.5px] font-medium transition-colors ${activeTab === t.key ? "text-neutral-900 dark:text-white" : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"}`}
+                    >
+                      {activeTab === t.key && (
+                        <motion.span layoutId="feed-tab" transition={{ type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-[10px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/[0.14]" />
+                      )}
+                      <span className="relative flex items-center gap-1.5">
+                        <t.icon className="size-4" /> {t.label}
+                      </span>
                     </button>
-                  </li>
-                  <li className={`p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "KESFET" ? "bg-blue-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
-                    <button onClick={() => setActiveTab("KESFET")} className="flex items-center gap-2 w-full text-base font-medium">
-                      <Compass size={20} />
-                      <span>Keşfet</span>
-                    </button>
-                  </li>
-                  <li className={`p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "DUYURU" ? "bg-blue-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
-                    <button onClick={() => setActiveTab("DUYURU")} className="flex items-center gap-2 w-full text-base font-medium">
-                      <Megaphone size={20} />
-                      <span>Duyurular</span>
-                    </button>
-                  </li>
-                  <li className={`rounded-r-3xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 hover:rounded-3xl group-hover:rounded-3xl group-hover:mr-2 cursor-pointer ${activeTab === "PROJE" ? "bg-blue-600 text-white" : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"}`}>
-                    <button onClick={() => setActiveTab("PROJE")} className="flex items-center gap-2 w-full text-base font-medium">
-                      <FolderKanban size={20} />
-                      <span>Projeler</span>
-                    </button>
-                  </li>
-                </ul>
+                  ))}
+                </div>
               </div>
 
 {/* Akış Listesi */}
@@ -2314,7 +2300,7 @@ export default function Home() {
                   </div>
                 ) : posts.length > 0 ? (
                   <>
-                    <div className="rounded-none sm:rounded-3xl border-y-2 sm:border-2 border-black/5 dark:border-white/5 dark:bg-white/5 bg-black/5 backdrop-blur-lg overflow-hidden flex flex-col">
+                    <div className="flex flex-col overflow-hidden rounded-none border-y sm:rounded-[24px] sm:border border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
                       <AnimatePresence initial={false}>
                         {posts.map((post, index) => {
                           const displayPost = post.repostOf || post;
@@ -2329,10 +2315,10 @@ export default function Home() {
                               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                               className="overflow-hidden"
                             >
-                              {index > 0 && <hr className="border-black/5 dark:border-white/5 mx-6" />}
+                              {index > 0 && <hr className="mx-6 border-black/[0.06] dark:border-white/[0.07]" />}
                           <div 
                             onClick={() => router.push(`/topluluk/${targetPost.id}`)}
-                            className={`cursor-pointer flex gap-4 items-start hover:bg-black/5 dark:hover:bg-white/5 transition-colors relative ${post.repostOf ? "pt-6 pb-3 px-6 max-sm:px-5" : "p-6 max-sm:p-5"}`}
+                            className={`cursor-pointer flex gap-4 items-start hover:bg-black/[0.015] dark:hover:bg-white/[0.02] transition-colors relative ${post.repostOf ? "pt-6 pb-3 px-6 max-sm:px-5" : "p-6 max-sm:p-5"}`}
                           >
                             {/* Sol Kolon: Profil Resmi */}
                             <div 
@@ -2340,10 +2326,10 @@ export default function Home() {
                                 e.stopPropagation();
                                 router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
                               }}
-                              className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5 hover:opacity-85 transition-opacity cursor-pointer z-10"
+                              className="z-10 mt-0.5 flex size-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-neutral-200 text-[14px] font-semibold text-neutral-600 transition-opacity hover:opacity-85 dark:bg-neutral-800 dark:text-neutral-300"
                             >
                               {targetPost.author.image ? (
-                                <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                                <img src={targetPost.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                               ) : (
                                 targetPost.author.name.substring(0, 2).toUpperCase()
                               )}
@@ -2383,12 +2369,12 @@ export default function Home() {
                                     {(targetPost.category === "DUYURU" || targetPost.category === "PROJE") && (
                                       <div className="mt-1 mb-2 flex">
                                         {targetPost.category === "DUYURU" && (
-                                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-rose-600 dark:text-rose-400 bg-rose-200 dark:bg-rose-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
+                                          <span className="shrink-0 select-none rounded-full bg-neutral-900 px-2.5 py-0.5 text-[11px] font-medium text-white dark:bg-white dark:text-neutral-900">
                                             Duyuru
                                           </span>
                                         )}
                                         {targetPost.category === "PROJE" && (
-                                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-200 dark:bg-blue-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
+                                          <span className="shrink-0 select-none rounded-full bg-blue-600/10 px-2.5 py-0.5 text-[11px] font-medium text-blue-700 dark:bg-blue-400/15 dark:text-blue-300">
                                             Proje
                                           </span>
                                         )}
@@ -2464,10 +2450,10 @@ export default function Home() {
 
                               {/* YENİLENEN ANKET GÖRÜNTÜLENMESİ (Progress Bar İçinde Yüzde) */}
                               {targetPost.poll && (
-                                <div onClick={(e) => e.stopPropagation()} className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-3 bg-neutral-100/50 dark:bg-neutral-900/50">
+                                <div onClick={(e) => e.stopPropagation()} className="flex flex-col gap-3 rounded-2xl border border-black/[0.08] p-4 dark:border-white/[0.1]">
                                   <div className="flex items-center justify-between">
-                                    <p className="font-bold text-sm text-neutral-800 dark:text-white"> {targetPost.poll.question} </p>
-                                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Anket</span>
+                                    <p className="font-semibold text-sm text-neutral-800 dark:text-white"> {targetPost.poll.question} </p>
+                                    <span className="text-[10px] font-semibold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Anket</span>
                                   </div>
 
                                   <div className="flex flex-col gap-2.5">
@@ -2485,22 +2471,21 @@ export default function Home() {
                                         >
                                           {/* Progress Dolgu Arka Planı */}
                                           <div
-                                            className={`absolute inset-y-0 left-0 transition-all duration-700 ease-out z-0 ${
+                                            className={`absolute inset-y-0 left-0 transition-all duration-700 ease-out z-0 ${widthPct(hasVotedAny ? option.percentage : 0)} ${
                                               isVoted 
                                                 ? "bg-blue-500/20 dark:bg-blue-500/35 border-r border-blue-500/20" 
                                                 : "bg-neutral-500/10 dark:bg-white/10"
                                             }`}
-                                            style={{ width: `${hasVotedAny ? option.percentage : 0}%` }}
                                           />
 
                                           {/* Metin katmanı */}
                                           <div className="relative z-10 flex items-center justify-between text-sm font-semibold text-neutral-800 dark:text-white">
                                             <span className="flex items-center gap-2">
                                               {option.label}
-                                              {isVoted && <Check size={14} className="text-blue-500 font-bold shrink-0" />}
+                                              {isVoted && <Check size={14} className="text-blue-500 font-semibold shrink-0" />}
                                             </span>
                                             {hasVotedAny && (
-                                              <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
+                                              <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
                                                 %{option.percentage}
                                               </span>
                                             )}
@@ -2636,7 +2621,7 @@ export default function Home() {
                                   {commentShowPollBuilder[targetPost.id] && (
                                     <div className="rounded-xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-3 flex flex-col gap-2 my-1">
                                       <div className="flex items-center justify-between border-b border-black/5 dark:border-white/5 pb-1">
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-500">Anket Oluştur</span>
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -2734,9 +2719,9 @@ export default function Home() {
                                                     setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }));
                                                     openCommentLibraryPicker(targetPost.id);
                                                   }}
-                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-colors text-left"
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                                 >
-                                                  <Library size={13} className="text-violet-500 shrink-0" />
+                                                  <Library size={13} className="text-blue-500 shrink-0" />
                                                   <span>Kütüphaneden Eser</span>
                                                 </button>
 
@@ -2762,9 +2747,9 @@ export default function Home() {
                                                     setPickerTarget({ type: "inline", postId: targetPost.id });
                                                     setShowBookPicker(true);
                                                   }}
-                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 transition-colors text-left"
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-black/[0.04] hover:text-neutral-500 dark:hover:text-neutral-500 transition-colors text-left"
                                                 >
-                                                  <BookIcon size={13} className="text-orange-500 shrink-0" />
+                                                  <BookIcon size={13} className="text-neutral-500 shrink-0" />
                                                   <span>Kitap Ekle</span>
                                                 </button>
 
@@ -2803,9 +2788,9 @@ export default function Home() {
                                                     setCommentContentDropdown(prev => ({ ...prev, [targetPost.id]: false }));
                                                     setGifPickerTarget({ type: "inline", postId: targetPost.id });
                                                   }}
-                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                                 >
-                                                  <Film size={13} className="text-purple-500 shrink-0" />
+                                                  <Film size={13} className="text-blue-500 shrink-0" />
                                                   <span>GIF Ekle</span>
                                                 </button>
                                               </motion.div>
@@ -2896,9 +2881,9 @@ export default function Home() {
                   )}
                 </>
                 ) : (
-                  <div className="flex flex-col items-center justify-center py-20 text-center dark:bg-white/5 bg-black/5 rounded-3xl p-6">
+                  <div className="flex flex-col items-center justify-center py-20 text-center dark:bg-white/5 bg-black/5 rounded-[24px] p-6">
                     <AlertCircle className="w-12 h-12 text-neutral-400 mb-3" />
-                    <h3 className="font-bold text-lg">Gönderi Bulunmuyor</h3>
+                    <h3 className="font-semibold text-lg">Gönderi Bulunmuyor</h3>
                     <p className="text-sm text-neutral-500 dark:text-neutral-400 max-w-sm mt-1">Bu kategoride henüz bir gönderi bulunmuyor. İlk paylaşımı sen yapabilirsin!</p>
                   </div>
                 )}
@@ -2907,7 +2892,7 @@ export default function Home() {
 
             {/* Sağ Taraf */}
             <div className="hidden lg:block lg:w-80 lg:shrink-0">
-              <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+              <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
                 <RightSidebarContent trendingTags={trendingTags} />
               </StickyBox>
             </div>
@@ -2991,17 +2976,17 @@ export default function Home() {
                       }}
                       className="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-85"
                     >
-                      <div className="w-9 h-9 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 ring-1 ring-black/5 dark:ring-white/10">
+                      <div className="w-9 h-9 rounded-full overflow-hidden bg-blue-600 shrink-0 ring-1 ring-black/5 dark:ring-white/10">
                         {targetPost.author.image ? (
-                          <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                          <img src={targetPost.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-semibold">
                             {targetPost.author.name.substring(0, 2).toUpperCase()}
                           </div>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate leading-tight">
+                        <h4 className="text-sm font-semibold text-neutral-900 dark:text-white truncate leading-tight">
                           {shortenName(targetPost.author.name)}
                         </h4>
                         <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
@@ -3042,7 +3027,7 @@ export default function Home() {
                               className="w-full max-h-[60vh] object-contain"
                             />
                             {targetImages.length > 1 && (
-                              <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full border border-white/20 shadow-md">
+                              <div className="absolute top-3 right-3 bg-black/75 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full border border-white/20 shadow-md">
                                 {imgIdx + 1} / {targetImages.length}
                               </div>
                             )}
@@ -3073,7 +3058,7 @@ export default function Home() {
                   {/* Anket */}
                   {targetPost.poll && (
                     <div className="p-3.5 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
-                      <p className="font-bold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
+                      <p className="font-semibold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
                       <div className="flex flex-col gap-1.5">
                         {targetPost.poll.options.map((opt: any) => (
                           <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">
@@ -3089,7 +3074,7 @@ export default function Home() {
                   <div className="text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5 pt-2 border-t border-neutral-200 dark:border-neutral-800 font-sans">
                     <span>{formatFullDateTime(targetPost.createdAt)}</span>
                     <span>·</span>
-                    <span className="font-bold text-neutral-800 dark:text-neutral-200">
+                    <span className="font-semibold text-neutral-800 dark:text-neutral-200">
                       {formatCount(targetPost.views || 0)}
                     </span>
                     <span>Görüntülenme</span>
@@ -3100,7 +3085,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => handleLikePost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isLiked ? "text-red-500 font-bold" : "hover:text-red-500"}`}
+                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isLiked ? "text-red-500 font-semibold" : "hover:text-red-500"}`}
                     >
                       <Heart className={`w-4 h-4 ${targetPost.isLiked ? "fill-red-500 text-red-500" : ""}`} />
                       <span>{targetPost.likesCount || 0}</span>
@@ -3112,7 +3097,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => handleRepostPost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isReposted ? "text-green-500 font-bold" : "hover:text-green-500"}`}
+                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isReposted ? "text-green-500 font-semibold" : "hover:text-green-500"}`}
                     >
                       <Repeat2 className="w-4 h-4" />
                       <span>{targetPost.repostsCount || 0}</span>
@@ -3120,7 +3105,7 @@ export default function Home() {
                     <button
                       type="button"
                       onClick={() => handleBookmarkPost(targetPost.id, targetPost.isComment)}
-                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isBookmarked ? "text-yellow-500 font-bold" : "hover:text-yellow-500"}`}
+                      className={`flex items-center gap-1.5 font-medium transition-colors ${targetPost.isBookmarked ? "text-yellow-500 font-semibold" : "hover:text-yellow-500"}`}
                     >
                       <Bookmark className={`w-4 h-4 ${targetPost.isBookmarked ? "fill-yellow-500 text-yellow-500" : ""}`} />
                     </button>
@@ -3128,7 +3113,7 @@ export default function Home() {
 
                   {/* Yorumlar Listesi (Mobil) */}
                   <div className="space-y-3 pt-2">
-                    <h5 className="text-xs font-bold text-neutral-500 uppercase tracking-wider">Yanıtlar ({mediaComments.length})</h5>
+                    <h5 className="text-xs font-semibold text-neutral-500 uppercase tracking-[0.06em]">Yanıtlar ({mediaComments.length})</h5>
                     {loadingMediaComments ? (
                       <div className="flex justify-center py-6">
                         <Loader2 className="w-5 h-5 animate-spin text-neutral-400" />
@@ -3144,17 +3129,17 @@ export default function Home() {
                               }}
                               className="flex items-center gap-2 cursor-pointer hover:opacity-85"
                             >
-                              <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
+                              <div className="w-7 h-7 rounded-full overflow-hidden bg-blue-600 shrink-0">
                                 {comment.author.image ? (
                                   <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                  <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-semibold">
                                     {comment.author.name.substring(0, 2).toUpperCase()}
                                   </div>
                                 )}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <span className="text-xs font-bold text-neutral-900 dark:text-white truncate block">
+                                <span className="text-xs font-semibold text-neutral-900 dark:text-white truncate block">
                                   {shortenName(comment.author.name)}
                                 </span>
                               </div>
@@ -3276,7 +3261,7 @@ export default function Home() {
                   {mediaShowPollBuilder && (
                     <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-2.5 flex flex-col gap-1.5 mb-2">
                       <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-500">Anket Oluştur</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -3334,11 +3319,11 @@ export default function Home() {
                   )}
 
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 select-none">
+                    <div className="w-8 h-8 rounded-full overflow-hidden bg-blue-600 shrink-0 select-none">
                       {session?.user?.image ? (
-                        <img src={session.user.image} alt={session.user.name || "Profil"} className="w-full h-full object-cover" />
+                        <img src={session.user.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                        <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-semibold">
                           {session?.user?.name ? session.user.name.substring(0, 2).toUpperCase() : "ME"}
                         </div>
                       )}
@@ -3410,9 +3395,9 @@ export default function Home() {
                                     setMediaContentDropdown(false);
                                     openLibraryPicker("media");
                                   }}
-                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-colors text-left"
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                 >
-                                  <Library size={13} className="text-violet-500 shrink-0" />
+                                  <Library size={13} className="text-blue-500 shrink-0" />
                                   <span>Kütüphaneden Eser</span>
                                 </button>
 
@@ -3438,9 +3423,9 @@ export default function Home() {
                                     setPickerTarget("media");
                                     setShowBookPicker(true);
                                   }}
-                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 transition-colors text-left"
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-black/[0.04] hover:text-neutral-500 dark:hover:text-neutral-500 transition-colors text-left"
                                 >
-                                  <BookIcon size={13} className="text-orange-500 shrink-0" />
+                                  <BookIcon size={13} className="text-neutral-500 shrink-0" />
                                   <span>Kitap Ekle</span>
                                 </button>
 
@@ -3479,9 +3464,9 @@ export default function Home() {
                                     setMediaContentDropdown(false);
                                     setGifPickerTarget("media");
                                   }}
-                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                 >
-                                  <Film size={13} className="text-purple-500 shrink-0" />
+                                  <Film size={13} className="text-blue-500 shrink-0" />
                                   <span>GIF Ekle</span>
                                 </button>
                               </motion.div>
@@ -3537,7 +3522,7 @@ export default function Home() {
               </div>
 
               {/* MASAÜSTÜ GÖRÜNÜM (hidden md:flex) -> Yan Yana Twitter / Sinema Tiyatro Modu */}
-              <div className="hidden md:flex w-full h-full max-w-7xl max-h-[92vh] m-4 rounded-3xl overflow-hidden border border-neutral-300/80 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl">
+              <div className="hidden md:flex w-full h-full max-w-7xl max-h-[92vh] m-4 rounded-[24px] overflow-hidden border border-neutral-300/80 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-2xl">
                 {/* Sol Taraf: Görsel Tiyatrosu */}
                 <div className="relative flex-1 bg-neutral-100/90 dark:bg-neutral-950 flex items-center justify-center p-6 select-none group min-w-0">
                   <button 
@@ -3575,7 +3560,7 @@ export default function Home() {
                                   e.stopPropagation();
                                   setActiveMediaImageIndex(prev => Math.max(0, prev - 1));
                                 }}
-                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer z-40"
                                 title="Önceki Görsel"
                               >
                                 <ChevronLeft size={22} />
@@ -3588,7 +3573,7 @@ export default function Home() {
                                   e.stopPropagation();
                                   setActiveMediaImageIndex(prev => Math.min(targetImages.length - 1, prev + 1));
                                 }}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-110 cursor-pointer z-40"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/60 hover:bg-black/80 text-white shadow-xl backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer z-40"
                                 title="Sonraki Görsel"
                               >
                                 <ChevronRight size={22} />
@@ -3597,7 +3582,7 @@ export default function Home() {
 
                             {/* Belirgin Görsel Sayacı & İndikatör (Örn: 2 / 4) */}
                             <div className="absolute top-4 right-4 flex items-center gap-2.5 bg-black/80 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full z-40 shadow-2xl select-none">
-                              <span className="text-white text-xs font-bold tracking-wide">
+                              <span className="text-white text-xs font-semibold tracking-wide">
                                 {activeMediaImageIndex + 1} / {targetImages.length}
                               </span>
                               <div className="w-[1px] h-3.5 bg-white/30" />
@@ -3640,7 +3625,7 @@ export default function Home() {
                       </motion.div>
                       <AnimatedCounter 
                         count={targetPost.likesCount || 0} 
-                        className={`text-xs font-bold font-sans ${targetPost.isLiked ? "text-red-500 font-bold" : "text-neutral-600 dark:text-white/80 font-bold"}`}
+                        className={`text-xs font-semibold font-sans ${targetPost.isLiked ? "text-red-500 font-semibold" : "text-neutral-600 dark:text-white/80 font-semibold"}`}
                         containerClass="h-4"
                       />
                     </button>
@@ -3648,7 +3633,7 @@ export default function Home() {
                     {/* Yorumlar */}
                     <div className="flex items-center gap-1 text-neutral-600 dark:text-white/80 select-none">
                       <MessageCircle className="w-4 h-4" />
-                      <span className="text-xs font-bold font-sans">{targetPost.commentsCount || 0}</span>
+                      <span className="text-xs font-semibold font-sans">{targetPost.commentsCount || 0}</span>
                     </div>
 
                     {/* Yeniden Paylaş */}
@@ -3658,7 +3643,7 @@ export default function Home() {
                       className={`flex items-center gap-1 transition-colors cursor-pointer ${targetPost.isReposted ? "text-green-500" : "text-neutral-600 dark:text-white/80 hover:text-neutral-900 dark:hover:text-white"}`}
                     >
                       <Repeat2 className="w-4 h-4" />
-                      <span className="text-xs font-bold font-sans">{targetPost.repostsCount || 0}</span>
+                      <span className="text-xs font-semibold font-sans">{targetPost.repostsCount || 0}</span>
                     </button>
 
                     {/* Kaydet */}
@@ -3683,17 +3668,17 @@ export default function Home() {
                       }}
                       className="flex items-center gap-3 cursor-pointer hover:opacity-85"
                     >
-                      <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0">
+                      <div className="w-10 h-10 rounded-full overflow-hidden bg-blue-600 shrink-0">
                         {targetPost.author.image ? (
-                          <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
+                          <img src={targetPost.author.image} alt="" className="w-full h-full object-cover" onError={(e) => e.currentTarget.classList.add("hidden")} />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                          <div className="w-full h-full flex items-center justify-center text-white text-xs font-semibold">
                             {targetPost.author.name.substring(0, 2).toUpperCase()}
                           </div>
                         )}
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">
+                        <h4 className="text-sm font-semibold text-neutral-900 dark:text-white truncate">
                           {shortenName(targetPost.author.name)}
                         </h4>
                         <p className="text-xs text-neutral-500 dark:text-neutral-400">
@@ -3735,7 +3720,7 @@ export default function Home() {
                     {/* Anket */}
                     {targetPost.poll && (
                       <div className="p-3.5 bg-neutral-50 dark:bg-neutral-900/60 rounded-2xl border border-neutral-200 dark:border-neutral-800 flex flex-col gap-2">
-                        <p className="font-bold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
+                        <p className="font-semibold text-xs text-neutral-900 dark:text-white">{targetPost.poll.question}</p>
                         <div className="flex flex-col gap-1.5">
                           {targetPost.poll.options.map((opt: any) => (
                             <div key={opt.id} className="text-xs flex justify-between font-semibold px-2.5 py-1.5 bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">
@@ -3752,7 +3737,7 @@ export default function Home() {
                     </div>
 
                     <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3">
-                      <h5 className="text-xs font-bold text-neutral-500 uppercase tracking-wider mb-3">Yanıtlar ({mediaComments.length})</h5>
+                      <h5 className="text-xs font-semibold text-neutral-500 uppercase tracking-[0.06em] mb-3">Yanıtlar ({mediaComments.length})</h5>
                     </div>
 
                     {loadingMediaComments ? (
@@ -3776,12 +3761,12 @@ export default function Home() {
                                 setActiveMediaPostId(null);
                                 router.push(`/kullanicilar/${comment.author.id}`);
                               }}
-                              className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 shrink-0 hover:opacity-85 cursor-pointer"
+                              className="w-8 h-8 rounded-full overflow-hidden bg-blue-600 shrink-0 hover:opacity-85 cursor-pointer"
                             >
                               {comment.author.image ? (
                                 <img src={comment.author.image} alt={comment.author.name} className="w-full h-full object-cover" />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-bold">
+                                <div className="w-full h-full flex items-center justify-center text-white text-[10px] font-semibold">
                                   {comment.author.name.substring(0, 2).toUpperCase()}
                                 </div>
                               )}
@@ -3795,7 +3780,7 @@ export default function Home() {
                                 }}
                                 className="flex items-center gap-2 hover:opacity-80 cursor-pointer"
                               >
-                                <span className="text-xs font-bold text-neutral-900 dark:text-white truncate">{shortenName(comment.author.name)}</span>
+                                <span className="text-xs font-semibold text-neutral-900 dark:text-white truncate">{shortenName(comment.author.name)}</span>
                                 <span className="text-[10px] text-neutral-400">·</span>
                                 <span className="text-[10px] text-neutral-400">{formatRelativeTime(comment.createdAt)}</span>
                               </div>
@@ -3909,7 +3894,7 @@ export default function Home() {
                     {mediaShowPollBuilder && (
                       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-2.5 flex flex-col gap-1.5 mb-2">
                         <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500">Anket Oluştur</span>
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-500">Anket Oluştur</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -4014,9 +3999,9 @@ export default function Home() {
                                       setMediaContentDropdown(false);
                                       openLibraryPicker("media");
                                     }}
-                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-violet-500/10 hover:text-violet-600 dark:hover:text-violet-400 transition-colors text-left"
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                   >
-                                    <Library size={13} className="text-violet-500 shrink-0" />
+                                    <Library size={13} className="text-blue-500 shrink-0" />
                                     <span>Kütüphaneden Eser</span>
                                   </button>
 
@@ -4042,9 +4027,9 @@ export default function Home() {
                                       setPickerTarget("media");
                                       setShowBookPicker(true);
                                     }}
-                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-orange-500/10 hover:text-orange-600 dark:hover:text-orange-400 transition-colors text-left"
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-black/[0.04] hover:text-neutral-500 dark:hover:text-neutral-500 transition-colors text-left"
                                   >
-                                    <BookIcon size={13} className="text-orange-500 shrink-0" />
+                                    <BookIcon size={13} className="text-neutral-500 shrink-0" />
                                     <span>Kitap Ekle</span>
                                   </button>
 
@@ -4083,9 +4068,9 @@ export default function Home() {
                                       setMediaContentDropdown(false);
                                       setGifPickerTarget("media");
                                     }}
-                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-purple-500/10 hover:text-purple-600 dark:hover:text-purple-400 transition-colors text-left"
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
                                   >
-                                    <Film size={13} className="text-purple-500 shrink-0" />
+                                    <Film size={13} className="text-blue-500 shrink-0" />
                                     <span>GIF Ekle</span>
                                   </button>
                                 </motion.div>

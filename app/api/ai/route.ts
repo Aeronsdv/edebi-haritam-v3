@@ -11,6 +11,7 @@ const openRouter = new OpenRouter({
 });
 
 import { AI_MODELS } from '@/lib/ai-config';
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 interface Message {
   role: 'user' | 'assistant';
@@ -116,6 +117,9 @@ KURALLAR:
 }
 
 export async function POST(request: NextRequest) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const { message, conversationHistory } = await request.json();
 

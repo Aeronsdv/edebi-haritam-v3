@@ -1,6 +1,7 @@
 "use client";
 
 import { ActivityAction, ActivityEntityType } from "@prisma/client";
+import * as LucideAll from "lucide-react";
 import {
   activityActionLabels,
   activityActionColors,
@@ -94,6 +95,29 @@ const activityIcons: Partial<Record<ActivityAction, React.ComponentType<{ classN
   ADMIN_ARTIST_EDIT_REJECT: UserMinus,
   ADMIN_BOOK_EDIT_APPROVE: BookMarked,
   ADMIN_BOOK_EDIT_REJECT: BookX,
+  ADMIN_USER_BAN: LucideAll.Ban,
+  ADMIN_USER_UNBAN: LucideAll.UserCheck,
+  ADMIN_USER_GRANT_ADMIN: LucideAll.ShieldCheck,
+  ADMIN_USER_REVOKE_ADMIN: LucideAll.ShieldOff,
+  ADMIN_USER_VERIFY: LucideAll.BadgeCheck,
+  ADMIN_USER_UNVERIFY: LucideAll.BadgeX,
+  ADMIN_USER_BADGE_GRANT: LucideAll.Award,
+  ADMIN_USER_BADGE_REVOKE: LucideAll.Award,
+  ADMIN_POST_EDIT: LucideAll.MessageSquare,
+  ADMIN_POST_DELETE: LucideAll.MessageSquareX,
+  ADMIN_COMMENT_DELETE: LucideAll.MessageSquareX,
+  ADMIN_REVIEW_DELETE: LucideAll.StarOff,
+  ADMIN_TAG_EDIT: LucideAll.Hash,
+  ADMIN_TAG_DELETE: LucideAll.Hash,
+  ADMIN_MEDIA_DELETE: LucideAll.ImageOff,
+  ADMIN_ACHIEVEMENT_ADD: LucideAll.Trophy,
+  ADMIN_ACHIEVEMENT_EDIT: LucideAll.Trophy,
+  ADMIN_ACHIEVEMENT_DELETE: LucideAll.Trophy,
+  ADMIN_ACHIEVEMENT_GRANT: LucideAll.Trophy,
+  ADMIN_DAILY_TASK_EDIT: LucideAll.ListChecks,
+  ADMIN_NOTIFICATION_SEND: LucideAll.Bell,
+  ADMIN_UPLOAD_DELETE: LucideAll.FileX,
+  ADMIN_RATE_LIMIT_EDIT: LucideAll.Gauge,
 };
 
 interface ActivityUser {
@@ -158,7 +182,7 @@ export default function ActivityList({
             key={activity.id}
             className={`relative flex items-start gap-4 p-4 rounded-xl transition-all ${
               activity.isAdmin
-                ? "dark:bg-gradient-to-r dark:from-violet-500/10 dark:via-purple-500/5 dark:to-transparent bg-gradient-to-r from-violet-100 via-purple-50 to-transparent border-2 dark:border-violet-500/20 border-violet-200"
+                ? "border border-blue-500/20 bg-blue-600/[0.05] dark:bg-blue-500/[0.08]"
                 : "dark:bg-white/5 bg-black/5"
             }`}
           >
@@ -174,12 +198,12 @@ export default function ActivityList({
               ) : (
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
                   activity.isAdmin 
-                    ? "dark:bg-violet-500/20 bg-violet-200" 
+                    ? "dark:bg-blue-500/20 bg-blue-200" 
                     : "dark:bg-blue-500/20 bg-blue-200"
                 }`}>
                   <span className={`font-medium ${
                     activity.isAdmin 
-                      ? "dark:text-violet-400 text-violet-700" 
+                      ? "dark:text-blue-400 text-blue-700" 
                       : "dark:text-blue-400 text-blue-700"
                   }`}>
                     {activity.user.name?.charAt(0) || "U"}

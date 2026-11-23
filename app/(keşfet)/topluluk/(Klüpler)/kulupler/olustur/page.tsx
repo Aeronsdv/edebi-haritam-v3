@@ -251,26 +251,25 @@ export default function KulupOlusturPage() {
               <CheckCircle2 className="w-10 h-10 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h2 className="text-3xl font-bold mb-2">Talebiniz Alındı!</h2>
+              <h2 className="text-3xl font-semibold mb-2">Talebiniz Alındı!</h2>
               <p className="text-neutral-500 dark:text-neutral-400 text-lg max-w-md mx-auto">
                 Kulüp kurma isteğiniz başarıyla iletildi. Moderatör onayından geçtikten sonra kulübünüz topluluğa eklenecektir.
               </p>
             </div>
             <Link 
               href="/topluluk"
-              className="mt-4 px-6 py-3 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 rounded-xl font-bold hover:scale-105 active:scale-95 transition-all"
+              className="mt-4 px-6 py-3 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 rounded-xl font-semibold active:scale-[0.97] transition-all"
             >
               Topluluğa Dön
             </Link>
           </motion.div>
         ) : (
           <div className="flex flex-col gap-8">
-            <div className="flex flex-col gap-2 text-center sm:text-left">
-              <h1 className="text-4xl font-bold flex items-center justify-center sm:justify-start gap-3">
-                Yeni Kulüp Kur
-              </h1>
-              <p className="text-neutral-500 dark:text-neutral-400 text-lg">
-                Edebi topluluğumuza yeni bir renk katmak için ilk adımı at. İlgili alanları doldurarak talebini iletebilirsin.
+            <div className="px-1">
+              <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">Kulüpler</p>
+              <h1 className="mt-1 text-4xl font-semibold tracking-[-0.04em] sm:text-[44px]">Yeni kulüp kur</h1>
+              <p className="mt-1 max-w-xl text-[15px] text-neutral-500 dark:text-neutral-400">
+                Üç kısa adımda kulübünü tanıt; talebin yöneticilerin onayına gönderilir.
               </p>
             </div>
 
@@ -287,7 +286,7 @@ export default function KulupOlusturPage() {
               {steps.map((step, idx) => (
                 <div key={step.id} className="relative z-10 flex flex-col items-center gap-2">
                   <div 
-                    className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-colors duration-300 ${
+                    className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition-colors duration-300 ${
                       idx <= currentStep 
                         ? "bg-blue-600 text-white" 
                         : "bg-black text-white dark:bg-white dark:text-black"
@@ -306,7 +305,7 @@ export default function KulupOlusturPage() {
               onSubmit={handleSubmit} 
               animate={isShaking ? { x: [-8, 8, -6, 6, -3, 3, 0] } : {}}
               transition={{ duration: 0.5, ease: "easeInOut" }}
-              className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 sm:p-10 shadow-lg shadow-black/5"
+              className="bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] rounded-[24px] p-6 sm:p-10 shadow-lg shadow-black/5"
             >
               <AnimatePresence mode="wait">
                 {currentStep === 0 && (
@@ -330,7 +329,7 @@ export default function KulupOlusturPage() {
                         onChange={(e) => setFormData({ ...formData, isim: limitText(e.target.value, CLUB_NAME_MAX_LENGTH) })}
                         maxLength={CLUB_NAME_MAX_LENGTH}
                         placeholder="Örn: Bilim Kurgu Severler Loncası" 
-                        className="w-full bg-white dark:bg-black/50 border-2 border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
+                        className="w-full bg-white dark:bg-black/50 border border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
                         required
                       />
                     </div>
@@ -344,7 +343,7 @@ export default function KulupOlusturPage() {
                         value={formData.kategori}
                         onChange={(e) => setFormData({ ...formData, kategori: e.target.value })}
                         placeholder="Örn: Klasikler, Şiir, Fantastik, Polisiye..." 
-                        className="w-full bg-white dark:bg-black/50 border-2 border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
+                        className="w-full bg-white dark:bg-black/50 border border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
                       />
                     </div>
 
@@ -354,11 +353,11 @@ export default function KulupOlusturPage() {
                       </label>
                       <div 
                         onClick={() => document.getElementById("logo-input")?.click()}
-                        className="border-2 border-dashed border-black/10 dark:border-white/10 rounded-xl p-8 text-center hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer group relative overflow-hidden"
+                        className="border border-dashed border-black/10 dark:border-white/10 rounded-xl p-8 text-center hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer group relative overflow-hidden"
                       >
                         {formData.logo ? (
                           <div className="flex flex-col items-center gap-4">
-                            <div className="relative w-24 h-24 rounded-2xl overflow-hidden border-2 border-blue-500/20 shadow-xl">
+                            <div className="relative w-24 h-24 rounded-2xl overflow-hidden border border-blue-500/20 shadow-xl">
                               <img 
                                 src={formData.logo} 
                                 alt="Logo Önizleme" 
@@ -386,7 +385,7 @@ export default function KulupOlusturPage() {
                               </div>
                             ) : (
                               <>
-                                <div className="p-4 bg-black/5 dark:bg-white/5 rounded-full group-hover:scale-110 transition-transform">
+                                <div className="p-4 bg-black/5 dark:bg-white/5 rounded-full group-hover:scale-[1.02] transition-transform">
                                   <ImageIcon className="w-8 h-8 text-neutral-400" />
                                 </div>
                                 <div>
@@ -431,7 +430,7 @@ export default function KulupOlusturPage() {
                         onChange={(e) => setFormData({ ...formData, amac: limitText(e.target.value, CLUB_DESCRIPTION_MAX_LENGTH) })}
                         maxLength={CLUB_DESCRIPTION_MAX_LENGTH}
                         placeholder="Bu kulübü neden kurmak istiyorsunuz? Topluluğa ne gibi katkılar sağlayacaksınız?" 
-                        className="w-full min-h-[150px] resize-y bg-white dark:bg-black/50 border-2 border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
+                        className="w-full min-h-[150px] resize-y bg-white dark:bg-black/50 border border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
                         required
                       />
                     </div>
@@ -445,7 +444,7 @@ export default function KulupOlusturPage() {
                         value={formData.kurallar}
                         onChange={(e) => setFormData({ ...formData, kurallar: e.target.value })}
                         placeholder="1. Saygı çerçerçevesinde tartışmalar...&#10;2. Aktif katılım..." 
-                        className="w-full min-h-[100px] resize-y bg-white dark:bg-black/50 border-2 border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
+                        className="w-full min-h-[100px] resize-y bg-white dark:bg-black/50 border border-black/5 dark:border-white/5 rounded-xl py-3 px-4 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-blue-500/50 transition-colors"
                       />
                     </div>
                   </motion.div>
@@ -468,13 +467,13 @@ export default function KulupOlusturPage() {
                           <div 
                             key={cap}
                             onClick={() => setFormData({ ...formData, kapasite: cap })}
-                            className={`cursor-pointer rounded-xl border-2 p-4 text-center transition-all ${
+                            className={`cursor-pointer rounded-xl border p-4 text-center transition-all ${
                               formData.kapasite === cap 
                               ? "border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400 scale-105" 
                               : "border-black/5 dark:border-white/5 bg-white dark:bg-black/50 hover:border-blue-500/50"
                             }`}
                           >
-                            <div className="font-bold text-lg">{cap}</div>
+                            <div className="font-semibold text-lg">{cap}</div>
                             <div className="text-xs text-neutral-500">Kişi</div>
                           </div>
                         ))}
@@ -488,27 +487,27 @@ export default function KulupOlusturPage() {
                       <div className="grid sm:grid-cols-2 gap-4">
                         <div 
                           onClick={() => setFormData({ ...formData, gizlilik: "acik" })}
-                          className={`cursor-pointer rounded-xl border-2 p-5 transition-all flex flex-col gap-2 ${
+                          className={`cursor-pointer rounded-xl border p-5 transition-all flex flex-col gap-2 ${
                             formData.gizlilik === "acik" 
                             ? "border-blue-500 bg-blue-500/10" 
                             : "border-black/5 dark:border-white/5 bg-white dark:bg-black/50 hover:border-blue-500/50"
                           }`}
                         >
                           <Globe2 className={`w-6 h-6 ${formData.gizlilik === "acik" ? "text-blue-500" : "text-neutral-500"}`} />
-                          <h3 className={`font-bold text-lg ${formData.gizlilik === "acik" ? "text-blue-600 dark:text-blue-400" : "text-neutral-900 dark:text-white"}`}>Herkese Açık</h3>
+                          <h3 className={`font-semibold text-lg ${formData.gizlilik === "acik" ? "text-blue-600 dark:text-blue-400" : "text-neutral-900 dark:text-white"}`}>Herkese Açık</h3>
                           <p className="text-sm text-neutral-500">İsteyen herkes tek tıkla kulübe katılabilir.</p>
                         </div>
                         
                         <div 
                           onClick={() => setFormData({ ...formData, gizlilik: "onayli" })}
-                          className={`cursor-pointer rounded-xl border-2 p-5 transition-all flex flex-col gap-2 ${
+                          className={`cursor-pointer rounded-xl border p-5 transition-all flex flex-col gap-2 ${
                             formData.gizlilik === "onayli" 
                             ? "border-blue-500 bg-blue-500/10" 
                             : "border-black/5 dark:border-white/5 bg-white dark:bg-black/50 hover:border-blue-500/50"
                           }`}
                         >
                           <Lock className={`w-6 h-6 ${formData.gizlilik === "onayli" ? "text-blue-500" : "text-neutral-500"}`} />
-                          <h3 className={`font-bold text-lg ${formData.gizlilik === "onayli" ? "text-blue-600 dark:text-blue-400" : "text-neutral-900 dark:text-white"}`}>Onaylı Katılım</h3>
+                          <h3 className={`font-semibold text-lg ${formData.gizlilik === "onayli" ? "text-blue-600 dark:text-blue-400" : "text-neutral-900 dark:text-white"}`}>Onaylı Katılım</h3>
                           <p className="text-sm text-neutral-500">Kullanıcılar katılma isteği gönderir, kurucular onaylar.</p>
                         </div>
                       </div>
@@ -518,7 +517,7 @@ export default function KulupOlusturPage() {
               </AnimatePresence>
 
               {error && (
-                <div className="mt-6 dark:text-red-400 text-red-500 text-sm font-medium dark:bg-red-500/20 bg-red-100 p-3 rounded-xl ">
+                <div className="mt-6 dark:text-red-400 text-red-500 text-sm font-medium dark:bg-red-500/20 bg-red-100 p-3 rounded-xl">
                   {error}
                 </div>
               )}
@@ -528,7 +527,7 @@ export default function KulupOlusturPage() {
                   type="button" 
                   onClick={handlePrev}
                   disabled={currentStep === 0}
-                  className="flex items-center gap-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-900 dark:text-white px-5 py-2.5 rounded-xl font-semibold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:opacity-50"
+                  className="flex items-center gap-2 bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-900 dark:text-white px-5 py-2.5 rounded-xl font-semibold transition-all active:scale-[0.97] disabled:opacity-50"
                 >
                   <ArrowLeft size={18} />
                   Geri
@@ -542,7 +541,7 @@ export default function KulupOlusturPage() {
                       handleNext();
                     }}
                     disabled={!session}
-                    className="flex items-center gap-2 bg-neutral-900 dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 px-6 py-2.5 rounded-xl font-bold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:opacity-50"
+                    className="flex items-center gap-2 bg-neutral-900 dark:bg-white hover:bg-neutral-800 dark:hover:bg-neutral-200 text-white dark:text-neutral-900 px-6 py-2.5 rounded-xl font-semibold transition-all active:scale-[0.97] disabled:opacity-50"
                   >
                     İleri
                     <ArrowRight size={18} />
@@ -551,7 +550,7 @@ export default function KulupOlusturPage() {
                   <button 
                     type="submit" 
                     disabled={loading || !session}
-                    className="flex items-center gap-2 bg-blue-600 disabled:opacity-50 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-blue-500/20"
+                    className="flex items-center gap-2 bg-blue-600 disabled:opacity-50 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-semibold transition-all active:scale-[0.97] shadow-lg"
                   >
                     {loading ? <Loader2 className="animate-spin" size={20} /> : <Send size={20} />}
                     Talebi Gönder

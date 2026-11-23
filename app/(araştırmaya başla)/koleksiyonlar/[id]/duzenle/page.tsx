@@ -1,12 +1,12 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react";
 import { useSession } from "next-auth/react";
 import { useEffect, useState, useMemo } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { PageBreadcrumb } from "@/components/ui/PageBreadcrumb";
 import { useToast } from "@/components/ui/use-toast";
 import {
   CircleAlert,
@@ -365,11 +365,11 @@ export default function CollectionEditPage() {
   const handleRemoveCollaborator = async (targetUserId: string, name: string) => {
     const isSelf = targetUserId === session?.user?.id;
     if (
-      !confirm(
+      !(await islandConfirm(
         isSelf
           ? "Bu koleksiyondaki iş birliğinizden ayrılmak istediğinize emin misiniz?"
           : `"${name}" kullanıcısını işbirlikçilerden çıkarmak istediğinize emin misiniz?`
-      )
+      ))
     ) {
       return;
     }
@@ -578,7 +578,7 @@ export default function CollectionEditPage() {
   if (loading) {
     return (
       <div className="pb-24 pt-4 sm:pt-6">
-        <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
+        <div className="mx-auto max-w-[83rem] px-5 sm:px-6 space-y-6">
           <div className="h-10 w-48 rounded-2xl bg-black/10 dark:bg-white/10 animate-pulse" />
           <div className="h-56 rounded-3xl bg-black/10 dark:bg-white/10 animate-pulse" />
         </div>
@@ -601,175 +601,87 @@ export default function CollectionEditPage() {
 
   return (
     <div className="min-h-screen pb-28 pt-4">
-      <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10">
-        {/* Navigation Breadcrumb Bar */}
-        <PageBreadcrumb
-          backHref={`/koleksiyonlar/${collection.id}`}
-          backTitle="Koleksiyona Dön"
-          className="mb-5 w-full"
-          items={[
-            { label: "Koleksiyonlar", href: "/koleksiyonlar" },
-            { label: collection.title, href: `/koleksiyonlar/${collection.id}` },
-            { label: "Düzenle", isCurrent: true },
-          ]}
-          actions={
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/koleksiyonlar/${collection.id}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/5 px-3 py-2 text-xs font-bold text-neutral-700 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all"
-              >
-                <ExternalLink size={13} />
-                <span className="hidden sm:inline">Koleksiyonu Görüntüle</span>
-              </Link>
-              {isOwner && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeleteConfirmText("");
-                    setShowDeleteModal(true);
-                  }}
-                  disabled={actionLoading}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-red-700 active:scale-95 disabled:opacity-50"
-                >
-                  <Trash2 size={13} />
-                  <span>Koleksiyonu Sil</span>
-                </button>
-              )}
-            </div>
-          }
-        />
-
-        {/* Hero Summary Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
+      <div className="mx-auto max-w-[83rem] px-5 lg:px-6">
+        {/* Başlık */}
+        <motion.header
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="relative mb-6 overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6"
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col gap-5 pb-6 pt-4 sm:flex-row sm:items-end sm:justify-between lg:pt-8"
         >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-5">
+            <div className="relative hidden size-20 shrink-0 overflow-hidden rounded-[20px] bg-gradient-to-br from-neutral-200 to-neutral-300 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] dark:from-white/[0.08] dark:to-white/[0.03] sm:block">
               {collection.banner ? (
-                <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-2xl border border-black/10 dark:border-white/10">
-                  <Image
-                    src={collection.banner}
-                    alt={collection.title}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
+                <Image src={collection.banner} alt="" fill sizes="80px" className="object-cover" />
               ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-black/5 text-neutral-900 dark:bg-white/10 dark:text-white">
-                  <Layers size={28} />
-                </div>
+                <span className="absolute inset-0 flex items-center justify-center font-serif text-[44px] leading-none text-neutral-900/20 dark:text-white/20">
+                  {collection.title.trim().charAt(0).toLocaleUpperCase("tr")}
+                </span>
               )}
-              <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white truncate">
-                  {collection.title}
-                </h1>
-                <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">
-                  {collection.description || "Açıklama girilmemiş"}
-                </p>
-              </div>
             </div>
-
-            {/* Stats Badges - Order: Violet -> Blue -> Orange -> Neutral */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="flex items-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/5 px-3 py-1.5 font-bold text-neutral-700 dark:text-neutral-300">
-                <MapPin size={13} className="text-violet-500" />
-                {collection.routes.length} Rota
-              </span>
-              <span className="flex items-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/5 px-3 py-1.5 font-bold text-neutral-700 dark:text-neutral-300">
-                <Users size={13} className="text-blue-500" />
-                {collection.artists.length} Sanatçı
-              </span>
-              <span className="flex items-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/5 px-3 py-1.5 font-bold text-neutral-700 dark:text-neutral-300">
-                <BookOpen size={13} className="text-orange-500" />
-                {collection.books.length} Eser
-              </span>
-              <span className="flex items-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/5 px-3 py-1.5 font-bold text-neutral-700 dark:text-neutral-300">
-                <Crown size={13} className="text-neutral-500 dark:text-neutral-400" />
-                {1 + (collection.collaborators?.length || 0)} Üye
-              </span>
+            <div className="min-w-0">
+              <Link href={`/koleksiyonlar/${collection.id}`} className="text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 hover:underline dark:text-blue-400">
+                Koleksiyonu düzenle
+              </Link>
+              <h1 className="mt-1 truncate text-3xl font-semibold tracking-[-0.04em] sm:text-[44px] sm:leading-[1.05]">{collection.title}</h1>
+              <p className="mt-1.5 text-[14px] text-neutral-500">
+                {collection.artists.length} sanatçı · {collection.books.length} eser · {collection.routes.length} rota · {1 + (collection.collaborators?.length || 0)} üye
+              </p>
             </div>
           </div>
-        </motion.div>
-
-        {/* Tab Navigation - Clean Pills */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.05 }}
-          className="mb-6 flex gap-1.5 overflow-x-auto border-b-2 border-black/5 pb-2 scrollbar-none dark:border-white/5"
-        >
-          {[
-            {
-              key: "details" as const,
-              label: "Detaylar & Kapak",
-              icon: FileText,
-              colorClass: "text-neutral-900 dark:text-white",
-            },
-            {
-              key: "routes" as const,
-              label: "Rotalar",
-              icon: MapPin,
-              colorClass: "text-violet-500",
-              badge: collection.routes.length,
-            },
-            {
-              key: "artists" as const,
-              label: "Sanatçılar",
-              icon: Users,
-              colorClass: "text-blue-500",
-              badge: collection.artists.length,
-            },
-            {
-              key: "books" as const,
-              label: "Eserler",
-              icon: BookOpen,
-              colorClass: "text-orange-500",
-              badge: collection.books.length,
-            },
-            {
-              key: "collaborators" as const,
-              label: "İşbirlikçiler",
-              icon: UserPlus,
-              colorClass: "text-neutral-500 dark:text-neutral-400",
-              badge: collection.collaborators?.length || 0,
-            },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.key;
-            return (
+          <div className="flex shrink-0 gap-2">
+            <Link href={`/koleksiyonlar/${collection.id}`} className="press inline-flex h-10 items-center gap-2 rounded-full bg-black/[0.05] px-4 text-[14px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08]">
+              <ExternalLink className="size-4" /> Görüntüle
+            </Link>
+            {isOwner && (
               <button
-                key={tab.key}
                 type="button"
                 onClick={() => {
-                  setActiveTab(tab.key);
-                  setSearchInCollection("");
+                  setDeleteConfirmText("");
+                  setShowDeleteModal(true);
                 }}
-                className={`flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all ${
-                  isActive
-                    ? "bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900"
-                    : "bg-black/5 text-neutral-600 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-400 dark:hover:bg-white/10"
-                }`}
+                disabled={actionLoading}
+                className="press inline-flex h-10 items-center gap-2 rounded-full bg-red-500/10 px-4 text-[14px] font-medium text-red-600 hover:bg-red-500/15 disabled:opacity-50 dark:text-red-400"
               >
-                <Icon size={14} className={isActive ? "" : tab.colorClass} />
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
-                      isActive
-                        ? "bg-white/20 text-white dark:bg-black/20 dark:text-black"
-                        : "bg-black/10 text-neutral-700 dark:bg-white/10 dark:text-neutral-300"
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
+                <Trash2 className="size-4" /> Sil
               </button>
-            );
-          })}
-        </motion.div>
+            )}
+          </div>
+        </motion.header>
+
+        {/* Sekmeler */}
+        <div className="sticky top-[4.75rem] z-30 mb-6 lg:top-[5rem]">
+          <div className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-[16px] border border-black/[0.06] bg-white/75 p-1 shadow-[0_8px_30px_rgba(0,0,0,0.04)] backdrop-blur-xl backdrop-saturate-[1.8] dark:border-white/[0.07] dark:bg-neutral-900/70">
+            {[
+              { key: "details" as const, label: "Bilgiler" },
+              { key: "artists" as const, label: "Sanatçılar", badge: collection.artists.length },
+              { key: "books" as const, label: "Eserler", badge: collection.books.length },
+              { key: "routes" as const, label: "Rotalar", badge: collection.routes.length },
+              { key: "collaborators" as const, label: "Üyeler", badge: 1 + (collection.collaborators?.length || 0) },
+            ].map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.key);
+                    setSearchInCollection("");
+                  }}
+                  className={`relative flex h-9 shrink-0 items-center gap-1.5 rounded-[12px] px-4 text-[13.5px] font-medium transition-colors ${
+                    isActive ? "text-neutral-900 dark:text-white" : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span layoutId="coll-edit-tab" transition={{ type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-[12px] bg-black/[0.06] dark:bg-white/[0.12]" />
+                  )}
+                  <span className="relative">{tab.label}</span>
+                  {tab.badge !== undefined && <span className="relative tabular-nums text-neutral-400">{tab.badge}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Tab Contents */}
         <AnimatePresence mode="wait">
@@ -780,16 +692,15 @@ export default function CollectionEditPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6"
+              className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03] sm:p-6"
             >
-              <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-neutral-900 dark:text-white">
-                <FileText size={16} className="text-neutral-900 dark:text-white" />
-                Koleksiyon Genel Bilgileri
+              <h3 className="mb-5 text-[19px] font-semibold tracking-[-0.02em]">
+                Bilgiler
               </h3>
 
               <form onSubmit={handleUpdateCollection} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="title" className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                  <label htmlFor="title" className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
                     Başlık
                   </label>
                   <input
@@ -800,13 +711,13 @@ export default function CollectionEditPage() {
                     required
                     maxLength={50}
                     placeholder="Koleksiyon başlığı..."
-                    className="rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-2.5 text-sm font-semibold outline-none transition-colors focus:border-blue-500/50 dark:border-white/5 dark:bg-white/5"
+                    className="rounded-xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[15px] outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04]"
                     disabled={actionLoading}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="description" className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                  <label htmlFor="description" className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
                     Açıklama
                   </label>
                   <textarea
@@ -817,13 +728,13 @@ export default function CollectionEditPage() {
                     onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
                     maxLength={500}
                     placeholder="Koleksiyonunuzun içeriği ve teması hakkında kısa bir açıklama..."
-                    className="resize-none rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-2.5 text-xs leading-relaxed outline-none transition-colors focus:border-blue-500/50 dark:border-white/5 dark:bg-white/5"
+                    className="resize-none leading-relaxed rounded-xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[15px] outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04]"
                     disabled={actionLoading}
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                  <label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">
                     Kapak Fotoğrafı & Banner
                   </label>
                   <BannerUploadSection
@@ -838,10 +749,10 @@ export default function CollectionEditPage() {
                   <button
                     type="submit"
                     disabled={actionLoading}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-60"
+                    className="press inline-flex h-10 items-center gap-2 rounded-full bg-blue-600 px-5 text-[14px] font-medium text-white hover:bg-blue-500 disabled:opacity-50"
                   >
                     {actionLoading ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                    Değişiklikleri Kaydet
+                    Kaydet
                   </button>
                 </div>
               </form>
@@ -855,13 +766,13 @@ export default function CollectionEditPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6"
+              className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03] sm:p-6"
             >
               {/* Header with Search & Add button */}
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-900 dark:text-white">
-                    <MapPin size={16} className="text-violet-500" />
+                  <h3 className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em]">
+                    <MapPin size={16} className="text-neutral-400" />
                     Koleksiyondaki Rotalar ({collection.routes.length})
                   </h3>
                   {collection.routes.length > 3 && (
@@ -872,7 +783,7 @@ export default function CollectionEditPage() {
                         placeholder="Rotalarda ara..."
                         value={searchInCollection}
                         onChange={(e) => setSearchInCollection(e.target.value)}
-                        className="rounded-xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-violet-500"
+                        className="h-9 rounded-full bg-black/[0.04] pl-8 pr-3 text-[13.5px] outline-none dark:bg-white/[0.06] focus:border-blue-500/50"
                       />
                     </div>
                   )}
@@ -881,7 +792,7 @@ export default function CollectionEditPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenAddModal("routes")}
-                  className="inline-flex items-center gap-1.5 rounded-2xl bg-violet-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-violet-700 active:scale-95"
+                  className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                 >
                   <Plus size={15} />
                   <span>Rota Ekle</span>
@@ -898,11 +809,11 @@ export default function CollectionEditPage() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
                       whileHover={{ y: -2, scale: 1.01 }}
-                      className="group flex flex-col justify-between rounded-2xl border-2 border-black/5 bg-black/5 p-4 transition-all hover:border-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:border-white/10"
+                      className="group flex flex-col justify-between rounded-2xl border border-black/[0.06] bg-white p-4 transition-all hover:border-black/[0.12] dark:border-white/[0.07] dark:bg-white/[0.02] dark:hover:border-white/[0.14]"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400 font-bold text-xs">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400 font-bold text-xs">
                             <MapPin size={16} />
                           </div>
                           <button
@@ -914,11 +825,11 @@ export default function CollectionEditPage() {
                             <Trash2 size={13} />
                           </button>
                         </div>
-                        <h4 className="mt-2.5 text-xs font-bold text-neutral-900 dark:text-white line-clamp-1">
+                        <h4 className="mt-2.5 line-clamp-1 text-[14.5px] font-semibold">
                           {route.title}
                         </h4>
                         {route.description && (
-                          <p className="mt-1 text-[11px] text-neutral-500 line-clamp-2 leading-relaxed">
+                          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-neutral-500">
                             {route.description}
                           </p>
                         )}
@@ -929,7 +840,7 @@ export default function CollectionEditPage() {
                         <Link
                           href={`/harita/rotalar/${route.id}`}
                           target="_blank"
-                          className="flex items-center gap-1 hover:text-violet-500"
+                          className="flex items-center gap-1 hover:text-neutral-400"
                         >
                           İncele <ExternalLink size={10} />
                         </Link>
@@ -939,19 +850,19 @@ export default function CollectionEditPage() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-violet-500/10 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400 mb-3">
+                  <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-black/[0.04] text-neutral-400 dark:bg-white/[0.06]">
                     <MapPin size={24} />
                   </div>
-                  <h4 className="text-sm font-bold text-neutral-800 dark:text-neutral-200">
+                  <h4 className="text-[16px] font-semibold">
                     {searchInCollection ? "Aramaya uygun rota bulunamadı" : "Henüz rota eklenmemiş"}
                   </h4>
-                  <p className="mt-1 text-xs text-neutral-400 max-w-xs">
+                  <p className="mt-1 max-w-xs text-[13.5px] text-neutral-500">
                     Koleksiyonunuza harita rotaları ekleyerek ziyaretçilerinize edebi geziler sunabilirsiniz.
                   </p>
                   <button
                     type="button"
                     onClick={() => handleOpenAddModal("routes")}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-violet-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-violet-700 active:scale-95"
+                    className="mt-4 press inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                   >
                     <Plus size={14} />
                     <span>İlk Rotayı Ekle</span>
@@ -968,12 +879,12 @@ export default function CollectionEditPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6"
+              className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03] sm:p-6"
             >
               {/* Header with Search & Add button */}
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-900 dark:text-white">
+                  <h3 className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em]">
                     <Users size={16} className="text-blue-500" />
                     Koleksiyondaki Sanatçılar ({collection.artists.length})
                   </h3>
@@ -985,7 +896,7 @@ export default function CollectionEditPage() {
                         placeholder="Sanatçılarda ara..."
                         value={searchInCollection}
                         onChange={(e) => setSearchInCollection(e.target.value)}
-                        className="rounded-xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-blue-500"
+                        className="h-9 rounded-full bg-black/[0.04] pl-8 pr-3 text-[13.5px] outline-none dark:bg-white/[0.06] focus:border-blue-500/50"
                       />
                     </div>
                   )}
@@ -994,7 +905,7 @@ export default function CollectionEditPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenAddModal("artists")}
-                  className="inline-flex items-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+                  className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                 >
                   <Plus size={15} />
                   <span>Sanatçı Ekle</span>
@@ -1011,7 +922,7 @@ export default function CollectionEditPage() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
                       whileHover={{ y: -2, scale: 1.01 }}
-                      className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black/5 bg-black/5 p-3.5 transition-all hover:border-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:border-white/10"
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-black/5 bg-black/5 p-3.5 transition-all hover:border-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:border-white/10"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {artist.image ? (
@@ -1048,19 +959,19 @@ export default function CollectionEditPage() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 mb-3">
+                  <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-black/[0.04] text-neutral-400 dark:bg-white/[0.06]">
                     <Users size={24} />
                   </div>
-                  <h4 className="text-sm font-bold text-neutral-800 dark:text-neutral-200">
+                  <h4 className="text-[16px] font-semibold">
                     {searchInCollection ? "Aramaya uygun sanatçı bulunamadı" : "Henüz sanatçı eklenmemiş"}
                   </h4>
-                  <p className="mt-1 text-xs text-neutral-400 max-w-xs">
+                  <p className="mt-1 max-w-xs text-[13.5px] text-neutral-500">
                     Koleksiyonunuza dahil etmek istediğiniz yazarları ve şairleri ekleyin.
                   </p>
                   <button
                     type="button"
                     onClick={() => handleOpenAddModal("artists")}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+                    className="mt-4 press inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                   >
                     <Plus size={14} />
                     <span>İlk Sanatçıyı Ekle</span>
@@ -1077,13 +988,13 @@ export default function CollectionEditPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6"
+              className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03] sm:p-6"
             >
               {/* Header with Search & Add button */}
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-900 dark:text-white">
-                    <BookOpen size={16} className="text-orange-500" />
+                  <h3 className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em]">
+                    <BookOpen size={16} className="text-neutral-400" />
                     Koleksiyondaki Eserler ({collection.books.length})
                   </h3>
                   {collection.books.length > 3 && (
@@ -1094,7 +1005,7 @@ export default function CollectionEditPage() {
                         placeholder="Eserlerde ara..."
                         value={searchInCollection}
                         onChange={(e) => setSearchInCollection(e.target.value)}
-                        className="rounded-xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 py-1.5 pl-8 pr-3 text-xs outline-none focus:border-orange-500"
+                        className="h-9 rounded-full bg-black/[0.04] pl-8 pr-3 text-[13.5px] outline-none dark:bg-white/[0.06] focus:border-blue-500/50"
                       />
                     </div>
                   )}
@@ -1103,7 +1014,7 @@ export default function CollectionEditPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenAddModal("books")}
-                  className="inline-flex items-center gap-1.5 rounded-2xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-orange-700 active:scale-95"
+                  className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                 >
                   <Plus size={15} />
                   <span>Eser Ekle</span>
@@ -1120,7 +1031,7 @@ export default function CollectionEditPage() {
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
                       whileHover={{ y: -2, scale: 1.01 }}
-                      className="group flex items-center justify-between gap-3 rounded-2xl border-2 border-black/5 bg-black/5 p-3.5 transition-all hover:border-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:border-white/10"
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-black/5 bg-black/5 p-3.5 transition-all hover:border-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:border-white/10"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         {book.image ? (
@@ -1128,7 +1039,7 @@ export default function CollectionEditPage() {
                             <Image src={book.image} alt={book.name} fill className="object-cover" />
                           </div>
                         ) : (
-                          <div className="flex h-12 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 font-bold text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 text-xs">
+                          <div className="flex h-12 w-9 shrink-0 items-center justify-center rounded-lg bg-black/[0.04] font-semibold text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400 text-xs">
                             <BookOpen size={16} />
                           </div>
                         )}
@@ -1160,19 +1071,19 @@ export default function CollectionEditPage() {
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-3xl bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400 mb-3">
+                  <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-black/[0.04] text-neutral-400 dark:bg-white/[0.06]">
                     <BookOpen size={24} />
                   </div>
-                  <h4 className="text-sm font-bold text-neutral-800 dark:text-neutral-200">
+                  <h4 className="text-[16px] font-semibold">
                     {searchInCollection ? "Aramaya uygun eser bulunamadı" : "Henüz eser eklenmemiş"}
                   </h4>
-                  <p className="mt-1 text-xs text-neutral-400 max-w-xs">
+                  <p className="mt-1 max-w-xs text-[13.5px] text-neutral-500">
                     Koleksiyonunuzun temasına uygun edebi eserleri ekleyerek zenginleştirin.
                   </p>
                   <button
                     type="button"
                     onClick={() => handleOpenAddModal("books")}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-orange-700 active:scale-95"
+                    className="mt-4 press inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-[13.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
                   >
                     <Plus size={14} />
                     <span>İlk Eseri Ekle</span>
@@ -1189,12 +1100,12 @@ export default function CollectionEditPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6"
+              className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03] sm:p-6"
             >
               {/* Header */}
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-neutral-900 dark:text-white">
+                  <h3 className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.02em]">
                     <UserPlus size={16} className="text-neutral-500 dark:text-neutral-400" />
                     Koleksiyon Yönetim Ekibi ({1 + (collection.collaborators?.length || 0)})
                   </h3>
@@ -1223,7 +1134,7 @@ export default function CollectionEditPage() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ duration: 0.25 }}
                   whileHover={{ y: -2, scale: 1.01 }}
-                  className="flex items-center justify-between rounded-2xl border-2 border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-3.5"
+                  className="flex items-center justify-between rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-3.5"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-neutral-900 dark:bg-white font-bold text-white dark:text-neutral-900 text-xs">
@@ -1251,7 +1162,7 @@ export default function CollectionEditPage() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.25, delay: Math.min((idx + 1) * 0.03, 0.3) }}
                         whileHover={{ y: -2, scale: 1.01 }}
-                        className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black/5 bg-black/5 p-3.5 dark:border-white/5 dark:bg-white/5"
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-black/5 bg-black/5 p-3.5 dark:border-white/5 dark:bg-white/5"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           {collab.image ? (
@@ -1303,7 +1214,7 @@ export default function CollectionEditPage() {
             onClick={() => setAddModalType(null)}
           >
             <motion.div
-              className="relative w-full max-w-xl rounded-3xl border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
+              className="relative w-full min-w-0 max-w-xl overflow-hidden rounded-[28px] border border-black/10 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-neutral-950 sm:p-6"
               initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -1352,15 +1263,7 @@ export default function CollectionEditPage() {
                   }
                   value={modalSearch}
                   onChange={(e) => setModalSearch(e.target.value)}
-                  className={`w-full rounded-2xl border-2 border-black/5 bg-black/5 py-2.5 pl-10 pr-4 text-xs font-semibold outline-none transition-colors dark:border-white/10 dark:bg-black/20 ${
-                    addModalType === "routes"
-                      ? "focus:border-violet-500/50"
-                      : addModalType === "artists"
-                      ? "focus:border-blue-500/50"
-                      : addModalType === "books"
-                      ? "focus:border-orange-500/50"
-                      : "focus:border-neutral-500/50"
-                  }`}
+                  className="h-11 w-full min-w-0 rounded-[14px] bg-black/[0.04] pl-10 pr-4 text-[16px] outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:ring-4 dark:bg-white/[0.06] sm:text-[14px]"
                 />
               </div>
 
@@ -1369,19 +1272,19 @@ export default function CollectionEditPage() {
                 <div
                   className={`mb-3 flex items-center justify-between rounded-2xl p-3 text-xs ${
                     addModalType === "routes"
-                      ? "bg-violet-600/10 dark:bg-violet-500/15"
+                      ? "bg-blue-600/10 dark:bg-blue-500/15"
                       : addModalType === "artists"
                       ? "bg-blue-600/10 dark:bg-blue-500/15"
-                      : "bg-orange-600/10 dark:bg-orange-500/15"
+                      : "bg-blue-600/10 dark:bg-blue-500/15"
                   }`}
                 >
                   <span
                     className={`font-bold ${
                       addModalType === "routes"
-                        ? "text-violet-600 dark:text-violet-400"
+                        ? "text-blue-600 dark:text-blue-400"
                         : addModalType === "artists"
                         ? "text-blue-600 dark:text-blue-400"
-                        : "text-orange-600 dark:text-orange-400"
+                        : "text-blue-600 dark:text-blue-400"
                     }`}
                   >
                     {selectedItemIds.size} öğe seçildi
@@ -1400,10 +1303,10 @@ export default function CollectionEditPage() {
                       disabled={actionLoading}
                       className={`inline-flex items-center gap-1 rounded-xl px-3.5 py-1 font-bold text-white shadow-sm active:scale-95 disabled:opacity-50 ${
                         addModalType === "routes"
-                          ? "bg-violet-600 hover:bg-violet-700"
+                          ? "bg-blue-600 hover:bg-blue-700"
                           : addModalType === "artists"
                           ? "bg-blue-600 hover:bg-blue-700"
-                          : "bg-orange-600 hover:bg-orange-700"
+                          : "bg-blue-600 hover:bg-blue-700"
                       }`}
                     >
                       {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
@@ -1414,7 +1317,7 @@ export default function CollectionEditPage() {
               )}
 
               {/* Items List */}
-              <ScrollArea className="h-[340px] pr-2">
+              <ScrollArea className="h-[340px] pr-2 [&>[data-radix-scroll-area-viewport]>div]:!block">
                 {addModalType === "collaborators" ? (
                   /* Collaborator User Search Results */
                   <div className="flex flex-col gap-2">
@@ -1426,7 +1329,7 @@ export default function CollectionEditPage() {
                       collabSearchResults.map((user) => (
                         <div
                           key={user.id}
-                          className="flex items-center justify-between gap-3 rounded-2xl border-2 border-black/5 bg-black/5 p-3 dark:border-white/5 dark:bg-white/5"
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-black/5 bg-black/5 p-3 dark:border-white/5 dark:bg-white/5"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {user.image ? (
@@ -1442,7 +1345,6 @@ export default function CollectionEditPage() {
                               <h4 className="text-xs font-bold text-neutral-900 dark:text-white truncate">
                                 {user.name || "İsimsiz Kullanıcı"}
                               </h4>
-                              <p className="text-[11px] text-neutral-500 truncate">{user.email}</p>
                             </div>
                           </div>
 
@@ -1482,29 +1384,29 @@ export default function CollectionEditPage() {
 
                         const selectedClasses =
                           addModalType === "routes"
-                            ? "border-violet-500 bg-violet-500/10 dark:bg-violet-500/15"
+                            ? "border-blue-500 bg-blue-500/10 dark:bg-blue-500/15"
                             : addModalType === "artists"
                             ? "border-blue-500 bg-blue-500/10 dark:bg-blue-500/15"
-                            : "border-orange-500 bg-orange-500/10 dark:bg-orange-500/15";
+                            : "border-blue-500 bg-blue-500/10 dark:bg-blue-500/15";
 
                         const checkboxSelectedClasses =
                           addModalType === "routes"
-                            ? "border-violet-600 bg-violet-600 text-white"
+                            ? "border-blue-600 bg-blue-600 text-white"
                             : addModalType === "artists"
                             ? "border-blue-600 bg-blue-600 text-white"
-                            : "border-orange-600 bg-orange-600 text-white";
+                            : "border-blue-600 bg-blue-600 text-white";
 
                         const buttonColorClasses =
                           addModalType === "routes"
-                            ? "bg-violet-600 hover:bg-violet-700"
+                            ? "bg-blue-600 hover:bg-blue-700"
                             : addModalType === "artists"
                             ? "bg-blue-600 hover:bg-blue-700"
-                            : "bg-orange-600 hover:bg-orange-700";
+                            : "bg-blue-600 hover:bg-blue-700";
 
                         return (
                           <div
                             key={item.id}
-                            className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3 transition-all ${
+                            className={`flex items-center justify-between gap-3 rounded-2xl border p-3 transition-all ${
                               isSelected
                                 ? selectedClasses
                                 : "border-black/5 bg-black/5 hover:border-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:border-white/10"
@@ -1539,9 +1441,9 @@ export default function CollectionEditPage() {
                                 </div>
                               ) : (
                                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-black/5 dark:bg-white/10 text-neutral-600 dark:text-neutral-300">
-                                  {addModalType === "routes" && <MapPin size={15} className="text-violet-500" />}
+                                  {addModalType === "routes" && <MapPin size={15} className="text-neutral-400" />}
                                   {addModalType === "artists" && <Users size={15} className="text-blue-500" />}
-                                  {addModalType === "books" && <BookOpen size={15} className="text-orange-500" />}
+                                  {addModalType === "books" && <BookOpen size={15} className="text-neutral-400" />}
                                 </div>
                               )}
 
@@ -1647,7 +1549,7 @@ export default function CollectionEditPage() {
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder={collection.title}
-                  className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-semibold outline-none transition-colors focus:border-red-500/50 dark:border-white/10 dark:bg-black/20"
+                  className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm font-semibold outline-none transition-colors focus:border-red-500/50 dark:border-white/10 dark:bg-black/20"
                 />
               </div>
 

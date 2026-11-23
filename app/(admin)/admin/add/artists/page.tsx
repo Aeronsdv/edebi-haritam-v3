@@ -49,7 +49,7 @@ const DynamicMap = dynamic(
   { 
     ssr: false,
     loading: () => (
-      <div className="w-full h-[400px] dark:bg-white/5 bg-black/5 rounded-2xl flex items-center justify-center gap-2">
+      <div className="w-full h-[400px] dark:bg-white/[0.04] bg-black/[0.03] rounded-2xl flex items-center justify-center gap-2">
         <Loader2 className="w-5 h-5 animate-spin dark:text-neutral-400 text-neutral-500" />
         <span className="dark:text-neutral-400 text-neutral-500 text-sm">Harita yükleniyor...</span>
       </div>
@@ -319,7 +319,7 @@ export default function AddArtistPage() {
         isPublished: form.isPublished
       };
 
-      const artistRes = await fetch("/api/admin/artist/add", {
+      const artistRes = await fetch("/api/admin/artists", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(artistData),
@@ -340,7 +340,7 @@ export default function AddArtistPage() {
           artistId: form.id
         };
 
-        const markerRes = await fetch("/api/admin/markers/add", {
+        const markerRes = await fetch("/api/admin/markers", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(markerData),
@@ -404,9 +404,8 @@ export default function AddArtistPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BackButton />
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+            <h1 className="text-3xl sm:text-[34px] font-semibold flex items-center gap-2.5 dark:text-white text-neutral-900 tracking-[-0.035em]">
               Yeni Sanatçı Ekle
             </h1>
             <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
@@ -418,54 +417,54 @@ export default function AddArtistPage() {
 
       {/* Progress Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Sparkles className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Tamamlanan</div>
-              <div className="text-2xl font-semibold dark:text-white">{filledFields}/4</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{filledFields}/4</div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Images className="w-6 h-6 dark:text-green-200 text-green-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Images className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Galeri</div>
-              <div className="text-2xl font-semibold dark:text-white">{form.gallery.length}</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{form.gallery.length}</div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <MapPin className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <MapPin className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Marker</div>
-              <div className="text-2xl font-semibold dark:text-white">{form.markers.length}</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{form.markers.length}</div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <LinkIcon className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <LinkIcon className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Kaynak</div>
-              <div className="text-2xl font-semibold dark:text-white">{form.source.length}</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{form.source.length}</div>
             </div>
           </div>
         </div>
@@ -473,7 +472,7 @@ export default function AddArtistPage() {
 
       {/* Error Alert */}
       {error && (
-        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
+        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl bg-red-500/[0.08] text-red-700 dark:text-red-300">
           <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
           <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
           <button onClick={() => setError(null)} className="ml-auto">
@@ -484,17 +483,17 @@ export default function AddArtistPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Temel Bilgiler */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <User className="w-4 h-4 dark:text-blue-300 text-blue-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <User className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Temel Bilgiler</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Temel Bilgiler</h2>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" />
                 Sanatçı Adı
               </Label>
@@ -505,12 +504,12 @@ export default function AddArtistPage() {
                 value={form.name}
                 onChange={handleChange}
                 required
-                className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <Hash className="w-3.5 h-3.5" />
                 Sanatçı ID
               </Label>
@@ -522,12 +521,12 @@ export default function AddArtistPage() {
                   value={form.id}
                   onChange={handleChange}
                   required
-                  className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="flex-1 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
                 <Button
                   type="button"
                   onClick={generateIdFromName}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 active:scale-[0.97] transition-all rounded-full"
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
                   Otomatik Oluştur
@@ -538,12 +537,12 @@ export default function AddArtistPage() {
         </div>
 
         {/* Section 2: Profil Resmi */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
-              <ImageIcon className="w-4 h-4 dark:text-green-300 text-green-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <ImageIcon className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Profil Resmi</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Profil Resmi</h2>
           </div>
 
           <div className="space-y-4">
@@ -556,13 +555,13 @@ export default function AddArtistPage() {
                   setImageInput(e.target.value);
                   if (imageInputError) setImageInputError(null);
                 }}
-                className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="flex-1 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
               <Button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="!bg-blue-600 hover:!bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                className="!bg-blue-600 hover:!bg-blue-700 text-white active:scale-[0.97] transition-all rounded-full"
               >
                 {uploading ? (
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -584,7 +583,7 @@ export default function AddArtistPage() {
                     setImageInput("");
                   }
                 }}
-                className="!bg-green-600 hover:!bg-green-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                className="!bg-blue-600 hover:!bg-blue-500 text-white active:scale-[0.97] transition-all rounded-full"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Ekle
@@ -610,7 +609,7 @@ export default function AddArtistPage() {
               </p>
             )}
             {form.image && (
-              <div className="flex items-center gap-4 p-3 rounded-2xl dark:bg-white/5 bg-black/5">
+              <div className="flex items-center gap-4 p-3 rounded-2xl dark:bg-white/[0.04] bg-black/[0.03]">
                 <div className="relative h-24 w-24 rounded-xl overflow-hidden flex-shrink-0">
                   <Image
                     src={form.image}
@@ -636,14 +635,14 @@ export default function AddArtistPage() {
         </div>
 
         {/* Section 3: Galeri */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
-              <Images className="w-4 h-4 dark:text-purple-300 text-purple-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Images className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Galeri Resimleri</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Galeri Resimleri</h2>
             {form.gallery.length > 0 && (
-              <span className="ml-2 h-5 px-2 text-xs rounded-full dark:bg-purple-500/20 bg-purple-100 dark:text-purple-400 text-purple-600 flex items-center justify-center">
+              <span className="ml-2 h-5 px-2 text-xs rounded-full bg-black/[0.06] text-neutral-600 dark:bg-white/[0.1] dark:text-neutral-300 flex items-center justify-center">
                 {form.gallery.length}
               </span>
             )}
@@ -659,13 +658,13 @@ export default function AddArtistPage() {
                   setGalleryInput(e.target.value);
                   if (galleryInputError) setGalleryInputError(null);
                 }}
-                className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="flex-1 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
               <Button
                 type="button"
                 onClick={() => galleryFileInputRef.current?.click()}
                 disabled={uploading}
-                className="!bg-blue-600 hover:!bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                className="!bg-blue-600 hover:!bg-blue-700 text-white active:scale-[0.97] transition-all rounded-full"
               >
                 {uploading ? (
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -677,7 +676,7 @@ export default function AddArtistPage() {
               <Button
                 type="button"
                 onClick={handleAddGalleryItem}
-                className="!bg-green-600 hover:!bg-green-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                className="!bg-blue-600 hover:!bg-blue-500 text-white active:scale-[0.97] transition-all rounded-full"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Ekle
@@ -701,7 +700,7 @@ export default function AddArtistPage() {
             {form.gallery.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {form.gallery.map((item, index) => (
-                  <div key={index} className="relative group rounded-2xl overflow-hidden border-2 dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5">
+                  <div key={index} className="relative group rounded-2xl overflow-hidden border dark:border-white/5 border-black/5 dark:bg-white/[0.04] bg-black/[0.03]">
                     {item.startsWith('/') || item.startsWith('http') ? (
                       <div className="relative h-40 w-full">
                         <Image
@@ -741,12 +740,12 @@ export default function AddArtistPage() {
         </div>
 
         {/* Section 4: İçerikler */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 space-y-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6 space-y-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
-              <FileText className="w-4 h-4 dark:text-amber-300 text-amber-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <FileText className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">İçerikler</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">İçerikler</h2>
           </div>
 
           <AdminAiEnrichBar
@@ -764,7 +763,7 @@ export default function AddArtistPage() {
           <div className="space-y-5 pt-2">
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   Edebi İçerik (Türkçe)
                 </Label>
                 <AiFieldButton
@@ -791,7 +790,7 @@ export default function AddArtistPage() {
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   Edebi İçerik (İngilizce)
                 </Label>
                 <AiFieldButton
@@ -817,7 +816,7 @@ export default function AddArtistPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 Biyografi (Türkçe)
               </Label>
               <div data-color-mode="auto">
@@ -832,7 +831,7 @@ export default function AddArtistPage() {
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   Biyografi (İngilizce)
                 </Label>
                 <AiFieldButton
@@ -860,14 +859,14 @@ export default function AddArtistPage() {
         </div>
 
         {/* Section 5: Kaynaklar */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">
-              <LinkIcon className="w-4 h-4 dark:text-cyan-300 text-cyan-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <LinkIcon className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Kaynaklar</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Kaynaklar</h2>
             {form.source.length > 0 && (
-              <span className="ml-2 h-5 px-2 text-xs rounded-full dark:bg-cyan-500/20 bg-cyan-100 dark:text-cyan-400 text-cyan-600 flex items-center justify-center">
+              <span className="ml-2 h-5 px-2 text-xs rounded-full dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600 flex items-center justify-center">
                 {form.source.length}
               </span>
             )}
@@ -880,19 +879,19 @@ export default function AddArtistPage() {
                 placeholder="Kaynak URL / Adı"
                 value={sourceInput.source}
                 onChange={(e) => setSourceInput({ ...sourceInput, source: e.target.value })}
-                className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="flex-1 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
               <Input
                 type="text"
                 placeholder="Kaynak Açıklaması"
                 value={sourceInput.source_des}
                 onChange={(e) => setSourceInput({ ...sourceInput, source_des: e.target.value })}
-                className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="flex-1 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
               <Button
                 type="button"
                 onClick={handleAddSourceItem}
-                className="bg-green-600 hover:bg-green-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                className="bg-blue-600 hover:bg-blue-500 text-white active:scale-[0.97] transition-all rounded-full"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Ekle
@@ -933,12 +932,12 @@ export default function AddArtistPage() {
         </div>
 
         {/* Section 6: Marker'lar */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center">
-              <MapPin className="w-4 h-4 dark:text-rose-300 text-rose-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <MapPin className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Harita Marker&apos;ları</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Harita Marker&apos;ları</h2>
             {form.markers.length > 0 && (
               <span className="ml-2 h-5 px-2 text-xs rounded-full dark:bg-rose-500/20 bg-rose-100 dark:text-rose-400 text-rose-600 flex items-center justify-center">
                 {form.markers.length}
@@ -955,7 +954,7 @@ export default function AddArtistPage() {
                   placeholder="Otomatik oluşturulacak..."
                   value={markerInput.title || currentMarkerTitle}
                   onChange={(e) => setMarkerInput({ ...markerInput, title: e.target.value })}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
               </div>
               <div className="space-y-2">
@@ -965,12 +964,12 @@ export default function AddArtistPage() {
                   placeholder="Otomatik oluşturulacak..."
                   value={markerInput.description || currentMarkerDescription}
                   onChange={(e) => setMarkerInput({ ...markerInput, description: e.target.value })}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
               </div>
             </div>
 
-            <div className="w-full h-[400px] rounded-2xl overflow-hidden border-2 dark:border-white/10 border-black/10">
+            <div className="w-full h-[400px] rounded-2xl overflow-hidden border dark:border-white/10 border-black/10">
               <DynamicMap
                 markers={form.markers}
                 selectedLocation={selectedLocation}
@@ -982,19 +981,19 @@ export default function AddArtistPage() {
               <select
                 value={markerInput.category}
                 onChange={(e) => setMarkerInput({ ...markerInput, category: e.target.value as MarkerCategory })}
-                className="flex-1 h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none transition-all"
+                className="flex-1 h-10 rounded-xl bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 border dark:text-white text-neutral-900 px-3 text-sm focus:ring-2 focus:ring-blue-500/40 outline-none transition-all"
               >
-                <option className="dark:bg-neutral-900 bg-white" value={MarkerCategory.LIVING_PLACE}>Yaşadığı Yer</option>
-                <option className="dark:bg-neutral-900 bg-white" value={MarkerCategory.BURIAL_PLACE}>Mezar Yeri</option>
-                <option className="dark:bg-neutral-900 bg-white" value={MarkerCategory.WORKING_PLACE}>Çalıştığı Yer</option>
-                <option className="dark:bg-neutral-900 bg-white" value={MarkerCategory.EDUCATION_RECEIVED}>Eğitim Aldığı Yer</option>
-                <option className="dark:bg-neutral-900 bg-white" value={MarkerCategory.EDUCATION_GIVEN}>Eğitim Verdiği Yer</option>
+                <option value={MarkerCategory.LIVING_PLACE}>Yaşadığı Yer</option>
+                <option value={MarkerCategory.BURIAL_PLACE}>Mezar Yeri</option>
+                <option value={MarkerCategory.WORKING_PLACE}>Çalıştığı Yer</option>
+                <option value={MarkerCategory.EDUCATION_RECEIVED}>Eğitim Aldığı Yer</option>
+                <option value={MarkerCategory.EDUCATION_GIVEN}>Eğitim Verdiği Yer</option>
               </select>
               <Button
                 type="button"
                 onClick={handleAddMarkerItem}
                 disabled={!selectedLocation}
-                className="bg-green-600 hover:bg-green-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl disabled:opacity-40"
+                className="bg-blue-600 hover:bg-blue-500 text-white active:scale-[0.97] transition-all rounded-full disabled:opacity-40"
               >
                 <MapPin className="w-4 h-4 mr-2" />
                 Marker Ekle
@@ -1003,9 +1002,9 @@ export default function AddArtistPage() {
 
             {/* Marker Önizleme */}
             {form.name && selectedLocation && (
-              <div className="p-4 rounded-2xl dark:bg-blue-500/10 bg-blue-50 border-2 dark:border-blue-500/20 border-blue-200">
+              <div className="p-4 rounded-2xl dark:bg-blue-500/10 bg-blue-50 border dark:border-blue-500/20 border-blue-200">
                 <div className="flex items-center gap-2 mb-2">
-                  <Eye className="w-4 h-4 dark:text-blue-400 text-blue-600" />
+                  <Eye className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
                   <span className="text-sm font-medium dark:text-blue-300 text-blue-700">Marker Önizlemesi</span>
                 </div>
                 <div className="text-sm">
@@ -1034,7 +1033,7 @@ export default function AddArtistPage() {
                     className="flex items-center gap-3 p-3 rounded-2xl dark:bg-white/5 bg-black/5 dark:hover:bg-white/[0.07] hover:bg-black/[0.07] transition-all"
                   >
                     <div className="w-10 h-10 rounded-xl dark:bg-rose-500/10 bg-rose-50 flex items-center justify-center flex-shrink-0">
-                      <MapPin className="w-5 h-5 dark:text-rose-400 text-rose-600" />
+                      <MapPin className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium dark:text-white text-neutral-900">{item.title}</p>
@@ -1069,7 +1068,7 @@ export default function AddArtistPage() {
         </div>
 
         {/* Section 7: Yayınlama & Gönder */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="sticky bottom-[8.75rem] lg:bottom-4 z-30 rounded-[22px] border border-black/[0.08] bg-white/85 backdrop-blur-xl backdrop-saturate-150 shadow-[0_18px_50px_-20px_rgb(0_0_0/0.35)] dark:border-white/10 dark:bg-neutral-900/85 p-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <button
@@ -1103,7 +1102,7 @@ export default function AddArtistPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl px-8 py-3 text-base"
+              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-medium active:scale-[0.98] transition-all rounded-full px-7 h-11 text-[15px] shadow-[0_8px_24px_-8px_rgb(69_82_230/0.6)]"
             >
               {loading ? (
                 <>

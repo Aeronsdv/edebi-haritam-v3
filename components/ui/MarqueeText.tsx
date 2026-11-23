@@ -71,8 +71,7 @@ export function MarqueeText({
       <span
         ref={measureRef}
         aria-hidden="true"
-        className={`absolute opacity-0 pointer-events-none whitespace-nowrap ${className}`}
-        style={{ top: -9999, left: -9999, visibility: "hidden" }}
+        className={`pointer-events-none invisible absolute -left-[9999px] -top-[9999px] whitespace-nowrap opacity-0 ${className}`}
       >
         {children}
       </span>

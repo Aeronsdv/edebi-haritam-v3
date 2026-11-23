@@ -80,7 +80,7 @@ export default function CommunityLibraryPage() {
   if (status === "loading") {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+        <div className="size-7 animate-spin rounded-full border-[3px] border-neutral-300 border-t-neutral-900 dark:border-neutral-700 dark:border-t-white"></div>
       </div>
     );
   }
@@ -98,11 +98,11 @@ export default function CommunityLibraryPage() {
 
   return (
     <div className="pb-24">
-      <section className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
+      <section className="flex mx-auto items-start justify-between max-w-[83rem] min-h-[40vh] px-6 max-sm:pl-5 max-sm:pr-5">
         <div className="flex flex-col lg:flex-row relative gap-6 w-full">
           {/* Sol Sidebar (Desktop) */}
           <div className="hidden lg:block lg:w-80 lg:shrink-0">
-            <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+            <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
               <CommunityLeftSidebar />
             </StickyBox>
           </div>
@@ -112,11 +112,11 @@ export default function CommunityLibraryPage() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex w-full items-center justify-between rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-bold dark:border-white/5 dark:bg-white/5"
+              className="flex h-12 w-full items-center justify-between rounded-[16px] px-4 text-[15px] font-medium border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]"
             >
               <span className="flex items-center gap-2">
-                <LibraryBig size={18} className="text-blue-500" />
-                Topluluk Kütüphanesi
+                <LibraryBig size={18} className="text-blue-600 dark:text-blue-400" />
+                Topluluk menüsü
               </span>
               <ChevronDown size={16} className={`transition-transform duration-200 ${mobileMenuOpen ? "rotate-180" : ""}`} />
             </button>
@@ -142,7 +142,7 @@ export default function CommunityLibraryPage() {
 
           {/* Sağ Sidebar (Desktop) */}
           <div className="hidden lg:block lg:w-80 lg:shrink-0">
-            <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+            <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
               <CommunityLibrarySidebar works={works} loading={loading} />
             </StickyBox>
           </div>

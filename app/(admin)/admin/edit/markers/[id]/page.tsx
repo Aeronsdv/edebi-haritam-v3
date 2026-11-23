@@ -263,9 +263,8 @@ export default function EditMarkerPage() {
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <BackButton />
                     <div>
-                        <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+                        <h1 className="text-3xl sm:text-[34px] font-semibold flex items-center gap-2.5 dark:text-white text-neutral-900 tracking-[-0.035em]">
                             {formData.title
                                 ? `${formData.title} Düzenleniyor`
                                 : "Marker Düzenleniyor"}
@@ -279,34 +278,34 @@ export default function EditMarkerPage() {
 
             {/* Progress Stats */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+                <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
                     <div
-                        className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100"
+                        className="hidden"
                         aria-hidden
                     />
                     <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <Sparkles className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+                        <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                            <Sparkles className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
                         </div>
                         <div>
                             <div className="text-sm dark:text-neutral-400 text-neutral-500">
                                 Tamamlanan
                             </div>
-                            <div className="text-2xl font-semibold dark:text-white">
+                            <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">
                                 {filledFields}/4
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+                <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
                     <div
-                        className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100"
+                        className="hidden"
                         aria-hidden
                     />
                     <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <Tag className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+                        <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                            <Tag className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
                         </div>
                         <div>
                             <div className="text-sm dark:text-neutral-400 text-neutral-500">
@@ -319,14 +318,14 @@ export default function EditMarkerPage() {
                     </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+                <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
                     <div
-                        className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100"
+                        className="hidden"
                         aria-hidden
                     />
                     <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <Navigation className="w-6 h-6 dark:text-green-200 text-green-700" />
+                        <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                            <Navigation className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
                         </div>
                         <div>
                             <div className="text-sm dark:text-neutral-400 text-neutral-500">
@@ -339,14 +338,14 @@ export default function EditMarkerPage() {
                     </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
+                <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
                     <div
-                        className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100"
+                        className="hidden"
                         aria-hidden
                     />
                     <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                            <User className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+                        <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                            <User className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
                         </div>
                         <div>
                             <div className="text-sm dark:text-neutral-400 text-neutral-500">
@@ -364,7 +363,7 @@ export default function EditMarkerPage() {
             {error && (
                 <div
                     ref={errorRef}
-                    className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200"
+                    className="flex items-center gap-3 p-4 rounded-2xl bg-red-500/[0.08] text-red-700 dark:text-red-300"
                 >
                     <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
                     <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
@@ -376,19 +375,19 @@ export default function EditMarkerPage() {
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Section 1: Temel Bilgiler */}
-                <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+                <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
                     <div className="flex items-center gap-2 mb-6">
-                        <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-                            <Hash className="w-4 h-4 dark:text-blue-300 text-blue-600" />
+                        <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                            <Hash className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
                         </div>
-                        <h2 className="text-lg font-semibold dark:text-white text-neutral-900">
+                        <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">
                             Temel Bilgiler
                         </h2>
                     </div>
 
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                            <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                                 <MapPin className="w-3.5 h-3.5" />
                                 Başlık *
                             </Label>
@@ -399,12 +398,12 @@ export default function EditMarkerPage() {
                                 value={formData.title}
                                 onChange={handleInputChange}
                                 required
-                                className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                                className="h-10 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-[14px] text-neutral-900 outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                            <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                                 <FileText className="w-3.5 h-3.5" />
                                 Açıklama *
                             </Label>
@@ -414,14 +413,14 @@ export default function EditMarkerPage() {
                                 required
                                 value={formData.description}
                                 onChange={handleInputChange}
-                                className="flex w-full rounded-xl px-3 py-2 text-sm dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all resize-none"
+                                className="w-full rounded-xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-[14px] text-neutral-900 outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04] dark:text-white resize-none"
                                 placeholder="Marker hakkında kısa bir açıklama yazın..."
                             />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                                     <Tag className="w-3.5 h-3.5" />
                                     Kategori *
                                 </Label>
@@ -430,13 +429,13 @@ export default function EditMarkerPage() {
                                     required
                                     value={formData.category}
                                     onChange={handleInputChange}
-                                    className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                                    className="h-10 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-[14px] text-neutral-900 outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
                                 >
                                     {Object.entries(categoryLabels).map(([value, label]) => (
                                         <option
                                             key={value}
                                             value={value}
-                                            className="dark:bg-neutral-900 bg-white"
+                                           
                                         >
                                             {label}
                                         </option>
@@ -445,7 +444,7 @@ export default function EditMarkerPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                                     <User className="w-3.5 h-3.5" />
                                     Sanatçı (Opsiyonel)
                                 </Label>
@@ -454,9 +453,9 @@ export default function EditMarkerPage() {
                                     value={formData.artistId}
                                     onChange={handleInputChange}
                                     disabled={loadingArtists}
-                                    className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all disabled:opacity-50"
+                                    className="h-10 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-[14px] text-neutral-900 outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
                                 >
-                                    <option value="" className="dark:bg-neutral-900 bg-white">
+                                    <option value="">
                                         {loadingArtists
                                             ? "Yükleniyor..."
                                             : "Sanatçı seçin (opsiyonel)"}
@@ -465,7 +464,7 @@ export default function EditMarkerPage() {
                                         <option
                                             key={artist.id}
                                             value={artist.id}
-                                            className="dark:bg-neutral-900 bg-white"
+                                           
                                         >
                                             {artist.name}
                                         </option>
@@ -477,12 +476,12 @@ export default function EditMarkerPage() {
                 </div>
 
                 {/* Section 2: Görsel */}
-                <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+                <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
                     <div className="flex items-center gap-2 mb-6">
-                        <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
-                            <ImageIcon className="w-4 h-4 dark:text-green-300 text-green-600" />
+                        <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                            <ImageIcon className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
                         </div>
-                        <h2 className="text-lg font-semibold dark:text-white text-neutral-900">
+                        <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">
                             Görsel
                         </h2>
                         <span className="ml-1 text-xs dark:text-neutral-500 text-neutral-400">
@@ -491,7 +490,7 @@ export default function EditMarkerPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                        <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                             <ImageIcon className="w-3.5 h-3.5" />
                             Resim URL
                         </Label>
@@ -501,12 +500,12 @@ export default function EditMarkerPage() {
                             placeholder="https://example.com/image.jpg"
                             value={formData.image}
                             onChange={handleInputChange}
-                            className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                            className="h-10 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-[14px] text-neutral-900 outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
                         />
                         {formData.image && (
                             <div className="flex items-center gap-3 p-3 rounded-2xl dark:bg-white/5 bg-black/5 mt-2">
-                                <div className="w-8 h-8 rounded-lg dark:bg-green-500/10 bg-green-50 flex items-center justify-center flex-shrink-0">
-                                    <ImageIcon className="w-4 h-4 dark:text-green-400 text-green-600" />
+                                <div className="w-8 h-8 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center flex-shrink-0">
+                                    <ImageIcon className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
                                 </div>
                                 <p className="text-sm dark:text-neutral-300 text-neutral-700 truncate flex-1">
                                     {formData.image}
@@ -526,18 +525,18 @@ export default function EditMarkerPage() {
                 </div>
 
                 {/* Section 3: Konum Seçimi */}
-                <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+                <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
                     <div className="flex items-center gap-2 mb-6">
-                        <div className="w-8 h-8 rounded-lg bg-rose-500/20 flex items-center justify-center">
-                            <MapPin className="w-4 h-4 dark:text-rose-300 text-rose-600" />
+                        <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                            <MapPin className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
                         </div>
-                        <h2 className="text-lg font-semibold dark:text-white text-neutral-900">
+                        <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">
                             Konum Seçimi
                         </h2>
                     </div>
 
                     <div className="space-y-4">
-                        <div className="w-full h-[400px] rounded-2xl overflow-hidden border-2 dark:border-white/10 border-black/10">
+                        <div className="w-full h-[400px] rounded-2xl overflow-hidden border dark:border-white/10 border-black/10">
                             <DynamicMap
                                 selectedLocation={selectedLocation}
                                 onLocationSelect={handleLocationSelect}
@@ -564,7 +563,7 @@ export default function EditMarkerPage() {
                                     required
                                     value={formData.lat}
                                     onChange={handleInputChange}
-                                    className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl"
+                                    className="h-10 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-[14px] text-neutral-900 outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -578,16 +577,16 @@ export default function EditMarkerPage() {
                                     required
                                     value={formData.lng}
                                     onChange={handleInputChange}
-                                    className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl"
+                                    className="h-10 w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-[14px] text-neutral-900 outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
                                 />
                             </div>
                         </div>
 
                         {/* Coordinate Preview */}
                         {selectedLocation && (
-                            <div className="p-4 rounded-2xl dark:bg-blue-500/10 bg-blue-50 border-2 dark:border-blue-500/20 border-blue-200">
+                            <div className="p-4 rounded-2xl dark:bg-blue-500/10 bg-blue-50 border dark:border-blue-500/20 border-blue-200">
                                 <div className="flex items-center gap-2 mb-2">
-                                    <Eye className="w-4 h-4 dark:text-blue-400 text-blue-600" />
+                                    <Eye className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
                                     <span className="text-sm font-medium dark:text-blue-300 text-blue-700">
                                         Mevcut Konum
                                     </span>
@@ -613,11 +612,11 @@ export default function EditMarkerPage() {
                 </div>
 
                 {/* Section 4: İşlem Butonları */}
-                <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+                <div className="sticky bottom-[8.75rem] lg:bottom-4 z-30 rounded-[22px] border border-black/[0.08] bg-white/85 backdrop-blur-xl backdrop-saturate-150 shadow-[0_18px_50px_-20px_rgb(0_0_0/0.35)] dark:border-white/10 dark:bg-neutral-900/85 p-4 sm:px-6">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-xl dark:bg-blue-500/10 bg-blue-50 flex items-center justify-center">
-                                <MapPin className="w-5 h-5 dark:text-blue-400 text-blue-600" />
+                                <MapPin className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
                             </div>
                             <div>
                                 <p className="text-sm font-medium dark:text-white text-neutral-900">
@@ -633,14 +632,14 @@ export default function EditMarkerPage() {
                             <Button
                                 type="button"
                                 onClick={() => router.back()}
-                                className="flex-1 sm:flex-none dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl px-6"
+                                className="flex-1 sm:flex-none dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 active:scale-95 transition-all rounded-full px-6"
                             >
                                 İptal
                             </Button>
                             <Button
                                 type="submit"
                                 disabled={loading}
-                                className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl px-8 py-3 text-base"
+                                className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-500 text-white font-medium active:scale-[0.98] transition-all rounded-full px-7 h-11 text-[15px] shadow-[0_8px_24px_-8px_rgb(69_82_230/0.6)]"
                             >
                                 {loading ? (
                                     <>

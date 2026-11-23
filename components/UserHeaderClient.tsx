@@ -15,6 +15,7 @@ import { Calendar, Edit, MapPin, BookOpen, Users, Award, Code, Palette, Bug, Gra
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getClubLevel, getPersonalRank } from '@/lib/club-ranks';
+import { objectY } from '@/lib/tw';
 
 // Helper function to convert hex color to rgba for glassmorphism
 function hexToRgba(hex: string, alpha: number) {
@@ -63,7 +64,7 @@ function UserBadge({ userBadge }: { userBadge: any }) {
     <Tooltip>
       <TooltipTrigger asChild>
         <div
-          className={`inline-flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium ${badge.color} ${badge.textColor} cursor-help transition-all duration-200 hover:scale-105 hover:shadow-lg`}
+          className={`inline-flex h-7 cursor-help items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium ${badge.color} ${badge.textColor}`}
         >
           <IconComponent className="w-3 h-3 mr-1" />
           <span>{badge.name}</span>
@@ -142,243 +143,108 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
     setFollowerCount(user._count?.followers || 0);
   }, [user._count?.followers]);
 
+  const statBtn = 'press flex flex-col items-center justify-center rounded-[20px] border border-black/[0.06] bg-white px-3 py-4 text-center transition-colors hover:border-black/[0.12] dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-white/[0.14]';
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 mb-8">
-      {/* LEFT COLUMN: Profile Info Card */}
-      <div className="lg:col-span-5 flex flex-col">
-        <Card 
-          className="overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-md border-2 dark:border-white/5 border-black/5 rounded-3xl relative h-full"
-          style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-        >
+    <div className="mb-10">
+      {/* Kapak */}
+      <div className="relative h-40 overflow-hidden rounded-[28px] bg-gradient-to-br from-neutral-200 to-neutral-300 dark:from-white/[0.08] dark:to-white/[0.02] sm:h-56">
+        {user.banner && (
+          <Image src={user.banner} alt="" fill priority sizes="(max-width: 1280px) 100vw, 1280px" className={`object-cover ${objectY(user.bannerPosition)}`} />
+        )}
+      </div>
 
-          {/* Banner Section */}
-          <div className="relative h-40 sm:h-48 w-full bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-500">
-            {user.banner ? (
-              <Image
-                src={user.banner}
-                alt="Kapak fotoğrafı"
-                fill
-                className="object-cover"
-                style={{ objectPosition: `center ${user.bannerPosition ?? 50}%` }}
-                priority
-              />
-            ) : (
-              <>
-                <div className="absolute inset-0 opacity-20">
-                  <div className="w-full h-full" style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M0 0h40v40H0V0zm40 40h40v40H40V40z' fill-opacity='0.15'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-                  }}></div>
-                </div>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <h2 className="text-4xl md:text-5xl font-black text-white/20 tracking-widest uppercase">
-                    EDEBİ HARİTAM
-                  </h2>
-                </div>
-              </>
-            )}
-
-            {/* Profile Picture Overlay - Centered exactly on the bottom edge */}
-            <div className="absolute -bottom-16 md:-bottom-20 left-1/2 transform -translate-x-1/2 z-30">
-              <div className="relative group">
-                <div className="relative w-32 h-32 md:w-36 md:h-36 rounded-full overflow-hidden dark:bg-white/5 bg-black/5 border-4 dark:border-white/5 border-black/5 shadow-2xl backdrop-blur-md">
-                  {user.image ? (
-                    <Image
-                      src={user.image}
-                      alt={user.name || 'Kullanıcı'}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-white/90 bg-gradient-to-br from-blue-500/80 to-purple-500/80">
-                      <Users className="w-16 h-16 md:w-20 md:h-20" />
-                    </div>
-                  )}
-                </div>
-
-                {/* Crown Badge */}
-                {user.isAdmin && (
-                  <div className="absolute -top-1 -right-0 w-8 h-8 md:w-10 md:h-10 z-40 drop-shadow-lg">
-                    <Crown className="w-full h-full text-yellow-500 fill-yellow-500" />
-                  </div>
-                )}
-              </div>
+      {/* Kimlik */}
+      <div className="flex flex-col gap-5 px-2 sm:flex-row sm:items-end sm:justify-between sm:px-6">
+        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:text-left">
+          <div className="relative -mt-14 shrink-0 sm:-mt-16">
+            <div className="relative size-28 overflow-hidden rounded-full bg-neutral-200 ring-[5px] ring-white dark:bg-neutral-800 dark:ring-neutral-950 sm:size-32">
+              {user.image ? (
+                <Image src={user.image} alt={user.name || 'Kullanıcı'} fill sizes="128px" className="object-cover" />
+              ) : (
+                <span className="flex size-full items-center justify-center text-[44px] font-semibold text-neutral-500">{(user.name || '?').charAt(0).toUpperCase()}</span>
+              )}
             </div>
+            <span className="absolute -bottom-1 right-1 flex h-8 min-w-8 items-center justify-center rounded-full border-[3px] border-white bg-neutral-900 px-1.5 text-[13px] font-semibold tabular-nums text-white dark:border-neutral-950 dark:bg-white dark:text-neutral-900" title="Seviye">
+              {userLevel}
+            </span>
           </div>
-
-          <CardContent className="px-6 md:px-8 pb-8 relative z-10 pt-20 md:pt-24 flex flex-col items-center text-center">
-
-            {/* User Name & Verification */}
-            <div className="flex items-center flex-wrap justify-center gap-2 mb-1 w-full">
-              <h1 className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 tracking-tight">{user.name || 'İsimsiz Kullanıcı'}</h1>
-              {user.verified && (
-                <BadgeCheck size={28} className="text-white fill-blue-500 flex-shrink-0" />
+          <div className="min-w-0 pb-1">
+            <h1 className="flex flex-wrap items-center justify-center gap-1.5 text-3xl font-semibold tracking-[-0.035em] sm:justify-start sm:text-[34px]">
+              {user.name || 'İsimsiz okur'}
+              {user.verified && <BadgeCheck className="size-7 shrink-0 fill-blue-600 text-white dark:fill-blue-400 dark:text-neutral-950" />}
+              {user.isAdmin && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[12px] font-medium tracking-normal text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
+                  <Crown className="size-3.5" /> Yönetici
+                </span>
               )}
-            </div>
-
-            {/* Join Date */}
-            <div className="flex items-center text-sm dark:text-neutral-400 text-neutral-500 mb-4 font-medium justify-center w-full">
-              <Calendar className="w-4 h-4 mr-1 opacity-70" />
-              <span>
-                {new Date(user.createdAt).toLocaleDateString('tr-TR', {
-                  month: 'long',
-                  year: 'numeric'
-                })} tarihinde katıldı
-              </span>
-            </div>
-
-            {/* Badges / Level */}
-            <div className="flex flex-wrap items-center justify-center gap-2 mb-4 w-full">
-              {userStats && (
-                <Badge className="dark:bg-white bg-neutral-800 dark:text-black text-white hover:bg-neutral-700 dark:hover:bg-neutral-200 px-3 py-1">
-                  <Award className="w-4 h-4 mr-1" />
-                  <span className="font-medium text-sm">Seviye {userLevel}</span>
-                </Badge>
-              )}
-              {user.userBadges?.map((userBadge: any) => (
-                <UserBadge key={userBadge.id} userBadge={userBadge} />
-              ))}
-            </div>
-
-            {/* Club Badges */}
-            {user.clubMemberships && user.clubMemberships.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-2 mb-4 w-full">
-                {user.clubMemberships.slice(0, 3).map((membership: any) => {
-                  const clubLevel = getClubLevel(membership.club.points);
+            </h1>
+            <p className="mt-1 flex items-center justify-center gap-1.5 text-[14px] text-neutral-500 sm:justify-start">
+              <Calendar className="size-4" />
+              {new Date(user.createdAt).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}&apos;den beri üye · Seviye {userLevel}
+            </p>
+            {(user.userBadges?.length > 0 || user.clubMemberships?.length > 0) && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
+                {user.userBadges?.map((userBadge: any) => <UserBadge key={userBadge.id} userBadge={userBadge} />)}
+                {user.clubMemberships?.slice(0, 3).map((membership: any) => {
                   const personalRank = getPersonalRank(membership.points);
-                  const roleLabel =
-                    membership.role === "PRESIDENT"
-                      ? "Başkan"
-                      : membership.role === "VICE_PRESIDENT"
-                      ? "Başkan Yrd."
-                      : membership.role === "MODERATOR"
-                      ? "Moderatör"
-                      : "Üye";
-
                   return (
-                    <Tooltip key={membership.id}>
-                      <TooltipTrigger asChild>
-                        <Link
-                          href={`/topluluk/kuluplerim/yonet/${membership.club.id}`}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold dark:bg-white/5 bg-black/5 transition-all duration-200 hover:scale-105 ${personalRank.borderColor} bg-gradient-to-r ${personalRank.bgGradient} ${personalRank.textColor}`}
-                        >
-                          {membership.club.logo ? (
-                            <img src={membership.club.logo} alt="" className="w-3.5 h-3.5 rounded-full object-cover" />
-                          ) : (
-                            <Shield className="w-3 h-3" />
-                          )}
-                          <span className="font-semibold text-neutral-800 dark:text-neutral-200">{membership.club.name}</span>
-                          <span className="opacity-40">•</span>
-                          <span>{personalRank.name}</span>
-                        </Link>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" className="max-w-xs text-center space-y-1">
-                        <div className="font-bold">{membership.club.name}</div>
-                        <div className="text-xs text-neutral-400">
-                          Kulüp Seviyesi: <span className="text-white font-bold">{clubLevel.clubLevelName}</span> ({membership.club.points} Puan)
-                        </div>
-                        <div className="text-xs text-neutral-400">
-                          Kişisel Rütbe: <span className="text-amber-400 font-bold">{personalRank.name}</span> ({membership.points} Katkı Puanı)
-                        </div>
-                        <div className="text-[11px] text-neutral-400">Rol: {roleLabel}</div>
-                      </TooltipContent>
-                    </Tooltip>
+                    <Link
+                      key={membership.id}
+                      href={`/topluluk/kuluplerim/yonet/${membership.club.id}`}
+                      title={`${membership.club.name} · ${personalRank.name}`}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-full bg-black/[0.05] pl-1 pr-2.5 text-[12.5px] font-medium text-neutral-700 hover:bg-black/[0.08] dark:bg-white/[0.08] dark:text-neutral-300"
+                    >
+                      {membership.club.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={membership.club.logo} alt="" className="size-5 rounded-full object-cover" />
+                      ) : (
+                        <Shield className="ml-1 size-3.5" />
+                      )}
+                      {membership.club.name}
+                      <span className="text-neutral-400">· {personalRank.name}</span>
+                    </Link>
                   );
                 })}
-
-                {user.clubMemberships.length > 3 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllClubsModal(true)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-600 dark:text-neutral-400 transition-colors"
-                  >
-                    <span>+{user.clubMemberships.length - 3} Kulüp</span>
+                {user.clubMemberships?.length > 3 && (
+                  <button type="button" onClick={() => setShowAllClubsModal(true)} className="inline-flex h-7 items-center rounded-full bg-black/[0.05] px-2.5 text-[12.5px] font-medium text-neutral-600 hover:bg-black/[0.08] dark:bg-white/[0.08] dark:text-neutral-300">
+                    +{user.clubMemberships.length - 3} kulüp
                   </button>
                 )}
               </div>
             )}
+          </div>
+        </div>
 
-            {/* Follow / Edit Button */}
-            <div className="w-full mb-8 flex justify-center">
-              {isOwnProfile ? (
-                <Link href={`/kullanicilar/${user.id}/duzenle`} className="w-full sm:w-auto">
-                  <Button 
-                    className="w-full sm:w-auto dark:bg-white/5 bg-black/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-900 dark:text-white rounded-xl font-semibold px-6 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
-                    style={user.buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)', borderColor: 'transparent' } : undefined}
-                  >
-                    <Edit className="w-4 h-4 mr-2" />
-                    Profili Düzenle
-                  </Button>
-                </Link>
-              ) : (
-                <div className="w-full sm:w-auto">
-                  <FollowButton 
-                    userId={user.id} 
-                    initialFollowerCount={followerCount} 
-                    buttonColor={user.buttonColor} 
-                    onFollowerCountChange={(count) => setFollowerCount(count)}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Bio */}
-            <div className="w-full text-center lg:text-left mt-auto">
-              <h3 className="text-sm font-bold tracking-widest uppercase dark:text-white mb-2">Hakkımda</h3>
-              {user.bio ? (
-                <div className="dark:text-neutral-400 text-neutral-500 leading-relaxed text-sm format-md">
-                  <ReactMarkdown
-                    components={{
-                      p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
-                      strong: ({ children }) => <strong className="font-semibold dark:text-white text-neutral-900">{children}</strong>,
-                      em: ({ children }) => <em className="italic">{children}</em>,
-                      a: ({ children, href }) => <a href={href} className="text-blue-500 hover:text-blue-400 underline transition-colors">{children}</a>,
-                      ul: ({ children }) => <ul className="list-disc list-inside mb-3 space-y-1">{children}</ul>,
-                      ol: ({ children }) => <ol className="list-decimal list-inside mb-3 space-y-1">{children}</ol>,
-                      li: ({ children }) => <li>{children}</li>,
-                    }}
-                  >
-                    {user.bio}
-                  </ReactMarkdown>
-                </div>
-              ) : (
-                <p className="dark:text-neutral-500 text-neutral-400 text-sm italic">Bu kullanıcı henüz bir biyografi eklememiş.</p>
-              )}
-            </div>
-
-          </CardContent>
-        </Card>
+        <div className="flex shrink-0 justify-center pb-1">
+          {isOwnProfile ? (
+            <Link
+              href={`/kullanicilar/${user.id}/duzenle`}
+              className="press inline-flex h-10 items-center gap-2 rounded-full bg-black/[0.05] px-5 text-[14px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08]"
+              style={user.buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
+            >
+              <Edit className="size-4" /> Profili düzenle
+            </Link>
+          ) : (
+            <FollowButton userId={user.id} initialFollowerCount={followerCount} buttonColor={user.buttonColor} onFollowerCountChange={(count) => setFollowerCount(count)} />
+          )}
+        </div>
       </div>
 
-      {/* RIGHT COLUMN: Stats & Comments */}
-      <div className="lg:col-span-7 flex flex-col space-y-4 lg:space-y-6">
-
-        {/* Modern Stats Grid (Individual Mini Cards) */}
-        <div className="relative grid grid-cols-3 gap-4">
-          <div 
-            className="dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm transition-all duration-300"
-            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-          >
-            <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{totalContributions}</div>
-            <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Katkı</div>
-          </div>
-          
-          <button 
-            onClick={() => handleToggleDropdown('followers')}
-            className="group/btn relative dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex flex-col items-center justify-center hover:border-neutral-300 dark:hover:border-neutral-700"
-            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-          >
-            <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followerCount}</div>
-            <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takipçi</div>
-          </button>
-          
-          <button 
-            onClick={() => handleToggleDropdown('following')}
-            className="group/btn relative dark:bg-white/5 bg-black/5 rounded-3xl p-4 md:p-6 text-center border-2 dark:border-white/5 border-black/5 backdrop-blur-sm transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer flex flex-col items-center justify-center hover:border-neutral-300 dark:hover:border-neutral-700"
-            style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-          >
-            <div className="text-2xl md:text-3xl font-bold dark:text-white text-neutral-900 mb-1">{followingCount}</div>
-            <div className="text-xs font-semibold uppercase tracking-wider dark:text-neutral-400 text-neutral-500">Takip</div>
-          </button>
+      {/* İstatistikler */}
+      <div className="relative mt-8 grid grid-cols-3 gap-3 sm:max-w-lg">
+        <div className={statBtn} style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}>
+          <span className="text-[24px] font-semibold tabular-nums tracking-[-0.02em]">{totalContributions}</span>
+          <span className="text-[12.5px] text-neutral-500">Katkı</span>
+        </div>
+        <button onClick={() => handleToggleDropdown('followers')} className={statBtn} style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}>
+          <span className="text-[24px] font-semibold tabular-nums tracking-[-0.02em]">{followerCount}</span>
+          <span className="text-[12.5px] text-neutral-500">Takipçi</span>
+        </button>
+        <button onClick={() => handleToggleDropdown('following')} className={statBtn} style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}>
+          <span className="text-[24px] font-semibold tabular-nums tracking-[-0.02em]">{followingCount}</span>
+          <span className="text-[12.5px] text-neutral-500">Takip</span>
+        </button>
 
           {/* Dynamic Dropdown List - Absolute */}
           <AnimatePresence mode="wait">
@@ -392,7 +258,7 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
                 className="absolute top-full left-0 right-0 mt-3 z-50 origin-top"
               >
                 <Card 
-                  className="dark:bg-neutral-950/95 bg-white/95 rounded-3xl border-2 dark:border-white/10 border-black/10 shadow-2xl backdrop-blur-xl"
+                  className="rounded-[24px] border border-black/[0.08] bg-white/95 shadow-2xl backdrop-blur-xl dark:border-white/[0.1] dark:bg-neutral-950/95"
                   style={user.themeColor ? { 
                     backgroundColor: hexToRgba(user.themeColor, 0.15),
                     borderColor: 'var(--user-theme-border)' 
@@ -400,7 +266,7 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
                 >
                   <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b dark:border-white/5 border-black/5">
                     <div>
-                      <h3 className="text-lg font-bold dark:text-white text-neutral-900">
+                      <h3 className="text-[19px] font-semibold tracking-[-0.02em]">
                         {activeDropdown === 'followers' ? 'Takipçiler' : 'Takip Edilenler'}
                       </h3>
                       <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-0.5">
@@ -454,7 +320,7 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
                             className="flex items-center justify-between p-3 rounded-2xl dark:hover:bg-white/5 hover:bg-black/5 transition-all duration-200 group"
                           >
                             <div className="flex items-center space-x-3 truncate">
-                              <div className="relative w-11 h-11 rounded-full overflow-hidden flex-shrink-0 dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 shadow-sm">
+                              <div className="relative w-11 h-11 rounded-full overflow-hidden flex-shrink-0 bg-black/[0.04] dark:bg-white/[0.06]">
                                 {item.image ? (
                                   <Image
                                     src={item.image}
@@ -464,7 +330,7 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
                                     className="object-cover"
                                   />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-white/90 bg-gradient-to-br from-blue-500/80 to-purple-500/80">
+                                  <div className="w-full h-full flex items-center justify-center bg-neutral-300 text-white dark:bg-neutral-700">
                                     <User className="w-5 h-5" />
                                   </div>
                                 )}
@@ -509,7 +375,36 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
               </motion.div>
             )}
           </AnimatePresence>
+      </div>
+
+      {/* Hakkında ve değerlendirmeler */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-12">
+        <section className="rounded-[24px] border border-black/[0.06] bg-white p-6 dark:border-white/[0.07] dark:bg-white/[0.03] lg:col-span-5" style={user.themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}>
+          <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.015em]">Hakkında</h2>
+          {user.bio ? (
+            <div className="text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-300">
+              <ReactMarkdown
+                components={{
+                  p: ({ children }) => <p className="mb-3 last:mb-0">{children}</p>,
+                  strong: ({ children }) => <strong className="font-semibold text-neutral-900 dark:text-white">{children}</strong>,
+                  em: ({ children }) => <em className="italic">{children}</em>,
+                  a: ({ children, href }) => <a href={href} className="font-medium text-blue-600 underline underline-offset-4 dark:text-blue-400">{children}</a>,
+                  ul: ({ children }) => <ul className="mb-3 list-disc space-y-1 pl-5">{children}</ul>,
+                  ol: ({ children }) => <ol className="mb-3 list-decimal space-y-1 pl-5">{children}</ol>,
+                  li: ({ children }) => <li>{children}</li>,
+                }}
+              >
+                {user.bio}
+              </ReactMarkdown>
+            </div>
+          ) : (
+            <p className="text-[14.5px] text-neutral-500">Henüz bir şey yazmamış.</p>
+          )}
+        </section>
+        <div className="lg:col-span-7">
+          <UserReviewsSection userId={user.id} themeColor={user.themeColor} buttonColor={user.buttonColor} />
         </div>
+      </div>
 
         {/* All Clubs Modal */}
         {showAllClubsModal && (
@@ -597,8 +492,6 @@ export function UserHeaderClient({ user, isOwnProfile }: { user: any; isOwnProfi
           </div>
         )}
 
-        <UserReviewsSection userId={user.id} themeColor={user.themeColor} buttonColor={user.buttonColor} />
-      </div>
     </div>
   );
 }

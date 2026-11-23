@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { styleRef, type DynamicStyle } from "@/lib/styleRef";
 import { useSession } from "next-auth/react";
 import Pusher, { PresenceChannel } from "pusher-js";
 import {
@@ -408,6 +409,22 @@ export function DirectMessageWidget() {
     [activeTab, fetchConversations, fetchUnreadCount]
   );
 
+  // Üst çubuktaki mesaj düğmesi bu olayla paneli açar; okunmamış sayısı da yayınlanır.
+  const fetchConversationsRef = React.useRef(fetchConversations);
+  fetchConversationsRef.current = fetchConversations;
+  React.useEffect(() => {
+    const open = () => {
+      if (window.matchMedia("(min-width: 1024px)").matches) setIsOpenDesktop(true);
+      else setIsOpenMobile(true);
+      fetchConversationsRef.current(activeTab);
+    };
+    window.addEventListener("open-direct-messages", open);
+    return () => window.removeEventListener("open-direct-messages", open);
+  }, [activeTab]);
+  React.useEffect(() => {
+    window.dispatchEvent(new CustomEvent("dm-unread-count", { detail: unreadCount }));
+  }, [unreadCount]);
+
   if (status !== "authenticated" || !userId) {
     return null;
   }
@@ -429,13 +446,13 @@ export function DirectMessageWidget() {
               }
             }}
             title="Direkt Mesajlar"
-            className="group relative flex h-12 w-12 items-center justify-center rounded-full bg-neutral-900 text-white shadow-2xl transition-all duration-200 hover:scale-105 hover:bg-blue-600 active:scale-95 dark:bg-white dark:text-neutral-900 dark:hover:bg-blue-500 dark:hover:text-white border border-white/15 dark:border-black/15"
+            className="press group relative flex size-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-[0_10px_30px_-8px_rgba(37,99,235,0.6)] transition-colors hover:bg-blue-500"
           >
-            <MessageSquare size={20} className="transition-transform group-hover:scale-110" />
+            <MessageSquare className="size-5" />
 
             {/* Live Unread Badge */}
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white shadow-md ring-2 ring-white dark:ring-neutral-950 animate-in zoom-in">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-semibold tabular-nums text-white ring-2 ring-white animate-in zoom-in dark:ring-neutral-950">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
@@ -444,18 +461,15 @@ export function DirectMessageWidget() {
 
         {/* Floating Chat Box (Positioned Directly Above the Trigger Button) */}
         {isOpenDesktop && (
-          <div className="fixed bottom-20 right-6 z-[9995] flex h-[480px] max-h-[75vh] w-[350px] sm:w-[370px] flex-col overflow-hidden rounded-2xl border border-black/10 bg-white/98 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0c0d14]/98 animate-in fade-in slide-in-from-bottom-3 duration-150">
+          <div className="fixed bottom-20 right-6 z-[9995] flex h-[540px] max-h-[78vh] w-[380px] flex-col overflow-hidden rounded-[24px] border border-black/[0.08] bg-white shadow-[0_24px_60px_-12px_rgba(0,0,0,0.35)] animate-in fade-in slide-in-from-bottom-3 duration-200 dark:border-white/[0.1] dark:bg-neutral-950">
             {/* Top Toolbar */}
-            <div className="flex items-center justify-between border-b border-black/5 bg-black/[0.02] px-3.5 py-2 text-xs font-semibold text-neutral-600 dark:border-white/5 dark:bg-white/[0.02] dark:text-neutral-300">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                <span className="font-bold text-xs">Mesajlar</span>
-              </div>
+            <div className={`items-center justify-between px-4 pt-3.5 ${activeConversation ? "hidden" : "flex"}`}>
+              <h2 className="text-[22px] font-semibold tracking-[-0.03em]">Mesajlar</h2>
               <button
                 type="button"
                 onClick={() => setIsOpenDesktop(false)}
                 title="Kapat"
-                className="flex h-5 w-5 items-center justify-center rounded-md text-neutral-400 hover:bg-black/5 hover:text-neutral-800 dark:hover:bg-white/5 dark:hover:text-white transition-colors"
+                aria-label="Kapat" className="flex size-7 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 transition-colors hover:bg-black/[0.08] dark:bg-white/[0.08] dark:text-neutral-400"
               >
                 <X size={14} />
               </button>
@@ -501,8 +515,8 @@ export function DirectMessageWidget() {
       {/* ======================================================== */}
       <div className="lg:hidden">
         {/* Mobile Trigger Button (To the left of notification bell at top-right) */}
-        <div className="fixed top-5 right-18 z-40">
-          <div className="backdrop-blur-xl rounded-full border-2 dark:border-white/10 border-black/10">
+        <div className="hidden">
+          <div className="backdrop-blur-xl rounded-full border dark:border-white/10 border-black/10">
             <Button
               size="icon"
               onClick={() => {
@@ -536,17 +550,12 @@ export function DirectMessageWidget() {
 
             {/* Mobile Card Modal with Dynamic Keyboard Viewport Height */}
             <div
-              style={mobileViewportStyle}
-              className="fixed inset-x-2.5 z-[9999] flex flex-col rounded-2xl sm:rounded-3xl border border-black/10 bg-white/98 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0c0d14]/98 overflow-hidden animate-in zoom-in-[0.98] duration-150 transition-[height,top] ease-out"
+              ref={styleRef(mobileViewportStyle as DynamicStyle)}
+              className="fixed inset-x-2.5 z-[9999] flex flex-col overflow-hidden rounded-[24px] border border-black/[0.08] bg-white shadow-2xl transition-[height,top] ease-out animate-in zoom-in-[0.98] duration-150 dark:border-white/[0.1] dark:bg-neutral-950"
             >
               {/* Top Bar for Mobile */}
-              <div className="flex items-center justify-between border-b border-black/5 px-3.5 py-2.5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02]">
-                <div className="flex items-center gap-1.5">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                    <MessageSquare size={13} />
-                  </div>
-                  <h2 className="text-xs font-bold text-neutral-900 dark:text-white">Direkt Mesajlar</h2>
-                </div>
+              <div className={`items-center justify-between px-4 pt-3.5 ${activeConversation ? "hidden" : "flex"}`}>
+                <h2 className="text-[22px] font-semibold tracking-[-0.03em]">Mesajlar</h2>
                 <button
                   type="button"
                   onClick={() => {
@@ -554,7 +563,7 @@ export function DirectMessageWidget() {
                     setActiveConversation(null);
                   }}
                   aria-label="Kapat"
-                  className="flex h-6 w-6 items-center justify-center rounded-lg text-neutral-400 hover:bg-black/5 hover:text-neutral-900 dark:hover:bg-white/5 dark:hover:text-white"
+                  className="flex size-7 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 dark:bg-white/[0.08] dark:text-neutral-400"
                 >
                   <X size={15} />
                 </button>

@@ -88,16 +88,16 @@ export function LibraryWorkPickerModal({
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
-            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
+            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border dark:border-white/10 border-black/10 rounded-[24px] p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-black/5 dark:border-white/5">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">
+                <div className="p-2.5 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                   <Library size={22} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-neutral-800 dark:text-white flex items-center gap-2">
+                  <h3 className="text-lg font-semibold text-neutral-800 dark:text-white flex items-center gap-2">
                     <span>Kütüphanemden Eser Ekle</span>
                   </h3>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
@@ -122,7 +122,7 @@ export function LibraryWorkPickerModal({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Eser veya bölüm başlığı ile ara..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/20 text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400 transition-all"
                 autoFocus
               />
               {search && (
@@ -140,19 +140,19 @@ export function LibraryWorkPickerModal({
             <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-3 min-h-[220px]">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-12 gap-2 text-neutral-400">
-                  <Loader2 className="w-7 h-7 animate-spin text-violet-500" />
+                  <Loader2 className="w-7 h-7 animate-spin text-blue-500" />
                   <span className="text-xs font-medium">Eserler yükleniyor...</span>
                 </div>
               ) : filteredWorks.length > 0 ? (
                 filteredWorks.map((work) => (
                   <div
                     key={work.id}
-                    className="flex flex-col gap-2.5 p-4 rounded-2xl border dark:border-white/5 border-black/5 bg-black/5 dark:bg-white/5 hover:border-violet-500/30 transition-all"
+                    className="flex flex-col gap-2.5 p-4 rounded-2xl border dark:border-white/5 border-black/5 bg-black/5 dark:bg-white/5 hover:border-blue-500/30 transition-all"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="overflow-hidden min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-[0.06em] bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
                             {getTurkishCategoryLabel(work.category)}
                           </span>
                           {work.entries && work.entries.length > 0 && (
@@ -162,7 +162,7 @@ export function LibraryWorkPickerModal({
                             </span>
                           )}
                         </div>
-                        <h4 className="text-sm font-bold text-neutral-900 dark:text-white truncate">
+                        <h4 className="text-sm font-semibold text-neutral-900 dark:text-white truncate">
                           {work.title}
                         </h4>
                         {work.description && (
@@ -178,7 +178,7 @@ export function LibraryWorkPickerModal({
                           onSelect(work, null);
                           onClose();
                         }}
-                        className="shrink-0 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-95 text-white font-semibold text-xs transition-all flex items-center gap-1 shadow-sm shadow-violet-500/20"
+                        className="shrink-0 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-xs transition-all flex items-center gap-1 shadow-sm shadow-blue-500/20"
                       >
                         <span>Eseri Seç</span>
                       </button>
@@ -186,18 +186,18 @@ export function LibraryWorkPickerModal({
 
                     {/* Bölümler Listesi */}
                     {work.entries && work.entries.length > 0 && (
-                      <div className="mt-1 pt-2.5 border-t border-violet-500/15 flex flex-col gap-1.5">
-                        <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                      <div className="mt-1 pt-2.5 border-t border-blue-500/15 flex flex-col gap-1.5">
+                        <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-[0.06em]">
                           Bölümlerden Birini Seç:
                         </span>
                         <div className="flex flex-col gap-1 max-h-36 overflow-y-auto pr-1">
                           {work.entries.map((entry: any) => (
                             <div
                               key={entry.id}
-                              className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-violet-500/10 dark:hover:bg-violet-500/20 transition-colors"
+                              className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-black/5 dark:bg-white/5 hover:bg-blue-500/10 dark:hover:bg-blue-500/20 transition-colors"
                             >
                               <div className="flex items-center gap-2 overflow-hidden min-w-0">
-                                <BookOpen size={12} className="text-violet-500 shrink-0" />
+                                <BookOpen size={12} className="text-blue-500 shrink-0" />
                                 <span className="text-neutral-800 dark:text-neutral-200 font-medium truncate">
                                   {entry.title}
                                 </span>
@@ -213,7 +213,7 @@ export function LibraryWorkPickerModal({
                                   onSelect(work, entry);
                                   onClose();
                                 }}
-                                className="text-violet-600 dark:text-violet-400 hover:underline font-bold text-xs shrink-0 ml-2"
+                                className="text-blue-600 dark:text-blue-400 hover:underline font-semibold text-xs shrink-0 ml-2"
                               >
                                 Bölümü Seç
                               </button>
@@ -226,7 +226,7 @@ export function LibraryWorkPickerModal({
                 ))
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-neutral-400 text-center">
-                  <Library size={32} className="opacity-30 mb-2 text-violet-500" />
+                  <Library size={32} className="opacity-30 mb-2 text-blue-500" />
                   <p className="text-sm font-medium">Eser bulunamadı</p>
                   <p className="text-xs text-neutral-500 mt-0.5">
                     Kütüphanenizde henüz kendi oluşturduğunuz bir eser bulunmuyor.
@@ -272,7 +272,7 @@ export function ArtistPickerModal({ isOpen, onClose, onSelect }: ArtistPickerMod
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
-        setArtists(Array.isArray(data) ? data : []);
+        setArtists(Array.isArray(data?.artists) ? data.artists : []);
       }
     } catch (err) {
       console.error("Yazarlar yüklenirken hata:", err);
@@ -303,7 +303,7 @@ export function ArtistPickerModal({ isOpen, onClose, onSelect }: ArtistPickerMod
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
-            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
+            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border dark:border-white/10 border-black/10 rounded-[24px] p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-black/5 dark:border-white/5">
@@ -312,7 +312,7 @@ export function ArtistPickerModal({ isOpen, onClose, onSelect }: ArtistPickerMod
                   <User size={22} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-neutral-800 dark:text-white">Yazar Ekle</h3>
+                  <h3 className="text-lg font-semibold text-neutral-800 dark:text-white">Yazar Ekle</h3>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     Gönderinize eklemek için bir edebi yazar seçin
                   </p>
@@ -379,10 +379,10 @@ export function ArtistPickerModal({ isOpen, onClose, onSelect }: ArtistPickerMod
                       </div>
                       <div className="overflow-hidden min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                          <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
                             Yazar
                           </span>
-                          <h4 className="text-sm font-bold text-neutral-800 dark:text-white truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <h4 className="text-sm font-semibold text-neutral-800 dark:text-white truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                             {artist.name}
                           </h4>
                         </div>
@@ -481,16 +481,16 @@ export function BookPickerModal({ isOpen, onClose, onSelect }: BookPickerModalPr
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
-            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
+            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border dark:border-white/10 border-black/10 rounded-[24px] p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-black/5 dark:border-white/5">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 rounded-2xl bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20">
+                <div className="p-2.5 rounded-2xl bg-black/[0.04] text-neutral-500 dark:text-neutral-500 border border-black/[0.08]">
                   <BookIcon size={22} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-neutral-800 dark:text-white">Kitap Ekle</h3>
+                  <h3 className="text-lg font-semibold text-neutral-800 dark:text-white">Kitap Ekle</h3>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     Gönderinize eklemek için bir kitap seçin
                   </p>
@@ -513,7 +513,7 @@ export function BookPickerModal({ isOpen, onClose, onSelect }: BookPickerModalPr
                 value={search}
                 onChange={handleSearchChange}
                 placeholder="Kitap veya yazar adı ile ara..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-orange-500/50 focus:ring-2 focus:ring-orange-500/20 text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400 transition-all"
+                className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 text-sm focus:outline-none focus:border-black/[0.08] focus:ring-2 focus:ring-orange-500/20 text-neutral-800 dark:text-neutral-100 placeholder:text-neutral-400 transition-all"
                 autoFocus
               />
               {search && (
@@ -534,17 +534,17 @@ export function BookPickerModal({ isOpen, onClose, onSelect }: BookPickerModalPr
             <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 min-h-[220px]">
               {loading ? (
                 <div className="flex flex-col items-center justify-center py-12 gap-2 text-neutral-400">
-                  <Loader2 className="w-7 h-7 animate-spin text-orange-500" />
+                  <Loader2 className="w-7 h-7 animate-spin text-neutral-500" />
                   <span className="text-xs font-medium">Kitaplar yükleniyor...</span>
                 </div>
               ) : books.length > 0 ? (
                 books.map((book) => (
                   <div
                     key={book.id}
-                    className="flex items-center justify-between p-3 rounded-2xl border border-black/5 dark:border-white/5 hover:border-orange-500/30 hover:bg-orange-500/5 transition-all group"
+                    className="flex items-center justify-between p-3 rounded-2xl border border-black/5 dark:border-white/5 hover:border-black/[0.08] hover:bg-black/[0.04] transition-all group"
                   >
                     <div className="flex items-center gap-3 overflow-hidden min-w-0">
-                      <div className="w-10 h-14 rounded-lg overflow-hidden bg-neutral-200 dark:bg-neutral-800 shrink-0 border border-orange-500/20 flex items-center justify-center shadow-sm">
+                      <div className="w-10 h-14 rounded-lg overflow-hidden bg-neutral-200 dark:bg-neutral-800 shrink-0 border border-black/[0.08] flex items-center justify-center shadow-sm">
                         {book.image ? (
                           <img
                             src={book.image}
@@ -552,15 +552,15 @@ export function BookPickerModal({ isOpen, onClose, onSelect }: BookPickerModalPr
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <BookIcon size={18} className="text-orange-500" />
+                          <BookIcon size={18} className="text-neutral-500" />
                         )}
                       </div>
                       <div className="overflow-hidden min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-orange-500/10 text-orange-600 dark:text-orange-400">
+                          <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-black/[0.04] text-neutral-500 dark:text-neutral-500">
                             Kitap
                           </span>
-                          <h4 className="text-sm font-bold text-neutral-800 dark:text-white truncate group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                          <h4 className="text-sm font-semibold text-neutral-800 dark:text-white truncate group-hover:text-neutral-500 dark:group-hover:text-neutral-500 transition-colors">
                             {book.name}
                           </h4>
                         </div>
@@ -576,7 +576,7 @@ export function BookPickerModal({ isOpen, onClose, onSelect }: BookPickerModalPr
                         onSelect(book);
                         onClose();
                       }}
-                      className="shrink-0 ml-2 px-3.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white font-semibold text-xs transition-all flex items-center gap-1 shadow-sm shadow-orange-500/20"
+                      className="shrink-0 ml-2 px-3.5 py-1.5 rounded-xl bg-neutral-900 hover:bg-neutral-900 active:scale-95 text-white font-semibold text-xs transition-all flex items-center gap-1 shadow-sm shadow-orange-500/20"
                     >
                       <span>Seç</span>
                     </button>
@@ -584,7 +584,7 @@ export function BookPickerModal({ isOpen, onClose, onSelect }: BookPickerModalPr
                 ))
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-neutral-400 text-center">
-                  <BookIcon size={32} className="opacity-30 mb-2 text-orange-500" />
+                  <BookIcon size={32} className="opacity-30 mb-2 text-neutral-500" />
                   <p className="text-sm font-medium">Kitap bulunamadı</p>
                   <p className="text-xs text-neutral-500">Farklı bir arama terimi deneyin</p>
                 </div>
@@ -660,7 +660,7 @@ export function RoutePickerModal({ isOpen, onClose, onSelect }: RoutePickerModal
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
-            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
+            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border dark:border-white/10 border-black/10 rounded-[24px] p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-black/5 dark:border-white/5">
@@ -669,7 +669,7 @@ export function RoutePickerModal({ isOpen, onClose, onSelect }: RoutePickerModal
                   <Compass size={22} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-neutral-800 dark:text-white">Rota Ekle</h3>
+                  <h3 className="text-lg font-semibold text-neutral-800 dark:text-white">Rota Ekle</h3>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     Gönderinize eklemek için bir edebi rota seçin
                   </p>
@@ -725,10 +725,10 @@ export function RoutePickerModal({ isOpen, onClose, onSelect }: RoutePickerModal
                       </div>
                       <div className="overflow-hidden min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                          <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                             {route.markers ? `${route.markers.length} Durak` : "Rota"}
                           </span>
-                          <h4 className="text-sm font-bold text-neutral-800 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                          <h4 className="text-sm font-semibold text-neutral-800 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                             {route.title}
                           </h4>
                         </div>
@@ -835,7 +835,7 @@ export function CollectionPickerModal({ isOpen, onClose, onSelect }: CollectionP
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 15 }}
-            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
+            className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border dark:border-white/10 border-black/10 rounded-[24px] p-6 shadow-2xl z-10 max-h-[85vh] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-black/5 dark:border-white/5">
@@ -844,7 +844,7 @@ export function CollectionPickerModal({ isOpen, onClose, onSelect }: CollectionP
                   <FolderHeart size={22} />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-neutral-800 dark:text-white">Koleksiyon Ekle</h3>
+                  <h3 className="text-lg font-semibold text-neutral-800 dark:text-white">Koleksiyon Ekle</h3>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
                     Gönderinize eklemek için bir koleksiyon seçin
                   </p>
@@ -915,10 +915,10 @@ export function CollectionPickerModal({ isOpen, onClose, onSelect }: CollectionP
                         </div>
                         <div className="overflow-hidden min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-neutral-500/10 text-neutral-700 dark:text-neutral-300">
+                            <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-neutral-500/10 text-neutral-700 dark:text-neutral-300">
                               {itemCount > 0 ? `${itemCount} İçerik` : "Koleksiyon"}
                             </span>
-                            <h4 className="text-sm font-bold text-neutral-800 dark:text-white truncate group-hover:text-neutral-900 dark:group-hover:text-neutral-100 transition-colors">
+                            <h4 className="text-sm font-semibold text-neutral-800 dark:text-white truncate group-hover:text-neutral-900 dark:group-hover:text-neutral-100 transition-colors">
                               {col.title}
                             </h4>
                           </div>

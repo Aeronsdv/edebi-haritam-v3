@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react';
 import { ShieldAlert, RefreshCw, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import posthog from 'posthog-js';
+import { toast } from '@/components/ui/use-toast';
+import { COOKIE_SAVED_EVENT } from '@/components/CookieConsent';
 
 export default function AdBlockDetector() {
   const [isBlocked, setIsBlocked] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   const runDetection = async () => {
     let detected = false;
@@ -91,66 +94,98 @@ export default function AdBlockDetector() {
     }
 
     setIsBlocked(detected);
+    return detected;
   };
 
+  // Çerez kartı açıkken üst üste binmesin: çerez seçimi yapılana kadar bekle
   useEffect(() => {
-    const timer = setTimeout(() => {
-      runDetection();
-    }, 800);
-
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      timer = setTimeout(() => {
+        runDetection();
+      }, 800);
+    };
+    let hasConsent = false;
+    try {
+      hasConsent = !!localStorage.getItem('edebi_cookie_consent_v1');
+    } catch {
+      hasConsent = true;
+    }
+    if (hasConsent) start();
+    else window.addEventListener(COOKIE_SAVED_EVENT, start, { once: true });
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener(COOKIE_SAVED_EVENT, start);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const recheck = async () => {
+    setChecking(true);
+    const still = await runDetection();
+    setChecking(false);
+    if (!still) {
+      toast({ title: 'Engelleyici kapalı, teşekkürler', description: 'Tüm özellikler artık sorunsuz çalışacak.' });
+    } else {
+      toast({ variant: 'destructive', title: 'Engelleyici hâlâ açık', description: 'Bu site için kapatıp tekrar deneyin.' });
+    }
+  };
+
+  const dismiss = () => {
+    setDismissed(true);
+    toast({ title: 'Uyarı gizlendi', description: 'Harita ve öneriler kısıtlı çalışabilir.' });
+  };
 
   return (
     <AnimatePresence>
       {isBlocked && !dismissed && (
         <motion.div
-          initial={{ opacity: 0, y: 50, scale: 0.95 }}
+          initial={{ opacity: 0, y: 40, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 50, scale: 0.95 }}
-          transition={{ duration: 0.3 }}
-          className="fixed bottom-5 right-5 left-5 md:left-auto md:max-w-md z-[9999]"
+          exit={{ opacity: 0, y: 30, scale: 0.97 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+          className="fixed inset-x-3 bottom-[8.75rem] z-[9999] mx-auto max-w-[420px] lg:inset-x-auto lg:bottom-6 lg:right-6"
+          role="alertdialog"
+          aria-label="Reklam engelleyici algılandı"
         >
-          <div className="relative overflow-hidden rounded-3xl border-2 dark:border-white/10 border-black/10 dark:bg-black/90 bg-white/95 text-neutral-900 dark:text-white p-6 shadow-2xl backdrop-blur-3xl">
-            {/* Ambient amber glow */}
-            <div className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-amber-500/10 dark:bg-amber-500/20 blur-3xl pointer-events-none" />
-
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                <ShieldAlert className="h-5 w-5" />
-              </div>
-
-              <div className="flex-1 pr-6">
-                <h4 className="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-                  Reklam ve Takip Engelleyici Algılandı
-                </h4>
-                <p className="mt-2 text-xs dark:text-neutral-300 text-neutral-600 leading-relaxed">
-                  Sitemizdeki harita ve analitik özelliklerinin sorunsuz çalışabilmesi için lütfen 
-                  bu site için <span className="font-semibold text-amber-500 dark:text-amber-400">Brave Shields, uBlock veya AdGuard</span> engelleyicinizi devre dışı bırakın.
-                </p>
-
-                <div className="mt-5 flex items-center gap-2">
-                  <button
-                    onClick={() => window.location.reload()}
-                    className="flex-1 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-950 font-semibold text-xs py-2.5 px-4 transition-all shadow-md cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    Yeniden Kontrol Et
-                  </button>
-                  <button
-                    onClick={() => setDismissed(true)}
-                    className="flex-1 rounded-xl dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 active:scale-95 text-neutral-700 dark:text-neutral-200 font-medium text-xs py-2.5 px-3 transition-all cursor-pointer text-center"
-                  >
-                    Anladım, Kapat
-                  </button>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setDismissed(true)}
-                className="absolute top-4 right-4 p-2 rounded-xl text-neutral-400 hover:text-neutral-900 dark:hover:text-white dark:hover:bg-white/10 hover:bg-black/5 transition-colors cursor-pointer"
-                aria-label="Kapat"
+          <div className="relative rounded-[26px] border border-black/[0.08] bg-white/90 p-5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.35)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-neutral-900/90">
+            <button
+              onClick={dismiss}
+              className="absolute right-3.5 top-3.5 flex size-7 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 hover:text-neutral-900 dark:bg-white/[0.08] dark:hover:text-white"
+              aria-label="Kapat"
+            >
+              <X className="size-3.5" />
+            </button>
+            <div className="flex items-start gap-3.5 pr-8">
+              <motion.span
+                initial={{ scale: 0.6 }}
+                animate={{ scale: [0.6, 1.1, 1] }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-[#ff9f0a]/12 text-[#e08600] dark:text-[#ffb340]"
               >
-                <X className="h-4 w-4" />
+                <ShieldAlert className="size-[22px]" strokeWidth={1.7} />
+              </motion.span>
+              <div className="min-w-0 flex-1">
+                <h4 className="text-[15px] font-semibold tracking-[-0.01em]">Engelleyici algılandı</h4>
+                <p className="mt-1 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+                  Harita ve analitik özelliklerinin çalışması için bu sitede Brave Shields, uBlock veya AdGuard&apos;ı kapatın.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button
+                onClick={dismiss}
+                className="press h-10 rounded-full bg-black/[0.05] text-[13.5px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
+              >
+                Anladım
+              </button>
+              <button
+                onClick={recheck}
+                disabled={checking}
+                className="press flex h-10 items-center justify-center gap-1.5 rounded-full bg-neutral-900 text-[13.5px] font-medium text-white hover:bg-neutral-700 disabled:opacity-70 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+              >
+                <RefreshCw className={`size-3.5 ${checking ? 'animate-spin' : ''}`} />
+                Tekrar kontrol et
               </button>
             </div>
           </div>

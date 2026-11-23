@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { widthPct } from "@/lib/tw";
+import * as kit from "@/components/admin/list-kit";
 import Link from "next/link";
-import BackButton from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -290,53 +291,21 @@ export default function AdminGovernancePage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "OPEN_WARNING":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-amber-500/15 bg-amber-50 dark:text-amber-400 text-amber-700 border dark:border-amber-500/20 border-amber-200">
-            <Clock className="w-3 h-3" /> 14 Günlük Uyarı
-          </span>
-        );
+        return <kit.Pill tone="warn" icon={Clock}>14 günlük uyarı</kit.Pill>;
       case "PETITION_PENDING":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-blue-500/15 bg-blue-50 dark:text-blue-400 text-blue-700 border dark:border-blue-500/20 border-blue-200">
-            <Users className="w-3 h-3" /> İmza Toplama
-          </span>
-        );
+        return <kit.Pill tone="accent" icon={Users}>İmza toplama</kit.Pill>;
       case "VOTE_IN_PROGRESS":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-indigo-500/15 bg-indigo-50 dark:text-indigo-400 text-indigo-700 border dark:border-indigo-500/20 border-indigo-200">
-            <Vote className="w-3 h-3" /> Güven Oylaması
-          </span>
-        );
+        return <kit.Pill tone="accent" icon={Vote}>Güven oylaması</kit.Pill>;
       case "ELECTION_IN_PROGRESS":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-purple-500/15 bg-purple-50 dark:text-purple-400 text-purple-700 border dark:border-purple-500/20 border-purple-200">
-            <Vote className="w-3 h-3" /> Genel Seçim
-          </span>
-        );
+        return <kit.Pill tone="accent" icon={Vote}>Genel seçim</kit.Pill>;
       case "HANDOVER_COMPLETED":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-emerald-500/15 bg-emerald-50 dark:text-emerald-400 text-emerald-700 border dark:border-emerald-500/20 border-emerald-200">
-            <CheckCircle2 className="w-3 h-3" /> Devir Tamamlandı
-          </span>
-        );
-      case "DISMISSED":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-neutral-500/15 bg-neutral-100 dark:text-neutral-400 text-neutral-600 border dark:border-neutral-500/20 border-neutral-200">
-            <XCircle className="w-3 h-3" /> Kapatıldı / İptal
-          </span>
-        );
+        return <kit.Pill tone="good" icon={CheckCircle2}>Devir tamamlandı</kit.Pill>;
       case "RESOLVED":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-emerald-500/15 bg-emerald-50 dark:text-emerald-400 text-emerald-700 border dark:border-emerald-500/20 border-emerald-200">
-            <CheckCircle2 className="w-3 h-3" /> Çözüldü
-          </span>
-        );
+        return <kit.Pill tone="good" icon={CheckCircle2}>Çözüldü</kit.Pill>;
+      case "DISMISSED":
+        return <kit.Pill icon={XCircle}>Kapatıldı</kit.Pill>;
       default:
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold dark:bg-neutral-500/15 bg-neutral-100 dark:text-neutral-400 text-neutral-600 border dark:border-neutral-500/20 border-neutral-200">
-            {status}
-          </span>
-        );
+        return <kit.Pill>{status}</kit.Pill>;
     }
   };
 
@@ -377,483 +346,187 @@ export default function AdminGovernancePage() {
   }, [cases]);
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-              Kulüp Yönetim & Seçim Merkezi
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-0.5">
-              Kulüp başkanlığı denetimleri, üye imzaları, güven oylamaları ve otomatik/manuel devir süreçleri
-            </p>
-          </div>
+    <div>
+      <kit.ListHeader
+        title="Kulüp yönetişimi"
+        description="Başkanlık denetimleri, üye imzaları, güven oylamaları ve devir süreçleri."
+        count={cases.length}
+        onRefresh={() => fetchData()}
+        refreshing={loading}
+      >
+        <Link href="/topluluk/kulupler" target="_blank" className={kit.btn.secondary}>
+          <ExternalLink className="size-4" /> Toplulukta gör
+        </Link>
+        <button onClick={() => handleRunAudit()} disabled={runningAudit} className={kit.btn.primary}>
+          {runningAudit ? <RefreshCw className="size-4 animate-spin" /> : <Play className="size-4" />}
+          {runningAudit ? "Denetleniyor…" : "Toplu denetim"}
+        </button>
+      </kit.ListHeader>
+
+      <kit.StatStrip
+        items={[
+          { label: "Toplam kulüp", value: summary.totalClubs, icon: Layers },
+          { label: "14 günlük uyarı", value: summary.openWarnings, icon: Clock, tone: summary.openWarnings > 0 ? "warn" : "default" },
+          { label: "İmza toplama", value: summary.petitionsPending, icon: Users },
+          { label: "Oylama / devir", value: summary.votesInProgress + summary.electionsInProgress + summary.handoverCompleted, icon: Vote },
+        ]}
+      />
+
+      <kit.Toolbar>
+        <kit.Segmented
+          layoutId="gov-tab"
+          value={activeTab}
+          onChange={(v) => setActiveTab(v as "cases" | "clubs")}
+          options={[
+            { value: "cases", label: `Dosyalar (${cases.length})` },
+            { value: "clubs", label: `Politikalar (${clubs.length})` },
+          ]}
+        />
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <kit.SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Kulüp veya başkan ara…" />
+          {activeTab === "cases" && (
+            <kit.FilterMenu
+              label="Durum"
+              value={statusFilter}
+              defaultValue="ALL"
+              onChange={setStatusFilter}
+              options={[
+                { value: "ALL", label: "Tüm dosyalar" },
+                { value: "ACTIVE", label: "Aktif", hint: String(activeCasesCount) },
+                { value: "OPEN_WARNING", label: "14 günlük uyarı" },
+                { value: "PETITION_PENDING", label: "İmza toplama" },
+                { value: "VOTE_IN_PROGRESS", label: "Güven oylaması" },
+                { value: "ELECTION_IN_PROGRESS", label: "Genel seçim" },
+                { value: "HANDOVER_COMPLETED", label: "Devir tamamlandı" },
+                { value: "DISMISSED", label: "Kapatıldı" },
+              ]}
+            />
+          )}
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => fetchData()}
-            disabled={loading}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all rounded-xl text-xs h-8 px-3"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
-            Yenile
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={() => handleRunAudit()}
-            disabled={runningAudit}
-            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-3.5 font-semibold gap-1.5 shadow-sm hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
-          >
-            {runningAudit ? (
-              <>
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                Denetleniyor...
-              </>
-            ) : (
-              <>
-                <Play className="w-3.5 h-3.5 fill-current" />
-                Toplu Denetimi Çalıştır
-              </>
-            )}
-          </Button>
-
-          <Link href="/topluluk/kulupler" target="_blank">
-            <Button
-              variant="default"
-              size="sm"
-              className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all rounded-xl text-xs h-8 px-3 gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Toplulukta Gör
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Stats 4-Grid (Restored Gradient Design) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Toplam Kulüp (Mavi) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100"
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Layers className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Kulüp</div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">
-                  {summary.totalClubs}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: 14 Günlük Uyarı (Turuncu/Amber) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100"
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Clock className="w-6 h-6 dark:text-amber-200 text-amber-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">14 Günlük Uyarı</div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">
-                  {summary.openWarnings}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: İmza Toplama (Mor/Violet) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100"
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Users className="w-6 h-6 dark:text-violet-200 text-violet-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">İmza Toplama</div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">
-                  {summary.petitionsPending}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Oylama & Devir (Yeşil/Zümrüt) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div
-            className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100"
-            aria-hidden
-          />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Vote className="w-6 h-6 dark:text-green-200 text-green-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Oylama / Devir</div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">
-                  {summary.votesInProgress + summary.electionsInProgress + summary.handoverCompleted}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filters Bar */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border dark:border-white/10 border-black/10 rounded-2xl p-3">
-        <div className="flex flex-col md:flex-row gap-2.5 items-center justify-between">
-          {/* Tabs */}
-          <div className="flex items-center gap-1.5 w-full md:w-auto">
-            <button
-              type="button"
-              onClick={() => setActiveTab("cases")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${
-                activeTab === "cases"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "dark:text-neutral-400 text-neutral-600 hover:dark:bg-white/5 hover:bg-black/5"
-              }`}
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              Yönetim Dosyaları ({cases.length})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("clubs")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 ${
-                activeTab === "clubs"
-                  ? "bg-blue-600 text-white shadow-sm"
-                  : "dark:text-neutral-400 text-neutral-600 hover:dark:bg-white/5 hover:bg-black/5"
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              Kulüp Politikaları ({clubs.length})
-            </button>
-          </div>
-
-          {/* Search and filter selector */}
-          <div className="flex items-center gap-2 w-full md:w-auto">
-            <div className="relative flex-1 md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-neutral-400" />
-              <Input
-                placeholder="Kulüp veya başkan ara..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 h-8 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-200"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {activeTab === "cases" && (
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="h-8 px-2.5 text-xs rounded-xl border dark:border-white/10 border-black/10 dark:bg-neutral-900 bg-white dark:text-neutral-200 text-neutral-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="ALL">Tüm Dosyalar</option>
-                <option value="ACTIVE">Aktif Dosyalar ({activeCasesCount})</option>
-                <option value="OPEN_WARNING">14 Günlük Uyarı</option>
-                <option value="PETITION_PENDING">İmza Toplama</option>
-                <option value="VOTE_IN_PROGRESS">Güven Oylaması</option>
-                <option value="ELECTION_IN_PROGRESS">Genel Seçim</option>
-                <option value="HANDOVER_COMPLETED">Devir Tamamlandı</option>
-                <option value="DISMISSED">Kapatıldı</option>
-              </select>
-            )}
-          </div>
-        </div>
-      </div>
+      </kit.Toolbar>
 
       {/* Tab 1: Governance Cases */}
       {activeTab === "cases" && (
-        <div className="space-y-3">
+        <kit.ListPanel>
           {loading ? (
-            <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-12 text-center">
-              <RefreshCw className="w-6 h-6 animate-spin mx-auto text-neutral-400 mb-2" />
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Veriler yükleniyor...</div>
-            </div>
+            <kit.LoadingState text="Dosyalar yükleniyor…" />
           ) : filteredCases.length === 0 ? (
-            <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-12 text-center">
-              <ShieldCheck className="w-12 h-12 mx-auto text-emerald-500 mb-3" />
-              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
-                Aktif Yönetim Dosyası Yok
-              </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-                Filtre kriterlerinize uyan açık veya arşivlenmiş bir yönetim denetim kaydı bulunamadı.
-              </p>
-            </div>
+            <kit.EmptyState icon={ShieldCheck} title="Yönetim dosyası yok" text="Filtrelere uyan açık ya da arşivlenmiş bir denetim kaydı bulunamadı." />
           ) : (
-            <div className="grid grid-cols-1 gap-3">
-              {filteredCases.map((c) => {
-                const deadline = new Date(c.deadlineAt);
-                const isExpired = deadline.getTime() < Date.now();
-                const daysRemaining = Math.max(
-                  0,
-                  Math.ceil((deadline.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-                );
+            filteredCases.map((c) => {
+              const deadline = new Date(c.deadlineAt);
+              const closed = ["RESOLVED", "HANDOVER_COMPLETED", "DISMISSED"].includes(c.status);
+              const msLeft = deadline.getTime() - Date.now();
+              const daysRemaining = Math.max(0, Math.ceil(msLeft / 86400000));
+              const total = Math.max(1, deadline.getTime() - new Date(c.warningIssuedAt || c.createdAt).getTime());
+              const progress = Math.min(100, Math.max(0, 100 - (msLeft / total) * 100));
 
-                return (
-                  <div
-                    key={c.id}
-                    className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-5 hover:border-black/10 dark:hover:border-white/10 transition-all"
-                  >
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                      <div className="space-y-2.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/topluluk/kulupler/${c.club.id}`}
-                            target="_blank"
-                            className="font-bold text-base text-neutral-900 dark:text-white hover:text-blue-500 transition flex items-center gap-1.5"
-                          >
-                            {c.club.name}
-                            <ExternalLink className="w-3.5 h-3.5 text-neutral-400" />
-                          </Link>
-                          {getStatusBadge(c.status)}
-                          <span className="text-[11px] dark:text-neutral-400 text-neutral-500">
-                            ID: {c.id.substring(0, 8)}...
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-4 text-xs dark:text-neutral-400 text-neutral-500">
-                          <div>
-                            <span className="text-neutral-400">Başkan:</span>{" "}
-                            <span className="font-medium dark:text-neutral-200 text-neutral-800">
-                              {c.club.owner.name || "Bilinmiyor"}
-                            </span>
-                          </div>
-                          {c.club.vicePresident && (
-                            <div>
-                              <span className="text-neutral-400">Başkan Yrd:</span>{" "}
-                              <span className="font-medium dark:text-neutral-200 text-neutral-800">
-                                {c.club.vicePresident.name}
-                              </span>
-                            </div>
-                          )}
-                          <div>
-                            <span className="text-neutral-400">Üye:</span> {c.club._count.members}
-                          </div>
-                          <div>
-                            <span className="text-neutral-400">Puan:</span> {c.club.points.toLocaleString()}
-                          </div>
-                          <div>
-                            <span className="text-neutral-400">Başlangıç:</span>{" "}
-                            {new Date(c.createdAt).toLocaleDateString("tr-TR")}
-                          </div>
-                        </div>
-
-                        {c.summary && (
-                          <div className="p-3 rounded-2xl dark:bg-white/[0.03] bg-black/[0.03] border dark:border-white/5 border-black/5 text-xs dark:text-neutral-300 text-neutral-700">
-                            {c.summary}
-                          </div>
-                        )}
-
-                        {c.petitions && c.petitions.length > 0 && (
-                          <div className="text-xs text-blue-500 font-medium flex items-center gap-1.5">
-                            <Users className="w-3.5 h-3.5" />
-                            İmza verenler: {c.petitions.length} üye (
-                            {c.petitions
-                              .map((p) => p.user.name)
-                              .filter(Boolean)
-                              .slice(0, 3)
-                              .join(", ")}
-                            {c.petitions.length > 3 ? "..." : ""})
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Right side: deadline & Admin actions */}
-                      <div className="flex flex-col sm:flex-row lg:flex-col items-start lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 dark:border-white/5 border-black/5">
-                        <div className="text-left lg:text-right">
-                          <div className="text-xs dark:text-neutral-400 text-neutral-500">Son Süreç Tarihi</div>
-                          <div
-                            className={`text-xs font-semibold ${
-                              isExpired && !["RESOLVED", "HANDOVER_COMPLETED", "DISMISSED"].includes(c.status)
-                                ? "text-red-500"
-                                : "dark:text-white text-neutral-900"
-                            }`}
-                          >
-                            {deadline.toLocaleDateString("tr-TR")} ({daysRemaining} gün kaldı)
-                          </div>
-                        </div>
-
-                        {/* Admin Action Buttons */}
-                        {!["RESOLVED", "HANDOVER_COMPLETED", "DISMISSED"].includes(c.status) && (
-                          <div className="flex items-center gap-1.5">
-                            <Button
-                              variant="default"
-                              size="sm"
-                              onClick={() => {
-                                setSelectedCase(c);
-                                setActionModal("EXTEND");
-                              }}
-                              className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all rounded-xl text-xs h-8 px-2.5"
-                            >
-                              Süre Uzat
-                            </Button>
-                            <Button
-                              variant="default"
-                              size="sm"
-                              onClick={() => {
-                                setSelectedCase(c);
-                                setActionModal("DISMISS");
-                              }}
-                              className="bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 rounded-xl text-xs h-8 px-2.5 hover:scale-105 active:scale-95 transition-all font-semibold"
-                            >
-                              Kapat
-                            </Button>
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                setSelectedCase(c);
-                                setActionModal("FORCE");
-                              }}
-                              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-3 font-semibold hover:scale-105 active:scale-95 transition-all shadow-sm"
-                            >
-                              Doğrudan Devret
-                            </Button>
-                          </div>
-                        )}
-                      </div>
+              return (
+                <div key={c.id} className="flex flex-col gap-4 border-b border-black/[0.05] px-5 py-4 last:border-0 dark:border-white/[0.06] lg:flex-row lg:items-center">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link href={`/topluluk/kulupler/${c.club.id}`} target="_blank" className="truncate text-[15px] font-semibold hover:underline">
+                        {c.club.name}
+                      </Link>
+                      {getStatusBadge(c.status)}
                     </div>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-neutral-500">
+                      <span>Başkan: <span className="text-neutral-800 dark:text-neutral-200">{c.club.owner.name || "Bilinmiyor"}</span></span>
+                      {c.club.vicePresident && <span>Yardımcı: <span className="text-neutral-800 dark:text-neutral-200">{c.club.vicePresident.name}</span></span>}
+                      <span>{c.club._count.members} üye</span>
+                      <span>{c.club.points.toLocaleString("tr-TR")} puan</span>
+                      <span>{new Date(c.createdAt).toLocaleDateString("tr-TR")} açıldı</span>
+                    </div>
+                    {c.summary && <p className="rounded-xl bg-black/[0.03] px-3 py-2 text-[13px] text-neutral-600 dark:bg-white/[0.04] dark:text-neutral-300">{c.summary}</p>}
+                    {c.petitions && c.petitions.length > 0 && (
+                      <p className="flex items-center gap-1.5 text-[12.5px] text-neutral-500">
+                        <Users className="size-3.5" />
+                        {c.petitions.length} imza · {c.petitions.map((p) => p.user.name).filter(Boolean).slice(0, 3).join(", ")}
+                        {c.petitions.length > 3 ? "…" : ""}
+                      </p>
+                    )}
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="flex shrink-0 flex-col gap-3 lg:w-64 lg:items-end">
+                    <div className="w-full">
+                      <div className="flex items-baseline justify-between text-[12px]">
+                        <span className="text-neutral-500">Son tarih</span>
+                        <span className={`font-medium tabular-nums ${!closed && msLeft < 0 ? "text-red-500" : ""}`}>
+                          {deadline.toLocaleDateString("tr-TR")} · {closed ? "kapalı" : msLeft < 0 ? "süre doldu" : `${daysRemaining} gün`}
+                        </span>
+                      </div>
+                      {!closed && (
+                        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
+                          <div className={`h-full rounded-full ${widthPct(progress)} ${progress > 80 ? "bg-red-500" : "bg-blue-600"}`} />
+                        </div>
+                      )}
+                    </div>
+                    {!closed && (
+                      <div className="flex flex-wrap gap-1.5">
+                        <button onClick={() => { setSelectedCase(c); setActionModal("EXTEND"); }} className={kit.btn.ghost}>Süre uzat</button>
+                        <button onClick={() => { setSelectedCase(c); setActionModal("DISMISS"); }} className={kit.btn.ghost + " text-red-600 dark:text-red-400"}>Kapat</button>
+                        <button onClick={() => { setSelectedCase(c); setActionModal("FORCE"); }} className={kit.btn.primary + " h-8 px-3 text-[13px]"}>Devret</button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
           )}
-        </div>
+        </kit.ListPanel>
       )}
 
       {/* Tab 2: Club Governance Settings */}
       {activeTab === "clubs" && (
-        <div className="rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="dark:bg-white/[0.02] bg-black/[0.02] dark:text-neutral-400 text-neutral-500 font-semibold uppercase tracking-wider border-b dark:border-white/5 border-black/5">
-                <tr>
-                  <th className="px-5 py-3.5">Kulüp</th>
-                  <th className="px-5 py-3.5">Başkan</th>
-                  <th className="px-5 py-3.5">Üye / Puan</th>
-                  <th className="px-5 py-3.5">Otomatik Devir (Mod)</th>
-                  <th className="px-5 py-3.5">Denetim Politikası</th>
-                  <th className="px-5 py-3.5 text-right">Eylemler</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y dark:divide-white/5 divide-black/5">
-                {filteredClubs.map((club) => {
-                  const autoEnabled = club.governanceSettings?.autoHandoverEnabled ?? false;
-                  const minPoints = club.governanceSettings?.activityMinPoints ?? 25;
-                  const windowDays = club.governanceSettings?.activityWindowDays ?? 30;
-
-                  return (
-                    <tr
-                      key={club.id}
-                      className="dark:hover:bg-white/[0.02] hover:bg-black/[0.02] transition-colors"
-                    >
-                      <td className="px-5 py-4">
-                        <div className="font-semibold dark:text-white text-neutral-900">{club.name}</div>
-                        <div className="text-[11px] dark:text-neutral-400 text-neutral-500">/{club.slug}</div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="dark:text-neutral-200 text-neutral-800 font-medium">
-                          {club.owner.name || "Bilinmiyor"}
-                        </div>
-                        <div className="text-[11px] dark:text-neutral-400 text-neutral-500">{club.owner.email}</div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="dark:text-neutral-200 text-neutral-800 font-medium">
-                          {club._count.members} Üye
-                        </div>
-                        <div className="text-[11px] dark:text-neutral-400 text-neutral-500">
-                          {club.points.toLocaleString()} Puan
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
+        <kit.ListPanel>
+          {loading ? (
+            <kit.LoadingState text="Kulüpler yükleniyor…" />
+          ) : filteredClubs.length === 0 ? (
+            <kit.EmptyState icon={Layers} title="Kulüp bulunamadı" />
+          ) : (
+            filteredClubs.map((club) => {
+              const autoEnabled = club.governanceSettings?.autoHandoverEnabled ?? false;
+              const minPoints = club.governanceSettings?.activityMinPoints ?? 25;
+              const windowDays = club.governanceSettings?.activityWindowDays ?? 30;
+              const grace = club.governanceSettings?.gracePeriodDays ?? 14;
+              return (
+                <kit.ListRow
+                  key={club.id}
+                  leading={<kit.Thumb text={club.name} />}
+                  title={club.name}
+                  badges={autoEnabled ? <kit.Pill tone="good" icon={Check}>Otomatik devir</kit.Pill> : <kit.Pill icon={ShieldAlert}>Gözlem modu</kit.Pill>}
+                  meta={
+                    <>
+                      <span>{club.owner.name || "Bilinmiyor"}</span>
+                      <span>{club._count.members} üye · {club.points.toLocaleString("tr-TR")} puan</span>
+                      <span>{windowDays} günde min. {minPoints} puan · {grace} gün uyarı</span>
+                    </>
+                  }
+                  actions={
+                    <>
+                      <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-neutral-500" title="Otomatik devir">
+                        <span className="max-sm:hidden">Oto. devir</span>
                         <button
                           type="button"
+                          role="switch"
+                          aria-checked={autoEnabled}
                           onClick={() => handleToggleAutoHandover(club.id, autoEnabled)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:scale-105 active:scale-95 ${
-                            autoEnabled
-                              ? "dark:bg-emerald-500/15 bg-emerald-50 dark:text-emerald-400 text-emerald-700 border dark:border-emerald-500/20 border-emerald-200"
-                              : "dark:bg-amber-500/15 bg-amber-50 dark:text-amber-400 text-amber-700 border dark:border-amber-500/20 border-amber-200"
-                          }`}
+                          className={`relative h-[22px] w-9 rounded-full transition-colors ${autoEnabled ? "bg-[#30d158]" : "bg-black/[0.12] dark:bg-white/[0.16]"}`}
                         >
-                          {autoEnabled ? (
-                            <>
-                              <Check className="w-3.5 h-3.5" /> Otomatik Devir Açık
-                            </>
-                          ) : (
-                            <>
-                              <ShieldAlert className="w-3.5 h-3.5" /> Gözlem Modu (Kapalı)
-                            </>
-                          )}
+                          <span className={`absolute top-0.5 size-[18px] rounded-full bg-white shadow transition-all ${autoEnabled ? "left-[16px]" : "left-0.5"}`} />
                         </button>
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="dark:text-neutral-300 text-neutral-700">
-                          {windowDays} günde min. {minPoints} puan
-                        </div>
-                        <div className="text-[11px] dark:text-neutral-400 text-neutral-500">14 gün uyarı süresi</div>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Button
-                            variant="default"
-                            size="sm"
-                            onClick={() => handleRunAudit(club.id)}
-                            disabled={runningAudit}
-                            className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all rounded-xl text-xs h-7 px-2.5"
-                          >
-                            Denetle
-                          </Button>
-                          <Link
-                            href={`/topluluk/kuluplerim/yonet/${club.id}?tab=governance`}
-                            target="_blank"
-                            className="p-1.5 rounded-xl border dark:border-white/10 border-neutral-200 dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 transition-colors"
-                            title="Kulüp Yönetim Ekranı"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                      </label>
+                      <button onClick={() => handleRunAudit(club.id)} disabled={runningAudit} className={kit.btn.ghost}>Denetle</button>
+                      <Link href={`/topluluk/kuluplerim/yonet/${club.id}?tab=governance`} target="_blank" className={kit.btn.icon} title="Kulüp yönetim ekranı">
+                        <ExternalLink className="size-4" />
+                      </Link>
+                    </>
+                  }
+                />
+              );
+            })
+          )}
+        </kit.ListPanel>
       )}
 
       {/* Modal: Extend / Dismiss / Force Handover via Dialog */}
@@ -866,14 +539,14 @@ export default function AdminGovernancePage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-md rounded-3xl dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10">
+        <DialogContent className="sm:max-w-md rounded-[24px]">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold dark:text-white text-neutral-900">
-              {actionModal === "EXTEND" && "Süreç Süresini Uzat"}
-              {actionModal === "DISMISS" && "Dosyayı Kapat (Dismiss)"}
-              {actionModal === "FORCE" && "Doğrudan Devir Uygula"}
+            <DialogTitle className="text-[18px] font-semibold tracking-[-0.02em]">
+              {actionModal === "EXTEND" && "Süreyi uzat"}
+              {actionModal === "DISMISS" && "Dosyayı kapat"}
+              {actionModal === "FORCE" && "Doğrudan devret"}
             </DialogTitle>
-            <DialogDescription className="text-xs dark:text-neutral-400 text-neutral-500">
+            <DialogDescription className="text-[13.5px] text-neutral-500">
               <span className="font-semibold dark:text-neutral-200 text-neutral-800">
                 {selectedCase?.club.name}
               </span>{" "}
@@ -881,16 +554,16 @@ export default function AdminGovernancePage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 py-2 text-xs">
+          <div className="space-y-4 py-2 text-[13.5px]">
             {actionModal === "EXTEND" && (
               <div className="space-y-1.5">
-                <label className="font-semibold dark:text-neutral-300 text-neutral-700">
+                <label className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">
                   Uzatılacak Gün Sayısı
                 </label>
                 <select
                   value={extendDays}
                   onChange={(e) => setExtendDays(Number(e.target.value))}
-                  className="w-full h-9 px-3 rounded-xl border dark:border-white/10 border-black/10 dark:bg-neutral-800 bg-white text-xs dark:text-white text-neutral-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className={kit.inputCls}
                 >
                   <option value={7}>+7 Gün</option>
                   <option value={14}>+14 Gün (Standart)</option>
@@ -901,18 +574,18 @@ export default function AdminGovernancePage() {
 
             {actionModal === "FORCE" && (
               <div className="space-y-1.5">
-                <label className="font-semibold dark:text-neutral-300 text-neutral-700">
+                <label className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">
                   Yeni Başkan Seçin (Kullanıcı ID)
                 </label>
                 {selectedCase?.club.vicePresident && (
-                  <div className="p-2.5 rounded-2xl dark:bg-amber-500/10 bg-amber-50 border dark:border-amber-500/20 border-amber-200 text-xs dark:text-amber-400 text-amber-700 flex items-center justify-between">
+                  <div className="flex items-center justify-between rounded-xl bg-black/[0.04] px-3 py-2.5 text-[13px] dark:bg-white/[0.06]">
                     <div>
                       Önerilen Başkan Yrd: <strong>{selectedCase.club.vicePresident.name}</strong>
                     </div>
                     <button
                       type="button"
                       onClick={() => setForceNewPresidentId(selectedCase.club.vicePresident!.id)}
-                      className="underline font-semibold hover:opacity-80"
+                      className="font-medium text-blue-600 hover:underline dark:text-blue-400"
                     >
                       Bunu Seç
                     </button>
@@ -923,13 +596,13 @@ export default function AdminGovernancePage() {
                   placeholder="Yeni başkan User ID giriniz..."
                   value={forceNewPresidentId}
                   onChange={(e) => setForceNewPresidentId(e.target.value)}
-                  className="h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 rounded-xl"
+                  className={kit.inputCls}
                 />
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label className="font-semibold dark:text-neutral-300 text-neutral-700">
+              <label className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">
                 Açıklama / Denetim Notu
               </label>
               <textarea
@@ -937,12 +610,12 @@ export default function AdminGovernancePage() {
                 placeholder="İşlem gerekçesini yazınız..."
                 value={actionNotes}
                 onChange={(e) => setActionNotes(e.target.value)}
-                className="w-full p-2.5 rounded-xl border dark:border-white/10 border-black/10 dark:bg-white/5 bg-black/5 text-xs dark:text-white text-neutral-900 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none"
+                className={kit.inputCls + " h-auto py-2.5 resize-none"}
               />
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2">
             <Button
               variant="default"
               size="sm"
@@ -950,7 +623,7 @@ export default function AdminGovernancePage() {
                 setActionModal(null);
                 setSelectedCase(null);
               }}
-              className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border rounded-xl text-xs h-8 px-3"
+              className={kit.btn.secondary}
             >
               Vazgeç
             </Button>
@@ -958,9 +631,9 @@ export default function AdminGovernancePage() {
               size="sm"
               onClick={handleExecuteAction}
               disabled={isSubmittingAction || (actionModal === "FORCE" && !forceNewPresidentId)}
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-3.5 font-semibold gap-1.5 shadow-sm hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+              className={actionModal === "DISMISS" ? kit.btn.danger : kit.btn.primary}
             >
-              {isSubmittingAction ? "Uygulanıyor..." : "Onayla ve Uygula"}
+              {isSubmittingAction ? "Uygulanıyor…" : actionModal === "EXTEND" ? "Süreyi uzat" : actionModal === "DISMISS" ? "Dosyayı kapat" : "Devret"}
             </Button>
           </DialogFooter>
         </DialogContent>

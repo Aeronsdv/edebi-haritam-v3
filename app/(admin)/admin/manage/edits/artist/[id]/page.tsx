@@ -4,8 +4,11 @@ import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-logger";
-import BackButton from "@/components/BackButton";
+import Link from "next/link";
+import { ExternalLink, MessageSquareText } from "lucide-react";
+import { Pill, Thumb, btn } from "@/components/admin/list-kit";
 import ArtistEditReviewForm from "./ArtistEditReviewForm";
+import { invalidatePublicData } from '@/lib/public-data';
 
 async function updateEdit(formData: FormData) {
   'use server'
@@ -69,6 +72,7 @@ async function updateEdit(formData: FormData) {
         lastUpdateUser: { userId: edit.user.id, userName: edit.user.name, userMail: edit.user.email },
       }
     });
+    invalidatePublicData('artists', 'books', 'markers');
   }
 
   // Send notification to user about their edit
@@ -133,98 +137,34 @@ async function ArtistEditReviewPage({
   }
 
   const statusLabel = edit.status === "PENDING" ? "Beklemede" : edit.status === "APPROVED" ? "Onaylandı" : "Reddedildi";
-  const statusColor = edit.status === "PENDING"
-    ? "dark:bg-yellow-500/15 bg-yellow-100 dark:text-yellow-400 text-yellow-700"
-    : edit.status === "APPROVED"
-    ? "dark:bg-green-500/15 bg-green-100 dark:text-green-400 text-green-700"
-    : "dark:bg-red-500/15 bg-red-100 dark:text-red-400 text-red-700";
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-2xl font-bold dark:text-white text-neutral-900">
-              Sanatçı Düzenleme İncelemesi
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
-              Düzenleme talebini inceleyin, düzenleyin ve onaylayın/reddedin
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Info Cards */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Edit Info */}
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-              <svg className="w-5 h-5 dark:text-blue-400 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              Düzenleme Bilgileri
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                  <span className="text-sm font-semibold dark:text-neutral-300 text-neutral-600">
-                    {edit.artist.name.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-                <div>
-                  <div className="text-xs dark:text-neutral-500 text-neutral-400">Sanatçı</div>
-                  <div className="font-medium dark:text-white text-neutral-900">{edit.artist.name}</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-5 h-5 dark:text-neutral-400 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                </div>
-                <div>
-                  <div className="text-xs dark:text-neutral-500 text-neutral-400">Düzenleyen</div>
-                  <div className="font-medium dark:text-white text-neutral-900">{edit.user.name}</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-5 h-5 dark:text-neutral-400 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                </div>
-                <div>
-                  <div className="text-xs dark:text-neutral-500 text-neutral-400">Tarih</div>
-                  <div className="font-medium dark:text-white text-neutral-900">
-                    {new Date(edit.createdAt).toLocaleDateString("tr-TR", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-5 h-5 dark:text-neutral-400 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                </div>
-                <div>
-                  <div className="text-xs dark:text-neutral-500 text-neutral-400">Durum</div>
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${statusColor}`}>
-                    {statusLabel}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* User Notes */}
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-              <svg className="w-5 h-5 dark:text-amber-400 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" /></svg>
-              Kullanıcı Notları
-            </h2>
-            <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-4 min-h-[120px]">
-              <p className="whitespace-pre-wrap dark:text-neutral-300 text-neutral-600 text-sm leading-relaxed">
-                {edit.userNotes || "Not bulunmuyor"}
-              </p>
+      {/* Başlık */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-center gap-4">
+          <Thumb src={edit.artist.image} text={edit.artist.name} className="size-16 rounded-[18px]" />
+          <div className="min-w-0">
+            <p className="text-[13px] font-medium text-neutral-500">Sanatçı düzenleme isteği</p>
+            <h1 className="truncate text-3xl font-semibold tracking-[-0.035em] sm:text-[34px]">{edit.artist.name}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-neutral-500">
+              <Pill tone={edit.status === "PENDING" ? "warn" : edit.status === "APPROVED" ? "good" : "bad"}>{statusLabel}</Pill>
+              <Link href={`/admin/manage/users/${edit.user.id}`} className="hover:text-neutral-900 hover:underline dark:hover:text-white">{edit.user.name || "Bilinmeyen"}</Link>
+              <span>{new Date(edit.createdAt).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
             </div>
           </div>
         </div>
+        <Link href={`C:/Program Files/Git/sanatci/${edit.artist.id}`} target="_blank" className={btn.secondary}>
+          <ExternalLink className="size-4" /> Yayındaki sayfa
+        </Link>
       </div>
+
+      {edit.userNotes && (
+        <section className="rounded-[22px] bg-black/[0.03] p-5 dark:bg-white/[0.04]">
+          <h2 className="mb-1 flex items-center gap-2 text-[13px] font-medium text-neutral-500"><MessageSquareText className="size-4" /> Kullanıcının notu</h2>
+          <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed">{edit.userNotes}</p>
+        </section>
+      )}
 
       {/* Content Edit Form */}
       <ArtistEditReviewForm

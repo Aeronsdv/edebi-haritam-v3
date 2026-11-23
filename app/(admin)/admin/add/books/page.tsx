@@ -94,11 +94,11 @@ export default function AddBookPage() {
 
     const fetchArtists = async () => {
       try {
-        const res = await fetch("/api/artist");
+        const res = await fetch("/api/artists/list");
         if (!res.ok) throw new Error("Sanatçılar yüklenemedi");
 
         const data = await res.json();
-        const list = Array.isArray(data?.artists) ? data.artists : [];
+        const list = Array.isArray(data) ? data : [];
         setArtists(list.map((a: { id: string; name: string }) => ({ id: a.id, name: a.name })));
       } catch (err) {
         if (err instanceof Error) {
@@ -190,7 +190,7 @@ export default function AddBookPage() {
     setError(null);
 
     try {
-      const res = await fetch("/api/admin/book/add", {
+      const res = await fetch("/api/admin/books", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -239,9 +239,8 @@ export default function AddBookPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BackButton />
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+            <h1 className="text-3xl sm:text-[34px] font-semibold flex items-center gap-2.5 dark:text-white text-neutral-900 tracking-[-0.035em]">
               Yeni Eser Ekle
             </h1>
             <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
@@ -253,37 +252,37 @@ export default function AddBookPage() {
 
       {/* Progress Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Sparkles className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Tamamlanan</div>
-              <div className="text-2xl font-semibold dark:text-white">{filledFields}/4</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{filledFields}/4</div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <FileText className="w-6 h-6 dark:text-green-200 text-green-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <FileText className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">İçerik Alanı</div>
-              <div className="text-2xl font-semibold dark:text-white">{contentFields}/6</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{contentFields}/6</div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Tag className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Tag className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Tür</div>
@@ -292,11 +291,11 @@ export default function AddBookPage() {
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Calendar className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Calendar className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Yayın Tarihi</div>
@@ -308,7 +307,7 @@ export default function AddBookPage() {
 
       {/* Error Alert */}
       {error && (
-        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
+        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl bg-red-500/[0.08] text-red-700 dark:text-red-300">
           <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
           <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
           <button onClick={() => setError(null)} className="ml-auto">
@@ -319,17 +318,17 @@ export default function AddBookPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Temel Bilgiler */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <BookOpen className="w-4 h-4 dark:text-blue-300 text-blue-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <BookOpen className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Temel Bilgiler</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Temel Bilgiler</h2>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5" />
                 Eser Adı
               </Label>
@@ -340,12 +339,12 @@ export default function AddBookPage() {
                 value={form.name}
                 onChange={handleChange}
                 required
-                className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <Hash className="w-3.5 h-3.5" />
                 Eser ID
               </Label>
@@ -357,12 +356,12 @@ export default function AddBookPage() {
                   value={form.id}
                   onChange={handleChange}
                   required
-                  className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="flex-1 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
                 <Button
                   type="button"
                   onClick={generateIdFromName}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 active:scale-95 transition-all rounded-full"
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
                   Otomatik Oluştur
@@ -371,7 +370,7 @@ export default function AddBookPage() {
             </div>
 
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <User className="w-3.5 h-3.5" />
                 Sanatçı
               </Label>
@@ -387,7 +386,7 @@ export default function AddBookPage() {
                   }}
                   onFocus={() => setShowArtistDropdown(true)}
                   required={!form.artistId}
-                  className="pl-10 pr-8 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="pl-10 pr-8 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
                 {(form.artistId || artistSearchQuery) ? (
                   <button
@@ -412,7 +411,7 @@ export default function AddBookPage() {
                       className="fixed inset-0 z-[9998]"
                       onClick={() => setShowArtistDropdown(false)}
                     />
-                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl max-h-48 overflow-y-auto">
+                    <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-xl shadow-2xl max-h-48 overflow-y-auto">
                       {artists
                         .filter(a => !artistSearchQuery || a.name.toLowerCase().includes(artistSearchQuery.toLowerCase()))
                         .length === 0 ? (
@@ -435,7 +434,7 @@ export default function AddBookPage() {
                                 form.artistId === artist.id ? 'dark:bg-white/10 bg-black/10' : ''
                               }`}
                             >
-                              <div className="w-7 h-7 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                              <div className="w-7 h-7 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center flex-shrink-0">
                                 <User className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" />
                               </div>
                               <span className="dark:text-white text-neutral-900 truncate">{artist.name}</span>
@@ -452,7 +451,7 @@ export default function AddBookPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   <Tag className="w-3.5 h-3.5" />
                   Kitap Türü
                 </Label>
@@ -462,11 +461,11 @@ export default function AddBookPage() {
                   placeholder="örn: Roman, Şiir, Tiyatro"
                   value={form.book_type}
                   onChange={handleChange}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
                   Yayın Tarihi
                 </Label>
@@ -476,7 +475,7 @@ export default function AddBookPage() {
                   placeholder="örn: 1873"
                   value={form.book_date}
                   onChange={handleChange}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
               </div>
             </div>
@@ -484,12 +483,12 @@ export default function AddBookPage() {
         </div>
 
         {/* Section 2: Kapak Resmi */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
-              <ImageIcon className="w-4 h-4 dark:text-green-300 text-green-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <ImageIcon className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Kapak Resmi</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Kapak Resmi</h2>
           </div>
 
           <div className="space-y-4">
@@ -502,13 +501,13 @@ export default function AddBookPage() {
                   setImageInput(e.target.value);
                   if (imageInputError) setImageInputError(null);
                 }}
-                className="flex-1 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="flex-1 bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
               <Button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="!bg-blue-600 hover:!bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                className="!bg-blue-600 hover:!bg-blue-700 text-white active:scale-95 transition-all rounded-full"
               >
                 {uploading ? (
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -530,7 +529,7 @@ export default function AddBookPage() {
                     setImageInput("");
                   }
                 }}
-                className="!bg-green-600 hover:!bg-green-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
+                className="!bg-blue-600 hover:!bg-blue-500 text-white active:scale-95 transition-all rounded-full"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Ekle
@@ -582,12 +581,12 @@ export default function AddBookPage() {
         </div>
 
         {/* Section 3: İçerikler */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 space-y-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6 space-y-6">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
-              <FileText className="w-4 h-4 dark:text-amber-300 text-amber-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <FileText className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">İçerikler</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">İçerikler</h2>
           </div>
 
           <AdminAiEnrichBar
@@ -605,7 +604,7 @@ export default function AddBookPage() {
 
           <div className="space-y-5 pt-2">
             <div className="flex flex-col gap-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 İçerik
               </Label>
               <div data-color-mode="auto">
@@ -619,7 +618,7 @@ export default function AddBookPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 Kitap Hakkında
               </Label>
               <div data-color-mode="auto">
@@ -634,7 +633,7 @@ export default function AddBookPage() {
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   Özet
                 </Label>
                 <AiFieldButton
@@ -661,7 +660,7 @@ export default function AddBookPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 Bölümler
               </Label>
               <div data-color-mode="auto">
@@ -676,7 +675,7 @@ export default function AddBookPage() {
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   Eleştiriler
                 </Label>
                 <AiFieldButton
@@ -704,7 +703,7 @@ export default function AddBookPage() {
 
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   Edebi Değeri
                 </Label>
                 <AiFieldButton
@@ -733,7 +732,7 @@ export default function AddBookPage() {
         </div>
 
         {/* Section 4: Yayınlama & Ekle */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="sticky bottom-[8.75rem] lg:bottom-4 z-30 rounded-[22px] border border-black/[0.08] bg-white/85 backdrop-blur-xl backdrop-saturate-150 shadow-[0_18px_50px_-20px_rgb(0_0_0/0.35)] dark:border-white/10 dark:bg-neutral-900/85 p-4 sm:px-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <button
@@ -767,7 +766,7 @@ export default function AddBookPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl px-8 py-3 text-base"
+              className="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-medium active:scale-[0.98] transition-all rounded-full px-7 h-11 text-[15px] shadow-[0_8px_24px_-8px_rgb(69_82_230/0.6)]"
             >
               {loading ? (
                 <>

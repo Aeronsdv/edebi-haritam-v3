@@ -1,172 +1,192 @@
+import { CalendarCheck, Mail, ShieldCheck } from "lucide-react";
+import { INFO_CARD, InfoNext, InfoShell } from "@/components/site/InfoPage";
 
-export default async function About() {
+const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} className="text-blue-600 underline-offset-2 hover:underline dark:text-blue-400">{children}</a>
+);
 
+type Item = string | [string, string];
+const SECTIONS: { title: string; intro?: React.ReactNode; items?: Item[]; outro?: React.ReactNode }[] = [
+  {
+    title: "Veri Sorumlusu",
+    intro: <>Kişisel verilerinizin işlenmesinden sorumlu olan veri sorumlusu Edebi Haritam platformudur. İletişim bilgilerimiz: <A href="mailto:info@edebiharitam.com.tr">info@edebiharitam.com.tr</A></>,
+  },
+  {
+    title: "İşlenen Kişisel Veriler",
+    intro: "Platformumuzda aşağıdaki kişisel verileriniz işlenmektedir:",
+    items: [
+      ["Kimlik Verileri", "Ad, soyad, e-posta adresi"],
+      ["İletişim Verileri", "E-posta adresi, mesaj içerikleri"],
+      ["Kullanıcı İçerik Verileri", "Paylaştığınız edebi eserler, yorumlar, değerlendirmeler"],
+      ["Teknik Veriler", "Çerez bilgileri, cihaz bilgileri"],
+      ["İşlem Verileri", "Platform kullanım geçmişi, etkileşim verileri"],
+    ],
+  },
+  {
+    title: "İşlenme Amaçları ve Hukuki Dayanaklar",
+    intro: "Kişisel verileriniz aşağıdaki amaçlarla işlenmektedir:",
+    items: [
+      ["Hizmet Sunumu (KVKK m.5/2-c)", "Platform hizmetlerinin sunulması, üyelik işlemleri"],
+      ["Sözleşmenin İfası (KVKK m.5/2-c)", "Kullanım koşulları ve üyelik sözleşmesinin yerine getirilmesi"],
+      ["Meşru Menfaat (KVKK m.5/2-f)", "Platform güvenliği, hizmet iyileştirme, analitik"],
+      ["Açık Rıza (KVKK m.5/2-a)", "Pazarlama iletişimi, kişiselleştirilmiş içerik"],
+      ["Hukuki Yükümlülük (KVKK m.5/2-c)", "Yasal düzenlemelere uyum"],
+    ],
+  },
+  {
+    title: "Üçüncü Taraf Hizmet Sağlayıcıları",
+    intro: "Platformumuzda kullanılan üçüncü taraf hizmetler:",
+    items: [
+      ["Google Analytics", "Site kullanım analizi (anonimleştirilmiş)"],
+      ["Google AdSense", "Reklam hizmetleri"],
+      ["Hosting Sağlayıcısı", "Veri depolama ve barındırma"],
+    ],
+    outro: "Bu hizmet sağlayıcıları, kendi gizlilik politikaları çerçevesinde veri işlemektedir ve uluslararası veri koruma standartlarına uygun olarak faaliyet göstermektedir.",
+  },
+  {
+    title: "Saklanma Süresi",
+    items: [
+      ["Hesap verileri", "Hesap silininceye kadar"],
+      ["İşlem kayıtları", "Yasal zorunluluklar doğrultusunda (genelde 10 yıl)"],
+      ["Pazarlama rızası", "Rıza geri çekilene kadar"],
+      ["Pasif hesaplar", "2 yıl süreyle giriş yapılmayan hesaplar silinir"],
+      ["Log kayıtları", "1 yıl"],
+    ],
+  },
+  {
+    title: "KVKK Kapsamındaki Haklarınız",
+    intro: "KVKK madde 11 uyarınca aşağıdaki haklara sahipsiniz:",
+    items: [
+      "Kişisel verilerinizin işlenip işlenmediğini öğrenme",
+      "İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme",
+      "Yurt içinde/dışında aktarıldığı üçüncü kişileri bilme",
+      "Eksik/yanlış işlenen verilerin düzeltilmesini isteme",
+      "Verilerin silinmesi veya yok edilmesini isteme",
+      "Düzeltme/silme işlemlerinin üçüncü kişilere bildirilmesini isteme",
+      "Münhasıran otomatik sistemler ile analiz edilmeme",
+      "Zararın giderilmesini talep etme",
+    ],
+  },
+  {
+    title: "Veri Güvenliği",
+    intro: "Kişisel verilerinizin güvenliği için teknik ve idari tedbirler almaktayız:",
+    items: [
+      "SSL sertifikası ile şifrelenmiş veri iletimi",
+      "Güvenli veri merkezlerinde barındırma",
+      "Erişim kontrolleri ve yetkilendirme sistemleri",
+      "Düzenli güvenlik denetimleri",
+      "Veri yedekleme ve kurtarma prosedürleri",
+    ],
+  },
+  {
+    title: "Çerez Politikası",
+    intro: "Platformumuzda kullanılan çerez türleri:",
+    items: [
+      ["Zorunlu Çerezler", "Oturum yönetimi, güvenlik"],
+      ["Analitik Çerezler", "Google Analytics (anonim)"],
+      ["Reklam Çerezleri", "Google AdSense"],
+      ["Fonksiyonel Çerezler", "Tercih kayıtları"],
+    ],
+    outro: <>Çerez tercihlerinizi tarayıcınız üzerinden yönetebilir veya <A href="https://myadcenter.google.com/">Google Reklam Ayarları</A> üzerinden kişiselleştirilmiş reklamları devre dışı bırakabilirsiniz.</>,
+  },
+  {
+    title: "Başvuru Hakkı",
+    intro: "KVKK kapsamındaki haklarınızı kullanmak için aşağıdaki yollarla başvurabilirsiniz:",
+    items: [["E-posta", "kvkk@edebiharitam.com.tr"], "İletişim formu üzerinden"],
+    outro: "Başvurularınız en geç 30 gün içerisinde ücretsiz olarak yanıtlanacaktır.",
+  },
+  {
+    title: "Politika Güncellemeleri",
+    intro: "Bu politika gerektiğinde güncellenebilir. Önemli değişiklikler kayıtlı kullanıcılarımıza e-posta ile bildirilecektir. Güncel politikaya web sitemizden ulaşabilirsiniz.",
+  },
+  {
+    title: "İletişim",
+    intro: "Bu politika ile ilgili sorularınız için:",
+    items: [["E-posta", "info@edebiharitam.com.tr"], ["KVKK başvuruları", "kvkk@edebiharitam.com.tr"]],
+  },
+];
+
+function ItemRow({ item }: { item: Item }) {
+  if (typeof item === "string") return <li className="px-4 py-3">{item}</li>;
+  const [k, v] = item;
+  const isMail = v.includes("@");
   return (
-    <>
-        <div className="pb-24">
-            <section id="hero" className="flex flex-col mx-auto justify-between max-w-[98.6rem] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-                <h4 className="text-4xl font-semibold dark:dark:text-white text-center mb-6">Gizlilik Politikası ve Kişisel Verilerin Korunması</h4>
-                
-                <div className="space-y-6 text-justify leading-relaxed">
-                    <p>
-                        Edebi Haritam ("biz", "bizim", "platform") olarak, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) 
-                        ve diğer ilgili mevzuat hükümleri doğrultusunda kişisel verilerinizin güvenliği konusunda azami 
-                        hassasiyeti göstermekteyiz. Bu politika, kişisel verilerinizin nasıl işlendiği, korunduğu ve haklarınız 
-                        hakkında sizi bilgilendirmek amacıyla hazırlanmıştır.
-                    </p>
+    <li className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+      <span className="font-medium text-neutral-900 dark:text-white">{k}</span>
+      <span className="text-neutral-500 sm:text-right">{isMail ? <A href={`mailto:${v}`}>{v}</A> : v}</span>
+    </li>
+  );
+}
 
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">1. Veri Sorumlusu</h5>
-                        <p>
-                            Kişisel verilerinizin işlenmesinden sorumlu olan veri sorumlusu Edebi Haritam platformudur. 
-                            İletişim bilgilerimiz: <a href="mailto:info@edebiharitam.com.tr" className="text-blue-500 underline">info@edebiharitam.com.tr</a>
-                        </p>
-                    </div>
+export default function Privacy() {
+  return (
+    <InfoShell
+      active="/gizlilik-politikasi"
+      eyebrow="Gizlilik"
+      title="Gizlilik Politikası ve Kişisel Verilerin Korunması"
+      lead={
+        <>
+          Edebi Haritam (&quot;biz&quot;, &quot;bizim&quot;, &quot;platform&quot;) olarak, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) ve diğer ilgili mevzuat hükümleri doğrultusunda kişisel verilerinizin güvenliği konusunda azami hassasiyeti göstermekteyiz. Bu politika, kişisel verilerinizin nasıl işlendiği, korunduğu ve haklarınız hakkında sizi bilgilendirmek amacıyla hazırlanmıştır.
+        </>
+      }
+    >
+      <div className={`mb-10 grid grid-cols-3 divide-x divide-black/[0.06] rounded-[22px] py-4 dark:divide-white/[0.07] max-sm:grid-cols-1 max-sm:divide-x-0 max-sm:divide-y ${INFO_CARD}`}>
+        {[
+          { icon: ShieldCheck, k: "Dayanak", v: "6698 sayılı KVKK" },
+          { icon: CalendarCheck, k: "Son güncelleme", v: "28 Eylül 2025" },
+          { icon: Mail, k: "Başvuru", v: "30 gün içinde yanıt" },
+        ].map((x) => (
+          <div key={x.k} className="flex items-center gap-3 px-5 max-sm:py-3">
+            <x.icon className="size-5 shrink-0 text-neutral-400" strokeWidth={1.75} />
+            <div>
+              <p className="text-[12px] text-neutral-500">{x.k}</p>
+              <p className="text-[15px] font-semibold">{x.v}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">2. İşlenen Kişisel Veriler</h5>
-                        <p>Platformumuzda aşağıdaki kişisel verileriniz işlenmektedir:</p>
-                        <ul className="list-disc ml-6 mt-2 space-y-1">
-                            <li><strong>Kimlik Verileri:</strong> Ad, soyad, e-posta adresi</li>
-                            <li><strong>İletişim Verileri:</strong> E-posta adresi, mesaj içerikleri</li>
-                            <li><strong>Kullanıcı İçerik Verileri:</strong> Paylaştığınız edebi eserler, yorumlar, değerlendirmeler</li>
-                            <li><strong>Teknik Veriler:</strong> Çerez bilgileri, cihaz bilgileri</li>
-                            <li><strong>İşlem Verileri:</strong> Platform kullanım geçmişi, etkileşim verileri</li>
-                        </ul>
-                    </div>
+      {/* İçindekiler */}
+      <nav className={`mb-12 rounded-[22px] p-5 ${INFO_CARD}`} aria-label="İçindekiler">
+        <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-neutral-500">İçindekiler</p>
+        <ol className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+          {SECTIONS.map((s, i) => (
+            <li key={s.title}>
+              <a href={`#bolum-${i + 1}`} className="flex gap-2 text-[15px] text-neutral-700 hover:text-blue-600 dark:text-neutral-300 dark:hover:text-blue-400">
+                <span className="w-5 shrink-0 tabular-nums text-neutral-400">{i + 1}.</span>
+                {s.title}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
 
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">3. Kişisel Verilerin İşlenme Amaçları ve Hukuki Dayanakları</h5>
-                        <p>Kişisel verileriniz aşağıdaki amaçlarla işlenmektedir:</p>
-                        <ul className="list-disc ml-6 mt-2 space-y-2">
-                            <li><strong>Hizmet Sunumu (KVKK m.5/2-c):</strong> Platform hizmetlerinin sunulması, üyelik işlemleri</li>
-                            <li><strong>Sözleşmenin İfası (KVKK m.5/2-c):</strong> Kullanım koşulları ve üyelik sözleşmesinin yerine getirilmesi</li>
-                            <li><strong>Meşru Menfaat (KVKK m.5/2-f):</strong> Platform güvenliği, hizmet iyileştirme, analitik</li>
-                            <li><strong>Açık Rıza (KVKK m.5/2-a):</strong> Pazarlama iletişimi, kişiselleştirilmiş içerik</li>
-                            <li><strong>Hukuki Yükümlülük (KVKK m.5/2-c):</strong> Yasal düzenlemelere uyum</li>
-                        </ul>
-                    </div>
+      <div className="flex flex-col gap-12">
+        {SECTIONS.map((s, i) => (
+          <section key={s.title} id={`bolum-${i + 1}`} className="scroll-mt-28">
+            <h2 className="flex items-baseline gap-3 text-[24px] font-semibold tracking-[-0.025em]">
+              <span className="text-[15px] tabular-nums text-neutral-400">{String(i + 1).padStart(2, "0")}</span>
+              {s.title}
+            </h2>
+            {s.intro && <p className="mt-3 text-pretty text-[17px] leading-[1.7] text-neutral-700 dark:text-neutral-300">{s.intro}</p>}
+            {s.items && (
+              <ul className={`mt-4 divide-y divide-black/[0.06] overflow-hidden rounded-[20px] text-[15.5px] dark:divide-white/[0.07] ${INFO_CARD}`}>
+                {s.items.map((it, j) => <ItemRow key={j} item={it} />)}
+              </ul>
+            )}
+            {s.outro && <p className="mt-4 text-pretty text-[15.5px] leading-relaxed text-neutral-500">{s.outro}</p>}
+          </section>
+        ))}
+      </div>
 
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">4. Üçüncü Taraf Hizmet Sağlayıcıları</h5>
-                        <p>Platformumuzda kullanılan üçüncü taraf hizmetler:</p>
-                        <ul className="list-disc ml-6 mt-2 space-y-1">
-                            <li><strong>Google Analytics:</strong> Site kullanım analizi (anonimleştirilmiş)</li>
-                            <li><strong>Google AdSense:</strong> Reklam hizmetleri</li>
-                            <li><strong>Hosting Sağlayıcısı:</strong> Veri depolama ve barındırma</li>
-                        </ul>
-                        <p className="mt-2">
-                            Bu hizmet sağlayıcıları, kendi gizlilik politikaları çerçevesinde veri işlemektedir ve 
-                            uluslararası veri koruma standartlarına uygun olarak faaliyet göstermektedir.
-                        </p>
-                    </div>
+      <div className="mt-14 rounded-[22px] bg-black/[0.03] p-6 text-center dark:bg-white/[0.05]">
+        <p className="text-pretty text-[15.5px] font-medium">
+          Bu Gizlilik Politikası, 6698 sayılı Kişisel Verilerin Korunması Kanunu ve ilgili mevzuat hükümleri uyarınca hazırlanmıştır.
+        </p>
+        <p className="mt-2 text-[14px] text-neutral-500">Son güncelleme ve yürürlük tarihi: 28 Eylül 2025</p>
+      </div>
 
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">5. Kişisel Verilerin Saklanma Süresi</h5>
-                        <ul className="list-disc ml-6 space-y-1">
-                            <li>Hesap verileri: Hesap silininceye kadar</li>
-                            <li>İşlem kayıtları: Yasal zorunluluklar doğrultusunda (genelde 10 yıl)</li>
-                            <li>Pazarlama rızası: Rıza geri çekilene kadar</li>
-                            <li>Pasif hesaplar: 2 yıl süreyle giriş yapılmayan hesaplar silinir</li>
-                            <li>Log kayıtları: 1 yıl</li>
-                        </ul>
-                    </div>
-
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">6. KVKK Kapsamında Sahip Olduğunuz Haklar</h5>
-                        <p>KVKK madde 11 uyarınca aşağıdaki haklara sahipsiniz:</p>
-                        <ul className="list-disc ml-6 mt-2 space-y-1">
-                            <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme</li>
-                            <li>İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme</li>
-                            <li>Yurt içinde/dışında aktarıldığı üçüncü kişileri bilme</li>
-                            <li>Eksik/yanlış işlenen verilerin düzeltilmesini isteme</li>
-                            <li>Verilerin silinmesi veya yok edilmesini isteme</li>
-                            <li>Düzeltme/silme işlemlerinin üçüncü kişilere bildirilmesini isteme</li>
-                            <li>Münhasıran otomatik sistemler ile analiz edilmeme</li>
-                            <li>Zararın giderilmesini talep etme</li>
-                        </ul>
-                    </div>
-
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">7. Veri Güvenliği</h5>
-                        <p>
-                            Kişisel verilerinizin güvenliği için teknik ve idari tedbirler almaktayız:
-                        </p>
-                        <ul className="list-disc ml-6 mt-2 space-y-1">
-                            <li>SSL sertifikası ile şifrelenmiş veri iletimi</li>
-                            <li>Güvenli veri merkezlerinde barındırma</li>
-                            <li>Erişim kontrolleri ve yetkilendirme sistemleri</li>
-                            <li>Düzenli güvenlik denetimleri</li>
-                            <li>Veri yedekleme ve kurtarma prosedürleri</li>
-                        </ul>
-                    </div>
-
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">8. Çerez Politikası</h5>
-                        <p>
-                            Platformumuzda kullanılan çerez türleri:
-                        </p>
-                        <ul className="list-disc ml-6 mt-2 space-y-1">
-                            <li><strong>Zorunlu Çerezler:</strong> Oturum yönetimi, güvenlik</li>
-                            <li><strong>Analitik Çerezler:</strong> Google Analytics (anonim)</li>
-                            <li><strong>Reklam Çerezleri:</strong> Google AdSense</li>
-                            <li><strong>Fonksiyonel Çerezler:</strong> Tercih kayıtları</li>
-                        </ul>
-                        <p className="mt-2">
-                            Çerez tercihlerinizi tarayıcınız üzerinden yönetebilir veya 
-                            <a href="https://myadcenter.google.com/" className="text-blue-500 underline ml-1">Google Reklam Ayarları</a> 
-                            üzerinden kişiselleştirilmiş reklamları devre dışı bırakabilirsiniz.
-                        </p>
-                    </div>
-
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">9. Başvuru Hakkı</h5>
-                        <p>
-                            KVKK kapsamındaki haklarınızı kullanmak için aşağıdaki yollarla başvurabilirsiniz:
-                        </p>
-                        <ul className="list-disc ml-6 mt-2 space-y-1">
-                            <li>E-posta: <a href="mailto:kvkk@edebiharitam.com.tr" className="text-blue-500 underline">kvkk@edebiharitam.com.tr</a></li>
-                            <li>İletişim formu üzerinden</li>
-                        </ul>
-                        <p className="mt-2">
-                            Başvurularınız en geç 30 gün içerisinde ücretsiz olarak yanıtlanacaktır. 
-                        </p>
-                    </div>
-
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">10. Politika Güncellemeleri</h5>
-                        <p>
-                            Bu politika gerektiğinde güncellenebilir. Önemli değişiklikler kayıtlı kullanıcılarımıza 
-                            e-posta ile bildirilecektir. Güncel politikaya web sitemizden ulaşabilirsiniz.
-                        </p>
-                    </div>
-
-                    <div>
-                        <h5 className="text-xl font-semibold dark:text-white mb-3">11. İletişim</h5>
-                        <p>
-                            Bu politika ile ilgili sorularınız için:
-                        </p>
-                        <ul className="list-disc ml-6 mt-2 space-y-1">
-                            <li>E-posta: <a href="mailto:info@edebiharitam.com.tr" className="text-blue-500 underline">info@edebiharitam.com.tr</a></li>
-                            <li>KVKK başvuruları: <a href="mailto:kvkk@edebiharitam.com.tr" className="text-blue-500 underline">kvkk@edebiharitam.com.tr</a></li>
-                        </ul>
-                    </div>
-
-                    <div className="bg-blue-500/15 p-4 rounded-3xl">
-                        <p className="text-center font-semibold">
-                            Bu Gizlilik Politikası, 6698 sayılı Kişisel Verilerin Korunması Kanunu ve 
-                            ilgili mevzuat hükümleri uyarınca hazırlanmıştır.
-                        </p>
-                        <p className="text-center mt-2">
-                            <strong>Son güncelleme tarihi: 28 Eylül 2025</strong>
-                        </p>
-                        <p className="text-center mt-1 text-sm dark:text-neutral-400 text-neutral-500">
-                            Yürürlük tarihi: 28 Eylül 2025
-                        </p>
-                    </div>
-                </div>
-            </section>
-        </div>
-    </>
+      <InfoNext href="/iletisim" label="Sorunuz mu var?" title="İletişime geçin" />
+    </InfoShell>
   );
 }

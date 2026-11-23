@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AI_MODELS } from '@/lib/ai-config';
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 // OpenRouter API configuration
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
@@ -14,6 +15,9 @@ if (!OPENROUTER_API_KEY) {
  * Herhangi bir içeriği özetlemek için kullanılabilir
  */
 export async function POST(request: NextRequest) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const { content, maxLength = 200, context = 'genel' } = await request.json();
 

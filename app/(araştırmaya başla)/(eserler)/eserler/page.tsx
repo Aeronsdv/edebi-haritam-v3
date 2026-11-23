@@ -1,39 +1,27 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
-import {
-  Book,
-  Eye,
-  Search,
-  ArrowUpDown,
-  ChevronDown,
-  Globe,
-  Feather,
-  Calendar,
-  ArrowRight,
-  Loader2,
-  Check,
-  CircleAlert,
-  Sparkles,
-  Scale,
-} from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { BookOpen, Eye, Globe, Scale, ChevronRight, Shuffle } from 'lucide-react';
 import GoogleBooksModal from '@/components/GoogleBooksModal';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
-import { motion } from 'framer-motion';
-import { PageBreadcrumb } from '@/components/ui/PageBreadcrumb';
+  PageShell,
+  PageHero,
+  StickyToolbar,
+  LiveSearch,
+  Segmented,
+  ViewToggle,
+  useViewMode,
+  EmptyState,
+  ErrorState,
+  LoadMoreSentinel,
+  pillBtn,
+  plainExcerpt,
+} from '@/components/site/kit';
+import { cn } from '@/lib/utils';
 
 interface BookItem {
   id: string;
@@ -42,24 +30,10 @@ interface BookItem {
   content: string | null;
   content_info: string | null;
   content_summary: string | null;
-  content_section: string | null;
-  content_critism: string | null;
-  content_edb: string | null;
   book_type: string | null;
   book_date: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  lastUpdateUser: {
-    userId: string;
-    userName: string;
-  } | null;
-  isPublished: boolean;
   views: number;
-  artistId: string;
-  artist: {
-    id: string;
-    name: string;
-  };
+  artist: { id: string; name: string } | null;
 }
 
 interface PaginationData {
@@ -69,450 +43,284 @@ interface PaginationData {
   hasMore: boolean;
 }
 
-interface BooksResponse {
-  books: BookItem[];
-  pagination: PaginationData;
-}
+type SortOption = 'a-z' | 'popular' | 'newest' | 'artist-asc';
 
-type SortOption = 'popular' | 'a-z' | 'z-a' | 'newest';
+const SORTS: { value: SortOption; label: string }[] = [
+  { value: 'a-z', label: 'A–Z' },
+  { value: 'popular', label: 'Popüler' },
+  { value: 'newest', label: 'Yeni eklenen' },
+  { value: 'artist-asc', label: 'Yazara göre' },
+];
+
+/** Dağınık tür adlarını ana türlerde toplar (API'de "içerir" eşleşmesi yapılır). */
+const GENRES: { value: string; label: string; match: string }[] = [
+  { value: '', label: 'Tümü', match: '' },
+  { value: 'roman', label: 'Roman', match: 'Roman' },
+  { value: 'siir', label: 'Şiir', match: 'Şiir' },
+  { value: 'oyku', label: 'Öykü', match: 'Öykü,Hikaye' },
+  { value: 'deneme', label: 'Deneme', match: 'Deneme,Makale' },
+  { value: 'gezi', label: 'Gezi', match: 'Gezi' },
+  { value: 'diger', label: 'Diğer', match: 'Antoloji,Biyografi,Münşeat,Menşüat,Mesnevi,Tasavvuf,Polisiye,Psikoloji' },
+];
+
+const PAGE_SIZE = 18;
 
 export default function BooksPage() {
+  return (
+    <Suspense fallback={null}>
+      <BooksPageInner />
+    </Suspense>
+  );
+}
+
+function BooksPageInner() {
+  const params = useSearchParams();
   const [books, setBooks] = useState<BookItem[]>([]);
+  const [pagination, setPagination] = useState<PaginationData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState<PaginationData | null>(null);
   const [sortBy, setSortBy] = useState<SortOption>('a-z');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeSearch, setActiveSearch] = useState('');
-  const [showGoogleBooksModal, setShowGoogleBooksModal] = useState(false);
-  const [isSortOpen, setIsSortOpen] = useState(false);
+  const [genre, setGenre] = useState('');
+  const [search, setSearch] = useState(params.get('search') ?? '');
+  const [view, setView] = useViewMode('books');
+  const [showGoogle, setShowGoogle] = useState(false);
+  const reqId = useRef(0);
 
-  const observerTarget = useRef<HTMLDivElement | null>(null);
-
-  const fetchBooks = useCallback(
-    async (
-      page: number = 1,
-      append: boolean = false,
-      searchQuery: string = activeSearch,
-      sort: SortOption = sortBy
-    ) => {
-      try {
-        if (!append) {
-          setLoading(true);
-        } else {
-          setLoadingMore(true);
-        }
-
-        const searchParam = searchQuery ? `&search=${encodeURIComponent(searchQuery)}` : '';
-        const sortParam = `&sortBy=${encodeURIComponent(sort)}`;
-        const response = await fetch(
-          `/api/book?isPublished=true&page=${page}&limit=12${searchParam}${sortParam}`
-        );
-
-        if (!response.ok) {
-          throw new Error('Kitaplar yüklenirken bir hata oluştu');
-        }
-
-        const data: BooksResponse = await response.json();
-
-        if (!data.books || !Array.isArray(data.books)) {
-          console.error('Invalid response format:', data);
-          throw new Error('Invalid response format from server');
-        }
-
-        if (append) {
-          setBooks((prev) => [...prev, ...data.books]);
-        } else {
-          setBooks(data.books);
-        }
-
-        setPagination(data.pagination || null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Bir hata oluştu');
-        if (!append) {
-          setBooks([]);
-          setPagination(null);
-        }
-      } finally {
+  const load = useCallback(async (page: number, append: boolean, q: string, sort: SortOption, g: string) => {
+    const id = ++reqId.current;
+    append ? setLoadingMore(true) : setLoading(true);
+    setError(null);
+    try {
+      const qs = new URLSearchParams({ isPublished: 'true', page: String(page), limit: String(PAGE_SIZE), sortBy: sort });
+      if (q) qs.set('search', q);
+      const match = GENRES.find((x) => x.value === g)?.match;
+      if (match) qs.set('type', match);
+      const res = await fetch(`/api/book?${qs}`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (id !== reqId.current) return;
+      setBooks((prev) => (append ? [...prev, ...(data.books ?? [])] : data.books ?? []));
+      setPagination(data.pagination ?? null);
+    } catch {
+      if (id === reqId.current) setError('Eserler yüklenemedi.');
+    } finally {
+      if (id === reqId.current) {
         setLoading(false);
         setLoadingMore(false);
       }
-    },
-    [activeSearch, sortBy]
-  );
-
-  // Initial load
-  useEffect(() => {
-    fetchBooks(1, false, '', 'a-z');
+    }
   }, []);
 
-  // Sort change handler
-  const handleSortChange = (newSort: SortOption) => {
-    if (newSort === sortBy) {
-      setIsSortOpen(false);
-      return;
-    }
-    setSortBy(newSort);
-    setIsSortOpen(false);
-    setBooks([]);
-    setPagination(null);
-    fetchBooks(1, false, activeSearch, newSort);
-  };
-
-  // Search function
-  const handleSearch = () => {
-    setActiveSearch(searchTerm);
-    setBooks([]);
-    setPagination(null);
-    fetchBooks(1, false, searchTerm, sortBy);
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      handleSearch();
-    }
-  };
-
-  const clearSearch = () => {
-    setSearchTerm('');
-    setActiveSearch('');
-    setBooks([]);
-    setPagination(null);
-    fetchBooks(1, false, '', sortBy);
-  };
-
-  // Infinite scroll observer
   useEffect(() => {
-    const target = observerTarget.current;
-    if (!target) return;
+    load(1, false, search, sortBy, genre);
+  }, [search, sortBy, genre, load]);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && pagination?.hasMore && !loading && !loadingMore) {
-          fetchBooks(pagination.currentPage + 1, true, activeSearch, sortBy);
-        }
-      },
-      { threshold: 0.1, rootMargin: '200px' }
-    );
-
-    observer.observe(target);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [pagination?.hasMore, pagination?.currentPage, loading, loadingMore, activeSearch, sortBy, fetchBooks]);
-
-  const sortLabels: Record<string, string> = {
-    popular: 'En Çok Görüntülenen',
-    'a-z': "A'dan Z'ye",
-    'z-a': "Z'den A'ya",
-    newest: 'En Yeni',
+  const loadMore = () => {
+    if (pagination?.hasMore && !loading && !loadingMore) load(pagination.currentPage + 1, true, search, sortBy, genre);
   };
 
-  // Skeleton loader component
-  const BookSkeleton = () => (
-    <div className="rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 overflow-hidden animate-pulse flex flex-col">
-      <div className="h-52 w-full bg-black/10 dark:bg-white/10" />
-      <div className="p-5 flex flex-col flex-1 space-y-3">
-        <div className="h-5 bg-black/15 dark:bg-white/15 rounded-md w-3/4" />
-        <div className="h-3.5 bg-black/10 dark:bg-white/10 rounded-md w-1/2" />
-        <div className="space-y-1.5 flex-1">
-          <div className="h-3 bg-black/10 dark:bg-white/10 rounded-md w-full" />
-          <div className="h-3 bg-black/10 dark:bg-white/10 rounded-md w-4/5" />
-        </div>
-        <div className="flex justify-between items-center pt-3 border-t border-black/5 dark:border-white/5">
-          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-14" />
-          <div className="h-4 bg-black/10 dark:bg-white/10 rounded-md w-12" />
-        </div>
-      </div>
-    </div>
-  );
+  const randomHref = books.length ? `/eser/${books[Math.floor(Math.random() * books.length)].id}` : null;
+  const filtered = !!search || !!genre;
 
   return (
-    <TooltipProvider delayDuration={1}>
-      <div className="min-h-screen pb-24 pt-4">
-        <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
-          
-          {/* Navigation Breadcrumb Bar */}
-          <PageBreadcrumb
-            backHref="/"
-            backTitle="Ana Sayfaya Dön"
-            className="w-full"
-            items={[
-              { label: 'Araştırmaya Başla', href: '/' },
-              { label: 'Eserler', isCurrent: true },
-            ]}
-          />
+    <PageShell>
+      <PageHero
+        eyebrow="Araştırmaya başla"
+        title="Eserler"
+        meta={pagination ? pagination.total.toLocaleString('tr-TR') : undefined}
+        description="Roman, şiir, öykü ve denemeler. Özetleri okuyun, eleştirileri inceleyin, eserleri yan yana karşılaştırın."
+      >
+        <Link href="/karsilastir" className={pillBtn.primary}>
+          <Scale className="size-4" /> Karşılaştır
+        </Link>
+        <button onClick={() => setShowGoogle(true)} className={pillBtn.secondary} title="Google Books'ta ara">
+          <Globe className="size-4" /> Web&apos;de ara
+        </button>
+        {randomHref && (
+          <Link href={randomHref} className={pillBtn.icon} title="Rastgele eser" aria-label="Rastgele eser">
+            <Shuffle className="size-4" />
+          </Link>
+        )}
+      </PageHero>
 
-          {/* HERO HEADER CARD */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="p-6 sm:p-7 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 relative overflow-hidden"
-          >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
-              <div className="space-y-1.5 max-w-2xl">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
-                  Eserler ve Kitaplar
-                </h1>
-                <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                  Roman, şiir, tiyatro ve deneme türlerinde Türk ve dünya edebiyatının önde gelen eserlerini inceleyin, karşılaştırın.
-                </p>
-              </div>
+      <StickyToolbar>
+        <LiveSearch value={search} onChange={setSearch} placeholder="Eser ya da yazar ara" busy={loading && !!search} />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <Segmented layoutId="book-sort" value={sortBy} onChange={setSortBy} options={SORTS} />
+          </div>
+          <ViewToggle layoutId="book-view" value={view} onChange={setView} />
+        </div>
+      </StickyToolbar>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Link
-                  href="/karsilastir"
-                  className="flex items-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm shadow-blue-500/20 hover:bg-blue-700 active:scale-95 transition-all"
-                >
-                  <Scale size={13} />
-                  <span>Eser Karşılaştır</span>
-                </Link>
-
-                {pagination && (
-                  <div className="flex items-center gap-1.5 rounded-2xl bg-white/60 dark:bg-black/30 px-3.5 py-2 text-xs font-bold text-neutral-700 dark:text-neutral-300 border-2 border-black/5 dark:border-white/5 shrink-0">
-                    <Book size={13} className="text-blue-500" />
-                    <span>{pagination.total} Eser</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </motion.div>
-
-          {/* SEARCH & SORT TOOLBAR */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.05 }}
-            className="flex flex-col md:flex-row gap-3 sm:gap-4"
-          >
-            {/* Google Books Web Search Button */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={() => setShowGoogleBooksModal(true)}
-                  className="flex items-center justify-center p-3 sm:px-4.5 rounded-2xl sm:rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:dark:bg-white/10 hover:bg-black/10 active:scale-95 transition-all shrink-0"
-                  title="Web'de Kitap Ara"
-                  aria-label="Web'de Kitap Ara"
-                >
-                  <Globe className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Google Books ile Web'de kitap arayın</p>
-              </TooltipContent>
-            </Tooltip>
-
-            {/* Main Search & Sort Box */}
-            <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-4 rounded-3xl flex-1">
-              <div className="flex flex-col md:flex-row gap-3">
-                <div className="flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative">
-                  <Search className="w-4 h-4 absolute left-3 text-neutral-400" />
-                  <input
-                    type="text"
-                    placeholder="Eserlerde veya yazarlarda ara..."
-                    className="w-full focus:outline-none transition-all rounded-xl dark:text-white text-neutral-900 bg-transparent text-sm"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    onKeyDown={handleKeyPress}
-                    disabled={loading}
-                  />
-                </div>
-
-                <button
-                  onClick={handleSearch}
-                  disabled={loading}
-                  className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                >
-                  Gönder
-                </button>
-
-                {activeSearch && (
-                  <button
-                    onClick={clearSearch}
-                    disabled={loading}
-                    className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium dark:hover:bg-white/10 hover:bg-black/10 rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                  >
-                    Temizle
-                  </button>
-                )}
-
-                <Popover open={isSortOpen} onOpenChange={setIsSortOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="default"
-                      className="gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl w-full md:w-auto shrink-0"
-                    >
-                      <ArrowUpDown className="w-4 h-4" />
-                      {sortLabels[sortBy]}
-                      <ChevronDown className="w-4 h-4 ml-auto" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="w-56 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-2 backdrop-blur-xl"
-                    align="end"
-                  >
-                    <div className="space-y-1">
-                      {Object.entries(sortLabels).map(([value, label]) => (
-                        <button
-                          key={value}
-                          onClick={() => handleSortChange(value as SortOption)}
-                          className={`w-full text-left px-3 py-2 rounded-xl text-sm font-medium transition-all ${
-                            sortBy === value
-                              ? 'bg-blue-600 text-white font-bold'
-                              : 'dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/5 hover:bg-black/5'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* BOOKS GRID */}
-          <div>
-            {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                {Array.from({ length: 8 }).map((_, index) => (
-                  <BookSkeleton key={index} />
-                ))}
-              </div>
-            ) : error ? (
-              <div className="rounded-3xl border-2 border-red-500/20 bg-red-500/10 p-6 text-center text-red-600 dark:text-red-400 font-bold text-sm flex items-center justify-center gap-2">
-                <CircleAlert size={18} />
-                <span>{error}</span>
-              </div>
-            ) : books.length === 0 ? (
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 p-12 text-center space-y-3">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 mb-2">
-                  <Book size={24} />
-                </div>
-                <h3 className="text-base font-bold text-neutral-900 dark:text-white">
-                  {activeSearch ? `"${activeSearch}" için sonuç bulunamadı` : 'Henüz eser kaydı bulunmuyor'}
-                </h3>
-                <p className="text-xs text-neutral-400 max-w-sm mx-auto leading-relaxed">
-                  {activeSearch
-                    ? 'Farklı bir eser veya yazar adı deneyebilir ya da aramayı temizleyebilirsiniz.'
-                    : 'Sisteme yeni edebi eserler eklendiğinde burada görüntülenecektir.'}
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                {books.map((book, index) => (
-                  <motion.div
-                    key={book.id}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.4) }}
-                    whileHover={{ y: -4, scale: 1.015 }}
-                    className="h-full"
-                  >
-                    <Link href={`/eser/${book.id}`} className="group block h-full">
-                      <div className="h-full rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 overflow-hidden transition-all duration-300 hover:border-black/15 dark:hover:border-white/15 hover:shadow-md flex flex-col">
-                        {/* Book Cover Container */}
-                        <div className="relative h-56 w-full shrink-0 overflow-hidden bg-neutral-200 dark:bg-neutral-800">
-                          {book.image ? (
-                            <Image
-                              src={book.image}
-                              alt={book.name}
-                              fill
-                              className="object-cover transition-transform duration-500 group-hover:scale-105"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-neutral-400">
-                              <Book size={36} />
-                            </div>
-                          )}
-
-                          {/* Category / Type Badge on top corner */}
-                          {book.book_type && (
-                            <div className="absolute top-3 left-3">
-                              <span className="inline-flex items-center rounded-xl bg-black/60 dark:bg-black/70 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold text-white shadow-sm border border-white/10">
-                                {book.book_type}
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Gradient Overlay */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </div>
-
-                        {/* Content Body */}
-                        <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-3">
-                          <div>
-                            {/* Title stays constant color on hover */}
-                            <h2 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-white line-clamp-1">
-                              {book.name}
-                            </h2>
-
-                            {book.artist?.name && (
-                              <p className="mt-1 text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                                <Feather size={12} />
-                                <span className="truncate">{book.artist.name}</span>
-                              </p>
-                            )}
-
-                            {(book.content_summary || book.content_info || book.content) && (
-                              <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 line-clamp-2 leading-relaxed">
-                                {book.content_summary || book.content_info || book.content}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Footer Stats & Link */}
-                          <div className="flex items-center justify-between pt-3 border-t border-black/5 dark:border-white/5 text-[11px]">
-                            <div className="flex items-center gap-3.5">
-                              {book.book_date && (
-                                <span className="flex items-center gap-1 text-neutral-700 dark:text-neutral-200 font-medium">
-                                  <Calendar size={13} className="text-neutral-400 dark:text-neutral-400 shrink-0" />
-                                  <span><strong className="font-bold text-neutral-900 dark:text-white">{book.book_date}</strong></span>
-                                </span>
-                              )}
-                              <span className="flex items-center gap-1 text-neutral-700 dark:text-neutral-200 font-medium">
-                                <Eye size={13} className="text-neutral-400 dark:text-neutral-400 shrink-0" />
-                                <span><strong className="font-bold text-neutral-900 dark:text-white">{book.views || 0}</strong></span>
-                              </span>
-                            </div>
-
-                            <span className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-bold group-hover:translate-x-0.5 transition-transform">
-                              İncele <ArrowRight size={12} className="text-blue-500 dark:text-blue-400" />
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </Link>
-                  </motion.div>
-                ))}
-              </div>
+      {/* Tür çipleri */}
+      <div className="no-scrollbar -mx-5 -mt-2 mb-7 flex gap-2 overflow-x-auto px-5 lg:-mx-6 lg:px-6">
+        {GENRES.map((g) => (
+          <button
+            key={g.value}
+            onClick={() => setGenre(g.value)}
+            className={cn(
+              'press h-9 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition-colors',
+              genre === g.value
+                ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900'
+                : 'bg-black/[0.04] text-neutral-600 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-300 dark:hover:bg-white/[0.1]'
             )}
+          >
+            {g.label}
+          </button>
+        ))}
+      </div>
 
-            {/* Infinite Scroll Loading Sentinel */}
-            {pagination?.hasMore && (
-              <div ref={observerTarget} className="w-full py-6 flex justify-center items-center">
-                {loadingMore && (
-                  <div className="flex items-center gap-2 text-xs font-bold text-neutral-400">
-                    <Loader2 size={16} className="animate-spin text-blue-500" />
-                    <span>Daha fazla eser yükleniyor...</span>
-                  </div>
-                )}
+      {filtered && !loading && pagination && (
+        <p className="-mt-3 mb-6 px-1 text-[14px] text-neutral-500">
+          {pagination.total} eser{search && <> · &ldquo;{search}&rdquo;</>}
+        </p>
+      )}
+
+      {error ? (
+        <ErrorState text={error} onRetry={() => load(1, false, search, sortBy, genre)} />
+      ) : loading ? (
+        view === 'grid' ? <GridSkeleton /> : <ListSkeleton />
+      ) : books.length === 0 ? (
+        <EmptyState
+          icon={BookOpen}
+          title={filtered ? 'Eser bulunamadı' : 'Henüz eser yok'}
+          text={filtered ? 'Farklı bir arama ya da tür deneyin. Aradığınız kitap burada yoksa web’de arayabilirsiniz.' : 'Yeni eserler eklendiğinde burada görünecek.'}
+          action={
+            filtered ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  onClick={() => {
+                    setSearch('');
+                    setGenre('');
+                  }}
+                  className={pillBtn.secondary}
+                >
+                  Filtreleri temizle
+                </button>
+                <button onClick={() => setShowGoogle(true)} className={pillBtn.accent}>
+                  <Globe className="size-4" /> Web&apos;de ara
+                </button>
               </div>
-            )}
+            ) : undefined
+          }
+        />
+      ) : view === 'grid' ? (
+        <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+          {books.map((b, i) => (
+            <BookCard key={b.id} book={b} index={i % PAGE_SIZE} />
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+          {books.map((b, i) => (
+            <BookRow key={b.id} book={b} index={i % PAGE_SIZE} />
+          ))}
+        </div>
+      )}
+
+      <LoadMoreSentinel active={!!pagination?.hasMore && !error} loading={loadingMore} onVisible={loadMore} label="Daha fazla eser yükleniyor…" />
+
+      <GoogleBooksModal open={showGoogle} onOpenChange={setShowGoogle} />
+    </PageShell>
+  );
+}
+
+/* ───────────── Kartlar ───────────── */
+
+function Cover({ book, sizes, className }: { book: BookItem; sizes: string; className?: string }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <div className={cn('relative aspect-[2/3] overflow-hidden rounded-[10px] bg-neutral-200 ring-1 ring-black/5 dark:bg-white/[0.06] dark:ring-white/10', className)}>
+      {book.image && !broken ? (
+        <Image src={book.image} alt={book.name} fill sizes={sizes} className="object-cover" onError={() => setBroken(true)} />
+      ) : (
+        <div className="flex size-full flex-col justify-between bg-gradient-to-br from-neutral-100 to-neutral-200 p-3 dark:from-white/[0.06] dark:to-white/[0.02]">
+          <BookOpen className="size-5 text-neutral-400" strokeWidth={1.4} />
+          <span className="line-clamp-4 font-serif text-[13px] leading-tight text-neutral-600 dark:text-neutral-300">{book.name}</span>
+        </div>
+      )}
+      {/* Cilt gölgesi */}
+      <span className="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/20 via-black/5 to-transparent" />
+    </div>
+  );
+}
+
+function BookCard({ book, index }: { book: BookItem; index: number }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: index * 0.025, ease: [0.16, 1, 0.3, 1] }}>
+      <Link href={`/eser/${book.id}`} className="group block">
+        <Cover
+          book={book}
+          sizes="(max-width: 640px) 50vw, (max-width: 1280px) 20vw, 16vw"
+          className="shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1.5 group-hover:shadow-[0_22px_40px_-14px_rgba(0,0,0,0.45)]"
+        />
+        <div className="mt-3 px-0.5">
+          <h2 className="line-clamp-2 text-[14.5px] font-semibold leading-snug tracking-[-0.01em]">{book.name}</h2>
+          {book.artist?.name && <p className="mt-0.5 truncate text-[13px] text-neutral-500">{book.artist.name}</p>}
+          {book.book_type && <p className="mt-1 truncate text-[12px] text-neutral-400">{book.book_type}{book.book_date ? ` · ${book.book_date}` : ''}</p>}
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
+function BookRow({ book, index }: { book: BookItem; index: number }) {
+  const excerpt = plainExcerpt(book.content_summary || book.content_info || book.content, 170);
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: index * 0.02 }}>
+      <Link
+        href={`/eser/${book.id}`}
+        className="group flex items-center gap-4 border-b border-black/[0.05] px-4 py-3.5 transition-colors last:border-0 hover:bg-black/[0.02] dark:border-white/[0.06] dark:hover:bg-white/[0.03] sm:px-5"
+      >
+        <Cover book={book} sizes="48px" className="w-12 shrink-0 rounded-[6px]" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[15.5px] font-semibold tracking-[-0.015em]">{book.name}</h2>
+          <p className="truncate text-[13px] text-neutral-500">
+            {book.artist?.name}
+            {book.book_type && <> · {book.book_type}</>}
+            {book.book_date && <> · {book.book_date}</>}
+          </p>
+          {excerpt && <p className="mt-0.5 line-clamp-1 text-[13px] text-neutral-400 max-sm:hidden">{excerpt}</p>}
+        </div>
+        <span className="hidden w-16 shrink-0 items-center gap-1.5 text-[13px] tabular-nums text-neutral-500 sm:flex">
+          <Eye className="size-3.5" /> {(book.views || 0).toLocaleString('tr-TR')}
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-neutral-300 transition-transform group-hover:translate-x-0.5 dark:text-neutral-600" />
+      </Link>
+    </motion.div>
+  );
+}
+
+/* ───────────── İskeletler ───────────── */
+
+function GridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} className="animate-pulse">
+          <div className="aspect-[2/3] rounded-[10px] bg-black/[0.05] dark:bg-white/[0.05]" />
+          <div className="mt-3 h-4 w-3/4 rounded-full bg-black/[0.06] dark:bg-white/[0.07]" />
+          <div className="mt-2 h-3 w-1/2 rounded-full bg-black/[0.04] dark:bg-white/[0.05]" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-[24px] border border-black/[0.06] dark:border-white/[0.07]">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} className="flex animate-pulse items-center gap-4 border-b border-black/[0.05] px-5 py-3.5 last:border-0 dark:border-white/[0.06]">
+          <div className="aspect-[2/3] w-12 rounded-[6px] bg-black/[0.05] dark:bg-white/[0.06]" />
+          <div className="flex-1 space-y-2">
+            <div className="h-4 w-1/3 rounded-full bg-black/[0.06] dark:bg-white/[0.07]" />
+            <div className="h-3 w-1/4 rounded-full bg-black/[0.04] dark:bg-white/[0.05]" />
           </div>
         </div>
-
-        {/* Google Books Modal */}
-        <GoogleBooksModal
-          open={showGoogleBooksModal}
-          onOpenChange={setShowGoogleBooksModal}
-        />
-      </div>
-    </TooltipProvider>
+      ))}
+    </div>
   );
 }

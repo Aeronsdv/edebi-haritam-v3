@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
           create: def,
         });
       }
+      await logAdminAction(req, { action: 'ADMIN_DAILY_TASK_EDIT', entityType: 'DAILY_TASK', entityName: 'Varsayılan şablonlar yüklendi' });
       return NextResponse.json({ success: true, message: "Varsayılan görev şablonları yüklendi." });
     }
 
@@ -140,6 +142,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    await logAdminAction(req, { action: 'ADMIN_DAILY_TASK_EDIT', entityType: 'DAILY_TASK', entityId: newTemplate.id, entityName: 'Şablon oluşturuldu' });
     return NextResponse.json({ success: true, template: newTemplate, message: "Görev şablonu oluşturuldu." });
   } catch (error) {
     console.error("Admin daily tasks POST error:", error);
@@ -193,6 +196,7 @@ export async function PUT(req: NextRequest) {
       data: sanitizedData,
     });
 
+    await logAdminAction(req, { action: 'ADMIN_DAILY_TASK_EDIT', entityType: 'DAILY_TASK', entityId: updated.id, entityName: 'Şablon güncellendi' });
     return NextResponse.json({ success: true, template: updated, message: "Görev şablonu güncellendi." });
   } catch (error) {
     console.error("Admin daily tasks PUT error:", error);
@@ -219,6 +223,7 @@ export async function DELETE(req: NextRequest) {
       where: { id },
     });
 
+    await logAdminAction(req, { action: 'ADMIN_DAILY_TASK_EDIT', entityType: 'DAILY_TASK', entityId: id, entityName: 'Şablon silindi' });
     return NextResponse.json({ success: true, message: "Görev şablonu silindi." });
   } catch (error) {
     console.error("Admin daily tasks DELETE error:", error);

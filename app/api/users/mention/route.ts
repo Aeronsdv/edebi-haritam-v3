@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const q = req.nextUrl.searchParams.get("q")?.trim() || "";
 
     const users = await prisma.user.findMany({
       where: q
         ? {
-            OR: [
-              { name: { contains: q } },
-              { email: { contains: q } }
-            ]
+            name: { contains: q }
           }
         : undefined,
       select: {

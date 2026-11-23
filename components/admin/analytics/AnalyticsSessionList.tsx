@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { styleRef } from "@/lib/styleRef";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -459,8 +460,8 @@ export default function AnalyticsSessionList() {
     const b = browser?.toLowerCase() || '';
     if (b.includes('chrome')) return <Chrome className="w-4 h-4 text-blue-500" />;
     if (b.includes('safari')) return <Apple className="w-4 h-4 text-gray-500" />;
-    if (b.includes('firefox')) return <Globe className="w-4 h-4 text-orange-500" />;
-    if (b.includes('edge')) return <Globe className="w-4 h-4 text-cyan-500" />;
+    if (b.includes('firefox')) return <Globe className="w-4 h-4 text-neutral-500" />;
+    if (b.includes('edge')) return <Globe className="w-4 h-4 text-blue-500" />;
     return <Globe className="w-4 h-4 text-gray-500" />;
   };
 
@@ -488,48 +489,48 @@ export default function AnalyticsSessionList() {
       {/* Quick Stats Bar - Admin Page Style */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Aktif Session */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 from-violet-200 to-purple-100 dark:to-transparent" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Signal className="w-6 h-6 dark:text-violet-200 text-violet-700" />
+              <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                <Signal className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
               </div>
               <div>
                 <div className="text-sm dark:text-neutral-400 text-neutral-500">Aktif Session</div>
-                <div className="text-2xl font-semibold dark:text-white">{activeSessionCount}</div>
+                <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{activeSessionCount}</div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Toplam Session */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Activity className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+              <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                <Activity className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
               </div>
               <div>
                 <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Session</div>
-                <div className="text-2xl font-semibold dark:text-white">{data?.total || 0}</div>
+                <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{data?.total || 0}</div>
               </div>
             </div>
           </div>
         </div>
 
         {/* Kayıtlı Kullanıcı */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-orange-500/20 dark:via-amber-500/10 from-orange-200 to-amber-100 dark:to-transparent" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-orange-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Users className="w-6 h-6 dark:text-orange-200 text-orange-700" />
+              <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+                <Users className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
               </div>
               <div>
                 <div className="text-sm dark:text-neutral-400 text-neutral-500">Kayıtlı Kullanıcı</div>
-                <div className="text-2xl font-semibold dark:text-white">
+                <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">
                   {data?.sessions.filter(s => s.userId).length || 0}
                 </div>
               </div>
@@ -538,8 +539,7 @@ export default function AnalyticsSessionList() {
         </div>
 
         {/* Ortalama Süre */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br " aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
           <div className="relative flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-neutral-500/20 backdrop-blur flex items-center justify-center shadow-inner">
@@ -547,7 +547,7 @@ export default function AnalyticsSessionList() {
               </div>
               <div>
                 <div className="text-sm dark:text-neutral-400 text-neutral-500">Ort. Süre</div>
-                <div className="text-2xl font-semibold dark:text-white">
+                <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">
                   {formatDuration(
                     data?.sessions.length ? 
                     data.sessions.reduce((acc, s) => acc + (s.duration || 0), 0) / data.sessions.length : 0
@@ -560,11 +560,11 @@ export default function AnalyticsSessionList() {
       </div>
 
       {/* Main Filter Panel */}
-      <Card className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2">
+      <Card className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 dark:bg-blue-500/20 bg-blue-200 rounded-xl flex items-center justify-center max-md:hidden">
+              <div className="w-10 h-10 bg-black/[0.04] dark:bg-white/[0.06] rounded-xl flex items-center justify-center max-md:hidden">
                 <Filter className="w-5 h-5 dark:text-blue-400 text-blue-500" />
               </div>
               <div>
@@ -609,7 +609,7 @@ export default function AnalyticsSessionList() {
                   setSearchTerm(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="pl-10 dark:bg-white/5 bg-black/5 dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500 focus:border-blue-500/50 focus:ring-blue-500/20 rounded-xl"
+                className="pl-10 dark:bg-white/[0.04] bg-black/[0.03] dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500 focus:border-blue-500/50 focus:ring-blue-500/20 rounded-xl"
               />
               {searchTerm && (
                 <button 
@@ -636,7 +636,7 @@ export default function AnalyticsSessionList() {
                   updateDropdownPosition();
                   setShowUserDropdown(true);
                 }}
-                className="pl-10 pr-8 dark:bg-white/5 bg-black/5 dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500 focus:border-blue-500/50 focus:ring-blue-500/20 rounded-xl"
+                className="pl-10 pr-8 dark:bg-white/[0.04] bg-black/[0.03] dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500 focus:border-blue-500/50 focus:ring-blue-500/20 rounded-xl"
               />
               {(selectedUser || userSearchQuery) && (
                 <button
@@ -669,12 +669,8 @@ export default function AnalyticsSessionList() {
                   onClick={() => setShowUserDropdown(false)}
                 />
                 <div 
-                  className="fixed z-[9999] dark:bg-black/50 bg-white/50 dark:border-white/10 border-black/10 border-2 rounded-xl backdrop-blur-3xl shadow-2xl max-h-64 overflow-y-auto"
-                  style={{
-                    top: dropdownPosition.top,
-                    left: dropdownPosition.left,
-                    width: dropdownPosition.width || 288
-                  }}
+                  className="fixed z-[9999] rounded-2xl border border-black/[0.08] bg-white/95 p-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-neutral-900/95 max-h-64 overflow-y-auto"
+                  ref={styleRef({ top: dropdownPosition.top, left: dropdownPosition.left, width: dropdownPosition.width || 288 })}
                 >
                   {/* Tüm Kullanıcılar seçeneği */}
                   <button
@@ -708,7 +704,7 @@ export default function AnalyticsSessionList() {
                           selectedUser === user.email ? 'dark:bg-white/10 bg-black/10' : ''
                         }`}
                       >
-                        <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center flex-shrink-0 overflow-hidden">
                           {user.image ? (
                             <img src={user.image} alt="" className="w-full h-full object-cover" />
                           ) : (
@@ -742,7 +738,7 @@ export default function AnalyticsSessionList() {
                   updateDeviceDropdownPosition();
                   setShowDeviceDropdown(!showDeviceDropdown);
                 }}
-                className="w-full dark:bg-white/5 bg-black/5 rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none flex items-center justify-between"
+                className="w-full dark:bg-white/[0.04] bg-black/[0.03] rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none flex items-center justify-between"
               >
                 <span>
                   {filterDevice === 'desktop' && '🖥️ Desktop'}
@@ -774,12 +770,8 @@ export default function AnalyticsSessionList() {
                   onClick={() => setShowDeviceDropdown(false)}
                 />
                 <div 
-                  className="fixed z-[9999] dark:bg-black/50 bg-white/50 dark:border-white/10 border-black/10 border-2 rounded-xl backdrop-blur-3xl shadow-2xl overflow-y-auto"
-                  style={{
-                    top: deviceDropdownPosition.top,
-                    left: deviceDropdownPosition.left,
-                    width: deviceDropdownPosition.width || 200
-                  }}
+                  className="fixed z-[9999] rounded-2xl border border-black/[0.08] bg-white/95 p-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-neutral-900/95 overflow-y-auto"
+                  ref={styleRef({ top: deviceDropdownPosition.top, left: deviceDropdownPosition.left, width: deviceDropdownPosition.width || 200 })}
                 >
                   {/* Tüm Cihazlar */}
                   <button
@@ -811,7 +803,7 @@ export default function AnalyticsSessionList() {
                       filterDevice === 'desktop' ? 'dark:bg-white/10 bg-black/10' : ''
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center flex-shrink-0">
                       <Monitor className="w-4 h-4 text-blue-400" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -830,7 +822,7 @@ export default function AnalyticsSessionList() {
                       filterDevice === 'mobile' ? 'dark:bg-white/10 bg-black/10' : ''
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center flex-shrink-0">
                       <Smartphone className="w-4 h-4 text-green-400" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -849,8 +841,8 @@ export default function AnalyticsSessionList() {
                       filterDevice === 'tablet' ? 'dark:bg-white/10 bg-black/10' : ''
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-full bg-orange-500/20 flex items-center justify-center flex-shrink-0">
-                      <Tablet className="w-4 h-4 text-orange-400" />
+                    <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center flex-shrink-0">
+                      <Tablet className="w-4 h-4 text-neutral-500" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="dark:text-white text-black font-medium text-sm">📲 Tablet</div>
@@ -868,7 +860,7 @@ export default function AnalyticsSessionList() {
                 {/* Date From */}
                 <div className="relative">
                   <label className="dark:text-neutral-400 text-neutral-500 text-xs mb-1 block">Başlangıç Tarihi</label>
-                  <Calendar className="absolute left-3 top-[calc(50%+8px)] transform -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 " />
+                  <Calendar className="absolute left-3 top-[calc(50%+8px)] transform -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
                   <Input
                     type="date"
                     value={dateFrom}
@@ -877,14 +869,14 @@ export default function AnalyticsSessionList() {
                       setQuickDateFilter('custom');
                       setCurrentPage(1);
                     }}
-                    className="pl-10 dark:bg-white/5 bg-black/5 dartext-white dark:placeholder-neutral-400 placeholder-neutral-500 rounded-xl"
+                    className="pl-10 dark:bg-white/[0.04] bg-black/[0.03] dartext-white dark:placeholder-neutral-400 placeholder-neutral-500 rounded-xl"
                   />
                 </div>
 
                 {/* Date To */}
                 <div className="relative">
                   <label className="dark:text-neutral-400 text-neutral-500 text-xs mb-1 block">Bitiş Tarihi</label>
-                  <Calendar className="absolute left-3 top-[calc(50%+8px)] transform -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500 " />
+                  <Calendar className="absolute left-3 top-[calc(50%+8px)] transform -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
                   <Input
                     type="date"
                     value={dateTo}
@@ -893,7 +885,7 @@ export default function AnalyticsSessionList() {
                       setQuickDateFilter('custom');
                       setCurrentPage(1);
                     }}
-                    className="pl-10 dark:bg-white/5 bg-black/5 dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500 rounded-xl"
+                    className="pl-10 dark:bg-white/[0.04] bg-black/[0.03] dark:text-white dark:placeholder-neutral-400 placeholder-neutral-500 rounded-xl"
                   />
                 </div>
 
@@ -907,7 +899,7 @@ export default function AnalyticsSessionList() {
                       updateBrowserDropdownPosition();
                       setShowBrowserDropdown(!showBrowserDropdown);
                     }}
-                    className="w-full dark:bg-white/5 bg-black/5 rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none"
+                    className="w-full dark:bg-white/[0.04] bg-black/[0.03] rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none"
                   >
                     {filterBrowser || 'Hepsi'}
                   </button>
@@ -934,19 +926,15 @@ export default function AnalyticsSessionList() {
                       onClick={() => setShowBrowserDropdown(false)}
                     />
                     <div 
-                      className="fixed z-[9999] dark:bg-black/50 bg-white/50 dark:border-white/10 border-black/10 border-2 rounded-xl backdrop-blur-3xl shadow-2xl overflow-y-auto"
-                      style={{
-                        top: browserDropdownPosition.top,
-                        left: browserDropdownPosition.left,
-                        width: browserDropdownPosition.width || 200
-                      }}
+                      className="fixed z-[9999] rounded-2xl border border-black/[0.08] bg-white/95 p-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-neutral-900/95 overflow-y-auto"
+                      ref={styleRef({ top: browserDropdownPosition.top, left: browserDropdownPosition.left, width: browserDropdownPosition.width || 200 })}
                     >
                       {[
                         { value: '', label: 'Tüm Tarayıcılar', icon: <Globe className="w-4 h-4 text-gray-400" />, color: 'bg-gray-500/20' },
                         { value: 'Chrome', label: 'Chrome', icon: <Chrome className="w-4 h-4 text-blue-400" />, color: 'bg-blue-500/20' },
-                        { value: 'Firefox', label: 'Firefox', icon: <Globe className="w-4 h-4 text-orange-400" />, color: 'bg-orange-500/20' },
+                        { value: 'Firefox', label: 'Firefox', icon: <Globe className="w-4 h-4 text-neutral-500" />, color: 'bg-black/[0.04]' },
                         { value: 'Safari', label: 'Safari', icon: <Apple className="w-4 h-4 text-gray-400" />, color: 'bg-gray-500/20' },
-                        { value: 'Edge', label: 'Edge', icon: <Globe className="w-4 h-4 text-cyan-400" />, color: 'bg-cyan-500/20' },
+                        { value: 'Edge', label: 'Edge', icon: <Globe className="w-4 h-4 text-blue-400" />, color: 'bg-blue-500/20' },
                         { value: 'Opera', label: 'Opera', icon: <Globe className="w-4 h-4 text-red-400" />, color: 'bg-red-500/20' },
                       ].map((browser) => (
                         <button
@@ -982,7 +970,7 @@ export default function AnalyticsSessionList() {
                       updateOSDropdownPosition();
                       setShowOSDropdown(!showOSDropdown);
                     }}
-                    className="w-full dark:bg-white/5 bg-black/5 rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none"
+                    className="w-full dark:bg-white/[0.04] bg-black/[0.03] rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none"
                   >
                     {filterOS || 'Hepsi'}
                   </button>
@@ -1009,18 +997,14 @@ export default function AnalyticsSessionList() {
                       onClick={() => setShowOSDropdown(false)}
                     />
                     <div 
-                      className="fixed z-[9999] dark:bg-black/50 bg-white/50 dark:border-white/10 border-black/10 border-2 rounded-xl backdrop-blur-3xl shadow-2xl overflow-y-auto"
-                      style={{
-                        top: osDropdownPosition.top,
-                        left: osDropdownPosition.left,
-                        width: osDropdownPosition.width || 200
-                      }}
+                      className="fixed z-[9999] rounded-2xl border border-black/[0.08] bg-white/95 p-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-neutral-900/95 overflow-y-auto"
+                      ref={styleRef({ top: osDropdownPosition.top, left: osDropdownPosition.left, width: osDropdownPosition.width || 200 })}
                     >
                       {[
                         { value: '', label: 'Tüm İşletim Sistemleri', icon: <Laptop className="w-4 h-4 text-gray-400" />, color: 'bg-gray-500/20' },
                         { value: 'Windows', label: 'Windows', icon: <Monitor className="w-4 h-4 text-blue-400" />, color: 'bg-blue-500/20' },
                         { value: 'macOS', label: 'macOS', icon: <Apple className="w-4 h-4 text-gray-400" />, color: 'bg-gray-500/20' },
-                        { value: 'Linux', label: 'Linux', icon: <Laptop className="w-4 h-4 text-orange-400" />, color: 'bg-orange-500/20' },
+                        { value: 'Linux', label: 'Linux', icon: <Laptop className="w-4 h-4 text-neutral-500" />, color: 'bg-black/[0.04]' },
                         { value: 'iOS', label: 'iOS', icon: <Smartphone className="w-4 h-4 text-gray-400" />, color: 'bg-gray-500/20' },
                         { value: 'Android', label: 'Android', icon: <Smartphone className="w-4 h-4 text-green-400" />, color: 'bg-green-500/20' },
                       ].map((os) => (
@@ -1057,7 +1041,7 @@ export default function AnalyticsSessionList() {
                       updateStatusDropdownPosition();
                       setShowStatusDropdown(!showStatusDropdown);
                     }}
-                    className="w-full dark:bg-white/5 bg-black/5 rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none"
+                    className="w-full dark:bg-white/[0.04] bg-black/[0.03] rounded-xl pl-10 pr-8 py-2 dark:text-white text-left appearance-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/20 focus:outline-none"
                   >
                     {filterStatus === 'registered' && 'Kayıtlı Kullanıcılar'}
                     {filterStatus === 'anonymous' && 'Anonim Ziyaretçiler'}
@@ -1086,17 +1070,13 @@ export default function AnalyticsSessionList() {
                       onClick={() => setShowStatusDropdown(false)}
                     />
                     <div 
-                      className="fixed z-[9999] dark:bg-black/50 bg-white/50 dark:border-white/10 border-black/10 border-2 rounded-xl backdrop-blur-3xl shadow-2xl overflow-y-auto"
-                      style={{
-                        top: statusDropdownPosition.top,
-                        left: statusDropdownPosition.left,
-                        width: statusDropdownPosition.width || 200
-                      }}
+                      className="fixed z-[9999] rounded-2xl border border-black/[0.08] bg-white/95 p-1 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.25)] backdrop-blur-xl dark:border-white/[0.1] dark:bg-neutral-900/95 overflow-y-auto"
+                      ref={styleRef({ top: statusDropdownPosition.top, left: statusDropdownPosition.left, width: statusDropdownPosition.width || 200 })}
                     >
                       {[
                         { value: 'all' as const, label: 'Tümü', icon: <Users className="w-4 h-4 text-gray-400" />, color: 'bg-gray-500/20' },
                         { value: 'registered' as const, label: 'Kayıtlı Kullanıcılar', icon: <User className="w-4 h-4 text-green-400" />, color: 'bg-green-500/20' },
-                        { value: 'anonymous' as const, label: 'Anonim Ziyaretçiler', icon: <User className="w-4 h-4 text-orange-400" />, color: 'bg-orange-500/20' },
+                        { value: 'anonymous' as const, label: 'Anonim Ziyaretçiler', icon: <User className="w-4 h-4 text-neutral-500" />, color: 'bg-black/[0.04]' },
                       ].map((status) => (
                         <button
                           key={status.value}
@@ -1137,9 +1117,9 @@ export default function AnalyticsSessionList() {
                       variant="outline"
                       size="sm"
                       onClick={() => handleSort(option.key)}
-                      className={`bg-blue-500 text-white rounded-xl border-0  ${
+                      className={`bg-blue-500 text-white rounded-full border-0 ${
                         sortBy === option.key ? 'dark:bg-blue-500/20 dark:text-blue-400 text-blue-700 bg-blue-200' : ''
-                      } hover:scale-105 active:scale-95 active:rounded-3xl transition-all`}
+                      } active:scale-[0.97] transition-all`}
                     >
                       {option.label}
                       {sortBy === option.key && (
@@ -1158,7 +1138,7 @@ export default function AnalyticsSessionList() {
                       setPageSize(Number(e.target.value));
                       setCurrentPage(1);
                     }}
-                    className="dark:bg-white/5 bg-black/5 rounded-xl px-3 py-2 dark:text-white text-sm"
+                    className="dark:bg-white/[0.04] bg-black/[0.03] rounded-xl px-3 py-2 dark:text-white text-sm"
                   >
                     <option value="10" className="bg-gray-900 text-white">10</option>
                     <option value="20" className="bg-gray-900 text-white">20</option>
@@ -1274,8 +1254,8 @@ export default function AnalyticsSessionList() {
             size="sm"
             onClick={() => setViewMode('list')}
             className={viewMode === 'list' 
-              ? '!bg-blue-500 !text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl ' 
-              : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 hover:scale-105 active:scale-95 transition-all active:rounded-3xl '}
+              ? '!bg-blue-500 !text-white active:scale-95 transition-all ' 
+              : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border active:scale-95 transition-all '}
           >
             <List className="w-4 h-4" />
           </Button>
@@ -1284,8 +1264,8 @@ export default function AnalyticsSessionList() {
             size="sm"
             onClick={() => setViewMode('grid')}
             className={viewMode === 'grid' 
-              ? '!bg-blue-500 !text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl ' 
-              : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 hover:scale-105 active:scale-95 transition-all active:rounded-3xl '}
+              ? '!bg-blue-500 !text-white active:scale-95 transition-all ' 
+              : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border active:scale-95 transition-all '}
           >
             <LayoutGrid className="w-4 h-4" />
           </Button>
@@ -1323,10 +1303,10 @@ export default function AnalyticsSessionList() {
           {data.sessions.map((session) => (
             <Card 
               key={session.id} 
-              className={`bg-gradient-to-br from-white/5 to-white/[0.02] backdrop-blur-sm border transition-all hover:scale-[1.02] hover:shadow-xl ${
+              className={`border bg-white transition-shadow hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:bg-white/[0.03] ${
                 isSessionActive(session) 
                   ? 'border-green-500/20 shadow-green-500/10' 
-                  : 'border-white/10'
+                  : 'border-black/[0.06] dark:border-white/[0.07]'
               }`}
             >
               <CardContent className="p-5">
@@ -1368,12 +1348,12 @@ export default function AnalyticsSessionList() {
                 {/* Stats Grid */}
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   <div className="bg-white/5 rounded-lg p-2 text-center">
-                    <Timer className="w-4 h-4 text-orange-400 mx-auto mb-1" />
+                    <Timer className="w-4 h-4 text-neutral-500 mx-auto mb-1" />
                     <p className="text-white font-semibold text-sm">{formatDuration(session.duration || 0)}</p>
                     <p className="text-white/40 text-xs">Süre</p>
                   </div>
                   <div className="bg-white/5 rounded-lg p-2 text-center">
-                    <Eye className="w-4 h-4 text-cyan-400 mx-auto mb-1" />
+                    <Eye className="w-4 h-4 text-blue-400 mx-auto mb-1" />
                     <p className="text-white font-semibold text-sm">{session.pageViewCount}</p>
                     <p className="text-white/40 text-xs">Sayfa</p>
                   </div>
@@ -1460,7 +1440,7 @@ export default function AnalyticsSessionList() {
                         <User className={`w-6 h-6 ${session.user ? 'dark:text-blue-400 text-blue-700' : 'dark:text-neutral-400 text-neutral-700'}`} />
                       )}
                       {isSessionActive(session) && (
-                        <div className="absolute z-50 -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-gray-900 animate-pulse" />
+                        <div className="absolute z-50 -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border border-gray-900 animate-pulse" />
                       )}
                     </div>
 
@@ -1492,7 +1472,7 @@ export default function AnalyticsSessionList() {
                     {/* Stats */}
                     <div className="hidden md:flex items-center gap-4">
                       <div className="text-center">
-                        <div className="flex items-center gap-1 dark:text-violet-400 text-violet-700">
+                        <div className="flex items-center gap-1 dark:text-blue-400 text-blue-700">
                           <Timer className="w-4 h-4" />
                           <span className="font-semibold">{formatDuration(session.duration || 0)}</span>
                         </div>
@@ -1506,7 +1486,7 @@ export default function AnalyticsSessionList() {
                         <div className="dark:text-neutral-400 text-neutral-500 text-xs">Sayfa</div>
                       </div>
                       <div className="text-center">
-                        <div className="flex items-center gap-1 dark:text-orange-400 text-orange-700">
+                        <div className="flex items-center gap-1 dark:text-neutral-500 text-neutral-500">
                           <MousePointer className="w-4 h-4" />
                           <span className="font-semibold">{session.eventCount}</span>
                         </div>
@@ -1516,7 +1496,7 @@ export default function AnalyticsSessionList() {
 
                     {/* Session ID */}
                     <div className="hidden lg:block">
-                      <div className="dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 text-xs font-mono px-2 py-1 rounded-xl">
+                      <div className="dark:bg-white/[0.04] bg-black/[0.03] dark:text-neutral-400 text-neutral-500 text-xs font-mono px-2 py-1 rounded-xl">
                         {session.sessionId.slice(0, 11)}
                       </div>
                     </div>
@@ -1526,7 +1506,7 @@ export default function AnalyticsSessionList() {
                       <Button
                         variant="default"
                         size="sm"
-                        className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90"
+                        className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] text-neutral-800 dark:text-white hover:bg-black/[0.08] dark:hover:bg-white/[0.12] active:scale-[0.97] transition-all"
                       >
                         <ExternalLink className="w-4 h-4 mr-2" />
                         Detay
@@ -1536,8 +1516,8 @@ export default function AnalyticsSessionList() {
                 </div>
 
                 {/* Mobile Stats - Only show on small screens */}
-                <div className="flex md:hidden justify-center items-center gap-4 mt-3 pt-3 border-t-2 dark:border-white/5">
-                  <div className="flex items-center gap-1 dark:text-violet-400 text-violet-700 text-sm">
+                <div className="flex md:hidden justify-center items-center gap-4 mt-3 pt-3 border-t dark:border-white/5">
+                  <div className="flex items-center gap-1 dark:text-blue-400 text-blue-700 text-sm">
                     <Timer className="w-3 h-3" />
                     {formatDuration(session.duration || 0)}
                   </div>
@@ -1545,7 +1525,7 @@ export default function AnalyticsSessionList() {
                     <Eye className="w-3 h-3" />
                     {session.pageViewCount} sayfa
                   </div>
-                  <div className="flex items-center gap-1 dark:text-orange-400 text-orange-700 text-sm">
+                  <div className="flex items-center gap-1 dark:text-neutral-500 text-neutral-500 text-sm">
                     <MousePointer className="w-3 h-3" />
                     {session.eventCount} etkinlik
                   </div>
@@ -1558,7 +1538,7 @@ export default function AnalyticsSessionList() {
 
       {/* Advanced Pagination */}
       {data && data.totalPages > 1 && (
-        <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5">
+        <Card className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border dark:border-white/5 border-black/5">
           <CardContent className="py-4">
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               {/* Page Info */}
@@ -1579,7 +1559,7 @@ export default function AnalyticsSessionList() {
                   size="sm"
                   onClick={() => setCurrentPage(1)}
                   disabled={currentPage === 1}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 active:scale-[0.97] transition-all disabled:opacity-30 w-9 h-9 p-0"
                 >
                   <ChevronsLeft className="w-4 h-4" />
                 </Button>
@@ -1590,7 +1570,7 @@ export default function AnalyticsSessionList() {
                   size="sm"
                   onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                   disabled={currentPage === 1}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 active:scale-[0.97] transition-all disabled:opacity-30 w-9 h-9 p-0"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </Button>
@@ -1632,8 +1612,8 @@ export default function AnalyticsSessionList() {
                           size="sm"
                           onClick={() => setCurrentPage(page as number)}
                           className={page === currentPage 
-                            ? "bg-blue-600 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all w-9 h-9 p-0" 
-                            : "dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all w-9 h-9 p-0"
+                            ? "bg-blue-600 text-white active:scale-[0.97] transition-all w-9 h-9 p-0" 
+                            : "dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 active:scale-[0.97] transition-all w-9 h-9 p-0"
                           }
                         >
                           {page}
@@ -1649,7 +1629,7 @@ export default function AnalyticsSessionList() {
                   size="sm"
                   onClick={() => setCurrentPage(Math.min(data.totalPages, currentPage + 1))}
                   disabled={currentPage === data.totalPages}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 active:scale-[0.97] transition-all disabled:opacity-30 w-9 h-9 p-0"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </Button>
@@ -1660,7 +1640,7 @@ export default function AnalyticsSessionList() {
                   size="sm"
                   onClick={() => setCurrentPage(data.totalPages)}
                   disabled={currentPage === data.totalPages}
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-30 w-9 h-9 p-0"
+                  className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 active:scale-[0.97] transition-all disabled:opacity-30 w-9 h-9 p-0"
                 >
                   <ChevronsRight className="w-4 h-4" />
                 </Button>

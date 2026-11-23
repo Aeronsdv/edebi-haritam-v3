@@ -1,6 +1,8 @@
 'use client';
 
+import { islandConfirm } from "@/lib/island";
 import * as React from 'react';
+import { widthPct } from "@/lib/tw";
 import { useSession } from 'next-auth/react';
 import { 
   Heart, MessageCircle, Repeat2, Bookmark, Share2, Trash2, Check, Plus, X, 
@@ -67,7 +69,7 @@ const AnimatedCounter = ({ count, className, containerClass }: { count: number, 
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -12, opacity: 0 }}
           transition={{ type: "spring", stiffness: 350, damping: 20 }}
-          className={className || "font-bold font-sans text-xs tracking-tight"}
+          className={className || "font-semibold font-sans text-xs tracking-tight"}
         >
           {formatCount(count)}
         </motion.span>
@@ -309,7 +311,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
   };
 
   const handleDeletePost = async (postId: string) => {
-    if (!confirm("Bu gönderiyi silmek istediğinizden emin misiniz?")) return;
+    if (!(await islandConfirm("Bu gönderiyi silmek istediğinizden emin misiniz?"))) return;
     try {
       const res = await fetch(`/api/community/posts/${postId}`, { method: "DELETE" });
       const data = await res.json();
@@ -517,7 +519,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
           <div 
             key={post.id}
             onClick={() => router.push(`/topluluk/${targetPost.id}`)}
-            className="cursor-pointer rounded-3xl border-2 dark:bg-white/5 bg-black/5 backdrop-blur-lg flex gap-4 items-start hover:bg-black/10 dark:hover:bg-white/10 transition-all p-6 relative"
+            className="cursor-pointer rounded-[24px] backdrop-blur-lg flex gap-4 items-start hover:bg-black/10 dark:hover:bg-white/10 transition-all p-6 relative border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]"
             style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
           >
             {/* Left Column: Profile Avatar */}
@@ -526,7 +528,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                 e.stopPropagation();
                 router.push(`/kullanicilar/${targetPost.author.id}?tab=posts`);
               }}
-              className="w-12 h-12 rounded-full overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5 hover:opacity-85 transition-opacity cursor-pointer z-10"
+              className="w-12 h-12 rounded-full overflow-hidden bg-blue-600 flex items-center justify-center text-white font-semibold text-base shrink-0 mt-0.5 hover:opacity-85 transition-opacity cursor-pointer z-10"
             >
               {targetPost.author.image ? (
                 <img src={targetPost.author.image} alt={targetPost.author.name} className="w-full h-full object-cover" />
@@ -569,12 +571,12 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                     {(targetPost.category === "DUYURU" || targetPost.category === "PROJE") && (
                       <div className="mt-1 mb-2 flex">
                         {targetPost.category === "DUYURU" && (
-                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-rose-600 dark:text-rose-400 bg-rose-200 dark:bg-rose-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
+                          <span className="text-[10px] font-semibold uppercase tracking-widest text-rose-600 dark:text-rose-400 bg-rose-200 dark:bg-rose-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
                             Duyuru
                           </span>
                         )}
                         {targetPost.category === "PROJE" && (
-                          <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-200 dark:bg-blue-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
+                          <span className="text-[10px] font-semibold uppercase tracking-widest text-blue-600 dark:text-blue-400 bg-blue-200 dark:bg-blue-500/20 px-2.5 py-0.5 rounded-md select-none shrink-0">
                             Proje
                           </span>
                         )}
@@ -609,7 +611,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
               {/* Image attachment */}
               {targetPost.image && (
                 <div 
-                  className="rounded-2xl overflow-hidden border border-black/5 dark:border-white/5 max-h-[280px] max-w-full flex items-center justify-center bg-black/5 dark:bg-white/5 relative group/img self-start cursor-zoom-in"
+                  className="rounded-2xl overflow-hidden border border-black/5 dark:border-white/5 max-h-[280px] max-w-full flex items-center justify-center bg-black/[0.03] dark:bg-white/[0.04] relative group/img self-start cursor-zoom-in"
                 >
                   <img
                     src={targetPost.image}
@@ -622,12 +624,12 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
               {/* Attached Library Work Recommendation */}
               {(targetPost.attachedWork || targetPost.attachedEntry) && (
                 <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/5 dark:bg-white/5 p-4 flex flex-col gap-2 hover:scale-[1.01] active:scale-[0.99] transition-transform">
-                  <div className="flex items-center gap-2 text-xs text-blue-500 font-bold uppercase tracking-wider">
+                  <div className="flex items-center gap-2 text-xs text-blue-500 font-semibold uppercase tracking-[0.06em]">
                     <BookOpen size={14} />
                     <span>Kütüphane Önerisi</span>
                   </div>
                   <div>
-                    <h4 className="text-base font-bold text-neutral-800 dark:text-white">
+                    <h4 className="text-base font-semibold text-neutral-800 dark:text-white">
                       {targetPost.attachedEntry ? targetPost.attachedEntry.title : targetPost.attachedWork?.title}
                     </h4>
                     {targetPost.attachedEntry ? (
@@ -673,11 +675,11 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                       )}
                     </div>
                     <div className="overflow-hidden">
-                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-amber-600 dark:text-amber-400">
                         <User size={12} />
                         <span>Yazar Önerisi</span>
                       </div>
-                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                      <h4 className="text-base font-semibold text-neutral-800 dark:text-white truncate">
                         {targetPost.attachedArtist.name}
                       </h4>
                       {targetPost.attachedArtist.content_tr && (
@@ -690,7 +692,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                   <Link
                     href={`/sanatci/${targetPost.attachedArtist.id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-sm z-10"
+                    className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white transition-all shadow-sm z-10"
                   >
                     İncele →
                   </Link>
@@ -709,11 +711,11 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                       )}
                     </div>
                     <div className="overflow-hidden">
-                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-emerald-600 dark:text-emerald-400">
                         <BookIcon size={12} />
                         <span>Kitap Önerisi</span>
                       </div>
-                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                      <h4 className="text-base font-semibold text-neutral-800 dark:text-white truncate">
                         {targetPost.attachedBook.name}
                       </h4>
                       <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
@@ -724,7 +726,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                   <Link
                     href={`/eser/${targetPost.attachedBook.id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm z-10"
+                    className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm z-10"
                   >
                     İncele →
                   </Link>
@@ -733,17 +735,17 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
 
               {/* Ekli Rota Kartı */}
               {targetPost.attachedRoute && (
-                <div className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
+                <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 flex items-center justify-between gap-3 hover:scale-[1.01] active:scale-[0.99] transition-all">
                   <div className="flex items-center gap-3 overflow-hidden">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 shrink-0 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0 flex items-center justify-center">
                       <Compass size={22} />
                     </div>
                     <div className="overflow-hidden">
-                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
                         <MapPin size={12} />
                         <span>Edebi Rota</span>
                       </div>
-                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                      <h4 className="text-base font-semibold text-neutral-800 dark:text-white truncate">
                         {targetPost.attachedRoute.title}
                       </h4>
                       <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
@@ -755,7 +757,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                   <Link
                     href={`/harita/rotalar/${targetPost.attachedRoute.id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-sm z-10"
+                    className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm z-10"
                   >
                     Rotayı Gör →
                   </Link>
@@ -774,11 +776,11 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                       )}
                     </div>
                     <div className="overflow-hidden">
-                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-rose-600 dark:text-rose-400">
                         <FolderHeart size={12} />
                         <span>Koleksiyon</span>
                       </div>
-                      <h4 className="text-base font-bold text-neutral-800 dark:text-white truncate">
+                      <h4 className="text-base font-semibold text-neutral-800 dark:text-white truncate">
                         {targetPost.attachedCollection.title}
                       </h4>
                       <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
@@ -790,7 +792,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                   <Link
                     href={`/koleksiyonlar/${targetPost.attachedCollection.id}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm z-10"
+                    className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-sm z-10"
                   >
                     Koleksiyonu Gör →
                   </Link>
@@ -801,8 +803,8 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
               {targetPost.poll && (
                 <div onClick={(e) => e.stopPropagation()} className="rounded-2xl border border-black/10 dark:border-white/10 p-4 flex flex-col gap-3 bg-neutral-100/50 dark:bg-neutral-900/50 z-10">
                   <div className="flex items-center justify-between">
-                    <p className="font-bold text-sm text-neutral-800 dark:text-white"> {targetPost.poll.question} </p>
-                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Anket</span>
+                    <p className="font-semibold text-sm text-neutral-800 dark:text-white"> {targetPost.poll.question} </p>
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-lg border border-blue-500/20">Anket</span>
                   </div>
 
                   <div className="flex flex-col gap-2.5">
@@ -826,17 +828,16 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                               isVoted 
                                 ? "bg-blue-500/20 dark:bg-blue-500/35 border-r border-blue-500/20" 
                                 : "bg-neutral-500/10 dark:bg-white/10"
-                            }`}
-                            style={{ width: `${hasVotedAny ? percentage : 0}%` }}
+                            } ${widthPct(hasVotedAny ? percentage : 0)}`}
                           />
 
                           <div className="relative z-10 flex items-center justify-between text-sm font-semibold text-neutral-800 dark:text-white">
                             <span className="flex items-center gap-2">
                               {option.label}
-                              {isVoted && <Check size={14} className="text-blue-500 font-bold shrink-0" />}
+                              {isVoted && <Check size={14} className="text-blue-500 font-semibold shrink-0" />}
                             </span>
                             {hasVotedAny && (
-                              <span className="text-xs font-bold text-neutral-500 dark:text-neutral-400">
+                              <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">
                                 %{percentage}
                               </span>
                             )}
@@ -943,7 +944,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
 
                   {/* Comment Image upload preview */}
                   {commentAttachedImage[targetPost.id] && (
-                    <div className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[150px] bg-black/5 dark:bg-white/5 flex items-center justify-center group/img self-start max-w-full my-1">
+                    <div className="relative rounded-2xl overflow-hidden border border-black/10 dark:border-white/10 max-h-[150px] bg-black/[0.03] dark:bg-white/[0.04] flex items-center justify-center group/img self-start max-w-full my-1">
                       <img src={commentAttachedImage[targetPost.id]!} alt="Yüklenen yorum görseli" className="max-h-[150px] object-contain rounded-2xl" />
                       <button
                         type="button"
@@ -1008,7 +1009,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                     <button
                       type="button"
                       onClick={() => handlePublishComment(targetPost, post.id)}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1 transition-all active:scale-[0.97] cursor-pointer"
                       style={buttonColor ? { backgroundColor: buttonColor, color: getContrastTextColor(buttonColor) } : undefined}
                     >
                       <span>Yanıtla</span>
@@ -1051,10 +1052,10 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border-2 dark:border-white/10 border-black/10 rounded-3xl p-6 z-10 max-h-[80vh] flex flex-col"
+              className="relative w-full max-w-lg bg-neutral-100 dark:bg-neutral-900 border dark:border-white/10 border-black/10 rounded-[24px] p-6 z-10 max-h-[80vh] flex flex-col"
             >
               <div className="flex items-center justify-between border-b dark:border-white/5 border-black/5 pb-4 mb-4">
-                <h3 className="text-xl font-bold flex items-center gap-2">
+                <h3 className="text-xl font-semibold flex items-center gap-2">
                   <Library className="text-blue-500" />
                   Kütüphanemden Eser Ekle
                 </h3>
@@ -1075,11 +1076,11 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
               ) : libraryWorks.length > 0 ? (
                 <div className="overflow-y-auto flex-1 pr-1 space-y-3">
                   {libraryWorks.map((work) => (
-                    <div key={work.id} className="rounded-2xl bg-black/5 dark:bg-white/5 p-4 border border-black/5 dark:border-white/5 space-y-3">
+                    <div key={work.id} className="rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] p-4 border border-black/5 dark:border-white/5 space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-bold text-sm dark:text-white text-neutral-900">{work.title}</h4>
-                          <p className="text-[10px] text-blue-500 font-bold uppercase">{libraryCategoryLabels[work.category] || work.category}</p>
+                          <h4 className="font-semibold text-sm dark:text-white text-neutral-900">{work.title}</h4>
+                          <p className="text-[10px] text-blue-500 font-semibold uppercase">{libraryCategoryLabels[work.category] || work.category}</p>
                         </div>
                         <button
                           type="button"
@@ -1098,7 +1099,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                       
                       {work.entries && work.entries.length > 0 && (
                         <div className="pt-2 border-t border-black/5 dark:border-white/5 flex flex-col gap-1.5">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Bölümler</p>
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400">Bölümler</p>
                           {work.entries.map((entry: any) => (
                             <div key={entry.id} className="flex items-center justify-between text-xs py-1 hover:bg-black/5 dark:hover:bg-white/5 rounded-lg px-2">
                               <span className="font-medium text-neutral-700 dark:text-neutral-300">
@@ -1113,7 +1114,7 @@ export function ProfilePostsList({ initialPosts, themeColor, buttonColor }: Prof
                                   }
                                   setShowLibraryPicker(false);
                                 }}
-                                className="text-[10px] text-blue-500 hover:underline font-bold"
+                                className="text-[10px] text-blue-500 hover:underline font-semibold"
                               >
                                 Bölümü Seç
                               </button>

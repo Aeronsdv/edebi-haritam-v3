@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -186,6 +187,7 @@ export async function PUT(request: NextRequest) {
       isCustom: !!r.isCustom,
     }));
 
+    await logAdminAction(request, { action: 'ADMIN_RATE_LIMIT_EDIT', entityType: 'SYSTEM', entityName: 'Hız limitleri güncellendi' });
     return NextResponse.json({
       success: true,
       message: "Hız sınırı ayarları başarıyla kaydedildi.",

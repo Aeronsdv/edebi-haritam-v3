@@ -72,9 +72,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
             },
           },
         },
+        // En yeni 100 mesaj (aşağıda eskiden yeniye çevrilir). Eskiden "asc + take" ile en ESKİ 100 mesaj
+        // geliyordu; sohbet 100 mesajı geçince yeni gönderilenler hiç görünmüyordu.
         messages: {
           take: 100,
-          orderBy: { createdAt: "asc" },
+          orderBy: { createdAt: "desc" },
           include: {
             sender: {
               select: {
@@ -138,7 +140,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
           isFollowing: Boolean(iFollowOther),
           isFollower: Boolean(otherFollowsMe),
         },
-        messages: conversation.messages
+        messages: [...conversation.messages]
+          .reverse()
           .filter((m) => !m.deletedFor || !m.deletedFor.split(",").includes(userId))
           .map(serializeDirectMessage),
       },

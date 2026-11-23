@@ -2,115 +2,111 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
 
-// Tüm sanatçıları getirme
+// Sanatçılar: arama, sıralama ve sayfalama.
+// (Eskiden /api/artist ve /api/artists ayrıydı; tek rotada birleştirildi.
+//  Yeni sanatçı ekleme yetkili admin rotasındadır: POST /api/admin/artists)
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const isPublished = searchParams.get('isPublished');
-    const search = searchParams.get('search');
-    const limit = searchParams.get('limit');
-    const offset = searchParams.get('offset');
+    const search = searchParams.get('search') || '';
+    const sortBy = searchParams.get('sortBy') || searchParams.get('sort') || 'a-z';
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1);
+    // Liste kartlar içindir; tüm adlar gerekiyorsa /api/artists/list kullanılmalı
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '12') || 12));
+    const skip = (page - 1) * limit;
     
-    const where: Prisma.ArtistWhereInput = {};
-    
-    if (isPublished === 'true') {
-      where.isPublished = true;
-    }
-
-    if (search) {
-      where.name = { contains: search };
-    }
-    
-    const queryOptions: Prisma.ArtistFindManyArgs = {
-      where,
-      orderBy: {
-        name: 'asc',
-      },
-      select: {
-        id: true,
-        name: true,
-        image: true,
-        views: true,
-        createdAt: true,
-        updatedAt: true,
-        isPublished: true,
-      }
+    // Build where clause
+    const whereClause: Prisma.ArtistWhereInput = {
+      ...(isPublished === 'true' && { isPublished: true }),
+      ...(isPublished === 'false' && { isPublished: false }),
+      ...(search && {
+        OR: [
+          { name: { contains: search } },
+          { content_tr: { contains: search } }
+        ]
+      })
     };
 
-    if (limit) {
-      queryOptions.take = parseInt(limit);
-    }
-
-    if (offset) {
-      queryOptions.skip = parseInt(offset);
+    // Build orderBy clause
+    let orderBy: Prisma.ArtistOrderByWithRelationInput = { name: 'asc' };
+    switch (sortBy) {
+      case 'z-a':
+      case 'name-desc':
+        orderBy = { name: 'desc' };
+        break;
+      case 'popular':
+      case 'views-desc':
+        orderBy = { views: 'desc' };
+        break;
+      case 'newest':
+      case 'date-desc':
+        orderBy = { createdAt: 'desc' };
+        break;
+      case 'oldest':
+      case 'date-asc':
+        orderBy = { createdAt: 'asc' };
+        break;
+      case 'books-desc':
+        orderBy = { books: { _count: 'desc' } };
+        break;
+      case 'a-z':
+      case 'name-asc':
+      default:
+        orderBy = { name: 'asc' };
+        break;
     }
     
-    const artists = await prisma.artist.findMany(queryOptions);
+    const [artists, total] = await Promise.all([
+      prisma.artist.findMany({
+        where: whereClause,
+        skip,
+        take: limit,
+        orderBy,
+        // Liste kartları yalnızca özet bilgi ve eser sayısını kullanır; eserlerin tam metni gönderilmez.
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          content_tr: true,
+          isPublished: true,
+          views: true,
+          createdAt: true,
+          updatedAt: true,
+          books: { select: { id: true } },
+        },
+      }),
+      prisma.artist.count({
+        where: whereClause
+      })
+    ]);
     
-    return NextResponse.json(artists);
-  } catch (error) {
-    console.error('Sanatçı listeleme hatası:', error);
-    return NextResponse.json({ error: 'Sanatçılar listelenirken bir hata oluştu' }, { status: 500 });
-  }
-}
-
-// Yeni sanatçı oluşturma
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
+    const totalPages = Math.ceil(total / limit);
     
-    const {
-      id,
-      name,
-      image,
-      gallery,
-      content_tr,
-      content_en,
-      content_edb,
-      content_edb_en,
-      source,
-      isPublished = false
-    } = body;
-
-    if (!id || !name) {
-      return NextResponse.json(
-        { error: 'Sanatçı ID\'si ve adı gerekli' },
-        { status: 400 }
-      );
-    }
-
-    // Yeni sanatçıyı oluştur
-    const newArtist = await prisma.artist.create({
-      data: {
-        id,
-        name,
-        image,
-        gallery,
-        content_tr,
-        content_en,
-        content_edb,
-        content_edb_en,
-        source,
-        isPublished,
+    return NextResponse.json({
+      artists: artists || [],
+      pagination: {
+        total,
+        totalPages,
+        currentPage: page,
+        hasMore: page < totalPages,
+        page,
+        limit
       }
     });
-
-    return NextResponse.json(newArtist, { status: 201 });
   } catch (error) {
-    console.error('Sanatçı oluşturma hatası:', error);
-    
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === 'P2002') {
-        return NextResponse.json(
-          { error: 'Bu ID\'de bir sanatçı zaten mevcut' },
-          { status: 400 }
-        );
-      }
-    }
-    
-    return NextResponse.json(
-      { error: 'Sanatçı oluşturulurken bir hata oluştu' },
-      { status: 500 }
-    );
+    console.error('Artist listeleme hatası:', error);
+    return NextResponse.json({ 
+      artists: [],
+      pagination: {
+        total: 0,
+        totalPages: 0,
+        currentPage: 1,
+        hasMore: false,
+        page: 1,
+        limit: 12
+      },
+      error: 'Artistler listelenirken bir hata oluştu' 
+    }, { status: 500 });
   }
 }

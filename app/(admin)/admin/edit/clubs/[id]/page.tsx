@@ -1,6 +1,9 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import * as kit from "@/components/admin/list-kit";
 import { useRouter, useParams } from "next/navigation";
 import {
   Shield, Crown, Star, Users, Trophy, Hash, FileText,
@@ -68,10 +71,10 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_COLORS: Record<string, string> = {
-  PRESIDENT: "dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700",
-  VICE_PRESIDENT: "dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700",
-  MODERATOR: "dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700",
-  MEMBER: "dark:bg-neutral-500/15 bg-neutral-100 dark:text-neutral-400 text-neutral-700",
+  PRESIDENT: "bg-blue-600/10 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300",
+  VICE_PRESIDENT: "bg-black/[0.06] text-neutral-700 dark:bg-white/[0.1] dark:text-neutral-200",
+  MODERATOR: "bg-black/[0.05] text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300",
+  MEMBER: "bg-black/[0.04] text-neutral-500 dark:bg-white/[0.06] dark:text-neutral-400",
 };
 
 export default function EditClubPage() {
@@ -171,7 +174,7 @@ export default function EditClubPage() {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`"${formData.name}" kulübünü silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`)) return;
+    if (!(await islandConfirm(`"${formData.name}" kulübünü silmek istediğinize emin misiniz? Bu işlem geri alınamaz.`))) return;
     setDeleteLoading(true);
     try {
       const res = await fetch(`/api/admin/clubs/${clubId}`, { method: "DELETE" });
@@ -196,50 +199,30 @@ export default function EditClubPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-              {formData.name ? `${formData.name}` : "Kulüp Düzenleniyor"}
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">Kulüp bilgilerini düzenleyin</p>
-          </div>
-        </div>
-        <Button onClick={handleDelete} disabled={deleteLoading}
-          className="dark:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 border-2 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 transition-all rounded-xl">
-          {deleteLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
-          Kulübü Sil
-        </Button>
-      </div>
+      <kit.ListHeader title={formData.name || "Kulübü düzenle"} description="Kulüp bilgileri, yönetim kadrosu ve ayarlar.">
+        {club && (
+          <Link href={`/topluluk/kulupler/${club.id}`} target="_blank" className={kit.btn.secondary}>
+            Kulübü aç
+          </Link>
+        )}
+        <button type="button" onClick={handleDelete} disabled={deleteLoading} className={kit.btn.danger}>
+          {deleteLoading ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+          Sil
+        </button>
+      </kit.ListHeader>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: "Üye Sayısı", value: club?._count.members || 0, icon: Users, gradient: "from-blue-500/20 via-indigo-500/10 to-transparent", iconBg: "bg-blue-500/20", iconColor: "dark:text-blue-200 text-blue-700" },
-          { label: "Puan", value: formData.points, icon: Trophy, gradient: "from-amber-500/20 via-orange-500/10 to-transparent", iconBg: "bg-amber-500/20", iconColor: "dark:text-amber-200 text-amber-700" },
-          { label: "Kapasite", value: formData.capacity, icon: Hash, gradient: "from-green-500/20 via-emerald-500/10 to-transparent", iconBg: "bg-green-500/20", iconColor: "dark:text-green-200 text-green-700" },
-          { label: "Durum", value: formData.isActive ? "Aktif" : "Pasif", icon: formData.isActive ? Eye : EyeOff, gradient: "from-violet-500/20 via-purple-500/10 to-transparent", iconBg: "bg-violet-500/20", iconColor: "dark:text-violet-200 text-violet-700" },
-        ].map((stat) => (
-          <div key={stat.label} className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-            <div className={`absolute inset-0 bg-gradient-to-br dark:${stat.gradient} ${stat.gradient.replace(/\/20/g, '/10')}`} aria-hidden />
-            <div className="relative flex items-center gap-3">
-              <div className={`w-12 h-12 rounded-2xl ${stat.iconBg} backdrop-blur flex items-center justify-center shadow-inner`}>
-                <stat.icon className={`w-6 h-6 ${stat.iconColor}`} />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">{stat.label}</div>
-                <div className="text-2xl font-semibold dark:text-white">{stat.value}</div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      <kit.StatStrip
+        items={[
+          { label: "Üye", value: club?._count.members || 0, icon: Users },
+          { label: "Puan", value: formData.points, icon: Trophy },
+          { label: "Kapasite", value: formData.capacity, icon: Hash },
+          { label: "Durum", value: formData.isActive ? "Aktif" : "Pasif", icon: formData.isActive ? Eye : EyeOff, tone: formData.isActive ? "good" : "warn" },
+        ]}
+      />
 
       {/* Error */}
       {error && (
-        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
+        <div ref={errorRef} className="flex items-center gap-3 rounded-2xl bg-red-500/10 p-4">
           <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
           <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
           <button onClick={() => setError(null)} className="ml-auto"><X className="w-4 h-4 dark:text-red-400 text-red-600" /></button>
@@ -248,71 +231,67 @@ export default function EditClubPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Temel Bilgiler */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-          <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <Shield className="w-4 h-4 dark:text-blue-300 text-blue-600" />
-            </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Temel Bilgiler</h2>
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
+          <div className="mb-5 flex items-center gap-2">
+            <Shield className="size-[18px] text-neutral-400" />
+            <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Temel Bilgiler</h2>
           </div>
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2"><Shield className="w-3.5 h-3.5" />Kulüp Adı *</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" />Kulüp Adı *</Label>
                 <Input type="text" name="name" value={formData.name} onChange={handleChange} required
-                  className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl" />
+                  className={kit.inputCls} />
               </div>
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2"><Hash className="w-3.5 h-3.5" />Kategori</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5"><Hash className="w-3.5 h-3.5" />Kategori</Label>
                 <select name="category" value={formData.category} onChange={handleChange}
-                  className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all">
-                  {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value} className="dark:bg-neutral-900 bg-white">{o.label}</option>)}
+                  className={kit.inputCls}>
+                  {CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2"><FileText className="w-3.5 h-3.5" />Açıklama *</Label>
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" />Açıklama *</Label>
               <textarea name="description" rows={4} value={formData.description} onChange={handleChange} required
-                className="flex w-full rounded-xl px-3 py-2 text-sm dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all resize-none" />
+                className={kit.inputCls + " h-auto resize-none py-2.5"} />
             </div>
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2"><FileText className="w-3.5 h-3.5" />Kurallar</Label>
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" />Kurallar</Label>
               <textarea name="rules" rows={4} value={formData.rules} onChange={handleChange}
-                className="flex w-full rounded-xl px-3 py-2 text-sm dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all resize-none"
+                className={kit.inputCls + " h-auto resize-none py-2.5"}
                 placeholder="Kulüp kurallarını yazın..." />
             </div>
           </div>
         </div>
 
         {/* Yönetim */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-          <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
-              <Crown className="w-4 h-4 dark:text-amber-300 text-amber-600" />
-            </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Yönetim</h2>
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
+          <div className="mb-5 flex items-center gap-2">
+            <Crown className="size-[18px] text-neutral-400" />
+            <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Yönetim</h2>
           </div>
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2"><Crown className="w-3.5 h-3.5 dark:text-amber-400 text-amber-600" />Başkan *</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5"><Crown className="w-3.5 h-3.5 dark:text-amber-400 text-amber-600" />Başkan *</Label>
                 <select name="ownerId" value={formData.ownerId} onChange={handleChange} required
-                  className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all">
-                  <option value="" className="dark:bg-neutral-900 bg-white">Başkan seçin</option>
+                  className={kit.inputCls}>
+                  <option value="">Başkan seçin</option>
                   {club?.members.map(m => (
-                    <option key={m.user.id} value={m.user.id} className="dark:bg-neutral-900 bg-white">
+                    <option key={m.user.id} value={m.user.id}>
                       {m.user.name || m.user.email} {m.role === "PRESIDENT" ? "(Mevcut Başkan)" : ""}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2"><Star className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" />Başkan Yardımcısı</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5"><Star className="w-3.5 h-3.5 dark:text-blue-400 text-blue-600" />Başkan Yardımcısı</Label>
                 <select name="vicePresidentId" value={formData.vicePresidentId} onChange={handleChange}
-                  className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all">
-                  <option value="" className="dark:bg-neutral-900 bg-white">Yardımcı seçin (opsiyonel)</option>
+                  className={kit.inputCls}>
+                  <option value="">Yardımcı seçin (opsiyonel)</option>
                   {club?.members.filter(m => m.user.id !== formData.ownerId).map(m => (
-                    <option key={m.user.id} value={m.user.id} className="dark:bg-neutral-900 bg-white">
+                    <option key={m.user.id} value={m.user.id}>
                       {m.user.name || m.user.email} {m.role === "VICE_PRESIDENT" ? "(Mevcut Yardımcı)" : ""}
                     </option>
                   ))}
@@ -323,52 +302,50 @@ export default function EditClubPage() {
         </div>
 
         {/* Ayarlar */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-          <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
-              <Hash className="w-4 h-4 dark:text-green-300 text-green-600" />
-            </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Ayarlar</h2>
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
+          <div className="mb-5 flex items-center gap-2">
+            <Hash className="size-[18px] text-neutral-400" />
+            <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Ayarlar</h2>
           </div>
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Kapasite</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Kapasite</Label>
                 <Input type="number" name="capacity" value={formData.capacity} onChange={handleChange} min="1"
-                  className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl" />
+                  className={kit.inputCls} />
               </div>
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Puan</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Puan</Label>
                 <Input type="number" name="points" value={formData.points} onChange={handleChange} min="0"
-                  className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl" />
+                  className={kit.inputCls} />
               </div>
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Gizlilik</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Gizlilik</Label>
                 <select name="privacy" value={formData.privacy} onChange={handleChange}
-                  className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all">
-                  {PRIVACY_OPTIONS.map(o => <option key={o.value} value={o.value} className="dark:bg-neutral-900 bg-white">{o.label}</option>)}
+                  className={kit.inputCls}>
+                  {PRIVACY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
               </div>
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Durum</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Durum</Label>
                 <select name="isActive" value={formData.isActive ? "true" : "false"}
                   onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.value === "true" }))}
-                  className="flex h-10 w-full rounded-xl px-3 text-sm dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all">
-                  <option value="true" className="dark:bg-neutral-900 bg-white">Aktif</option>
-                  <option value="false" className="dark:bg-neutral-900 bg-white">Pasif</option>
+                  className={kit.inputCls}>
+                  <option value="true">Aktif</option>
+                  <option value="false">Pasif</option>
                 </select>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Logo URL</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Logo URL</Label>
                 <Input type="text" name="logo" value={formData.logo} onChange={handleChange} placeholder="https://..."
-                  className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl" />
+                  className={kit.inputCls} />
               </div>
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm">Kapak URL</Label>
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Kapak URL</Label>
                 <Input type="text" name="cover" value={formData.cover} onChange={handleChange} placeholder="https://..."
-                  className="dark:bg-white/5 bg-black/5 border-none dark:text-white text-neutral-900 rounded-xl" />
+                  className={kit.inputCls} />
               </div>
             </div>
           </div>
@@ -376,12 +353,10 @@ export default function EditClubPage() {
 
         {/* Üyeler */}
         {club && club.members.length > 0 && (
-          <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center">
-                <Users className="w-4 h-4 dark:text-violet-300 text-violet-600" />
-              </div>
-              <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Üyeler ({club.members.length})</h2>
+          <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
+            <div className="mb-5 flex items-center gap-2">
+              <Users className="size-[18px] text-neutral-400" />
+            <h2 className="text-[17px] font-semibold tracking-[-0.02em]">Üyeler ({club.members.length})</h2>
             </div>
             <div className="space-y-1">
               {club.members.map(member => (
@@ -409,25 +384,22 @@ export default function EditClubPage() {
         )}
 
         {/* Kaydet */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="sticky bottom-[8.75rem] z-30 rounded-[22px] border border-black/[0.06] bg-white/80 p-3 pl-5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] backdrop-blur-xl dark:border-white/[0.08] dark:bg-neutral-900/80 lg:bottom-4">
+          <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl dark:bg-blue-500/10 bg-blue-50 flex items-center justify-center">
-                <Shield className="w-5 h-5 dark:text-blue-400 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium dark:text-white text-neutral-900">Değişiklikleri kaydetmeye hazır mısınız?</p>
-                <p className="text-xs dark:text-neutral-400 text-neutral-500">Tüm değişiklikler anında uygulanacaktır</p>
+                            <div>
+                <p className="text-sm font-medium max-sm:hidden">Kaydedilmemiş değişiklikler</p>
+                <p className="text-xs text-neutral-500 max-sm:hidden">Değişiklikler kaydettiğiniz anda yayına girer.</p>
               </div>
             </div>
-            <div className="flex gap-3 w-full sm:w-auto">
-              <Button type="button" onClick={() => router.back()}
-                className="flex-1 sm:flex-none dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 transition-all rounded-xl px-6">
+            <div className="flex gap-2 max-sm:w-full">
+              <button type="button" onClick={() => router.back()}
+                className={kit.btn.secondary + " max-sm:flex-1"}>
                 İptal
-              </Button>
+              </button>
               <Button type="submit" disabled={loading}
-                className="flex-1 sm:flex-none bg-blue-600 hover:bg-blue-700 text-white font-semibold hover:scale-105 active:scale-95 transition-all rounded-xl px-8 py-3 text-base">
-                {loading ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Kaydediliyor...</> : <><Save className="w-5 h-5 mr-2" />Değişiklikleri Kaydet</>}
+                className={kit.btn.primary + " max-sm:flex-1"}>
+                {loading ? <><Loader2 className="size-4 animate-spin" />Kaydediliyor…</> : <><Save className="size-4" />Kaydet</>}
               </Button>
             </div>
           </div>

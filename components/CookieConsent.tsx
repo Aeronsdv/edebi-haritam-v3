@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Cookie, Settings, Check, X, ShieldCheck, BarChart3, Sparkles, SlidersHorizontal, UserCheck } from 'lucide-react';
+import Link from 'next/link';
+import { Cookie, ShieldCheck, BarChart3, Sparkles, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from '@/components/ui/use-toast';
+import { cn } from '@/lib/utils';
 
 interface CookiePreferences {
   necessary: boolean;
@@ -13,6 +16,7 @@ interface CookiePreferences {
 }
 
 const STORAGE_KEY = 'edebi_cookie_consent_v1';
+export const COOKIE_SAVED_EVENT = 'cookie-consent-saved';
 
 const defaultPreferences: CookiePreferences = {
   necessary: true,
@@ -21,11 +25,36 @@ const defaultPreferences: CookiePreferences = {
   functional: true,
 };
 
+const spring = { type: 'spring' as const, stiffness: 380, damping: 32 };
+
+/** iOS tarzı anahtar. */
+function Switch({ checked, onChange, disabled, label }: { checked: boolean; onChange?: (v: boolean) => void; disabled?: boolean; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange?.(!checked)}
+      className={cn(
+        'relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-60',
+        checked ? 'bg-[#30d158]' : 'bg-neutral-300 dark:bg-white/20'
+      )}
+    >
+      <motion.span
+        className="absolute top-[2px] size-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_1px_1px_rgb(0_0_0/0.16)]"
+        animate={{ left: checked ? 22 : 2 }}
+        transition={{ type: 'spring', stiffness: 600, damping: 35 }}
+      />
+    </button>
+  );
+}
+
 export default function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultPreferences);
-  const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
     try {
@@ -33,263 +62,197 @@ export default function CookieConsent() {
       if (saved) {
         setPreferences(JSON.parse(saved));
       } else {
-        const timer = setTimeout(() => {
-          setShowBanner(true);
-        }, 1200);
+        const timer = setTimeout(() => setShowBanner(true), 1200);
         return () => clearTimeout(timer);
       }
     } catch {
-      // Fallback
+      // Depolama kapalı olabilir
     }
   }, []);
 
   useEffect(() => {
-    const handleOpenSettings = () => {
+    const open = () => {
       setShowModal(true);
       setShowBanner(false);
     };
-
-    window.addEventListener('open-cookie-settings', handleOpenSettings);
-    return () => window.removeEventListener('open-cookie-settings', handleOpenSettings);
+    window.addEventListener('open-cookie-settings', open);
+    return () => window.removeEventListener('open-cookie-settings', open);
   }, []);
 
-  const savePreferences = (newPrefs: CookiePreferences) => {
-    const prefsToSave = {
-      ...newPrefs,
-      necessary: true,
-      savedAt: new Date().toISOString(),
-    };
+  const savePreferences = (newPrefs: CookiePreferences, mode: 'all' | 'none' | 'custom') => {
+    const prefsToSave = { ...newPrefs, necessary: true, savedAt: new Date().toISOString() };
     setPreferences(prefsToSave);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(prefsToSave));
     } catch {
-      // Storage fallback
+      // Depolama kapalı olabilir
     }
-
     setShowBanner(false);
     setShowModal(false);
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
-  };
+    window.dispatchEvent(new Event(COOKIE_SAVED_EVENT));
 
-  const handleAcceptAll = () => {
-    savePreferences({
-      necessary: true,
-      analytics: true,
-      marketing: true,
-      functional: true,
+    // Onay bildirimi artık dinamik adada gösterilir
+    toast({
+      title: 'Çerez tercihleri kaydedildi',
+      description:
+        mode === 'all'
+          ? 'Tüm çerezlere izin verdiniz.'
+          : mode === 'none'
+            ? 'Yalnızca zorunlu çerezler kullanılacak.'
+            : 'Seçimleriniz uygulandı. Dilediğiniz zaman değiştirebilirsiniz.',
     });
   };
 
-  const handleRejectAll = () => {
-    savePreferences({
-      necessary: true,
-      analytics: false,
-      marketing: false,
-      functional: false,
-    });
-  };
+  const acceptAll = () => savePreferences({ necessary: true, analytics: true, marketing: true, functional: true }, 'all');
+  const rejectAll = () => savePreferences({ necessary: true, analytics: false, marketing: false, functional: false }, 'none');
+
+  const rows = [
+    {
+      key: 'necessary' as const,
+      icon: ShieldCheck,
+      title: 'Zorunlu',
+      text: 'Güvenlik, oturum açma ve harita servisleri için gereklidir.',
+      locked: true,
+    },
+    {
+      key: 'analytics' as const,
+      icon: BarChart3,
+      title: 'Analitik ve performans',
+      text: 'Hangi sayfaların ve rotaların ilgi gördüğünü ölçmemize yardımcı olur.',
+    },
+    {
+      key: 'marketing' as const,
+      icon: Sparkles,
+      title: 'Kişiselleştirme',
+      text: 'Size özel sanatçı, eser ve rota önerileri sunmamızı sağlar.',
+    },
+  ];
 
   return (
     <>
-      {/* Toast Notification when saved */}
-      <AnimatePresence>
-        {savedSuccess && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-5 right-5 z-[99999] flex items-center gap-3 rounded-2xl border-2 dark:border-emerald-500/30 border-emerald-600/30 dark:bg-emerald-950/90 bg-emerald-50 text-emerald-900 dark:text-emerald-200 px-4 py-3 shadow-2xl backdrop-blur-2xl"
-          >
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-500">
-              <Check className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-medium">Çerez tercihleriniz başarıyla kaydedildi.</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Main Bottom Island Banner */}
+      {/* Alt bilgi kartı */}
       <AnimatePresence>
         {showBanner && !showModal && (
           <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.95 }}
-            transition={{ duration: 0.3 }}
-            className="fixed bottom-5 left-5 right-5 md:left-6 md:right-auto md:max-w-md z-[9999]"
+            exit={{ opacity: 0, y: 30, scale: 0.97 }}
+            transition={spring}
+            className="fixed inset-x-3 bottom-[8.75rem] z-[9999] mx-auto max-w-[420px] lg:inset-x-auto lg:bottom-6 lg:right-6"
+            role="dialog"
+            aria-label="Çerez tercihleri"
           >
-            <div className="relative overflow-hidden rounded-3xl border-2 dark:border-white/10 border-black/10 dark:bg-black/90 bg-white/95 text-neutral-900 dark:text-white p-6 shadow-2xl backdrop-blur-3xl">
-              {/* Subtle ambient light */}
-              <div className="absolute -top-10 -left-10 h-36 w-36 rounded-full bg-blue-500/10 dark:bg-blue-500/20 blur-3xl pointer-events-none" />
-
-              <div className="flex items-start gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                  <Cookie className="h-5 w-5" />
-                </div>
-
-                <div className="flex-1">
-                  <h4 className="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-                    Çerez Tercihleri
-                  </h4>
-                  <p className="mt-2 text-xs dark:text-neutral-300 text-neutral-600 leading-relaxed">
-                    Sitemizde harita verilerini, içerik önerilerini ve kullanıcı deneyimini iyileştirmek için çerezler kullanıyoruz.
+            <div className="rounded-[26px] border border-black/[0.08] bg-white/90 p-5 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.35)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-neutral-900/90">
+              <div className="flex items-start gap-3.5">
+                <motion.span
+                  initial={{ rotate: -20, scale: 0.6 }}
+                  animate={{ rotate: 0, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 14, delay: 0.1 }}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-black/[0.04] text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-200"
+                >
+                  <Cookie className="size-[22px]" strokeWidth={1.7} />
+                </motion.span>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-[15px] font-semibold tracking-[-0.01em]">Çerezleri kullanıyoruz</h4>
+                  <p className="mt-1 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+                    Haritayı, önerileri ve deneyiminizi iyileştirmek için.{' '}
+                    <Link href="/gizlilik-politikasi" className="text-blue-600 hover:underline dark:text-blue-400">Ayrıntılar</Link>
                   </p>
-
-                  <div className="mt-5 flex flex-wrap items-center gap-2">
-                    <button
-                      onClick={handleAcceptAll}
-                      className="flex-1 min-w-[120px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-semibold text-xs py-2.5 px-4 transition-all shadow-md cursor-pointer text-center"
-                    >
-                      Hepsini Kabul Et
-                    </button>
-                    <button
-                      onClick={handleRejectAll}
-                      className="flex-1 min-w-[100px] rounded-lg dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 active:scale-95 text-neutral-700 dark:text-neutral-200 font-medium text-xs py-2.5 px-3 transition-all cursor-pointer text-center"
-                    >
-                      Tümünü Reddet
-                    </button>
-                    <button
-                      onClick={() => setShowModal(true)}
-                      className="rounded-xl dark:bg-white/10 bg-black/5 hover:bg-black/10 dark:hover:bg-white/20 text-neutral-800 dark:text-white p-2.5 transition-all cursor-pointer border dark:border-white/5 border-black/5"
-                      title="Ayarları Özelleştir"
-                      aria-label="Ayarları Özelleştir"
-                    >
-                      <Settings className="h-4 w-4" />
-                    </button>
-                  </div>
                 </div>
               </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button
+                  onClick={rejectAll}
+                  className="press h-10 rounded-full bg-black/[0.05] text-[13.5px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
+                >
+                  Yalnızca zorunlu
+                </button>
+                <button
+                  onClick={acceptAll}
+                  className="press h-10 rounded-full bg-neutral-900 text-[13.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                >
+                  Tümünü kabul et
+                </button>
+              </div>
+              <button
+                onClick={() => setShowModal(true)}
+                className="mt-2 w-full rounded-full py-1.5 text-[13px] font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+              >
+                Tercihleri özelleştir
+              </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Preferences Detail Modal */}
+      {/* Ayrıntılı tercih sayfası */}
       <AnimatePresence>
         {showModal && (
-          <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+          <motion.div
+            className="fixed inset-0 z-[99999] flex items-end justify-center bg-black/30 p-3 backdrop-blur-sm sm:items-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(e) => e.target === e.currentTarget && setShowModal(false)}
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ duration: 0.2 }}
-              className="relative w-full max-w-lg rounded-3xl border-2 dark:border-white/10 border-black/10 dark:bg-black/90 bg-white/95 text-neutral-900 dark:text-white shadow-2xl backdrop-blur-3xl overflow-hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Çerez tercihlerini yönet"
+              initial={{ opacity: 0, y: 40, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 30, scale: 0.98 }}
+              transition={spring}
+              className="w-full max-w-md overflow-hidden rounded-[28px] border border-black/[0.08] bg-neutral-50/95 shadow-[0_40px_100px_-20px_rgb(0_0_0/0.4)] backdrop-blur-2xl dark:border-white/10 dark:bg-neutral-900/95"
             >
-              {/* Header */}
-              <div className="flex items-center justify-between px-6 py-5 border-b dark:border-white/10 border-black/10 dark:bg-white/5 bg-black/5">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-2xl bg-blue-500/10 text-blue-500 border border-blue-500/20">
-                    <SlidersHorizontal className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-neutral-900 dark:text-white">Çerez Tercihlerini Yönet</h3>
-                    <p className="text-xs dark:text-neutral-400 text-neutral-500">Gizlilik ve analitik tercihlerinizi özelleştirin</p>
-                  </div>
+              <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-6">
+                <div>
+                  <h3 className="text-[22px] font-semibold tracking-[-0.03em]">Çerez tercihleri</h3>
+                  <p className="mt-1 text-[13px] text-neutral-500">Hangi verileri paylaşacağınızı seçin.</p>
                 </div>
-
                 <button
                   onClick={() => setShowModal(false)}
-                  className="p-2 rounded-xl text-neutral-400 hover:text-neutral-900 dark:hover:text-white dark:hover:bg-white/10 hover:bg-black/5 transition-colors cursor-pointer"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 hover:text-neutral-900 dark:bg-white/[0.08] dark:hover:text-white"
+                  aria-label="Kapat"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="size-4" />
                 </button>
               </div>
 
-              {/* Content Toggles */}
-              <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
-                {/* Mandatory Cookies */}
-                <div className="p-4 rounded-2xl border dark:border-white/10 border-black/10 dark:bg-white/5 bg-black/5 flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <ShieldCheck className="h-5 w-5 text-blue-500 shrink-0 mt-0.5" />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-semibold text-neutral-900 dark:text-white">Zorunlu Çerezler</h4>
-                        <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-500 border border-blue-500/30">
-                          Zorunlu
-                        </span>
-                      </div>
-                      <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
-                        Web sitesinin güvenliği, oturum açma ve harita servislerinin sorunsuz çalışması için gereklidir.
-                      </p>
+              <div className="mx-4 mt-3 overflow-hidden rounded-2xl bg-white dark:bg-white/[0.05]">
+                {rows.map((r, i) => (
+                  <div key={r.key} className={cn('flex items-center gap-3.5 px-4 py-3.5', i > 0 && 'border-t border-black/[0.06] dark:border-white/[0.07]')}>
+                    <r.icon className="size-5 shrink-0 text-neutral-500" strokeWidth={1.8} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[14.5px] font-medium">{r.title}</p>
+                      <p className="mt-0.5 text-[12.5px] leading-snug text-neutral-500">{r.text}</p>
                     </div>
-                  </div>
-                  <div className="relative inline-flex items-center cursor-not-allowed opacity-60">
-                    <input type="checkbox" checked disabled className="sr-only peer" />
-                    <div className="w-11 h-6 bg-blue-600 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all" />
-                  </div>
-                </div>
-
-                {/* Analytics Cookies */}
-                <div className="p-4 rounded-2xl border dark:border-white/10 border-black/10 dark:bg-white/5 bg-black/5 flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <BarChart3 className="h-5 w-5 text-sky-500 shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-sm font-semibold text-neutral-900 dark:text-white">Analitik & Performans Çerezleri</h4>
-                      <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
-                        Sayfa ziyaretlerini, popüler edebi rotaları ve site etkileşimlerini ölçümlememize imkan tanır.
-                      </p>
-                    </div>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={preferences.analytics}
-                      onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
-                      className="sr-only peer"
+                    <Switch
+                      label={r.title}
+                      checked={r.locked ? true : preferences[r.key]}
+                      disabled={r.locked}
+                      onChange={(v) => setPreferences((p) => ({ ...p, [r.key]: v, ...(r.key === 'marketing' ? { functional: v } : {}) }))}
                     />
-                    <div className="w-11 h-6 dark:bg-neutral-700 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
-                  </label>
-                </div>
-
-                {/* Personalization / Marketing Cookies */}
-                <div className="p-4 rounded-2xl border dark:border-white/10 border-black/10 dark:bg-white/5 bg-black/5 flex items-start justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <Sparkles className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-sm font-semibold text-neutral-900 dark:text-white">Kişiselleştirme Çerezleri</h4>
-                      <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
-                        Size özel sanatçı, kitap ve harita rota önerileri sunmamıza yardımcı olur.
-                      </p>
-                    </div>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={preferences.marketing}
-                      onChange={(e) => setPreferences({ ...preferences, marketing: e.target.checked })}
-                      className="sr-only peer"
-                    />
-                    <div className="w-11 h-6 dark:bg-neutral-700 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
-                  </label>
-                </div>
+                ))}
               </div>
 
-              {/* Footer Actions */}
-              <div className="flex items-center justify-between px-6 py-4 border-t dark:border-white/10 border-black/10 dark:bg-white/5 bg-black/5">
+              <div className="grid grid-cols-2 gap-2 p-4">
                 <button
-                  onClick={handleRejectAll}
-                  className="text-xs font-medium dark:text-neutral-400 text-neutral-600 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer"
+                  onClick={rejectAll}
+                  className="press h-11 rounded-full bg-black/[0.05] text-[14px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]"
                 >
-                  Tümünü Reddet
+                  Tümünü reddet
                 </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleAcceptAll}
-                    className="rounded-xl dark:bg-white/10 bg-black/10 hover:bg-black/20 dark:hover:bg-white/20 text-xs font-medium px-4 py-2 text-neutral-900 dark:text-white transition-colors cursor-pointer"
-                  >
-                    Tümünü Kabul Et
-                  </button>
-                  <button
-                    onClick={() => savePreferences(preferences)}
-                    className="rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold px-4 py-2 text-white transition-all cursor-pointer shadow-md"
-                  >
-                    Tercihleri Kaydet
-                  </button>
-                </div>
+                <button
+                  onClick={() => savePreferences(preferences, 'custom')}
+                  className="press h-11 rounded-full bg-neutral-900 text-[14px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+                >
+                  Kaydet
+                </button>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </>

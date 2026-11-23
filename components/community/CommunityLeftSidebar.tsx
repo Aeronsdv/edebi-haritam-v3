@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { widthPct } from "@/lib/tw";
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -141,15 +142,15 @@ export function CommunityDailyTasks() {
 
   return (
     <>
-      <div className="rounded-3xl p-5 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+      <div className="rounded-[24px] p-5 bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
         <div className="flex flex-col gap-3.5">
           {/* Header without streak clutter */}
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
-              <h2 className="text-lg font-bold">Günlük Görevler</h2>
+              <h2 className="text-lg font-semibold">Günlük Görevler</h2>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">Görevlerini asla aksatma!</p>
             </div>
-            <div className="flex shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 px-2.5 py-1 font-bold text-xs">
+            <div className="flex shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 px-2.5 py-1 font-semibold text-xs">
               %{overallPercentage}
             </div>
           </div>
@@ -157,8 +158,7 @@ export function CommunityDailyTasks() {
           {/* Genel İlerleme Çubuğu */}
           <div className="w-full h-1.5 rounded-full bg-neutral-200/70 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full rounded-full bg-blue-500 transition-all duration-500 ease-out"
-              style={{ width: `${overallPercentage}%` }}
+              className={`h-full rounded-full bg-blue-600 transition-all duration-500 ease-out ${widthPct(overallPercentage)}`}
             />
           </div>
 
@@ -182,7 +182,7 @@ export function CommunityDailyTasks() {
                           ? "bg-emerald-500/5 dark:bg-emerald-950/15 border-emerald-500/20"
                           : isReadyToClaim
                           ? "bg-amber-500/10 dark:bg-amber-950/25 border-amber-500/30"
-                          : "dark:bg-white/5 bg-black/5 border-transparent dark:hover:border-white/5 hover:border-black/5"
+                          : "border-transparent bg-black/[0.03] hover:border-black/[0.06] dark:bg-white/[0.04] dark:hover:border-white/[0.07]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -202,11 +202,11 @@ export function CommunityDailyTasks() {
                           <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
                             <div className="flex items-center justify-between gap-1.5">
                               <div className="flex-1 min-w-0 overflow-hidden">
-                                <MarqueeText as="h3" className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                                <MarqueeText as="h3" className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
                                   {task.title}
                                 </MarqueeText>
                               </div>
-                              <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 shrink-0">
+                              <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 shrink-0">
                                 +{task.points} XP
                               </span>
                             </div>
@@ -221,11 +221,10 @@ export function CommunityDailyTasks() {
                                       : isReadyToClaim
                                       ? "bg-amber-500"
                                       : "bg-blue-500"
-                                  }`}
-                                  style={{ width: `${task.progress}%` }}
+                                  } ${widthPct(task.progress)}`}
                                 />
                               </div>
-                              <span className="text-[10px] font-bold shrink-0 text-neutral-500">
+                              <span className="text-[10px] font-semibold shrink-0 text-neutral-500">
                                 {task.progressLabel}
                               </span>
                             </div>
@@ -235,7 +234,7 @@ export function CommunityDailyTasks() {
                         {/* Action or Claim Button */}
                         <div className="shrink-0 pl-1">
                           {isClaimed ? (
-                            <span className="flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
+                            <span className="flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
                               <CheckCircle2 size={11} /> Alındı
                             </span>
                           ) : isReadyToClaim ? (
@@ -243,7 +242,7 @@ export function CommunityDailyTasks() {
                               size="sm"
                               onClick={(e) => handleClaimTask(task.id, e)}
                               disabled={isClaiming}
-                              className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] h-6 px-2 rounded-lg shadow-sm animate-pulse"
+                              className="bg-amber-500 hover:bg-amber-600 text-white font-semibold text-[10px] h-6 px-2 rounded-lg shadow-sm animate-pulse"
                             >
                               {isClaiming ? (
                                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -282,7 +281,7 @@ export function CommunityDailyTasks() {
                     {extraCount > 0 ? `Daha Fazla Görev (+${extraCount})` : "Tüm Görevler & Sandık"}
                   </span>
                 </div>
-                <div className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 text-xs font-bold">
+                <div className="flex items-center gap-0.5 text-blue-600 dark:text-blue-400 text-xs font-semibold">
                   <span>Detay</span>
                   <ChevronRight size={13} />
                 </div>
@@ -374,43 +373,27 @@ export function CommunityLeftSidebar({ showTasks = true }: { showTasks?: boolean
   return (
     <>
       {/* Topluluk Merkezi Menüsü */}
-      <div className="flex flex-col gap-6 rounded-3xl p-6 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+      <div className="flex flex-col gap-5 rounded-[24px] p-5 bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
         <div className="flex flex-col">
-          <h1 className="text-2xl font-bold">Topluluk Merkezi</h1>
-          <p className="text-sm dark:text-neutral-400 text-neutral-500">Edebiyat meraklılarının buluşma noktası.</p>
+          <h2 className="text-[19px] font-semibold tracking-[-0.02em]">Topluluk</h2>
+          <p className="text-[13px] text-neutral-500">Edebiyat meraklılarının buluşma noktası.</p>
         </div>
 
         <div>
-          <ul className="flex flex-col gap-2">
+          <ul className="-mx-2 flex flex-col">
             {navItems.map((item) => {
               const active = isPathActive(item.href);
               const Icon = item.icon;
               return (
-                <li
-                  key={item.href}
-                  className={`rounded-xl p-4 flex items-center justify-between transition-all hover:scale-105 active:scale-95 active:rounded-3xl ${
-                    active
-                      ? "dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700"
-                      : "dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10"
-                  }`}
-                >
-                  <Link className="flex items-center gap-4 w-full" href={item.href}>
-                    <Icon size={20} />
-                    <div className="flex flex-col">
-                      <h3 className="text-base font-medium">{item.label}</h3>
-                      <p
-                        className={`text-xs ${
-                          active ? "dark:text-neutral-300 text-blue-600/80" : "dark:text-neutral-400 text-neutral-500"
-                        }`}
-                      >
-                        {item.label === "Topluluk Akışı" && "Paylaşımları keşfet"}
-                        {item.label === "Kütüphane" && "Sende bir kitap yaz!"}
-                        {item.label === "Kulüpler" && "Kulüpleri keşfet"}
-                        {item.label === "Etkinlikler" && "Etkinlikleri keşfet"}
-                        {item.label === "Edebi Quiz" && "Quiz çöz, XP & puan kazan"}
-                        {item.label === "Edebi Harita" && "Sanal haritayı keşfet"}
-                      </p>
-                    </div>
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors ${
+                      active ? "bg-black/[0.05] text-neutral-900 dark:bg-white/[0.08] dark:text-white" : "text-neutral-600 hover:bg-black/[0.03] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.04] dark:hover:text-white"
+                    }`}
+                  >
+                    <Icon className={`size-5 ${active ? "text-blue-600 dark:text-blue-400" : ""}`} strokeWidth={active ? 2 : 1.75} />
+                    {item.label}
                   </Link>
                 </li>
               );
@@ -422,30 +405,30 @@ export function CommunityLeftSidebar({ showTasks = true }: { showTasks?: boolean
         <div className="flex justify-between items-center px-2">
           <div className="flex items-center gap-2" title="Toplam Üye Sayısı">
             <Users size={16} className="text-neutral-500" />
-            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">{formatCount(totalUsers)}</p>
+            <p className="text-[14px] font-medium tabular-nums text-neutral-500">{formatCount(totalUsers)}</p>
           </div>
           <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
           <div className="flex items-center gap-2" title="Toplam Kitap Sayısı">
             <Book size={16} className="text-neutral-500" />
-            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">{formatCount(totalBooks)}</p>
+            <p className="text-[14px] font-medium tabular-nums text-neutral-500">{formatCount(totalBooks)}</p>
           </div>
           <div className="h-2 w-px bg-neutral-300 dark:bg-neutral-600"></div>
           <div className="flex items-center gap-2" title="Toplam Görüntülenme Sayısı">
             <Eye size={16} className="text-neutral-500" />
-            <p className="text-base font-medium dark:text-neutral-400 text-neutral-500">{formatCount(totalViews)}</p>
+            <p className="text-[14px] font-medium tabular-nums text-neutral-500">{formatCount(totalViews)}</p>
           </div>
         </div>
 
         {/* Topluluk Puanı */}
         {status === "authenticated" && (
-          <div className="dark:bg-blue-500/15 dark:text-white bg-blue-100 text-blue-700 rounded-xl p-4">
+          <div className="rounded-2xl bg-black/[0.03] p-4 dark:bg-white/[0.05]">
             <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="font-semibold shrink-0 text-blue-500 dark:text-blue-400 animate-pulse" size={16} />
+              <Sparkles className="shrink-0 text-blue-600 dark:text-blue-400" size={16} />
               <p className="font-semibold text-sm">
                 Topluluk Puanın: {communityScore.toLocaleString("tr-TR")}
               </p>
             </div>
-            <p className="text-xs opacity-75">Hedefine ulaşabilmen için görevleri tamamla!</p>
+            <p className="text-[12.5px] text-neutral-500">Günlük görevleri tamamlayarak puan kazan.</p>
           </div>
         )}
       </div>

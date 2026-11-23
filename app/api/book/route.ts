@@ -10,14 +10,16 @@ export async function GET(req: NextRequest) {
     const artistId = searchParams.get('artistId');
     const search = searchParams.get('search') || '';
     const sortBy = searchParams.get('sortBy') || searchParams.get('sort') || 'a-z';
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '12');
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1') || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '12') || 12));
     const skip = (page - 1) * limit;
     
     const where: Prisma.BookWhereInput = {};
     
     if (isPublished === 'true') {
       where.isPublished = true;
+    } else if (isPublished === 'false') {
+      where.isPublished = false;
     }
     
     if (artistId) {
@@ -31,6 +33,15 @@ export async function GET(req: NextRequest) {
         { content: { contains: search } },
         { artist: { name: { contains: search } } }
       ];
+    }
+
+    // Tür filtresi: virgülle ayrılmış anahtar kelimelerden biri book_type içinde geçmeli
+    const type = searchParams.get('type');
+    if (type) {
+      const keys = type.split(',').map((k) => k.trim()).filter(Boolean);
+      if (keys.length) {
+        where.AND = [{ OR: keys.map((k) => ({ book_type: { contains: k } })) }];
+      }
     }
 
     // Build orderBy clause
@@ -52,6 +63,9 @@ export async function GET(req: NextRequest) {
       case 'date-asc':
         orderBy = { createdAt: 'asc' };
         break;
+      case 'artist-asc':
+        orderBy = { artist: { name: 'asc' } };
+        break;
       case 'a-z':
       case 'name-asc':
       default:
@@ -65,7 +79,24 @@ export async function GET(req: NextRequest) {
         skip,
         take: limit,
         orderBy,
-        include: { artist: true }
+        // Liste kartları için: kısa özet alanları ve sanatçının yalnızca adı/görseli.
+        // Eserin tüm bölümleri (eleştiri, edebî kişilik vb.) detay ucundadır: /api/book/[id]
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          content: true,
+          content_info: true,
+          content_summary: true,
+          book_type: true,
+          book_date: true,
+          isPublished: true,
+          views: true,
+          createdAt: true,
+          updatedAt: true,
+          artistId: true,
+          artist: { select: { id: true, name: true, image: true } },
+        },
       }),
       prisma.book.count({
         where

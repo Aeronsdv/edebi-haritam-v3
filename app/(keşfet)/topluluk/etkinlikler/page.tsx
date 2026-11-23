@@ -1,6 +1,8 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react";
+import { widthPct } from "@/lib/tw";
 import {
   AlertTriangle,
   Calendar,
@@ -63,7 +65,7 @@ const eventStatusLabels: Record<CommunityEventItem["status"], string> = {
 
 const eventStatusColors: Record<CommunityEventItem["status"], string> = {
   upcoming: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-  ongoing: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/30 font-bold",
+  ongoing: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/30 font-semibold",
   completed: "bg-black/5 text-neutral-500 dark:bg-white/10 dark:text-neutral-400",
 };
 
@@ -121,7 +123,7 @@ function getInitials(name?: string | null) {
 
 function Avatar({ user, className = "h-11 w-11 rounded-xl" }: { user: UserSummary; className?: string }) {
   return (
-    <div className={`${className} flex shrink-0 items-center justify-center overflow-hidden bg-neutral-900 text-xs font-bold text-white dark:bg-white dark:text-neutral-900`}>
+    <div className={`${className} flex shrink-0 items-center justify-center overflow-hidden bg-neutral-900 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900`}>
       {user.image ? (
         <img src={user.image} alt={user.name || "Kullanıcı"} className="h-full w-full object-cover" />
       ) : (
@@ -186,6 +188,12 @@ export default function CommunityEventsPage() {
       fetchEvents();
     }
   }, [status, fetchEvents]);
+
+  // Yazdıkça ara (kısa gecikmeyle)
+  React.useEffect(() => {
+    const t = setTimeout(() => setEventActiveSearch(eventSearchTerm), 200);
+    return () => clearTimeout(t);
+  }, [eventSearchTerm]);
 
   const handleEventSearch = () => {
     setEventActiveSearch(eventSearchTerm);
@@ -401,7 +409,7 @@ export default function CommunityEventsPage() {
   const handleCancelEvent = async (eventId: string) => {
     if (eventActionId) return;
 
-    if (!window.confirm("Bu etkinliği iptal etmek istediğinizden emin misiniz? Katılımcıların puanları geri alınacaktır.")) {
+    if (!(await islandConfirm("Bu etkinliği iptal etmek istediğinizden emin misiniz? Katılımcıların puanları geri alınacaktır."))) {
       return;
     }
 
@@ -540,11 +548,11 @@ export default function CommunityEventsPage() {
 
   return (
     <div className="pb-24">
-      <section className="flex mx-auto items-start justify-between max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
+      <section className="flex mx-auto items-start justify-between max-w-[83rem] min-h-[40vh] px-6 max-sm:pl-5 max-sm:pr-5">
         <div className="flex flex-col lg:flex-row relative gap-6 w-full">
           {/* 1. Left Sidebar (Desktop) */}
           <div className="hidden lg:block lg:w-72 2xl:w-80 shrink-0">
-            <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+            <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
               <CommunityLeftSidebar showTasks={false} />
             </StickyBox>
           </div>
@@ -554,11 +562,11 @@ export default function CommunityEventsPage() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex w-full items-center justify-between rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-bold dark:border-white/5 dark:bg-white/5"
+              className="flex h-12 w-full items-center justify-between rounded-[16px] border border-black/[0.06] bg-white px-4 text-[15px] font-medium dark:border-white/[0.07] dark:bg-white/[0.03]"
             >
               <span className="flex items-center gap-2">
-                <Calendar size={18} className="text-blue-500" />
-                Topluluk Etkinlikleri Menüsü
+                <Calendar size={18} className="text-blue-600 dark:text-blue-400" />
+                Topluluk menüsü
               </span>
               <ChevronDown size={16} className={`transition-transform duration-200 ${mobileMenuOpen ? "rotate-180" : ""}`} />
             </button>
@@ -572,105 +580,62 @@ export default function CommunityEventsPage() {
 
           {/* 2. Middle Content Grid */}
           <div className="w-full lg:flex-1 min-w-0 flex flex-col gap-6 mt-6 lg:mt-0">
-            {/* Header */}
-            <div className="w-full flex items-start justify-between px-1">
+            {/* Başlık */}
+            <div className="flex w-full items-end justify-between gap-4 px-1">
               <div>
-                <h1 className="text-4xl font-bold">Topluluk Etkinlikleri</h1>
-                <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                  {filteredEvents.length} topluluk etkinliği listeleniyor
-                </p>
+                <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">Topluluk</p>
+                <h1 className="mt-1 text-4xl font-semibold tracking-[-0.04em] sm:text-[44px]">Etkinlikler</h1>
+                <p className="mt-1 text-[15px] text-neutral-500 dark:text-neutral-400">Söyleşiler, okuma buluşmaları ve edebî geziler.</p>
               </div>
               {isAdmin && (
                 <button
                   type="button"
                   onClick={openCreateEventModal}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white transition-all hover:scale-105 active:scale-95 hover:bg-blue-700 whitespace-nowrap"
+                  className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-neutral-900 px-5 text-[14px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900"
                 >
-                  <Plus size={17} />
-                  Etkinlik Oluştur
+                  <Plus className="size-4" /> Oluştur
                 </button>
               )}
             </div>
 
-            {/* Filter Section */}
-            <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                <div className="flex flex-col md:flex-row gap-3 flex-1 min-w-0">
-                  <div className="flex dark:bg-white/5 bg-black/5 p-2 items-center rounded-xl w-full px-3 py-2 pl-10 relative">
-                    <Search className="w-4 h-4 absolute left-3 text-neutral-400" />
-                    <input
-                      type="text"
-                      placeholder="Etkinlik ara..."
-                      className="w-full focus:outline-none bg-transparent transition-all rounded-xl dark:text-white text-neutral-900 text-sm"
-                      value={eventSearchTerm}
-                      onChange={(e) => setEventSearchTerm(e.target.value)}
-                      onKeyDown={handleEventKeyPress}
-                      disabled={loading}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleEventSearch}
-                    disabled={loading}
-                    className="px-4 py-2 text-sm bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 active:rounded-3xl transition-all disabled:opacity-50"
-                  >
-                    Ara
+            {/* Arama ve filtre */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label className="flex h-11 min-w-0 shrink-0 items-center rounded-[16px] bg-black/[0.04] px-3.5 dark:bg-white/[0.06] sm:flex-1">
+                <Search className="size-[17px] shrink-0 text-neutral-400" />
+                <input
+                  type="text"
+                  placeholder="Etkinlik ara"
+                  value={eventSearchTerm}
+                  onChange={(e) => setEventSearchTerm(e.target.value)}
+                  onKeyDown={handleEventKeyPress}
+                  className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[15px] outline-none placeholder:text-neutral-400"
+                />
+                {eventSearchTerm && (
+                  <button type="button" onClick={clearEventSearch} className="flex size-6 items-center justify-center rounded-full bg-black/[0.08] text-neutral-500 dark:bg-white/[0.12]" aria-label="Temizle">
+                    <X className="size-3.5" />
                   </button>
-                  {eventActiveSearch && (
+                )}
+              </label>
+              <div className="inline-flex shrink-0 rounded-[14px] bg-black/[0.04] p-1 dark:bg-white/[0.06]">
+                {[
+                  { key: "upcoming", label: "Yaklaşan" },
+                  { key: "all", label: "Tümü" },
+                  { key: "completed", label: "Tamamlanan" },
+                ].map((filter) => {
+                  const isActive = eventFilter === filter.key;
+                  return (
                     <button
+                      key={filter.key}
                       type="button"
-                      onClick={clearEventSearch}
-                      disabled={loading}
-                      className="px-4 py-2 text-sm dark:bg-white/5 bg-black/5 font-medium rounded-xl hover:scale-105 active:scale-95 transition-all"
+                      onClick={() => setEventFilter(filter.key as EventFilter)}
+                      className={`relative h-9 rounded-[10px] px-4 text-[13.5px] font-medium transition-colors ${isActive ? "text-neutral-900 dark:text-white" : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"}`}
                     >
-                      Temizle
+                      {isActive && <motion.span layoutId="activeEventFilter" transition={{ type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-[10px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/[0.14]" />}
+                      <span className="relative">{filter.label}</span>
                     </button>
-                  )}
-                </div>
-
-                <div className="flex rounded-xl bg-black/5 dark:bg-white/5 border-2 border-black/5 dark:border-white/5 shrink-0 relative p-1 overflow-hidden">
-                  {[
-                    { key: "upcoming", label: "Yaklaşan" },
-                    { key: "all", label: "Tümü" },
-                    { key: "completed", label: "Tamamlanan" },
-                  ].map((filter) => {
-                    const isActive = eventFilter === filter.key;
-                    return (
-                      <button
-                        key={filter.key}
-                        type="button"
-                        onClick={() => setEventFilter(filter.key as EventFilter)}
-                        className={`relative rounded-lg px-5 py-2.5 text-xs font-bold transition-all whitespace-nowrap hover:scale-105 active:scale-95 active:rounded-3xl transition-colors duration-200 ${
-                          isActive
-                            ? "text-white dark:text-neutral-900"
-                            : "dark:text-white text-neutral-600 dark:hover:text-white hover:text-neutral-900"
-                        }`}
-                      >
-                        {isActive && (
-                          <motion.span
-                            layoutId="activeEventFilter"
-                            className="absolute inset-0 bg-neutral-900 dark:bg-white rounded-lg"
-                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                          />
-                        )}
-                        <span className="relative z-10">{filter.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                  );
+                })}
               </div>
-
-              {eventActiveSearch && (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-neutral-500">Aktif arama:</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1.5 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-                    {eventActiveSearch}
-                    <button type="button" onClick={clearEventSearch} className="rounded-full p-0.5 hover:bg-blue-200 dark:hover:bg-blue-500/20">
-                      <X size={12} />
-                    </button>
-                  </span>
-                </div>
-              )}
             </div>
 
             {/* Error Message */}
@@ -686,7 +651,7 @@ export default function CommunityEventsPage() {
               {loading ? (
                 <div className="flex flex-col gap-4">
                   {[1, 2, 3].map((item) => (
-                    <div key={item} className="h-44 animate-pulse rounded-3xl bg-black/5 dark:bg-white/5" />
+                    <div key={item} className="h-44 animate-pulse rounded-[24px] bg-black/[0.04] dark:bg-white/[0.04]" />
                   ))}
                 </div>
               ) : filteredEvents.length > 0 ? (
@@ -710,10 +675,10 @@ export default function CommunityEventsPage() {
                           exit={{ opacity: 0, y: -15 }}
                           transition={{ duration: 0.2 }}
                           key={event.id}
-                          className={`flex flex-col rounded-3xl border-2 p-5 transition-all ${event.status === "ongoing" ? "border-emerald-500/30 bg-emerald-500/5 dark:border-emerald-500/30 dark:bg-emerald-950/15 shadow-md shadow-emerald-500/5 hover:border-emerald-500/40" : "border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 hover:border-black/10 dark:hover:border-white/10"}`}
+                          className={`flex flex-col rounded-[24px] border p-5 transition-all ${event.status === "ongoing" ? "border-[#30d158]/40 bg-white dark:bg-white/[0.03]" : "border-black/[0.06] bg-white hover:border-black/[0.12] dark:border-white/[0.07] dark:bg-white/[0.03] dark:hover:border-white/[0.14]"}`}
                         >
                           <div className="mb-3 flex flex-wrap items-center gap-2">
-                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${eventStatusColors[event.status]}`}>
+                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${eventStatusColors[event.status]}`}>
                               {event.status === "ongoing" ? (
                                 <>
                                   <span className="relative flex h-2 w-2">
@@ -729,29 +694,29 @@ export default function CommunityEventsPage() {
                                 </>
                               )}
                             </span>
-                            <span className="rounded-full bg-black/5 px-3 py-1 text-xs font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                            <span className="rounded-full bg-black/5 px-3 py-1 text-xs font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                               {event.type}
                             </span>
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <h3 className="break-words text-lg font-bold leading-snug">{event.title}</h3>
+                            <h3 className="break-words text-lg font-semibold leading-snug">{event.title}</h3>
                             <p className="mt-2 line-clamp-3 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
                               {event.description || "Açıklama eklenmemiş."}
                             </p>
                           </div>
 
                           <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                            <div className="rounded-2xl border-2 border-black/5 bg-white/70 p-3 dark:border-white/5 dark:bg-black/20">
-                              <div className="mb-1 flex items-center gap-2 text-xs font-bold text-neutral-500">
+                            <div className="rounded-2xl border border-black/5 bg-white/70 p-3 dark:border-white/5 dark:bg-black/20">
+                              <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-neutral-500">
                                 <Clock size={14} />
                                 Zaman
                               </div>
                               <p className="font-semibold">{formatDate(event.startsAt, true)}</p>
                               {event.endsAt && <p className="mt-0.5 text-xs text-neutral-500 font-medium">Bitiş: {formatDate(event.endsAt, true)}</p>}
                             </div>
-                            <div className="rounded-2xl border-2 border-black/5 bg-white/70 p-3 dark:border-white/5 dark:bg-black/20">
-                              <div className="mb-1 flex items-center gap-2 text-xs font-bold text-neutral-500">
+                            <div className="rounded-2xl border border-black/5 bg-white/70 p-3 dark:border-white/5 dark:bg-black/20">
+                              <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-neutral-500">
                                 <MapPin size={14} />
                                 Konum
                               </div>
@@ -762,24 +727,15 @@ export default function CommunityEventsPage() {
                           {/* Capacity Progress Bar */}
                           <div className="mt-4">
                             <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-                              <span className="flex items-center gap-1.5 font-bold text-neutral-600 dark:text-neutral-300">
+                              <span className="flex items-center gap-1.5 font-semibold text-neutral-600 dark:text-neutral-300">
                                 <Users size={14} />
                                 {event.participantCount} katılımcı
                               </span>
                               <span className="text-neutral-500">{event.capacity ? `${event.capacity} kontenjan` : "Sınırsız kontenjan"}</span>
                             </div>
                             {event.capacity && (
-                              <div className="mt-2 flex flex-row gap-1 w-full">
-                                {/* Dolu bar */}
-                                <div
-                                  className="h-2 rounded-full bg-blue-500 transition-all duration-300"
-                                  style={{ width: `${participationPercent}%` }}
-                                />
-                                {/* Boş bar */}
-                                <div
-                                  className="h-2 rounded-full bg-black/10 dark:bg-white/10 transition-all duration-300"
-                                  style={{ width: `${100 - participationPercent}%` }}
-                                />
+                              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
+                                <div className={`h-full rounded-full bg-blue-600 transition-all duration-300 dark:bg-blue-400 ${widthPct(participationPercent)}`} />
                               </div>
                             )}
                           </div>
@@ -797,7 +753,7 @@ export default function CommunityEventsPage() {
                                       type="button"
                                       onClick={() => handleStartEvent(event.id)}
                                       disabled={isBusy}
-                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl disabled:opacity-60"
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02] hover:bg-emerald-700 active:scale-95 active:rounded-[24px] disabled:opacity-60"
                                     >
                                       {isBusy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                                       Etkinliği Başlat
@@ -807,7 +763,7 @@ export default function CommunityEventsPage() {
                                     type="button"
                                     onClick={() => openEditEventModal(event)}
                                     disabled={isBusy}
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-bold text-blue-700 hover:bg-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-100 px-4 text-sm font-semibold text-blue-700 hover:bg-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25 transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px]"
                                   >
                                     <Pencil size={16} />
                                     Düzenle
@@ -817,7 +773,7 @@ export default function CommunityEventsPage() {
                                       type="button"
                                       onClick={() => handleCancelEvent(event.id)}
                                       disabled={isBusy}
-                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-bold text-red-700 hover:bg-red-200 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-100 px-4 text-sm font-semibold text-red-700 hover:bg-red-200 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25 transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px]"
                                     >
                                       {isBusy ? <Loader2 size={16} className="animate-spin" /> : <X size={16} />}
                                       İptal Et
@@ -828,7 +784,7 @@ export default function CommunityEventsPage() {
                               <button
                                 type="button"
                                 onClick={() => setSelectedEvent(event)}
-                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-black/5 px-4 text-sm font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-black/5 px-4 text-sm font-semibold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px]"
                               >
                                 <Info size={16} />
                                 Detay
@@ -838,7 +794,7 @@ export default function CommunityEventsPage() {
                                   <button
                                     type="button"
                                     onClick={() => setSelectedEvent(event)}
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02] hover:bg-emerald-700 active:scale-95 active:rounded-[24px]"
                                   >
                                     🎉 Şu Anda Partileniyor
                                   </button>
@@ -847,7 +803,7 @@ export default function CommunityEventsPage() {
                                       type="button"
                                       onClick={() => handleFinishEvent(event.id)}
                                       disabled={isBusy}
-                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-neutral-800 px-4 text-sm font-bold text-white hover:bg-neutral-900 disabled:opacity-60 transition-all hover:scale-105 active:scale-95 active:rounded-3xl dark:bg-white/15 dark:hover:bg-white/20"
+                                      className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-neutral-800 px-4 text-sm font-semibold text-white hover:bg-neutral-900 disabled:opacity-60 transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px] dark:bg-white/15 dark:hover:bg-white/20"
                                     >
                                       {isBusy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                                       Bitir
@@ -859,7 +815,7 @@ export default function CommunityEventsPage() {
                                   type="button"
                                   onClick={() => handleEventParticipation(event.id, event.isJoined ? "leave" : "join")}
                                   disabled={isBusy || !canChangeParticipation}
-                                  className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-all disabled:opacity-60 disabled:cursor-not-allowed hover:scale-105 active:scale-95 active:rounded-3xl ${
+                                  className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-all disabled:opacity-60 disabled:cursor-not-allowed hover:scale-[1.02] active:scale-95 active:rounded-[24px] ${
                                     event.isJoined
                                       ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
                                       : "bg-blue-600 text-white hover:bg-blue-700"
@@ -877,9 +833,9 @@ export default function CommunityEventsPage() {
                   </AnimatePresence>
                 </motion.div>
               ) : (
-                <div className="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border-2 border-dashed border-black/10 dark:border-white/10 text-center p-6 bg-black/5 dark:bg-white/5">
+                <div className="flex min-h-[300px] flex-col items-center justify-center rounded-[24px] border border-dashed border-black/10 dark:border-white/10 text-center p-6 bg-black/5 dark:bg-white/5">
                   <Calendar size={42} className="text-neutral-400" />
-                  <p className="mt-3 font-bold text-lg">{eventFilter === "completed" ? "Tamamlanan etkinlik yok" : "Henüz etkinlik yok"}</p>
+                  <p className="mt-3 font-semibold text-lg">{eventFilter === "completed" ? "Tamamlanan etkinlik yok" : "Henüz etkinlik yok"}</p>
                   <p className="mt-1 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
                     {isAdmin ? "Yeni bir etkinlik oluşturarak topluluk takvimini başlatabilirsin." : "Yöneticiler yeni bir etkinlik oluşturduğunda burada görünecek."}
                   </p>
@@ -890,36 +846,36 @@ export default function CommunityEventsPage() {
 
           {/* 3. Right Sidebar Content (Desktop Only) */}
           <div className="hidden lg:block lg:w-72 2xl:w-80 shrink-0">
-            <StickyBox offsetTop={24} offsetBottom={24} className="flex flex-col gap-6">
+            <StickyBox offsetTop={96} offsetBottom={24} className="flex flex-col gap-6">
               {/* Daily Tasks */}
               <CommunityDailyTasks />
 
               {/* Event Statistics */}
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
-                <h2 className="text-xl font-bold mb-4">Etkinlik Özeti</h2>
+              <div className="rounded-[24px] border border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
+                <h2 className="text-xl font-semibold mb-4">Etkinlik Özeti</h2>
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-neutral-500">Toplam Etkinlik</span>
-                    <span className="font-bold">{events.length}</span>
+                    <span className="font-semibold">{events.length}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-neutral-500">Yaklaşan</span>
-                    <span className="font-bold text-blue-500">{upcomingEvents.length}</span>
+                    <span className="font-semibold text-blue-500">{upcomingEvents.length}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-neutral-500">Tamamlanan</span>
-                    <span className="font-bold text-neutral-400">{events.filter(e => e.status === "completed").length}</span>
+                    <span className="font-semibold text-neutral-400">{events.filter(e => e.status === "completed").length}</span>
                   </div>
                 </div>
               </div>
 
               {/* Next Event Card */}
               {nextEvent && (
-                <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
-                  <h2 className="text-xl font-bold mb-4 flex items-center justify-between">
+                <div className="rounded-[24px] border border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
+                  <h2 className="text-xl font-semibold mb-4 flex items-center justify-between">
                     <span>{nextEvent.status === "ongoing" ? "Aktif Etkinlik" : "Sıradaki Etkinlik"}</span>
                     {nextEvent.status === "ongoing" && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold">
                         <Sparkles size={10} className="text-yellow-500" />
                         Partileniyor
                       </span>
@@ -927,11 +883,11 @@ export default function CommunityEventsPage() {
                   </h2>
                   <div className={`flex flex-col gap-3 rounded-2xl p-4 shadow-sm border ${nextEvent.status === "ongoing" ? "bg-emerald-500/5 dark:bg-emerald-950/15 border-emerald-500/20 shadow-md shadow-emerald-500/5" : "bg-white dark:bg-neutral-900 dark:border-white/5"}`}>
                     <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-blue-100 dark:bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                      <span className="rounded-full bg-blue-100 dark:bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300">
                         {nextEvent.type}
                       </span>
                     </div>
-                    <h3 className="font-bold text-sm line-clamp-2 leading-snug">{nextEvent.title}</h3>
+                    <h3 className="font-semibold text-sm line-clamp-2 leading-snug">{nextEvent.title}</h3>
                     <div className="flex items-center gap-2 text-xs text-neutral-500">
                       <Clock size={12} />
                       <span>{formatDate(nextEvent.startsAt, true)}</span>
@@ -939,7 +895,7 @@ export default function CommunityEventsPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedEvent(nextEvent)}
-                      className={`mt-2 w-full py-2 text-center text-xs font-bold rounded-xl transition-all ${nextEvent.status === "ongoing" ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20" : "bg-blue-600 text-white hover:bg-blue-700"}`}
+                      className={`mt-2 w-full py-2 text-center text-xs font-semibold rounded-xl transition-all ${nextEvent.status === "ongoing" ? "bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-600/20" : "bg-blue-600 text-white hover:bg-blue-700"}`}
                     >
                       {nextEvent.status === "ongoing" ? "🎉 Partiye Katıl" : "İncele"}
                     </button>
@@ -949,14 +905,14 @@ export default function CommunityEventsPage() {
 
               {/* Active Participants */}
               {activeParticipants.length > 0 && (
-                <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
-                  <h2 className="text-xl font-bold mb-4">En Aktif Katılımcılar</h2>
+                <div className="rounded-[24px] border border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
+                  <h2 className="text-xl font-semibold mb-4">En Aktif Katılımcılar</h2>
                   <div className="flex flex-col gap-3">
                     {activeParticipants.map(({ user, count }) => (
                       <div key={user.id} className="flex items-center gap-3">
                         <Avatar user={user} className="h-8 w-8 rounded-lg" />
                         <div className="flex-1 min-w-0 text-xs">
-                          <p className="font-bold truncate">{user.name || "Kullanıcı"}</p>
+                          <p className="font-semibold truncate">{user.name || "Kullanıcı"}</p>
                           <p className="text-neutral-500">{count} etkinlik katılımı</p>
                         </div>
                       </div>
@@ -967,8 +923,8 @@ export default function CommunityEventsPage() {
 
               {/* Activity Feed */}
               {eventActivityFeed.length > 0 && (
-                <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
-                  <h2 className="text-xl font-bold mb-4">Son Hareketler</h2>
+                <div className="rounded-[24px] border border-black/5 bg-black/5 p-6 dark:border-white/5 dark:bg-white/5">
+                  <h2 className="text-xl font-semibold mb-4">Son Hareketler</h2>
                   <div className="flex flex-col gap-4">
                     {eventActivityFeed.map((activity) => {
                       const Icon = activity.icon;
@@ -1011,7 +967,7 @@ export default function CommunityEventsPage() {
           >
             <motion.form
               onSubmit={handleCreateEvent}
-              className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950"
+              className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950"
               initial={{ opacity: 0, scale: 0.96, y: 26 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 18 }}
@@ -1036,7 +992,7 @@ export default function CommunityEventsPage() {
                     <Calendar size={23} />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold leading-tight text-neutral-950 dark:text-white">
+                    <h2 className="text-2xl font-semibold leading-tight text-neutral-950 dark:text-white">
                       {editingEvent ? "Etkinliği Düzenle" : "Etkinlik Oluştur"}
                     </h2>
                   </div>
@@ -1051,22 +1007,22 @@ export default function CommunityEventsPage() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="sm:col-span-2">
-                    <span className="mb-2 block text-sm font-bold">Etkinlik Adı</span>
+                    <span className="mb-2 block text-sm font-semibold">Etkinlik Adı</span>
                     <input
                       value={eventForm.title}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, title: e.target.value }))}
                       required
                       maxLength={120}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Etkinlik Türü</span>
+                    <span className="mb-2 block text-sm font-semibold">Etkinlik Türü</span>
                     <select
                       value={eventForm.type}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, type: e.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     >
                       {eventTypeOptions.map((opt) => (
                         <option key={opt} value={opt}>
@@ -1077,11 +1033,11 @@ export default function CommunityEventsPage() {
                   </label>
 
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Konum Tipi</span>
+                    <span className="mb-2 block text-sm font-semibold">Konum Tipi</span>
                     <select
                       value={eventForm.locationType}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, locationType: e.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     >
                       <option value="online">Online</option>
                       <option value="physical">Fiziksel</option>
@@ -1089,54 +1045,54 @@ export default function CommunityEventsPage() {
                   </label>
 
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Başlangıç Zamanı</span>
+                    <span className="mb-2 block text-sm font-semibold">Başlangıç Zamanı</span>
                     <input
                       type="datetime-local"
                       value={eventForm.startsAt}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, startsAt: e.target.value }))}
                       required
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Bitiş Zamanı</span>
+                    <span className="mb-2 block text-sm font-semibold">Bitiş Zamanı</span>
                     <input
                       type="datetime-local"
                       value={eventForm.endsAt}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, endsAt: e.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Konum / Bağlantı</span>
+                    <span className="mb-2 block text-sm font-semibold">Konum / Bağlantı</span>
                     <input
                       value={eventForm.location}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, location: e.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
                   <label>
-                    <span className="mb-2 block text-sm font-bold">Kontenjan (Boş bırakılırsa sınırsız)</span>
+                    <span className="mb-2 block text-sm font-semibold">Kontenjan (Boş bırakılırsa sınırsız)</span>
                     <input
                       type="number"
                       min={1}
                       max={10000}
                       value={eventForm.capacity}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, capacity: e.target.value }))}
-                      className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
 
                   <label className="sm:col-span-2">
-                    <span className="mb-2 block text-sm font-bold">Açıklama</span>
+                    <span className="mb-2 block text-sm font-semibold">Açıklama</span>
                     <textarea
                       value={eventForm.description}
                       onChange={(e) => setEventForm((curr) => ({ ...curr, description: e.target.value }))}
                       rows={4}
-                      className="w-full resize-none rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm leading-6 outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                      className="w-full resize-none rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm leading-6 outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
                     />
                   </label>
                 </div>
@@ -1149,14 +1105,14 @@ export default function CommunityEventsPage() {
                       setEditingEvent(null);
                     }}
                     disabled={creatingEvent}
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all"
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-semibold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all"
                   >
                     Vazgeç
                   </button>
                   <button
                     type="submit"
                     disabled={creatingEvent}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 transition-all disabled:opacity-60"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 transition-all disabled:opacity-60"
                   >
                     {creatingEvent && <Loader2 size={17} className="animate-spin" />}
                     {editingEvent ? "Güncelle" : "Oluştur"}
@@ -1179,7 +1135,7 @@ export default function CommunityEventsPage() {
             onClick={() => setSelectedEvent(null)}
           >
             <motion.div
-              className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950"
+              className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-black/10 bg-white dark:border-white/10 dark:bg-neutral-950"
               initial={{ opacity: 0, scale: 0.96, y: 26 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.98, y: 18 }}
@@ -1201,20 +1157,20 @@ export default function CommunityEventsPage() {
                   </div>
                   <div className="min-w-0">
                     <div className="mb-2 flex flex-wrap gap-2">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${eventStatusColors[selectedEvent.status]}`}>
+                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${eventStatusColors[selectedEvent.status]}`}>
                         {eventStatusLabels[selectedEvent.status]}
                       </span>
-                      <span className="rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-bold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                      <span className="rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
                         {selectedEvent.type}
                       </span>
                     </div>
-                    <h2 className="break-words text-2xl font-bold leading-tight text-neutral-950 dark:text-white">{selectedEvent.title}</h2>
+                    <h2 className="break-words text-2xl font-semibold leading-tight text-neutral-950 dark:text-white">{selectedEvent.title}</h2>
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="rounded-2xl bg-black/5 p-4 dark:bg-white/5">
-                    <div className="mb-1 flex items-center gap-2 text-xs font-bold text-neutral-500">
+                    <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-neutral-500">
                       <Clock size={14} />
                       Zaman
                     </div>
@@ -1222,7 +1178,7 @@ export default function CommunityEventsPage() {
                     {selectedEvent.endsAt && <p className="mt-1 text-xs text-neutral-500">Bitiş: {formatDate(selectedEvent.endsAt, true)}</p>}
                   </div>
                   <div className="rounded-2xl bg-black/5 p-4 dark:bg-white/5">
-                    <div className="mb-1 flex items-center gap-2 text-xs font-bold text-neutral-500">
+                    <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-neutral-500">
                       <MapPin size={14} />
                       Konum
                     </div>
@@ -1231,7 +1187,7 @@ export default function CommunityEventsPage() {
                 </div>
 
                 <div className="mt-4 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
-                  <h3 className="mb-2 text-sm font-bold">Açıklama</h3>
+                  <h3 className="mb-2 text-sm font-semibold">Açıklama</h3>
                   <p className="whitespace-pre-wrap text-sm leading-6 text-neutral-700 dark:text-neutral-300">
                     {selectedEvent.description || "Açıklama eklenmemiş."}
                   </p>
@@ -1239,7 +1195,7 @@ export default function CommunityEventsPage() {
 
                 <div className="mt-4 rounded-2xl bg-black/5 p-4 dark:bg-white/5">
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <h3 className="flex items-center gap-2 text-sm font-bold">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold">
                       <Users size={16} className="text-blue-500" />
                       Katılımcılar
                     </h3>
@@ -1255,7 +1211,7 @@ export default function CommunityEventsPage() {
                           <div key={user.id} className="flex min-w-0 items-center gap-3 rounded-xl bg-white dark:bg-neutral-900 p-3 shadow-sm border dark:border-white/5">
                             <Avatar user={user} className="h-9 w-9 rounded-xl" />
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-bold">{user.name || "Kullanıcı"}</p>
+                              <p className="truncate text-sm font-semibold">{user.name || "Kullanıcı"}</p>
                               {user.joinedAt && <p className="text-[10px] text-neutral-500">{formatDate(user.joinedAt, true)}</p>}
                             </div>
                           </div>
@@ -1263,7 +1219,7 @@ export default function CommunityEventsPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-xl border-2 border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">
+                    <div className="rounded-xl border border-dashed border-black/10 p-4 text-sm text-neutral-500 dark:border-white/10">
                       Henüz katılımcı yok.
                     </div>
                   )}
@@ -1273,7 +1229,7 @@ export default function CommunityEventsPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedEvent(null)}
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-bold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all hover:scale-105 active:scale-95 active:rounded-3xl"
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-black/5 px-5 text-sm font-semibold text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15 transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px]"
                   >
                     Kapat
                   </button>
@@ -1284,7 +1240,7 @@ export default function CommunityEventsPage() {
                           type="button"
                           onClick={() => handleStartEvent(selectedEvent.id)}
                           disabled={eventActionId === selectedEvent.id}
-                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95 active:rounded-3xl disabled:opacity-60"
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02] hover:bg-emerald-700 active:scale-95 active:rounded-[24px] disabled:opacity-60"
                         >
                           {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : <Sparkles size={17} />}
                           Etkinliği Başlat
@@ -1294,7 +1250,7 @@ export default function CommunityEventsPage() {
                         type="button"
                         onClick={() => openEditEventModal(selectedEvent)}
                         disabled={eventActionId === selectedEvent.id}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-100 px-5 text-sm font-bold text-blue-700 transition-all hover:scale-105 active:scale-95 active:rounded-3xl hover:bg-blue-200 disabled:cursor-wait disabled:opacity-60 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-100 px-5 text-sm font-semibold text-blue-700 transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px] hover:bg-blue-200 disabled:cursor-wait disabled:opacity-60 dark:bg-blue-500/15 dark:text-blue-300 dark:hover:bg-blue-500/25"
                       >
                         <Pencil size={17} />
                         Düzenle
@@ -1304,7 +1260,7 @@ export default function CommunityEventsPage() {
                           type="button"
                           onClick={() => handleFinishEvent(selectedEvent.id)}
                           disabled={eventActionId === selectedEvent.id}
-                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-neutral-800 px-5 text-sm font-bold text-white hover:bg-neutral-900 disabled:opacity-60 transition-all hover:scale-105 active:scale-95 active:rounded-3xl dark:bg-white/15 dark:hover:bg-white/20"
+                          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-neutral-800 px-5 text-sm font-semibold text-white hover:bg-neutral-900 disabled:opacity-60 transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px] dark:bg-white/15 dark:hover:bg-white/20"
                         >
                           {eventActionId === selectedEvent.id ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle2 size={17} />}
                           Etkinliği Bitir
@@ -1313,7 +1269,7 @@ export default function CommunityEventsPage() {
                     </>
                   )}
                   {selectedEvent.status === "ongoing" ? (
-                    <div className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-md shadow-emerald-600/20">
+                    <div className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white shadow-md shadow-emerald-600/20">
                       🎉 Şu Anda Partileniyor
                     </div>
                   ) : selectedEvent.status === "upcoming" ? (
@@ -1321,7 +1277,7 @@ export default function CommunityEventsPage() {
                       type="button"
                       onClick={() => handleEventParticipation(selectedEvent.id, selectedEvent.isJoined ? "leave" : "join")}
                       disabled={eventActionId === selectedEvent.id || (selectedEvent.capacity ? selectedEvent.participantCount >= selectedEvent.capacity && !selectedEvent.isJoined : false)}
-                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-all hover:scale-105 active:scale-95 active:rounded-3xl disabled:cursor-not-allowed disabled:opacity-60 ${
+                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-all hover:scale-[1.02] active:scale-95 active:rounded-[24px] disabled:cursor-not-allowed disabled:opacity-60 ${
                         selectedEvent.isJoined
                           ? "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
                           : "bg-blue-600 text-white hover:bg-blue-700"

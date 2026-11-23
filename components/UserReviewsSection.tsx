@@ -1,5 +1,6 @@
 'use client';
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useEffect, useMemo } from 'react';
 import { User, MessageSquare, Star, Trash2, Send, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -143,7 +144,7 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
     };
 
     const handleDelete = async (reviewId: string) => {
-        if (!confirm('Bu değerlendirmeyi silmek istediğinize emin misiniz?')) return;
+        if (!(await islandConfirm('Bu değerlendirmeyi silmek istediğinize emin misiniz?'))) return;
 
         try {
             const res = await fetch(`/api/users/${userId}/reviews/${reviewId}`, {
@@ -189,14 +190,14 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                 style={buttonColor ? { color: 'var(--user-button-text)' } : undefined}
                             />
                         </div>
-                        <h3 className="text-xl font-bold dark:text-white tracking-tight">Kullanıcı Değerlendirmeleri</h3>
+                        <h3 className="text-xl font-semibold dark:text-white tracking-tight">Kullanıcı Değerlendirmeleri</h3>
                     </div>
 
                     {session?.user && !isOwnProfile && !hasReviewed && !showReviewForm && (
                         <Button
                             size="sm"
                             onClick={() => setShowReviewForm(true)}
-                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-105 transition-all active:scale-95 active:rounded-3xl overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
+                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl transition-all active:scale-[0.97] overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
                             style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
                         >
                             Değerlendir
@@ -206,17 +207,17 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
 
                 {showReviewForm && (
                     <div 
-                        className="mb-6 p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5"
+                        className="mb-6 p-5 rounded-[24px] bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]"
                         style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
                     >
-                        <h4 className="font-bold dark:text-white mb-3">Değerlendirme Bırak</h4>
+                        <h4 className="font-semibold dark:text-white mb-3">Değerlendirme Bırak</h4>
                         <div className="flex space-x-1 mb-4 text-neutral-300">
                             {[1, 2, 3, 4, 5].map((star) => (
                                 <button
                                     key={star}
                                     type="button"
                                     onClick={() => setRating(star)}
-                                    className={`w-8 h-8 flex items-center justify-center transition-all ${rating >= star ? 'text-yellow-500 hover:scale-110 drop-shadow-md' : 'hover:scale-110 hover:text-yellow-400'}`}
+                                    className={`w-8 h-8 flex items-center justify-center transition-all ${rating >= star ? 'text-yellow-500 hover:scale-[1.02] drop-shadow-md' : 'hover:scale-[1.02] hover:text-yellow-400'}`}
                                 >
                                     <Star className="w-6 h-6 fill-current" />
                                 </button>
@@ -227,12 +228,12 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                 value={content}
                                 onChange={(e) => setContent(e.target.value)}
                                 placeholder="Bu kullanıcı ve eklediği içerikler hakkında ne düşünüyorsunuz?"
-                                className="w-full p-4 rounded-xl dark:bg-white/5 bg-black/5 focus:outline-none focus:ring-0  resize-none min-h-[100px] text-sm dark:text-white"
+                                className="w-full p-4 rounded-xl dark:bg-white/[0.04] bg-black/[0.03] focus:outline-none focus:ring-0 resize-none min-h-[100px] text-sm dark:text-white"
                                 maxLength={500}
                                 required
                             />
                             <div className="flex items-center justify-between">
-                                <span className={`text-xs font-medium px-1 ${content.length >= 500 ? 'text-red-500 font-bold' : 'dark:text-neutral-500 text-neutral-400'}`}>
+                                <span className={`text-xs font-medium px-1 ${content.length >= 500 ? 'text-red-500 font-semibold' : 'dark:text-neutral-500 text-neutral-400'}`}>
                                     {content.length} / 500
                                 </span>
                                 <div className="flex justify-end gap-2">
@@ -240,14 +241,14 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                         type="button"
                                         variant="ghost"
                                         onClick={() => setShowReviewForm(false)}
-                                        className="rounded-xl hover:scale-105 transition-all active:scale-95 active:rounded-3xl overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
+                                        className="rounded-xl transition-all active:scale-[0.97] overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
                                     >
                                         İptal
                                     </Button>
                                     <Button
                                         type="submit"
                                         disabled={submitting || !content.trim() || content.length > 500}
-                                        className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-105 active:scale-95 transition-all overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
+                                        className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl active:scale-[0.97] transition-all overflow-hidden [mask-image:radial-gradient(white,black)] [transform:translateZ(0)]"
                                         style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
                                     >
                                         {submitting ? 'Gönderiliyor...' : 'Gönder'}
@@ -272,7 +273,7 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                         displayedReviews.map((review) => (
                             <div 
                                 key={review.id} 
-                                className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 relative group"
+                                className="p-5 rounded-[24px] bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] relative group"
                                 style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
                             >
                                 <div className="flex items-center justify-between gap-3 mb-3">
@@ -282,12 +283,12 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                                 <Image src={review.reviewer.image} alt={review.reviewer.name || 'User'} fill className="object-cover" />
                                             </div>
                                         ) : (
-                                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white ">
+                                            <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white">
                                                 <User className="w-5 h-5" />
                                             </div>
                                         )}
                                         <div>
-                                            <p className="text-sm font-bold dark:text-white text-neutral-900 flex items-center gap-1.5">
+                                            <p className="text-sm font-semibold dark:text-white text-neutral-900 flex items-center gap-1.5">
                                                 {review.reviewer.name || 'İsimsiz Kullanıcı'}
                                             </p>
                                             <p className="text-xs font-medium dark:text-neutral-400 text-neutral-500">
@@ -327,7 +328,7 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
             {reviews.length > 0 && (
                 <button 
                   onClick={() => setShowModal(true)}
-                  className="w-full py-3 text-sm text-white font-bold hover:bg-blue-600 bg-blue-500 rounded-3xl hover:scale-105 active:scale-95 active:rounded-3xl transition-transform duration-300 shadow-md"
+                  className="press mt-4 h-11 w-full rounded-full bg-blue-600 text-[14px] font-medium text-white hover:bg-blue-500"
                   style={buttonColor ? { backgroundColor: 'var(--user-button-bg)', color: 'var(--user-button-text)' } : undefined}
                 >
                   Tüm Değerlendirmeleri Gör ({reviews.length})
@@ -338,12 +339,12 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
             {showModal && (
                 <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4" onClick={() => setShowModal(false)}>
                     <div 
-                        className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 p-6 rounded-3xl max-w-3xl w-full mx-4 max-h-[85vh] flex flex-col shadow-2xl relative"
+                        className="dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10 p-6 rounded-[24px] max-w-3xl w-full mx-4 max-h-[85vh] flex flex-col shadow-2xl relative"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Header */}
                         <div className="flex items-center justify-between mb-6 shrink-0">
-                            <h3 className="text-2xl font-bold dark:text-white text-neutral-900">Tüm Değerlendirmeler</h3>
+                            <h3 className="text-2xl font-semibold dark:text-white text-neutral-900">Tüm Değerlendirmeler</h3>
                             <button onClick={() => setShowModal(false)} className="dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors">
                                 <X className="w-6 h-6" />
                             </button>
@@ -358,12 +359,12 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                     placeholder="Değerlendirmelerde ara..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-10 pr-4 h-11 rounded-xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all text-sm font-medium"
+                                    className="w-full pl-10 pr-4 h-11 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] dark:text-white text-neutral-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all text-sm font-medium"
                                 />
                             </div>
                             <div className="flex flex-wrap items-center gap-3">
                                 {/* Sort */}
-                                <div className="flex items-center gap-2 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 h-11 px-3 rounded-xl focus-within:ring-2 focus-within:ring-blue-500/40 transition-all">
+                                <div className="flex items-center gap-2 bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] h-11 px-3 rounded-xl focus-within:ring-2 focus-within:ring-blue-500/40 transition-all">
                                     <SlidersHorizontal className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
                                     <select 
                                         value={sortBy} 
@@ -379,7 +380,7 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                 <div className="flex flex-wrap gap-2">
                                     <button 
                                         onClick={() => setRatingFilter(null)}
-                                        className={`px-4 h-11 rounded-xl text-sm font-bold transition-all border-2 ${ratingFilter === null ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'}`}
+                                        className={`px-4 h-11 rounded-xl text-sm font-semibold transition-all border ${ratingFilter === null ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'}`}
                                         style={ratingFilter === null && buttonColor ? { backgroundColor: 'var(--user-button-bg)', borderColor: 'transparent', color: 'var(--user-button-text)' } : undefined}
                                     >
                                         Tümü
@@ -388,7 +389,7 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                         <button 
                                             key={star}
                                             onClick={() => setRatingFilter(star)}
-                                            className={`px-3 h-11 rounded-xl text-sm font-bold transition-all border-2 flex items-center gap-1.5 ${ratingFilter === star ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'}`}
+                                            className={`px-3 h-11 rounded-xl text-sm font-semibold transition-all border flex items-center gap-1.5 ${ratingFilter === star ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-500/20' : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'}`}
                                             style={ratingFilter === star && buttonColor ? { backgroundColor: 'var(--user-button-bg)', borderColor: 'transparent', color: 'var(--user-button-text)' } : undefined}
                                         >
                                             {star} <Star className={`w-3.5 h-3.5 ${ratingFilter === star ? 'fill-current' : 'fill-current text-yellow-500'}`} />
@@ -412,7 +413,7 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                 filteredReviews.map((review) => (
                                     <div 
                                         key={review.id} 
-                                        className="p-5 rounded-2xl dark:bg-white/5 bg-black/5 border-2 border-transparent dark:hover:border-white/5 hover:border-black/5 transition-colors relative group"
+                                        className="group relative rounded-2xl border border-transparent bg-black/[0.03] p-5 transition-colors hover:border-black/[0.06] dark:bg-white/[0.04] dark:hover:border-white/[0.07]"
                                         style={themeColor ? { backgroundColor: 'var(--user-theme-bg)' } : undefined}
                                     >
                                         <div className="flex items-center justify-between gap-3 mb-3">
@@ -422,12 +423,12 @@ export function UserReviewsSection({ userId, themeColor, buttonColor }: UserRevi
                                                         <Image src={review.reviewer.image} alt={review.reviewer.name || 'User'} fill className="object-cover" />
                                                     </div>
                                                 ) : (
-                                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white ">
+                                                    <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white">
                                                         <User className="w-5 h-5" />
                                                     </div>
                                                 )}
                                                 <div>
-                                                    <p className="text-sm font-bold dark:text-white text-neutral-900 flex items-center gap-1.5">
+                                                    <p className="text-sm font-semibold dark:text-white text-neutral-900 flex items-center gap-1.5">
                                                         {review.reviewer.name || 'İsimsiz Kullanıcı'}
                                                     </p>
                                                     <p className="text-xs font-medium dark:text-neutral-400 text-neutral-500">

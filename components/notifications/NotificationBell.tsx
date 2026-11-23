@@ -35,6 +35,8 @@ export function NotificationBell() {
       const data = await response.json()
       if (typeof data?.count === 'number') {
         setUnreadCount(Math.max(0, data.count))
+        // Dinamik ada okunmamış sayısını gösterebilsin diye yayınla
+        window.dispatchEvent(new CustomEvent('notif-unread-count', { detail: Math.max(0, data.count) }))
       } else {
         setUnreadCount(0)
       }
@@ -66,11 +68,11 @@ export function NotificationBell() {
       <Popover.Trigger asChild>
         <Button
           size="icon"
-          className="relative bg-black/5 dark:bg-white/5 dark:hover:bg-white dark:hover:text-neutral-900 hover:bg-neutral-900 hover:text-white rounded-full"
+          className="relative size-9 bg-transparent text-neutral-600 hover:text-neutral-900 hover:bg-black/[0.05] dark:bg-transparent dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/[0.08] rounded-full"
         >
-          <Bell className="h-5 w-5" />
+          <Bell className="size-[18px]" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-[10px] font-medium text-white flex items-center justify-center">
+            <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-[#ff3b30] text-[10px] font-semibold text-white flex items-center justify-center ring-2 ring-background animate-in zoom-in-50 duration-300">
               {unreadCount}
             </span>
           )}

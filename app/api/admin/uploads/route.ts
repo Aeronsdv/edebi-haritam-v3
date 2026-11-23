@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -255,6 +256,7 @@ export async function DELETE(request: NextRequest) {
             where: { id: { in: ids } },
         });
 
+        await logAdminAction(request, { action: 'ADMIN_UPLOAD_DELETE', entityType: 'UPLOAD', entityName: `${ids.length} dosya silindi`, metadata: { ids } });
         return NextResponse.json({
             success: true,
             deleted: imagesToDelete.length,

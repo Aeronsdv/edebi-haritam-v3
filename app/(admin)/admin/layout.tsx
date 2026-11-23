@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import AdminSidebar from "@/components/admin/AdminSidebar";
+import AdminShell from "@/components/admin/AdminShell";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -20,39 +20,42 @@ export default async function AdminLayout({
 }) {
   const session = await getServerSession(authOptions);
 
-  // Check if user is authenticated
   if (!session?.user?.email) {
     redirect("/");
   }
 
-  // Check if user has admin rights
   const user = await prisma.user.findUnique({
     where: { email: session.user.email },
+    select: { isAdmin: true, name: true, image: true },
   });
 
   if (!user?.isAdmin) {
     redirect("/");
   }
 
-  // Get counts for sidebar
+  // Kenar çubuğu sayaçları
   const [
-    usersCount,
-    artistsCount,
-    booksCount,
-    markersCount,
-    routesCount,
-    collectionsCount,
-    newsCount,
-    artistEditsCount,
-    bookEditsCount,
-    openContactsCount,
-    clubRequestsCount,
-    clubsCount,
-    clubEventsCount,
-    clubLibraryWorksCount,
-    communityEventsCount,
-    communityLibraryWorksCount,
-    communityPostsCount
+    users,
+    artists,
+    books,
+    markers,
+    routes,
+    collections,
+    news,
+    artistEdits,
+    bookEdits,
+    openContacts,
+    clubRequests,
+    clubs,
+    clubEvents,
+    communityEvents,
+    clubLibraryWorks,
+    communityLibraryWorks,
+    communityPosts,
+    reviews,
+    tags,
+    stickers,
+    gifs,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.artist.count(),
@@ -61,47 +64,46 @@ export default async function AdminLayout({
     prisma.route.count(),
     prisma.collection.count(),
     prisma.news.count(),
-    prisma.artistEdit.count({ where: { status: 'PENDING' } }),
-    prisma.bookEdit.count({ where: { status: 'PENDING' } }),
-    prisma.contact.count({ where: { status: { in: ['OPEN', 'IN_PROGRESS'] } } }),
-    prisma.clubRequest.count({ where: { status: 'PENDING' } }),
+    prisma.artistEdit.count({ where: { status: "PENDING" } }),
+    prisma.bookEdit.count({ where: { status: "PENDING" } }),
+    prisma.contact.count({ where: { status: { in: ["OPEN", "IN_PROGRESS"] } } }),
+    prisma.clubRequest.count({ where: { status: "PENDING" } }),
     prisma.club.count(),
-    (prisma as any).clubEvent.count(),
+    prisma.clubEvent.count(),
+    prisma.communityEvent.count(),
     prisma.clubLibraryWork.count(),
-    (prisma as any).communityEvent.count(),
     prisma.communityLibraryWork.count(),
-    (prisma as any).communityPost.count()
+    prisma.communityPost.count(),
+    prisma.userReview.count(),
+    prisma.communityTag.count(),
+    prisma.userCustomSticker.count(),
+    prisma.userCustomGif.count(),
   ]);
 
   const counts = {
-    users: usersCount,
-    artists: artistsCount,
-    books: booksCount,
-    markers: markersCount,
-    routes: routesCount,
-    collections: collectionsCount,
-    news: newsCount,
-    artistEdits: artistEditsCount,
-    bookEdits: bookEditsCount,
-    openContacts: openContactsCount,
-    clubRequests: clubRequestsCount,
-    clubs: clubsCount,
-    clubEvents: clubEventsCount + communityEventsCount,
-    clubLibraryWorks: clubLibraryWorksCount + communityLibraryWorksCount,
-    communityPosts: communityPostsCount
+    users,
+    artists,
+    books,
+    markers,
+    routes,
+    collections,
+    news,
+    artistEdits,
+    bookEdits,
+    openContacts,
+    clubRequests,
+    clubs,
+    clubEvents: clubEvents + communityEvents,
+    clubLibraryWorks: clubLibraryWorks + communityLibraryWorks,
+    communityPosts,
+    reviews,
+    tags,
+    media: stickers + gifs,
   };
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto flex w-full max-w-[98.6rem] flex-col gap-6 px-5 lg:flex-row lg:px-10">
-        {/* Sidebar */}
-        <AdminSidebar counts={counts} />
-
-        {/* Main Content */}
-        <div className="flex-1">
-          {children}
-        </div>
-      </div>
-    </div>
+    <AdminShell counts={counts} user={{ name: user.name, image: user.image }}>
+      {children}
+    </AdminShell>
   );
 }

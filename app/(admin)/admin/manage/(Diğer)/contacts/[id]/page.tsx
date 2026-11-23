@@ -1,30 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import MDEditor from "@uiw/react-md-editor";
-import toast from "react-hot-toast";
-import BackButton from "@/components/BackButton";
-import {
-  User,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  Send,
-  Trash2,
-  Mail,
-  MessageSquare,
-  MessageCircle,
-  Tag,
-  Hash,
-  Loader2,
-  ShieldCheck,
-  ChevronDown,
-} from "lucide-react";
+import { Send, Mail, Tag, Loader2, MessageSquare, UserRound, CircleDot, Clock, CheckCircle2, Copy } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
+import { Segmented, Pill, LoadingState, EmptyState, btn } from "@/components/admin/list-kit";
+import { cn } from "@/lib/utils";
 
 interface ContactMessage {
   id: string;
@@ -44,404 +26,231 @@ interface ContactDetail {
   email: string;
   content: string;
   createdAt: string;
-  user?: {
-    id: string;
-    name: string;
-    email: string;
-  };
+  user?: { id: string; name: string; email: string };
   messages: ContactMessage[];
 }
 
-const STATUS_LABELS = {
-  OPEN: { label: "Açık", color: "bg-green-500/15 text-green-500", icon: CheckCircle },
-  IN_PROGRESS: { label: "İşlemde", color: "bg-yellow-500/15 text-yellow-500", icon: Clock },
-  CLOSED: { label: "Kapalı", color: "bg-red-500/15 text-red-500", icon: AlertCircle },
+const CATEGORY: Record<string, string> = {
+  FEEDBACK: "Geri bildirim",
+  COMPLAINT: "Şikâyet",
+  REQUEST: "İstek",
+  GENERAL: "Genel",
 };
 
-const CATEGORY_LABELS = {
-  FEEDBACK: "Geri Bildirim",
-  COMPLAINT: "Şikayet",
-  REQUEST: "İstek",
-  GENERAL: "Genel İletişim",
-};
+const QUICK_REPLIES = [
+  "Merhaba, mesajınız için teşekkürler. Konuyu inceliyoruz, en kısa sürede dönüş yapacağız.",
+  "Sorun giderildi. Tekrar denediğinizde bir aksaklık olursa lütfen bize yazın.",
+  "Öneriniz için teşekkürler! Ekibimizle değerlendirip yol haritamıza ekleyeceğiz.",
+];
+
+const fmt = (d: string) => new Date(d).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export default function ContactDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = React.use(params);
-  const { data: session } = useSession();
+  const { id } = React.use(params);
   const router = useRouter();
+  const { toast } = useToast();
   const [contact, setContact] = useState<ContactDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [replyContent, setReplyContent] = useState("");
-  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [reply, setReply] = useState("");
+  const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (session) {
-      fetchContact();
-    }
-  }, [session, resolvedParams.id]);
-
-  const fetchContact = async () => {
+  const fetchContact = useCallback(async () => {
     try {
-      setLoading(true);
-      const response = await fetch(`/api/contact/${resolvedParams.id}`);
-      if (response.ok) {
-        const data = await response.json();
-        setContact(data);
-      } else {
-        throw new Error("Veri yüklenemedi");
-      }
-    } catch (error) {
-      console.error("Error fetching contact:", error);
-      toast.error("İletişim detayı yüklenirken hata oluştu");
-      router.push("/admin/contacts");
+      const res = await fetch(`/api/contact/${id}`);
+      if (!res.ok) throw new Error();
+      setContact(await res.json());
+    } catch {
+      toast({ variant: "destructive", title: "Talep yüklenemedi" });
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, toast]);
 
-  const sendReply = async () => {
-    if (!replyContent.trim()) {
-      toast.error("Yanıt içeriği boş olamaz");
-      return;
-    }
+  useEffect(() => {
+    fetchContact();
+  }, [fetchContact]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [contact?.messages.length]);
+
+  const send = async () => {
+    if (!reply.trim()) return;
+    setSending(true);
     try {
-      setIsSubmitting(true);
-      const response = await fetch(`/api/contact/${resolvedParams.id}`, {
+      const res = await fetch(`/api/contact/${id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: replyContent, isFromUser: false }),
+        body: JSON.stringify({ content: reply.trim(), isFromUser: false }),
       });
-      if (response.ok) {
-        toast.success("Yanıt gönderildi");
-        setReplyContent("");
-        fetchContact();
-      } else {
-        throw new Error("Yanıt gönderilemedi");
-      }
-    } catch (error) {
-      console.error("Error sending reply:", error);
-      toast.error("Yanıt gönderilirken hata oluştu");
+      if (!res.ok) throw new Error();
+      setReply("");
+      toast({ title: "Yanıt gönderildi", description: "Kullanıcı bildirim alacak." });
+      fetchContact();
+    } catch {
+      toast({ variant: "destructive", title: "Yanıt gönderilemedi" });
     } finally {
-      setIsSubmitting(false);
+      setSending(false);
     }
   };
 
-  const updateStatus = async (newStatus: string) => {
+  const setStatus = async (status: string) => {
+    if (!contact || status === contact.status) return;
+    const prev = contact.status;
+    setContact({ ...contact, status });
     try {
-      const response = await fetch(`/api/contact/${resolvedParams.id}`, {
+      const res = await fetch(`/api/contact/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({ status }),
       });
-      if (response.ok) {
-        toast.success("Durum güncellendi");
-        fetchContact();
-      } else {
-        throw new Error("Durum güncellenemedi");
-      }
-    } catch (error) {
-      console.error("Error updating status:", error);
-      toast.error("Durum güncellenirken hata oluştu");
+      if (!res.ok) throw new Error();
+      toast({ title: "Durum güncellendi" });
+    } catch {
+      setContact((c) => (c ? { ...c, status: prev } : c));
+      toast({ variant: "destructive", title: "Durum güncellenemedi" });
     }
   };
 
-  const formatDate = (dateString: string) =>
-    new Date(dateString).toLocaleDateString("tr-TR", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
-  if (loading) {
+  if (loading) return <LoadingState text="Talep yükleniyor…" />;
+  if (!contact)
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-2xl font-bold dark:text-white text-neutral-900">İletişim Detayı</h1>
-            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">Mesaj yükleniyor...</p>
-          </div>
-        </div>
-        <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl flex flex-col items-center justify-center py-20 gap-3">
-          <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
-          </div>
-          <p className="dark:text-neutral-400 text-neutral-500 text-sm">Yükleniyor...</p>
-        </div>
-      </div>
+      <EmptyState icon={MessageSquare} title="Talep bulunamadı" action={<button onClick={() => router.push("/admin/manage/contacts")} className={btn.secondary}>Taleplere dön</button>} />
     );
-  }
 
-  if (!contact) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <h1 className="text-2xl font-bold dark:text-white text-neutral-900">İletişim Detayı</h1>
-        </div>
-        <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl flex flex-col items-center justify-center py-20 gap-3">
-          <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-            <MessageSquare className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
-          </div>
-          <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">İletişim bulunamadı</p>
-          <Button
-            onClick={() => router.back()}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white hover:bg-black/10 dark:hover:bg-white/10 rounded-xl transition-all"
-          >
-            Geri Dön
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  const statusInfo = STATUS_LABELS[contact.status as keyof typeof STATUS_LABELS];
-  const StatusIcon = statusInfo?.icon ?? AlertCircle;
+  // İlk mesaj formdan gelir; sonrakiler yazışmalar
+  const thread: { id: string; fromUser: boolean; author: string; content: string; at: string }[] = [
+    { id: "first", fromUser: true, author: contact.name, content: contact.content, at: contact.createdAt },
+    ...contact.messages.map((m) => ({ id: m.id, fromUser: m.isFromUser, author: m.authorName, content: m.content, at: m.createdAt })),
+  ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-2xl font-bold dark:text-white text-neutral-900">İletişim Detayı</h1>
-            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
-              {contact.title}
-            </p>
+    <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      {/* Yazışma */}
+      <div className="flex min-h-[70vh] flex-col overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+        <header className="flex flex-col gap-3 border-b border-black/[0.05] px-5 py-4 dark:border-white/[0.06] sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="truncate text-[20px] font-semibold tracking-[-0.02em]">{contact.title}</h1>
+            <p className="text-[12.5px] text-neutral-500">{thread.length} mesaj · {fmt(contact.createdAt)} tarihinde açıldı</p>
           </div>
-        </div>
+          <Segmented
+            layoutId="contact-status"
+            value={contact.status}
+            onChange={setStatus}
+            options={[
+              { value: "OPEN", label: "Açık" },
+              { value: "IN_PROGRESS", label: "İşlemde" },
+              { value: "CLOSED", label: "Kapalı" },
+            ]}
+          />
+        </header>
 
-        {/* Status selector */}
-        <Popover open={statusDropdownOpen} onOpenChange={setStatusDropdownOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 text-sm font-medium transition-all hover:scale-105 active:scale-95 outline-none ${
-                contact.status === "OPEN"
-                  ? "dark:bg-green-500/15 bg-green-100 dark:border-green-500/30 border-green-300 dark:text-green-300 text-green-700"
-                  : contact.status === "IN_PROGRESS"
-                  ? "dark:bg-yellow-500/15 bg-yellow-100 dark:border-yellow-500/30 border-yellow-300 dark:text-yellow-300 text-yellow-700"
-                  : "dark:bg-red-500/15 bg-red-100 dark:border-red-500/30 border-red-300 dark:text-red-300 text-red-700"
-              }`}
-            >
-              <StatusIcon className="w-4 h-4" />
-              {statusInfo?.label}
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${statusDropdownOpen ? "rotate-180" : ""}`} />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            className="w-44 p-1.5 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl backdrop-blur-xl"
-            align="end"
-          >
-            {([
-              { value: "OPEN", label: "Açık", Icon: CheckCircle, cls: "dark:hover:bg-green-500/15 hover:bg-green-50 dark:text-green-300 text-green-700" },
-              { value: "IN_PROGRESS", label: "İşlemde", Icon: Clock, cls: "dark:hover:bg-yellow-500/15 hover:bg-yellow-50 dark:text-yellow-300 text-yellow-700" },
-              { value: "CLOSED", label: "Kapalı", Icon: AlertCircle, cls: "dark:hover:bg-red-500/15 hover:bg-red-50 dark:text-red-300 text-red-700" },
-            ] as const).map(({ value, label, Icon, cls }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => { updateStatus(value); setStatusDropdownOpen(false); }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
-                  contact.status === value
-                    ? "dark:bg-white/10 bg-black/5"
-                    : "dark:text-neutral-300 text-neutral-700"
-                } ${cls}`}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-                {contact.status === value && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-current" />
-                )}
-              </button>
-            ))}
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      {/* Contact Info Card */}
-      <div className="relative overflow-hidden dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-        <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/10 dark:via-indigo-500/5 dark:to-transparent from-blue-50 to-indigo-50" aria-hidden />
-        <div className="relative">
-          {/* Title row */}
-          <div className="flex items-center gap-3 flex-wrap mb-4">
-            <h2 className="text-xl font-semibold dark:text-white text-neutral-900">{contact.title}</h2>
-            <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${statusInfo?.color}`}>
-              <StatusIcon className="w-3 h-3" />
-              {statusInfo?.label}
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-600">
-              <Tag className="w-3 h-3" />
-              {CATEGORY_LABELS[contact.category as keyof typeof CATEGORY_LABELS]}
-            </span>
-            {contact.user && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium dark:bg-blue-500/15 bg-blue-100 dark:text-blue-300 text-blue-700">
-                <ShieldCheck className="w-3 h-3" />
-                Kayıtlı Kullanıcı
-              </span>
-            )}
-          </div>
-
-          {/* Meta info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="flex items-center gap-2 dark:bg-white/5 bg-black/5 rounded-2xl px-3 py-2.5">
-              <User className="w-4 h-4 dark:text-neutral-400 text-neutral-500 flex-shrink-0" />
-              <span className="text-sm dark:text-neutral-200 text-neutral-700 truncate">{contact.name}</span>
-            </div>
-            <div className="flex items-center gap-2 dark:bg-white/5 bg-black/5 rounded-2xl px-3 py-2.5">
-              <Mail className="w-4 h-4 dark:text-neutral-400 text-neutral-500 flex-shrink-0" />
-              <span className="text-sm dark:text-neutral-200 text-neutral-700 truncate">{contact.email}</span>
-            </div>
-            <div className="flex items-center gap-2 dark:bg-white/5 bg-black/5 rounded-2xl px-3 py-2.5">
-              <Clock className="w-4 h-4 dark:text-neutral-400 text-neutral-500 flex-shrink-0" />
-              <span className="text-sm dark:text-neutral-200 text-neutral-700 truncate">{formatDate(contact.createdAt)}</span>
-            </div>
-            <div className="flex items-center gap-2 dark:bg-white/5 bg-black/5 rounded-2xl px-3 py-2.5">
-              <Hash className="w-4 h-4 dark:text-neutral-400 text-neutral-500 flex-shrink-0" />
-              <span className="text-sm font-mono dark:text-blue-400 text-blue-600">{contact.id.slice(-8)}</span>
-            </div>
-          </div>
-
-          {/* Original message */}
-          <div className="mt-4 dark:bg-blue-500/10 bg-blue-50 border dark:border-blue-500/20 border-blue-200 rounded-2xl p-4">
-            <h3 className="text-sm font-semibold dark:text-blue-300 text-blue-700 mb-2 flex items-center gap-2">
-              <MessageSquare className="w-4 h-4" />
-              Orijinal Mesaj
-            </h3>
-            <p className="text-sm dark:text-blue-100 text-blue-900 leading-relaxed whitespace-pre-wrap">
-              {contact.content}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Message History */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
-        <div className="flex items-center gap-2 px-6 py-4 border-b dark:border-white/5 border-black/5">
-          <MessageCircle className="w-5 h-5 dark:text-neutral-400 text-neutral-500" />
-          <h2 className="text-base font-semibold dark:text-white text-neutral-900">
-            Mesaj Geçmişi
-          </h2>
-          <span className="ml-1 h-5 px-1.5 text-xs rounded-full dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 flex items-center justify-center">
-            {contact.messages.length}
-          </span>
-        </div>
-
-        {contact.messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-14 gap-3">
-            <div className="w-14 h-14 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-              <MessageCircle className="w-7 h-7 dark:text-neutral-500 text-neutral-400" />
-            </div>
-            <p className="dark:text-neutral-400 text-neutral-500 text-sm">Henüz yanıt bulunmuyor</p>
-          </div>
-        ) : (
-          <ScrollArea className="h-[420px]">
-            <div className="p-4 space-y-3">
-              {contact.messages.map((message) => (
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-6">
+          {thread.map((m, i) => {
+            const showAuthor = i === 0 || thread[i - 1].fromUser !== m.fromUser;
+            return (
+              <div key={m.id} className={cn("flex flex-col", m.fromUser ? "items-start" : "items-end")}>
+                {showAuthor && <span className="mb-1 px-3 text-[11.5px] text-neutral-400">{m.fromUser ? m.author : `${m.author || "Destek"} · Yönetici`}</span>}
                 <div
-                  key={message.id}
-                  className={`rounded-2xl p-4 ${
-                    message.isFromUser
-                      ? "dark:bg-blue-500/10 bg-blue-50 border dark:border-blue-500/15 border-blue-200 ml-0 lg:ml-10"
-                      : "dark:bg-green-500/10 bg-green-50 border dark:border-green-500/15 border-green-200 mr-0 lg:mr-10"
-                  }`}
+                  className={cn(
+                    "max-w-[85%] whitespace-pre-wrap break-words rounded-[20px] px-4 py-2.5 text-[14.5px] leading-relaxed sm:max-w-[70%]",
+                    m.fromUser ? "rounded-bl-md bg-black/[0.05] text-neutral-900 dark:bg-white/[0.08] dark:text-neutral-100" : "rounded-br-md bg-blue-600 text-white"
+                  )}
                 >
-                  <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-semibold ${
-                          message.isFromUser
-                            ? "dark:bg-blue-500/20 bg-blue-200 dark:text-blue-300 text-blue-700"
-                            : "dark:bg-green-500/20 bg-green-200 dark:text-green-300 text-green-700"
-                        }`}
-                      >
-                        {message.authorName.charAt(0).toUpperCase()}
-                      </div>
-                      <span className="text-sm font-medium dark:text-white text-neutral-900">
-                        {message.authorName}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-                          message.isFromUser
-                            ? "dark:bg-blue-500/20 bg-blue-100 dark:text-blue-300 text-blue-700"
-                            : "dark:bg-green-500/20 bg-green-100 dark:text-green-300 text-green-700"
-                        }`}
-                      >
-                        {message.isFromUser ? (
-                          <><User className="w-3 h-3" /> Kullanıcı</>
-                        ) : (
-                          <><ShieldCheck className="w-3 h-3" /> Destek</>
-                        )}
-                      </span>
-                    </div>
-                    <span className="text-xs dark:text-neutral-500 text-neutral-400">
-                      {formatDate(message.createdAt)}
-                    </span>
-                  </div>
-                  <p className="text-sm dark:text-neutral-200 text-neutral-700 leading-relaxed whitespace-pre-wrap">
-                    {message.content}
-                  </p>
+                  {m.content}
                 </div>
-              ))}
+                <span className="mt-1 px-3 text-[11px] tabular-nums text-neutral-400">{fmt(m.at)}</span>
+              </div>
+            );
+          })}
+          <div ref={endRef} />
+        </div>
+
+        {/* Yanıt kutusu */}
+        <div className="border-t border-black/[0.05] p-3 dark:border-white/[0.06]">
+          {contact.status === "CLOSED" ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/[0.03] px-4 py-3 text-[13.5px] text-neutral-500 dark:bg-white/[0.04]">
+              Bu talep kapalı.
+              <button onClick={() => setStatus("OPEN")} className={btn.ghost}>Yeniden aç</button>
             </div>
-          </ScrollArea>
-        )}
+          ) : (
+            <>
+              <div className="no-scrollbar mb-2 flex gap-1.5 overflow-x-auto">
+                {QUICK_REPLIES.map((q) => (
+                  <button key={q} onClick={() => setReply(q)} className="shrink-0 rounded-full bg-black/[0.04] px-3 py-1.5 text-[12px] text-neutral-600 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-300">
+                    {q.slice(0, 38)}…
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-end gap-2">
+                <textarea
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send();
+                  }}
+                  rows={Math.min(6, Math.max(1, reply.split("\n").length))}
+                  placeholder="Yanıt yazın… (göndermek için ⌘/Ctrl + Enter)"
+                  className="max-h-48 min-h-11 flex-1 resize-none rounded-[22px] border border-black/[0.08] bg-white px-4 py-2.5 text-[14.5px] outline-none ring-blue-500/30 focus:border-blue-500/50 focus:ring-4 dark:border-white/10 dark:bg-white/[0.04]"
+                />
+                <button
+                  onClick={send}
+                  disabled={sending || !reply.trim()}
+                  aria-label="Gönder"
+                  className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-40"
+                >
+                  {sending ? <Loader2 className="size-5 animate-spin" /> : <Send className="size-[18px]" />}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Reply Form */}
-      {contact.status !== "CLOSED" ? (
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-          <h3 className="text-base font-semibold dark:text-white text-neutral-900 mb-4 flex items-center gap-2">
-            <Send className="w-5 h-5" />
-            Yanıt Gönder
-          </h3>
-
-          <div className="mb-4 rounded-2xl overflow-hidden dark:border-white/10 border-black/10 border">
-            <MDEditor
-              value={replyContent}
-              onChange={(value) => setReplyContent(value || "")}
-              preview="edit"
-              hideToolbar={false}
-              height={200}
-            />
+      {/* Bilgi paneli */}
+      <aside className="space-y-4">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+          <div className="flex items-center gap-3">
+            <span className="flex size-11 items-center justify-center rounded-full bg-black/[0.05] text-[16px] font-semibold dark:bg-white/[0.08]">{contact.name.charAt(0)}</span>
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold">{contact.name}</p>
+              <p className="truncate text-[12.5px] text-neutral-500">{contact.email}</p>
+            </div>
           </div>
-
-          <div className="flex justify-end gap-2">
-            <Button
-              onClick={() => setReplyContent("")}
-              disabled={isSubmitting || !replyContent.trim()}
-              variant="default"
-              className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white hover:bg-black/10 dark:hover:bg-white/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl gap-2"
+          <dl className="mt-4 space-y-2 text-[13px]">
+            <div className="flex items-center justify-between">
+              <dt className="flex items-center gap-1.5 text-neutral-500"><Tag className="size-3.5" /> Kategori</dt>
+              <dd><Pill>{CATEGORY[contact.category] ?? contact.category}</Pill></dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="flex items-center gap-1.5 text-neutral-500"><CircleDot className="size-3.5" /> Durum</dt>
+              <dd>
+                {contact.status === "OPEN" ? <Pill tone="good" icon={CircleDot}>Açık</Pill> : contact.status === "IN_PROGRESS" ? <Pill tone="warn" icon={Clock}>İşlemde</Pill> : <Pill icon={CheckCircle2}>Kapalı</Pill>}
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={`mailto:${contact.email}?subject=${encodeURIComponent(`Re: ${contact.title}`)}`} className={btn.secondary}><Mail className="size-4" /> E-posta</a>
+            {contact.user && (
+              <Link href={`/admin/manage/users/${contact.user.id}`} className={btn.secondary}><UserRound className="size-4" /> Kullanıcı</Link>
+            )}
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(contact.email);
+                toast({ title: "E-posta kopyalandı" });
+              }}
+              className={btn.icon}
+              title="E-postayı kopyala"
             >
-              <Trash2 className="w-4 h-4" />
-              Temizle
-            </Button>
-            <Button
-              onClick={sendReply}
-              disabled={isSubmitting || !replyContent.trim()}
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl transition-all gap-2"
-            >
-              {isSubmitting ? (
-                <><Loader2 className="w-4 h-4 animate-spin" /> Gönderiliyor...</>
-              ) : (
-                <><Send className="w-4 h-4" /> Yanıt Gönder</>
-              )}
-            </Button>
+              <Copy className="size-4" />
+            </button>
           </div>
         </div>
-      ) : (
-        <div className="dark:bg-red-500/10 bg-red-50 border-2 dark:border-red-500/20 border-red-200 rounded-3xl p-6 flex flex-col items-center gap-3 text-center">
-          <div className="w-14 h-14 dark:bg-red-500/20 bg-red-100 rounded-full flex items-center justify-center">
-            <AlertCircle className="w-7 h-7 dark:text-red-400 text-red-600" />
-          </div>
-          <p className="font-medium dark:text-red-300 text-red-700">Bu iletişim kaydı kapatılmıştır</p>
-          <p className="text-sm dark:text-red-400/70 text-red-500">Yeni yanıt göndermek için durumu değiştirin.</p>
-        </div>
-      )}
+        {!contact.user && (
+          <p className="px-1 text-[12.5px] text-neutral-500">Bu mesaj giriş yapmamış bir ziyaretçiden geldi; yanıtlar yalnızca e-posta ile ulaşabilir.</p>
+        )}
+      </aside>
     </div>
   );
 }

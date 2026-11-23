@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 
 import { AI_MODELS } from '@/lib/ai-config';
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 function cleanAndParseJson(rawText: string): any {
   if (!rawText) return null;
@@ -39,6 +40,9 @@ function cleanAndParseJson(rawText: string): any {
 }
 
 export async function POST(request: NextRequest) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const body = await request.json();
     const { prompt } = body as { prompt: string };

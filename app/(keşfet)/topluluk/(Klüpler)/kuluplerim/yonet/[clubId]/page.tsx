@@ -1,5 +1,6 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react";
 import {
   Users,
@@ -131,7 +132,7 @@ const roleLabels: Record<string, string> = {
 const roleBadgeStyles: Record<string, string> = {
   PRESIDENT: "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-400",
   VICE_PRESIDENT: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-400",
-  MODERATOR: "bg-purple-100 text-purple-800 dark:bg-purple-500/15 dark:text-purple-400",
+  MODERATOR: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-400",
   MEMBER: "bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
 };
 
@@ -410,7 +411,7 @@ export default function ClubManagePage() {
   };
 
   const handleDeleteAnnouncement = async (announcementId: string) => {
-    if (!confirm("Bu duyuruyu silmek istediğinize emin misiniz?")) return;
+    if (!(await islandConfirm("Bu duyuruyu silmek istediğinize emin misiniz?"))) return;
 
     setDeletingAnnouncementId(announcementId);
     try {
@@ -522,13 +523,13 @@ export default function ClubManagePage() {
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10 text-red-500">
           <AlertTriangle size={28} />
         </div>
-        <h2 className="text-lg font-bold">Kulüp Bulunamadı veya Yetkiniz Yok</h2>
+        <h2 className="text-lg font-semibold">Kulüp Bulunamadı veya Yetkiniz Yok</h2>
         <p className="max-w-md text-sm text-neutral-500">
           Bu kulübe erişim izniniz bulunmuyor olabilir veya kulüp silinmiş olabilir.
         </p>
         <Link
           href="/topluluk/kuluplerim"
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 active:scale-95"
+          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-blue-700 active:scale-[0.97]"
         >
           <ArrowLeft size={14} /> Kulüplerime Dön
         </Link>
@@ -552,14 +553,14 @@ export default function ClubManagePage() {
             <>
               <Link
                 href={`/topluluk/kuluplerim/${club.id}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/5 px-3 py-2 text-xs font-bold text-neutral-700 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/10 active:scale-95 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-black/5 dark:bg-white/5 px-3 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 hover:bg-black/10 dark:hover:bg-white/10 active:scale-[0.97] transition-all"
               >
                 <ExternalLink size={13} />
                 <span className="hidden sm:inline">Kulüp Sayfası</span>
               </Link>
               <Link
                 href={`/topluluk/kuluplerim/${club.id}?tab=chat`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-95 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.97] transition-all"
               >
                 <MessageSquare size={13} />
                 <span>Sohbet Odası</span>
@@ -569,7 +570,7 @@ export default function ClubManagePage() {
         />
 
         {/* Club Hero Banner - Clean Single Card */}
-        <div className="relative mb-5 overflow-hidden rounded-3xl border-2 border-black/5 bg-black/5 p-4 sm:p-5 dark:border-white/5 dark:bg-white/5">
+        <div className="relative mb-5 overflow-hidden rounded-[24px] p-4 sm:p-5 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
           {/* Subtle Cover Backdrop if exists */}
           {form.cover && (
             <div className="absolute inset-0 z-0 opacity-15">
@@ -591,17 +592,17 @@ export default function ClubManagePage() {
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-lg sm:text-xl font-black tracking-tight text-neutral-900 dark:text-white">
+                  <h1 className="truncate text-lg sm:text-xl font-semibold tracking-tight text-neutral-900 dark:text-white">
                     {form.name || club.name}
                   </h1>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-bold text-blue-600 dark:text-blue-400">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400">
                     <ShieldCheck size={12} /> Yönetici Paneli
                   </span>
                 </div>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
                   {form.category && (
-                    <span className="rounded-lg bg-black/5 px-2 py-0.5 font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300 text-[11px]">
+                    <span className="rounded-lg bg-black/5 px-2 py-0.5 font-semibold text-neutral-700 dark:bg-white/10 dark:text-neutral-300 text-[11px]">
                       #{form.category}
                     </span>
                   )}
@@ -614,10 +615,10 @@ export default function ClubManagePage() {
                       ? "Davetli Kulüp"
                       : "Kapalı Kulüp"}
                   </span>
-                  <span className="rounded-lg bg-yellow-100 px-2 py-0.5 font-bold text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-400 text-[11px]">
+                  <span className="rounded-lg bg-yellow-100 px-2 py-0.5 font-semibold text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-400 text-[11px]">
                     {club.points.toLocaleString("tr-TR")} Puan
                   </span>
-                  <span className="rounded-lg bg-black/5 px-2 py-0.5 font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300 text-[11px]">
+                  <span className="rounded-lg bg-black/5 px-2 py-0.5 font-semibold text-neutral-700 dark:bg-white/10 dark:text-neutral-300 text-[11px]">
                     {club.members.length} / {form.capacity} Üye
                   </span>
                 </div>
@@ -630,7 +631,7 @@ export default function ClubManagePage() {
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 hover:scale-105 active:scale-95 disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 active:scale-[0.97] disabled:opacity-60"
                 >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                   Değişiklikleri Kaydet
@@ -699,7 +700,7 @@ export default function ClubManagePage() {
                       setActiveTab(group.tabs[0].key);
                     }
                   }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-black transition-all ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-semibold transition-all ${
                     isGroupActive
                       ? "bg-neutral-900 text-white shadow-sm dark:bg-white dark:text-neutral-900"
                       : "bg-black/5 text-neutral-600 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-400 dark:hover:bg-white/10"
@@ -708,7 +709,7 @@ export default function ClubManagePage() {
                   <Icon size={14} />
                   <span>{group.label}</span>
                   {group.badge && (
-                    <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${group.badgeColor || "bg-blue-600 text-white"}`}>
+                    <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${group.badgeColor || "bg-blue-600 text-white"}`}>
                       {group.badge}
                     </span>
                   )}
@@ -718,7 +719,7 @@ export default function ClubManagePage() {
           </div>
 
           {/* Tier 2: Sub-tabs of Active Group */}
-          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border-2 border-black/5 bg-black/[0.03] p-1.5 dark:border-white/5 dark:bg-white/[0.03] scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-black/5 bg-black/[0.03] p-1.5 dark:border-white/5 dark:bg-white/[0.03] scrollbar-none">
             {[
               {
                 id: "settings",
@@ -761,7 +762,7 @@ export default function ClubManagePage() {
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                       isActive
                         ? tab.danger
                           ? "bg-red-600 text-white shadow-sm"
@@ -775,7 +776,7 @@ export default function ClubManagePage() {
                     <span>{tab.label}</span>
                     {tab.badge !== undefined && (
                       <span
-                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-black ${
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${
                           tab.badgeColor
                             ? tab.badgeColor
                             : isActive
@@ -805,7 +806,7 @@ export default function ClubManagePage() {
             >
               {/* Left Column: Visuals */}
               <div className="flex flex-col gap-4 lg:col-span-5">
-                <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5">
+                <div className="rounded-[24px] p-5 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
                   <div className="flex flex-col gap-4">
                     <ClubImageUploader
                       type="logo"
@@ -830,8 +831,8 @@ export default function ClubManagePage() {
 
               {/* Right Column: General Information Form */}
               <div className="flex flex-col gap-4 lg:col-span-7">
-                <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
-                  <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">
+                <div className="rounded-[24px] p-5 sm:p-6 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-neutral-800 dark:text-neutral-200">
                     <FileText size={16} className="text-blue-500" />
                     Temel Bilgiler
                   </h3>
@@ -840,7 +841,7 @@ export default function ClubManagePage() {
                     {/* Club Name */}
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">Kulüp Adı</label>
+                        <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">Kulüp Adı</label>
                         <CharacterCounter value={form.name} max={CLUB_NAME_MAX_LENGTH} />
                       </div>
                       <input
@@ -851,14 +852,14 @@ export default function ClubManagePage() {
                         }
                         maxLength={CLUB_NAME_MAX_LENGTH}
                         placeholder="Örn: Edebi Yolcular Topluluğu"
-                        className="rounded-2xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 px-4 py-2.5 text-sm font-semibold outline-none transition-colors focus:border-blue-500/50"
+                        className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] px-4 py-2.5 text-sm font-semibold outline-none transition-colors focus:border-blue-500/50"
                       />
                     </div>
 
                     {/* Description */}
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                        <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                           Kulüp Açıklaması & Amacı
                         </label>
                         <CharacterCounter value={form.description} max={CLUB_DESCRIPTION_MAX_LENGTH} />
@@ -874,13 +875,13 @@ export default function ClubManagePage() {
                         }
                         maxLength={CLUB_DESCRIPTION_MAX_LENGTH}
                         placeholder="Kulübünüzün amacı, odaklandığı edebiyat alanları ve okuma kültürü..."
-                        className="resize-none rounded-2xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 px-4 py-2.5 text-xs leading-relaxed outline-none transition-colors focus:border-blue-500/50"
+                        className="resize-none rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] px-4 py-2.5 text-xs leading-relaxed outline-none transition-colors focus:border-blue-500/50"
                       />
                     </div>
 
                     {/* Category Selection */}
                     <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                      <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                         Edebi Kategori
                       </label>
                       <input
@@ -888,7 +889,7 @@ export default function ClubManagePage() {
                         value={form.category}
                         onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
                         placeholder="Örn: Şiir & Deneme"
-                        className="rounded-2xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 px-4 py-2.5 text-xs font-semibold outline-none transition-colors focus:border-blue-500/50"
+                        className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] px-4 py-2.5 text-xs font-semibold outline-none transition-colors focus:border-blue-500/50"
                       />
                       {/* Suggestion Chips */}
                       <div className="flex flex-wrap gap-1 pt-1">
@@ -897,7 +898,7 @@ export default function ClubManagePage() {
                             key={cat}
                             type="button"
                             onClick={() => setForm((prev) => ({ ...prev, category: cat }))}
-                            className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition-all ${
+                            className={`rounded-xl px-2.5 py-1 text-[11px] font-semibold transition-all ${
                               form.category === cat
                                 ? "bg-blue-600 text-white"
                                 : "bg-black/5 text-neutral-600 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-400 dark:hover:bg-white/10"
@@ -914,7 +915,7 @@ export default function ClubManagePage() {
                       <button
                         onClick={handleSave}
                         disabled={saving}
-                        className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.97] disabled:opacity-60"
                       >
                         {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                         Ayarları Kaydet
@@ -935,8 +936,8 @@ export default function ClubManagePage() {
               exit={{ opacity: 0, y: -8 }}
               className="flex flex-col gap-6"
             >
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
-                <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">
+              <div className="rounded-[24px] p-5 sm:p-6 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+                <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-neutral-800 dark:text-neutral-200">
                   <Lock size={16} className="text-blue-500" />
                   Kulüp Gizlilik & Katılım Modu
                 </h3>
@@ -977,14 +978,14 @@ export default function ClubManagePage() {
                         key={item.id}
                         type="button"
                         onClick={() => setForm((prev) => ({ ...prev, privacy: item.id }))}
-                        className={`relative flex flex-col items-start gap-2 rounded-2xl border-2 p-4 text-left transition-all ${
+                        className={`relative flex flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-all ${
                           isSelected
                             ? "border-blue-500 bg-blue-500/10 dark:bg-blue-500/15"
                             : "border-black/5 bg-black/5 hover:border-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:border-white/10"
                         }`}
                       >
                         {item.badge && (
-                          <span className="absolute right-3 top-3 rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                          <span className="absolute right-3 top-3 rounded-full bg-blue-500/15 px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
                             {item.badge}
                           </span>
                         )}
@@ -998,7 +999,7 @@ export default function ClubManagePage() {
                           <Icon size={16} />
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-neutral-900 dark:text-white">{item.title}</p>
+                          <p className="text-xs font-semibold text-neutral-900 dark:text-white">{item.title}</p>
                           <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">{item.desc}</p>
                         </div>
                       </button>
@@ -1013,16 +1014,16 @@ export default function ClubManagePage() {
                   <button
                     type="button"
                     onClick={() => setActiveTab("admission")}
-                    className="shrink-0 font-bold underline hover:text-blue-600 dark:hover:text-blue-300"
+                    className="shrink-0 font-semibold underline hover:text-blue-600 dark:hover:text-blue-300"
                   >
                     Üye Alımı Sekmesine Git →
                   </button>
                 </div>
 
-                <div className="mt-6 grid gap-6 border-t-2 border-black/5 pt-6 dark:border-white/5 sm:grid-cols-2">
+                <div className="mt-6 grid gap-6 border-t border-black/5 pt-6 dark:border-white/5 sm:grid-cols-2">
                   {/* Capacity */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                    <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                       Maksimum Üye Kapasitesi
                     </label>
                     <div className="flex items-center gap-2">
@@ -1032,7 +1033,7 @@ export default function ClubManagePage() {
                         max={2000}
                         value={form.capacity}
                         onChange={(e) => setForm((prev) => ({ ...prev, capacity: e.target.value }))}
-                        className="w-28 rounded-2xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 px-4 py-2 text-xs font-bold outline-none transition-colors focus:border-blue-500"
+                        className="w-28 rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] px-4 py-2 text-xs font-semibold outline-none transition-colors focus:border-blue-500"
                       />
                       <span className="text-xs text-neutral-500">üye</span>
                     </div>
@@ -1044,7 +1045,7 @@ export default function ClubManagePage() {
                           key={p}
                           type="button"
                           onClick={() => setForm((prev) => ({ ...prev, capacity: String(p) }))}
-                          className={`rounded-xl px-2.5 py-1 text-xs font-bold transition-all ${
+                          className={`rounded-xl px-2.5 py-1 text-xs font-semibold transition-all ${
                             form.capacity === String(p)
                               ? "bg-blue-600 text-white"
                               : "bg-black/5 text-neutral-600 hover:bg-black/10 dark:bg-white/5 dark:text-neutral-400"
@@ -1058,7 +1059,7 @@ export default function ClubManagePage() {
 
                   {/* Rules */}
                   <div className="flex flex-col gap-2">
-                    <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                    <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                       Kulüp Kuralları & İlkeleri
                     </label>
                     <textarea
@@ -1066,7 +1067,7 @@ export default function ClubManagePage() {
                       value={form.rules}
                       onChange={(e) => setForm((prev) => ({ ...prev, rules: e.target.value }))}
                       placeholder="1. Saygılı ve yapıcı eleştiri dili kullanın.&#10;2. Telif hakkı ihlali yapmayın.&#10;3. Kitap tartışmalarında spoiler uyarısı verin."
-                      className="resize-none rounded-2xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 px-4 py-2.5 text-xs leading-relaxed outline-none transition-colors focus:border-blue-500"
+                      className="resize-none rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] px-4 py-2.5 text-xs leading-relaxed outline-none transition-colors focus:border-blue-500"
                     />
                   </div>
                 </div>
@@ -1075,7 +1076,7 @@ export default function ClubManagePage() {
                   <button
                     onClick={handleSave}
                     disabled={saving}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-60"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-blue-600 px-6 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-[0.97] disabled:opacity-60"
                   >
                     {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                     Erişim Ayarlarını Kaydet
@@ -1097,7 +1098,7 @@ export default function ClubManagePage() {
               {/* Executive Board Showcase */}
               <div className="grid gap-4 sm:grid-cols-2">
                 {/* Başkan */}
-                <div className="rounded-3xl border-2 border-amber-500/20 bg-amber-500/5 p-5">
+                <div className="rounded-[24px] border border-amber-500/20 bg-amber-500/5 p-5">
                   <div className="flex items-center gap-3.5">
                     <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-sm">
                       {club.owner.image ? (
@@ -1109,10 +1110,10 @@ export default function ClubManagePage() {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-300">
+                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                         👑 Kulüp Başkanı
                       </span>
-                      <p className="mt-1 truncate text-sm font-black text-neutral-900 dark:text-white">
+                      <p className="mt-1 truncate text-sm font-semibold text-neutral-900 dark:text-white">
                         {club.owner.name || "İsimsiz"}
                       </p>
                       {club.owner.email && (
@@ -1123,11 +1124,11 @@ export default function ClubManagePage() {
                 </div>
 
                 {/* Başkan Yardımcısı */}
-                <div className="rounded-3xl border-2 border-blue-500/20 bg-blue-500/5 p-5">
+                <div className="rounded-[24px] border border-blue-500/20 bg-blue-500/5 p-5">
                   {club.vicePresident ? (
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-600 text-white shadow-sm">
+                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-blue-600 text-white shadow-sm">
                           {club.vicePresident.image ? (
                             <img src={club.vicePresident.image} alt="Yardımcı" className="h-full w-full object-cover" />
                           ) : (
@@ -1137,10 +1138,10 @@ export default function ClubManagePage() {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-black text-blue-700 dark:text-blue-300">
+                          <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300">
                             🛡️ Başkan Yardımcısı
                           </span>
-                          <p className="mt-1 truncate text-sm font-black text-neutral-900 dark:text-white">
+                          <p className="mt-1 truncate text-sm font-semibold text-neutral-900 dark:text-white">
                             {club.vicePresident.name || "İsimsiz"}
                           </p>
                           {club.vicePresident.email && (
@@ -1154,7 +1155,7 @@ export default function ClubManagePage() {
                       {isOwner && (
                         <button
                           onClick={() => handleMemberAction("REMOVE_VICE_PRESIDENT")}
-                          className="inline-flex items-center gap-1 rounded-xl bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-600 transition-all hover:bg-red-500/20 active:scale-95 dark:text-red-400"
+                          className="inline-flex items-center gap-1 rounded-xl bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-600 transition-all hover:bg-red-500/20 active:scale-[0.97] dark:text-red-400"
                           title="Başkan yardımcılığını kaldır"
                         >
                           <UserMinus size={13} />
@@ -1164,7 +1165,7 @@ export default function ClubManagePage() {
                     </div>
                   ) : (
                     <div className="flex h-full flex-col justify-center">
-                      <span className="rounded-full bg-black/5 px-2.5 py-0.5 text-[10px] font-bold text-neutral-500 dark:bg-white/10 dark:text-neutral-400 w-fit">
+                      <span className="rounded-full bg-black/5 px-2.5 py-0.5 text-[10px] font-semibold text-neutral-500 dark:bg-white/10 dark:text-neutral-400 w-fit">
                         🛡️ Başkan Yardımcısı
                       </span>
                       <p className="mt-1 text-xs font-semibold text-neutral-500">Henüz atanmadı</p>
@@ -1174,10 +1175,10 @@ export default function ClubManagePage() {
               </div>
 
               {/* Members List Box */}
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+              <div className="rounded-[24px] p-5 sm:p-6 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
                 {/* Search & Filter Header */}
                 <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <h3 className="text-sm font-black text-neutral-900 dark:text-white">
+                  <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">
                     Kulüp Üyeleri ({club.members.length})
                   </h3>
 
@@ -1190,12 +1191,12 @@ export default function ClubManagePage() {
                         value={memberSearch}
                         onChange={(e) => setMemberSearch(e.target.value)}
                         placeholder="Üye ara..."
-                        className="w-full rounded-xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 py-1.5 pl-8 pr-3 text-xs font-medium outline-none transition-colors focus:border-blue-500"
+                        className="w-full rounded-xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] py-1.5 pl-8 pr-3 text-xs font-medium outline-none transition-colors focus:border-blue-500"
                       />
                     </div>
 
                     {/* Filter Pills */}
-                    <div className="flex rounded-xl bg-black/5 p-0.5 dark:bg-white/5">
+                    <div className="flex rounded-xl bg-black/[0.03] p-0.5 dark:bg-white/[0.04]">
                       {[
                         { key: "ALL" as const, label: "Tümü" },
                         { key: "MANAGERS" as const, label: "Yöneticiler" },
@@ -1204,7 +1205,7 @@ export default function ClubManagePage() {
                         <button
                           key={f.key}
                           onClick={() => setMemberRoleFilter(f.key)}
-                          className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
+                          className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
                             memberRoleFilter === f.key
                               ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-white"
                               : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
@@ -1219,9 +1220,9 @@ export default function ClubManagePage() {
 
                 {/* Member Rows */}
                 {filteredMembers.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/10 py-10 text-center dark:border-white/10">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/10 py-10 text-center dark:border-white/10">
                     <Users size={28} className="text-neutral-400" />
-                    <p className="mt-2 text-xs font-bold text-neutral-600 dark:text-neutral-400">Üye bulunamadı</p>
+                    <p className="mt-2 text-xs font-semibold text-neutral-600 dark:text-neutral-400">Üye bulunamadı</p>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-2">
@@ -1236,7 +1237,7 @@ export default function ClubManagePage() {
                       return (
                         <div
                           key={m.id}
-                          className="flex flex-col gap-2.5 rounded-2xl border-2 border-black/5 bg-black/5 p-3.5 transition-all hover:bg-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-2.5 rounded-2xl border border-black/5 bg-black/5 p-3.5 transition-all hover:bg-black/10 dark:border-white/5 dark:bg-white/5 dark:hover:bg-white/10 sm:flex-row sm:items-center sm:justify-between"
                         >
                           {/* User Info */}
                           <div className="flex items-center gap-3">
@@ -1251,11 +1252,11 @@ export default function ClubManagePage() {
                             </div>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <p className="truncate text-xs font-bold text-neutral-900 dark:text-white">
+                                <p className="truncate text-xs font-semibold text-neutral-900 dark:text-white">
                                   {m.user.name || "İsimsiz Üye"}
                                 </p>
                                 <span
-                                  className={`rounded-lg px-2 py-0.5 text-[10px] font-bold ${
+                                  className={`rounded-lg px-2 py-0.5 text-[10px] font-semibold ${
                                     roleBadgeStyles[m.role] || roleBadgeStyles.MEMBER
                                   }`}
                                 >
@@ -1282,7 +1283,7 @@ export default function ClubManagePage() {
                               {isOwner && !club.vicePresidentId && m.role !== "VICE_PRESIDENT" && (
                                 <button
                                   onClick={() => handleMemberAction("SET_VICE_PRESIDENT", undefined, m.user.id)}
-                                  className="inline-flex items-center gap-1 rounded-xl bg-blue-500/10 px-2.5 py-1 text-xs font-bold text-blue-600 transition-all hover:bg-blue-500/20 active:scale-95 dark:text-blue-400"
+                                  className="inline-flex items-center gap-1 rounded-xl bg-blue-500/10 px-2.5 py-1 text-xs font-semibold text-blue-600 transition-all hover:bg-blue-500/20 active:scale-[0.97] dark:text-blue-400"
                                   title="Başkan Yardımcısı Yap"
                                 >
                                   <Shield size={12} />
@@ -1293,7 +1294,7 @@ export default function ClubManagePage() {
                               {(isOwner || isVicePresident) && m.role !== "MODERATOR" && m.role !== "VICE_PRESIDENT" && (
                                 <button
                                   onClick={() => handleMemberAction("CHANGE_ROLE", m.id, undefined, "MODERATOR")}
-                                  className="inline-flex items-center gap-1 rounded-xl bg-purple-500/10 px-2.5 py-1 text-xs font-bold text-purple-600 transition-all hover:bg-purple-500/20 active:scale-95 dark:text-purple-400"
+                                  className="inline-flex items-center gap-1 rounded-xl bg-blue-500/10 px-2.5 py-1 text-xs font-semibold text-blue-600 transition-all hover:bg-blue-500/20 active:scale-[0.97] dark:text-blue-400"
                                   title="Moderatör Yap"
                                 >
                                   <Star size={12} />
@@ -1304,7 +1305,7 @@ export default function ClubManagePage() {
                               {(isOwner || isVicePresident) && m.role === "MODERATOR" && (
                                 <button
                                   onClick={() => handleMemberAction("CHANGE_ROLE", m.id, undefined, "MEMBER")}
-                                  className="inline-flex items-center gap-1 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-bold text-neutral-600 transition-all hover:bg-black/10 active:scale-95 dark:bg-white/10 dark:text-neutral-300"
+                                  className="inline-flex items-center gap-1 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-semibold text-neutral-600 transition-all hover:bg-black/10 active:scale-[0.97] dark:bg-white/10 dark:text-neutral-300"
                                   title="Normal Üyeye Düşür"
                                 >
                                   <span>Üye Yap</span>
@@ -1314,7 +1315,7 @@ export default function ClubManagePage() {
                               {/* Remove from club button */}
                               <button
                                 onClick={() => setRemovingMember(m)}
-                                className="flex h-7 w-7 items-center justify-center rounded-xl bg-red-500/10 text-red-600 transition-all hover:bg-red-500/20 active:scale-95 dark:text-red-400"
+                                className="flex h-7 w-7 items-center justify-center rounded-xl bg-red-500/10 text-red-600 transition-all hover:bg-red-500/20 active:scale-[0.97] dark:text-red-400"
                                 title="Kulüpten Çıkar"
                               >
                                 <UserMinus size={13} />
@@ -1339,10 +1340,10 @@ export default function ClubManagePage() {
               exit={{ opacity: 0, y: -8 }}
               className="flex flex-col gap-4"
             >
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
+              <div className="rounded-[24px] p-5 sm:p-6 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
                 <div className="mb-4 flex items-center justify-between">
                   <div>
-                    <h3 className="flex items-center gap-2 text-sm font-black text-neutral-900 dark:text-white">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-white">
                       <ClipboardList size={16} className="text-blue-500" />
                       Katılım Başvuruları ({joinRequests.length})
                     </h3>
@@ -1350,11 +1351,11 @@ export default function ClubManagePage() {
                 </div>
 
                 {joinRequests.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/10 py-12 text-center dark:border-white/10">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/10 py-12 text-center dark:border-white/10">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
                       <CheckCircle2 size={24} />
                     </div>
-                    <p className="mt-3 text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                    <p className="mt-3 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
                       Bekleyen başvuru bulunmuyor
                     </p>
                   </div>
@@ -1363,12 +1364,12 @@ export default function ClubManagePage() {
                     {joinRequests.map((req) => (
                       <div
                         key={req.id}
-                        className="flex flex-col gap-3 rounded-2xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5"
+                        className="flex flex-col gap-3 rounded-2xl border border-black/5 bg-black/[0.03] p-4 dark:border-white/5 dark:bg-white/[0.04]"
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                           {/* User Info */}
                           <div className="flex items-center gap-3">
-                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-blue-400 to-indigo-600 shadow-sm">
+                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-blue-600 shadow-sm">
                               {req.user.image ? (
                                 <img
                                   src={req.user.image}
@@ -1382,7 +1383,7 @@ export default function ClubManagePage() {
                               )}
                             </div>
                             <div>
-                              <p className="text-xs font-bold text-neutral-900 dark:text-white">
+                              <p className="text-xs font-semibold text-neutral-900 dark:text-white">
                                 {req.user.name || "İsimsiz"}
                               </p>
                               <div className="flex items-center gap-1.5 text-[11px] text-neutral-500">
@@ -1407,7 +1408,7 @@ export default function ClubManagePage() {
                                 setRejectNote("");
                               }}
                               disabled={processingReqId === req.id}
-                              className="inline-flex items-center gap-1 rounded-xl bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-600 transition-all hover:bg-red-500/20 active:scale-95 dark:text-red-400"
+                              className="inline-flex items-center gap-1 rounded-xl bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-600 transition-all hover:bg-red-500/20 active:scale-[0.97] dark:text-red-400"
                             >
                               <XCircle size={13} />
                               Reddet
@@ -1419,7 +1420,7 @@ export default function ClubManagePage() {
                                 setProcessingReqId(null);
                               }}
                               disabled={processingReqId === req.id}
-                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-95 disabled:opacity-60"
+                              className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-[0.97] disabled:opacity-60"
                             >
                               {processingReqId === req.id ? (
                                 <Loader2 size={13} className="animate-spin" />
@@ -1433,7 +1434,7 @@ export default function ClubManagePage() {
 
                         {/* Note */}
                         {req.message && (
-                          <div className="rounded-xl bg-black/5 dark:bg-white/5 p-2.5 text-xs text-neutral-700 dark:text-neutral-300">
+                          <div className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] p-2.5 text-xs text-neutral-700 dark:text-neutral-300">
                             <p className="font-semibold text-neutral-500 dark:text-neutral-400 mb-0.5 text-[11px]">Başvuru Notu:</p>
                             <p className="leading-relaxed">{req.message}</p>
                           </div>
@@ -1457,16 +1458,16 @@ export default function ClubManagePage() {
             >
               {/* Left Column: List */}
               <div className="flex flex-col gap-4 lg:col-span-7">
-                <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5 sm:p-6">
-                  <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-neutral-900 dark:text-white">
+                <div className="rounded-[24px] p-5 sm:p-6 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-neutral-900 dark:text-white">
                     <MessageSquare size={16} className="text-blue-500" />
                     Yayınlanan Duyurular ({announcements.length})
                   </h3>
 
                   {announcements.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-black/10 py-10 text-center dark:border-white/10">
+                    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-black/10 py-10 text-center dark:border-white/10">
                       <MessageSquare size={24} className="text-neutral-400" />
-                      <p className="mt-2 text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                      <p className="mt-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                         Henüz duyuru yayınlanmadı
                       </p>
                     </div>
@@ -1475,12 +1476,12 @@ export default function ClubManagePage() {
                       {announcements.map((ann) => (
                         <div
                           key={ann.id}
-                          className="relative flex flex-col gap-2 rounded-2xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5"
+                          className="relative flex flex-col gap-2 rounded-2xl border border-black/5 bg-black/[0.03] p-4 dark:border-white/5 dark:bg-white/[0.04]"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex flex-wrap items-center gap-2">
                               {ann.isPinned && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-black text-blue-700 dark:text-blue-300">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300">
                                   <Pin size={10} /> Sabit
                                 </span>
                               )}
@@ -1496,7 +1497,7 @@ export default function ClubManagePage() {
                             <div className="flex items-center gap-1">
                               <button
                                 onClick={() => handleTogglePinAnnouncement(ann)}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/5 text-neutral-600 hover:bg-black/10 active:scale-95 dark:bg-white/10 dark:text-neutral-300"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-black/5 text-neutral-600 hover:bg-black/10 active:scale-[0.97] dark:bg-white/10 dark:text-neutral-300"
                                 title={ann.isPinned ? "Sabitlemeyi Kaldır" : "Başa Sabitle"}
                               >
                                 {ann.isPinned ? <PinOff size={12} /> : <Pin size={12} />}
@@ -1504,7 +1505,7 @@ export default function ClubManagePage() {
                               <button
                                 onClick={() => handleDeleteAnnouncement(ann.id)}
                                 disabled={deletingAnnouncementId === ann.id}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 active:scale-95 dark:text-red-400"
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 active:scale-[0.97] dark:text-red-400"
                                 title="Duyuruyu Sil"
                               >
                                 {deletingAnnouncementId === ann.id ? (
@@ -1516,7 +1517,7 @@ export default function ClubManagePage() {
                             </div>
                           </div>
 
-                          <h4 className="text-xs font-black text-neutral-900 dark:text-white">{ann.title}</h4>
+                          <h4 className="text-xs font-semibold text-neutral-900 dark:text-white">{ann.title}</h4>
                           <p className="whitespace-pre-line text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
                             {ann.content}
                           </p>
@@ -1529,38 +1530,38 @@ export default function ClubManagePage() {
 
               {/* Right Column: Form */}
               <div className="flex flex-col gap-4 lg:col-span-5">
-                <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-5 dark:border-white/5 dark:bg-white/5">
-                  <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">
+                <div className="rounded-[24px] p-5 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+                  <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-neutral-800 dark:text-neutral-200">
                     <Sparkles size={16} className="text-blue-500" />
                     Yeni Duyuru
                   </h3>
 
                   <div className="flex flex-col gap-3">
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">Başlık</label>
+                      <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">Başlık</label>
                       <input
                         type="text"
                         value={announcementForm.title}
                         onChange={(e) => setAnnouncementForm((prev) => ({ ...prev, title: e.target.value }))}
                         maxLength={120}
                         placeholder="Örn: Bu Haftanın Kitap Tahlili"
-                        className="rounded-2xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 px-4 py-2 text-xs font-semibold outline-none focus:border-blue-500/50"
+                        className="rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] px-4 py-2 text-xs font-semibold outline-none focus:border-blue-500/50"
                       />
                     </div>
 
                     <div className="flex flex-col gap-1">
-                      <label className="text-xs font-bold text-neutral-700 dark:text-neutral-300">Duyuru Metni</label>
+                      <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">Duyuru Metni</label>
                       <textarea
                         rows={5}
                         value={announcementForm.content}
                         onChange={(e) => setAnnouncementForm((prev) => ({ ...prev, content: e.target.value }))}
                         maxLength={4000}
                         placeholder="Kulüp üyelerine iletmek istediğiniz detayları buraya yazın..."
-                        className="resize-none rounded-2xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 px-4 py-2.5 text-xs leading-relaxed outline-none focus:border-blue-500/50"
+                        className="resize-none rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] px-4 py-2.5 text-xs leading-relaxed outline-none focus:border-blue-500/50"
                       />
                     </div>
 
-                    <label className="flex cursor-pointer items-center gap-2 rounded-2xl bg-black/5 dark:bg-white/5 p-2.5 text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                    <label className="flex cursor-pointer items-center gap-2 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] p-2.5 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                       <input
                         type="checkbox"
                         checked={announcementForm.isPinned}
@@ -1574,7 +1575,7 @@ export default function ClubManagePage() {
                       type="button"
                       onClick={handleCreateAnnouncement}
                       disabled={creatingAnnouncement}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-95 disabled:opacity-60"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-blue-600 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 active:scale-[0.97] disabled:opacity-60"
                     >
                       {creatingAnnouncement ? (
                         <Loader2 size={14} className="animate-spin" />
@@ -1658,29 +1659,29 @@ export default function ClubManagePage() {
               exit={{ opacity: 0, y: -8 }}
               className="flex flex-col gap-6"
             >
-              <div className="rounded-3xl border-2 border-red-500/20 bg-red-500/5 p-6">
+              <div className="rounded-[24px] border border-red-500/20 bg-red-500/5 p-6">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-red-500/15 text-red-600">
                     <AlertTriangle size={20} />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-red-700 dark:text-red-400">Tehlikeli İşlemler Bölgesi</h3>
+                    <h3 className="text-sm font-semibold text-red-700 dark:text-red-400">Tehlikeli İşlemler Bölgesi</h3>
                     <p className="text-xs text-red-600/80 dark:text-red-400/80">
                       Bu alandaki işlemler geri alınamaz.
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-col gap-3 border-t-2 border-red-500/15 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-5 flex flex-col gap-3 border-t border-red-500/15 pt-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xs font-bold text-neutral-900 dark:text-white">Kulübü Tamamen Kapat / Sil</p>
+                    <p className="text-xs font-semibold text-neutral-900 dark:text-white">Kulübü Tamamen Kapat / Sil</p>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400">
                       Kulüp devre dışı bırakılır, sohbet geçmişi ve üyelikler arşive alınır.
                     </p>
                   </div>
                   <button
                     onClick={() => setShowDeleteModal(true)}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-red-700 active:scale-95"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-red-700 active:scale-[0.97]"
                   >
                     <Trash2 size={13} />
                     Kulübü Sil
@@ -1705,7 +1706,7 @@ export default function ClubManagePage() {
             }}
           >
             <motion.div
-              className="relative w-full max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
+              className="relative w-full max-w-md rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
               initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -1726,7 +1727,7 @@ export default function ClubManagePage() {
                   <XCircle size={22} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold leading-tight text-neutral-950 dark:text-white">
+                  <h2 className="text-xl font-semibold leading-tight text-neutral-950 dark:text-white">
                     Başvuruyu Reddet
                   </h2>
                   <p className="mt-1 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
@@ -1740,14 +1741,14 @@ export default function ClubManagePage() {
                 value={rejectNote}
                 onChange={(e) => setRejectNote(e.target.value)}
                 placeholder="Örn: Kulüp kontenjanımız dolmuştur veya kriterler sağlanamamaktadır..."
-                className="w-full resize-none rounded-2xl border-2 border-black/5 bg-black/5 p-3 text-sm outline-none transition-colors focus:border-red-500/50 dark:border-white/10 dark:bg-black/20"
+                className="w-full resize-none rounded-2xl border border-black/5 bg-black/5 p-3 text-sm outline-none transition-colors focus:border-red-500/50 dark:border-white/10 dark:bg-black/20"
               />
 
               <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setRejectingRequestId(null)}
-                  className="rounded-xl bg-black/5 px-4 py-2.5 text-sm font-bold transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+                  className="rounded-xl bg-black/5 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
                 >
                   Vazgeç
                 </button>
@@ -1760,7 +1761,7 @@ export default function ClubManagePage() {
                     await handleMemberAction("REJECT_REQUEST", undefined, undefined, undefined, reqId, rejectNote);
                     setProcessingReqId(null);
                   }}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700"
                 >
                   <XCircle size={16} />
                   Başvuruyu Reddet
@@ -1782,7 +1783,7 @@ export default function ClubManagePage() {
             onClick={() => setRemovingMember(null)}
           >
             <motion.div
-              className="relative w-full max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
+              className="relative w-full max-w-md rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
               initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -1803,7 +1804,7 @@ export default function ClubManagePage() {
                   <UserMinus size={22} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold leading-tight text-neutral-950 dark:text-white">
+                  <h2 className="text-xl font-semibold leading-tight text-neutral-950 dark:text-white">
                     Üyeyi Kulüpten Çıkar
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
@@ -1819,7 +1820,7 @@ export default function ClubManagePage() {
                 <button
                   type="button"
                   onClick={() => setRemovingMember(null)}
-                  className="rounded-xl bg-black/5 px-4 py-2.5 text-sm font-bold transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+                  className="rounded-xl bg-black/5 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
                 >
                   Vazgeç
                 </button>
@@ -1830,7 +1831,7 @@ export default function ClubManagePage() {
                     setRemovingMember(null);
                     await handleMemberAction("REMOVE_MEMBER", m.id);
                   }}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-700"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700"
                 >
                   <Trash2 size={16} />
                   Kulüpten Çıkar
@@ -1855,7 +1856,7 @@ export default function ClubManagePage() {
             }}
           >
             <motion.div
-              className="relative w-full max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
+              className="relative w-full max-w-md rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl ring-1 ring-black/5 dark:border-white/10 dark:bg-neutral-950 dark:ring-white/10"
               initial={{ opacity: 0, scale: 0.94, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -1879,7 +1880,7 @@ export default function ClubManagePage() {
                   <Trash2 size={22} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold leading-tight text-neutral-950 dark:text-white">
+                  <h2 className="text-xl font-semibold leading-tight text-neutral-950 dark:text-white">
                     Kulübü Kalıcı Olarak Sil
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
@@ -1891,7 +1892,7 @@ export default function ClubManagePage() {
               <div className="mt-4 flex flex-col gap-2">
                 <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
                   Onaylamak için kulüp adını yazın:{" "}
-                  <span className="rounded-md bg-black/5 px-2 py-0.5 font-mono font-bold text-neutral-900 dark:bg-white/10 dark:text-white">
+                  <span className="rounded-md bg-black/5 px-2 py-0.5 font-mono font-semibold text-neutral-900 dark:bg-white/10 dark:text-white">
                     {club.name}
                   </span>
                 </label>
@@ -1900,7 +1901,7 @@ export default function ClubManagePage() {
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
                   placeholder={club.name}
-                  className="w-full rounded-2xl border-2 border-black/5 bg-black/5 px-4 py-3 text-sm font-semibold outline-none transition-colors focus:border-red-500/50 dark:border-white/10 dark:bg-black/20"
+                  className="w-full rounded-2xl border border-black/5 bg-black/5 px-4 py-3 text-sm font-semibold outline-none transition-colors focus:border-red-500/50 dark:border-white/10 dark:bg-black/20"
                 />
               </div>
 
@@ -1911,7 +1912,7 @@ export default function ClubManagePage() {
                     setShowDeleteModal(false);
                     setDeleteConfirmText("");
                   }}
-                  className="rounded-xl bg-black/5 px-4 py-2.5 text-sm font-bold transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+                  className="rounded-xl bg-black/5 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
                 >
                   Vazgeç
                 </button>
@@ -1919,7 +1920,7 @@ export default function ClubManagePage() {
                   type="button"
                   onClick={handleDeleteClub}
                   disabled={deleteConfirmText.trim().toLowerCase() !== club.name.trim().toLowerCase()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Trash2 size={16} />
                   Kulübü Sil

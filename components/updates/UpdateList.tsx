@@ -36,10 +36,10 @@ const categoryColors: Record<string, string> = {
   FEATURE: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-400',
   BUGFIX: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-400',
   IMPROVEMENT: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400',
-  DESIGN: 'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-400',
+  DESIGN: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400',
   PERFORMANCE: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-400',
-  SECURITY: 'bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-400',
-  CONTENT: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-400',
+  SECURITY: 'bg-neutral-900 text-neutral-500 dark:bg-black/[0.04] dark:text-neutral-500',
+  CONTENT: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400',
   OTHER: 'bg-slate-100 text-slate-800 dark:bg-slate-500/20 dark:text-slate-400',
 };
 
@@ -144,7 +144,7 @@ export function UpdateList({ selectedDate, limit = 50, filterByCurrentMonth = tr
               <div className="flex items-start gap-3 flex-10/12 max-md:flex-9/12">
                 {/* Öne çıkan işareti */}
                 {update.isPinned && (
-                  <Pin className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
+                  <Pin className="h-5 w-5 text-neutral-500 flex-shrink-0 mt-0.5" />
                 )}
 
                 <div className="flex-1 min-w-0">
@@ -158,7 +158,7 @@ export function UpdateList({ selectedDate, limit = 50, filterByCurrentMonth = tr
 
                     {/* Versiyon */}
                     {update.version && (
-                    <div className="flex py-1 px-2 border-2 rounded-md dark:border-white/5 border-black/5 items-center gap-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    <div className="flex py-1 px-2 border rounded-md dark:border-white/5 border-black/5 items-center gap-1 text-xs text-neutral-500 dark:text-neutral-400">
                         {update.version}
                       </div>
                     )}

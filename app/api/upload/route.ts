@@ -5,6 +5,7 @@ import path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs';
 import { prisma } from '@/lib/prisma';
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 // Klasör oluşturma fonksiyonu
 async function ensureDirectoryExists(dirPath: string) {
@@ -17,6 +18,9 @@ async function ensureDirectoryExists(dirPath: string) {
 }
 
 export async function POST(request: Request) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const formData = await request.formData();
     const image = formData.get('image') as File;

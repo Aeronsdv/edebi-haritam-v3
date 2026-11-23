@@ -54,7 +54,7 @@ export function PageBreadcrumb({
           backHref && !onBack ? (
             <Link
               href={backHref}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-black/5 dark:bg-white/5 text-neutral-800 dark:text-neutral-200 transition-all hover:scale-105 active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-black/5 dark:bg-white/5 text-neutral-800 dark:text-neutral-200 transition-all active:scale-[0.97]"
               title={backTitle}
               aria-label={backTitle}
             >
@@ -64,7 +64,7 @@ export function PageBreadcrumb({
             <button
               type="button"
               onClick={handleBackClick}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-black/5 dark:bg-white/5 text-neutral-800 dark:text-neutral-200 transition-all hover:scale-105 active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-black/5 dark:bg-white/5 text-neutral-800 dark:text-neutral-200 transition-all active:scale-[0.97]"
               title={backTitle}
               aria-label={backTitle}
             >
@@ -92,7 +92,7 @@ export function PageBreadcrumb({
                   </Link>
                 ) : (
                   <div className="min-w-0 flex-1 overflow-hidden">
-                    <MarqueeText className="font-bold text-neutral-900 dark:text-white text-xs">
+                    <MarqueeText className="font-semibold text-neutral-900 dark:text-white text-xs">
                       <span className="flex items-center gap-1">
                         {item.icon}
                         <span>{item.label}</span>

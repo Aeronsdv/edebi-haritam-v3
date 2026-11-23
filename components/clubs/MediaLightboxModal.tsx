@@ -1,6 +1,8 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react";
+import { motion } from "framer-motion";
 import { createPortal } from "react-dom";
 import {
   X,
@@ -54,7 +56,6 @@ export function MediaLightboxModal({
   const [deleting, setDeleting] = React.useState(false);
   const [savingMedia, setSavingMedia] = React.useState(false);
   const [savedMediaSuccess, setSavedMediaSuccess] = React.useState(false);
-  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -72,7 +73,6 @@ export function MediaLightboxModal({
       setZoom(1);
       setRotation(0);
       setCopied(false);
-      setShowDeleteConfirm(false);
       setMobileMenuOpen(false);
       setSavingMedia(false);
       setSavedMediaSuccess(false);
@@ -146,6 +146,16 @@ export function MediaLightboxModal({
     }
   };
 
+  const askDelete = async () => {
+    const ok = await islandConfirm({
+      title: "Medyayı sil",
+      description: "Bu mesaj ve paylaşılan medya sohbet odasından kalıcı olarak silinecek.",
+      confirmLabel: "Sil",
+      destructive: true,
+    });
+    if (ok) void handleDelete();
+  };
+
   const handleDelete = async () => {
     if (!onDeleteMessage) return;
     setDeleting(true);
@@ -163,15 +173,14 @@ export function MediaLightboxModal({
 
   return createPortal(
     <div
-      style={{ zIndex: 100005 }}
-      className="fixed inset-0 flex flex-col bg-black/95 backdrop-blur-2xl animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100005] flex flex-col bg-black/95 backdrop-blur-2xl animate-in fade-in duration-200"
     >
       {/* Top Bar */}
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-3 sm:px-6 text-white relative z-30 mt-20 sm:mt-0">
         {/* Info on Left */}
         <div className="flex items-center gap-2.5 min-w-0 pr-2">
           <div className="min-w-0">
-            <h3 className="truncate text-xs font-bold sm:text-base">
+            <h3 className="truncate text-xs font-semibold sm:text-base">
               {fileName || (mediaType === "GIF" ? "Animasyonlu GIF" : mediaType === "STICKER" ? "Çıkartma" : "Görsel Önizleme")}
             </h3>
             {(authorName || createdAt) && (
@@ -205,10 +214,10 @@ export function MediaLightboxModal({
               onClick={handleSaveMedia}
               disabled={savingMedia || savedMediaSuccess}
               title={isSticker ? "Çıkartmalarıma Kaydet" : "GIF'lerime Kaydet"}
-              className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold active:scale-95 transition-all border ${
+              className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold active:scale-95 transition-all border ${
                 isSticker
                   ? "bg-amber-500/20 text-amber-300 hover:bg-amber-500 hover:text-white border-amber-500/30"
-                  : "bg-purple-500/20 text-purple-300 hover:bg-purple-500 hover:text-white border-purple-500/30"
+                  : "bg-blue-500/20 text-blue-300 hover:bg-blue-500 hover:text-white border-blue-500/30"
               }`}
             >
               {savingMedia ? (
@@ -274,7 +283,7 @@ export function MediaLightboxModal({
             {canDelete && (
               <button
                 type="button"
-                onClick={() => setShowDeleteConfirm(true)}
+                onClick={askDelete}
                 title="Medyayı Sil (Yönetici & Yazar)"
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white active:scale-95 transition-all"
               >
@@ -358,7 +367,7 @@ export function MediaLightboxModal({
                       type="button"
                       onClick={() => {
                         setMobileMenuOpen(false);
-                        setShowDeleteConfirm(true);
+                        void askDelete();
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/20 transition-colors text-left"
                     >
@@ -392,50 +401,16 @@ export function MediaLightboxModal({
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <img
+        <motion.img
           src={mediaUrl}
           alt={fileName || "Görsel"}
-          style={{
-            transform: `scale(${zoom}) rotate(${rotation}deg)`,
-            transition: "transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)",
-          }}
+          initial={false}
+          animate={{ scale: zoom, rotate: rotation }}
+          transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
           className="max-h-[82vh] max-w-[90vw] object-contain filter drop-shadow-2xl rounded-lg"
         />
       </div>
 
-      {/* Delete Confirmation Modal */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-neutral-900 p-6 text-white shadow-2xl animate-in zoom-in-95 duration-150">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/20 text-red-500 mb-4">
-              <ShieldAlert size={26} />
-            </div>
-            <h4 className="text-lg font-black">Medyayı Sil</h4>
-            <p className="mt-2 text-xs text-neutral-400 leading-5">
-              Bu mesajı ve paylaşılan medyayı sohbet odasından kalıcı olarak silmek istediğinizden emin misiniz?
-            </p>
-
-            <div className="mt-6 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowDeleteConfirm(false)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-neutral-400 hover:bg-white/10 transition-colors"
-              >
-                Vazgeç
-              </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 active:scale-95 transition-all disabled:opacity-50"
-              >
-                {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                <span>Evet, Sil</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>,
     document.body
   );

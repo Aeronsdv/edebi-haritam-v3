@@ -22,9 +22,13 @@ export async function GET(request: NextRequest) {
                 where: whereClause,
                 skip,
                 take: limit,
-                orderBy: {
-                    views: 'desc'
-                },
+                // Sıralama: popular (varsayılan) | newest | a-z
+                orderBy:
+                    searchParams.get("sort") === "newest"
+                        ? { createdAt: 'desc' }
+                        : searchParams.get("sort") === "a-z"
+                            ? { title: 'asc' }
+                            : { views: 'desc' },
                 include: {
                     user: {
                         select: {

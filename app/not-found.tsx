@@ -2,8 +2,10 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { motion } from 'framer-motion';
 import { Compass, Home, MessageSquare } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { AppIcon } from '@/components/ui/reveal';
 
 export default function NotFound() {
   useEffect(() => {
@@ -16,29 +18,37 @@ export default function NotFound() {
   }, []);
 
   return (
-    <div className="min-h-[80vh] w-full flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center mb-4">
-        <Compass className="w-8 h-8 animate-pulse" />
-      </div>
-      <h1 className="text-6xl font-extrabold tracking-tight mb-2 dark:text-white text-neutral-900">404</h1>
-      <h2 className="text-xl font-semibold mb-2 dark:text-neutral-200 text-neutral-800">Edebi Bir Boşluğa Düştünüz</h2>
-      <p className="text-muted-foreground max-w-md text-sm mb-6">
-        Aradığınız rota veya sayfa kaybolmuş görünüyor. Belki de henüz yazılmamış bir hikayedir...
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button asChild className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white gap-2">
-          <Link href="/">
-            <Home className="w-4 h-4" />
-            Ana Sayfaya Dön
-          </Link>
-        </Button>
-        <Button asChild variant="outline" className="rounded-xl gap-2">
-          <Link href="/iletisim">
-            <MessageSquare className="w-4 h-4" />
-            Geri Bildirim
-          </Link>
-        </Button>
-      </div>
+    <div className="flex min-h-[75vh] w-full flex-col items-center justify-center p-6 text-center">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.6, rotate: -20 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+      >
+        <div className="animate-float">
+          <AppIcon icon={Compass} tint="from-blue-500 to-blue-700" className="size-20" iconClassName="size-10" />
+        </div>
+      </motion.div>
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <p className="mt-8 text-[13px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">Hata 404</p>
+        <h1 className="mt-2 text-4xl font-semibold tracking-tight md:text-6xl">
+          Edebî bir <span className="font-serif font-normal italic text-gradient">boşluğa</span> düştünüz.
+        </h1>
+        <p className="mx-auto mt-4 max-w-md text-[17px] text-neutral-500 dark:text-neutral-400">
+          Aradığınız sayfa kaybolmuş görünüyor. Belki de henüz yazılmamış bir hikâyedir…
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Button asChild variant="primary" size="lg">
+            <Link href="/"><Home className="size-4" /> Ana Sayfaya Dön</Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link href="/iletisim"><MessageSquare className="size-4" /> Geri Bildirim</Link>
+          </Button>
+        </div>
+      </motion.div>
     </div>
   );
 }

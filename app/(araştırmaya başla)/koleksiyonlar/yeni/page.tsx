@@ -1,17 +1,14 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "next-auth/react";
-import { redirect } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import BackButton from "@/components/BackButton";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
 import { BannerUploadSection } from "@/components/BannerUploadSection";
 import { SmartCollectionGenerator } from "@/components/collections/SmartCollectionGenerator";
-import { BookOpen, User, Sparkles, X } from "lucide-react";
+import { BookOpen, User, Sparkles, X, Loader2, Library } from "lucide-react";
 
 export default function NewCollectionPage() {
   const { data: session, status } = useSession();
@@ -30,10 +27,8 @@ export default function NewCollectionPage() {
   useEffect(() => {
     if (status === "loading") return;
 
-    if (!session) {
-      redirect("/koleksiyonlar");
-    }
-  }, [session, status]);
+    if (!session) router.replace("/koleksiyonlar/kesfet");
+  }, [session, status, router]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -84,7 +79,7 @@ export default function NewCollectionPage() {
     try {
       const collection = await createCollection(title, description, bookIds, artistIds);
       toast({
-        title: "🎉 Koleksiyon Oluşturuldu!",
+        title: "Koleksiyon oluşturuldu",
         description: `"${title}" koleksiyonu ${bookIds.length + artistIds.length} öğe ile başarıyla oluşturuldu.`,
       });
       setIsAiModalOpen(false);
@@ -112,8 +107,8 @@ export default function NewCollectionPage() {
     setAttachedArtistIds(artistIds);
     setIsAiModalOpen(false);
     toast({
-      title: "✨ Öneri Uygulandı!",
-      description: "Yapay zekâ tarafından hazırlanan başlık, açıklama ve ögeler forma aktarıldı.",
+      title: "Öneri forma aktarıldı",
+      description: "Başlığı ve açıklamayı dilediğiniz gibi düzenleyebilirsiniz.",
     });
   };
 
@@ -163,181 +158,193 @@ export default function NewCollectionPage() {
     }
   };
 
-  if (status === "loading") {
+  if (status === "loading" || !session) {
     return (
-      <div className="container mx-auto p-4">
-        <div className="max-w-2xl mx-auto">
-          <div className="flex justify-center items-center h-64">
-            <p className="text-neutral-400">Yükleniyor...</p>
-          </div>
-        </div>
+      <div className="mx-auto max-w-5xl animate-pulse px-5 pt-10">
+        <div className="h-12 w-1/2 rounded-2xl bg-black/[0.06] dark:bg-white/[0.07]" />
+        <div className="mt-8 h-72 rounded-[24px] bg-black/[0.04] dark:bg-white/[0.04]" />
       </div>
     );
   }
 
+  const fieldCls =
+    "w-full rounded-xl border border-black/[0.08] bg-white px-3.5 text-[15px] outline-none ring-blue-500/30 placeholder:text-neutral-400 focus:border-blue-500/50 focus:ring-4 disabled:opacity-60 dark:border-white/10 dark:bg-white/[0.04]";
+  const itemCount = attachedBookIds.length + attachedArtistIds.length;
+
   return (
-    <div className="container mx-auto p-3 sm:p-4">
-      <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6">
-        {/* Top Navigation & AI Action Bar */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <BackButton />
-            <h1 className="text-xl sm:text-2xl font-bold truncate">Yeni Koleksiyon</h1>
-          </div>
-
-          {/* AI Recommendation Open Button */}
-          <button
-            type="button"
-            onClick={() => setIsAiModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition-all hover:scale-105 active:scale-95 shadow-md shadow-blue-500/20 shrink-0"
-          >
-            <Sparkles size={15} className="text-amber-300" />
-            <span>AI ile Öneri Al</span>
-          </button>
+    <div className="mx-auto max-w-5xl px-5 pb-24 lg:px-10">
+      <motion.header
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col gap-5 pb-8 pt-6 sm:flex-row sm:items-end sm:justify-between lg:pt-10"
+      >
+        <div>
+          <Link href="/koleksiyonlar" className="text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 hover:underline dark:text-blue-400">
+            Koleksiyonlarım
+          </Link>
+          <h1 className="mt-1 text-4xl font-semibold tracking-[-0.04em] sm:text-[52px] sm:leading-[1.04]">Yeni koleksiyon</h1>
+          <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+            Bir ad ve kısa bir açıklama yeter. Sanatçıları, eserleri ve rotaları sonra ekleyebilirsiniz.
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => setIsAiModalOpen(true)}
+          className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-neutral-900 px-5 text-[14px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+        >
+          <Sparkles className="size-4" /> AI ile öner
+        </button>
+      </motion.header>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5 flex flex-col">
-            <label htmlFor="title" className="text-xs sm:text-sm font-semibold text-neutral-700 dark:text-neutral-300">
-              Başlık <span className="text-red-500">*</span>
-            </label>
-            <Input
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="title" className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Ad</label>
+              <span className="text-[12px] tabular-nums text-neutral-400">{formData.title.length}/30</span>
+            </div>
+            <input
               id="title"
               name="title"
               value={formData.title}
               onChange={handleInputChange}
-              placeholder="Koleksiyon başlığı"
+              placeholder="Örn. Boğaz'ın şairleri"
               required
               maxLength={30}
-              className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border-2 dark:text-neutral-200 text-neutral-800 rounded-2xl h-11 text-sm focus:border-blue-500 transition-all"
+              autoFocus
               disabled={isLoading}
+              className={`${fieldCls} h-12 text-[17px] font-medium`}
             />
           </div>
 
-          <div className="space-y-1.5 flex flex-col">
-            <label htmlFor="description" className="text-xs sm:text-sm font-semibold text-neutral-700 dark:text-neutral-300">
-              Açıklama <span className="text-red-500">*</span>
-            </label>
-            <Textarea
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between">
+              <label htmlFor="description" className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Açıklama</label>
+              <span className="text-[12px] tabular-nums text-neutral-400">{formData.description.length}/300</span>
+            </div>
+            <textarea
               id="description"
               name="description"
               value={formData.description}
               onChange={handleInputChange}
-              placeholder="Koleksiyon hakkında kısa bir açıklama..."
-              rows={3}
+              placeholder="Bu koleksiyon neyi bir araya getiriyor?"
+              rows={4}
               maxLength={300}
               required
-              className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border-2 dark:text-neutral-200 text-neutral-800 rounded-2xl text-sm focus:border-blue-500 transition-all resize-none"
               disabled={isLoading}
+              className={`${fieldCls} resize-none py-3 leading-relaxed`}
             />
           </div>
 
-          {/* Attached Items Indicator (if populated via AI or selection) */}
-          {(attachedBookIds.length > 0 || attachedArtistIds.length > 0) && (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-700 dark:text-blue-300">
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="font-bold flex items-center gap-1">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Ekli Ögeler:
-                </span>
-                {attachedBookIds.length > 0 && (
-                  <span className="flex items-center gap-1 bg-blue-500/15 px-2 py-0.5 rounded-lg font-medium">
-                    <BookOpen className="h-3 w-3" />
-                    {attachedBookIds.length} Eser
-                  </span>
-                )}
-                {attachedArtistIds.length > 0 && (
-                  <span className="flex items-center gap-1 bg-blue-500/15 px-2 py-0.5 rounded-lg font-medium">
-                    <User className="h-3 w-3" />
-                    {attachedArtistIds.length} Sanatçı
-                  </span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setAttachedBookIds([]);
-                  setAttachedArtistIds([]);
-                }}
-                className="text-[11px] font-bold text-red-500 hover:underline shrink-0"
+          <AnimatePresence>
+            {itemCount > 0 && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden"
               >
-                Temizle
-              </button>
-            </div>
-          )}
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-blue-600/[0.06] px-4 py-3 text-[14px] dark:bg-blue-400/10">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Sparkles className="size-4 text-blue-600 dark:text-blue-400" />
+                    {attachedBookIds.length > 0 && <span className="flex items-center gap-1"><BookOpen className="size-4 text-neutral-500" /> {attachedBookIds.length} eser</span>}
+                    {attachedArtistIds.length > 0 && <span className="flex items-center gap-1"><User className="size-4 text-neutral-500" /> {attachedArtistIds.length} sanatçı</span>}
+                    <span className="text-neutral-500">eklenecek</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachedBookIds([]);
+                      setAttachedArtistIds([]);
+                    }}
+                    className="text-[13px] font-medium text-neutral-500 hover:text-red-500"
+                  >
+                    Kaldır
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-          <div className="space-y-1.5 flex flex-col">
-            <label className="text-xs sm:text-sm font-semibold text-neutral-700 dark:text-neutral-300">
-              Kapak Fotoğrafı
-            </label>
-            <BannerUploadSection
-              userId={session?.user?.id || "temp-col"}
-              entityType="collection"
-            />
+          <div className="space-y-2">
+            <label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300">Kapak fotoğrafı <span className="font-normal text-neutral-400">· isteğe bağlı</span></label>
+            <BannerUploadSection userId={session?.user?.id || "temp-col"} entityType="collection" />
           </div>
 
-          <Button 
-            type="submit" 
-            className="w-full h-11 !bg-blue-600 text-white hover:!bg-blue-700 font-bold hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50 rounded-2xl shadow-lg shadow-blue-500/20 text-sm"
-            disabled={isLoading}
-          >
-            {isLoading ? "Oluşturuluyor..." : "Koleksiyon Oluştur"}
-          </Button>
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <Link href="/koleksiyonlar" className="press inline-flex h-11 items-center rounded-full px-5 text-[15px] font-medium hover:bg-black/[0.05] dark:hover:bg-white/[0.08]">
+              Vazgeç
+            </Link>
+            <button
+              type="submit"
+              disabled={isLoading || !formData.title.trim()}
+              className="press inline-flex h-11 items-center gap-2 rounded-full bg-blue-600 px-6 text-[15px] font-medium text-white hover:bg-blue-500 disabled:opacity-40"
+            >
+              {isLoading && <Loader2 className="size-4 animate-spin" />}
+              {isLoading ? "Oluşturuluyor…" : "Oluştur"}
+            </button>
+          </div>
         </form>
+
+        {/* Canlı önizleme */}
+        <aside className="lg:sticky lg:top-28 lg:self-start">
+          <p className="mb-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-neutral-400">Önizleme</p>
+          <div className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+            <div className="relative flex aspect-[16/9] items-end overflow-hidden bg-gradient-to-br from-neutral-100 to-neutral-200 p-5 dark:from-white/[0.06] dark:to-white/[0.02]">
+              <span aria-hidden className="pointer-events-none absolute -right-2 -top-8 select-none font-serif text-[180px] leading-none text-neutral-900/10 dark:text-white/10">
+                {(formData.title.trim().charAt(0) || "K").toLocaleUpperCase("tr")}
+              </span>
+              <Library className="relative size-6 text-neutral-400" strokeWidth={1.4} />
+            </div>
+            <div className="p-5">
+              <p className="line-clamp-1 text-[17px] font-semibold tracking-[-0.015em]">{formData.title || "Koleksiyon adı"}</p>
+              <p className="mt-1 line-clamp-2 min-h-[2.6em] text-[14px] leading-snug text-neutral-500">{formData.description || "Açıklama burada görünecek."}</p>
+              <p className="mt-4 text-[13px] text-neutral-500">{itemCount > 0 ? `${itemCount} öğe` : "Henüz boş"}</p>
+            </div>
+          </div>
+        </aside>
       </div>
 
-      {/* AI ÖNERİ MODAL DIALOG - COMPACT MOBILE BOTTOM SHEET & DESKTOP DIALOG */}
-      {isAiModalOpen && (
-        <div 
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setIsAiModalOpen(false);
-            }
-          }}
-        >
-          <div className="relative w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl dark:bg-neutral-900 bg-white border-t sm:border-2 dark:border-white/10 border-black/10 shadow-2xl overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95 duration-200">
-            
-            {/* Mobile Sheet Handle Indicator */}
-            <div className="w-12 h-1 rounded-full bg-neutral-300 dark:bg-neutral-700 mx-auto mt-2.5 mb-1 sm:hidden shrink-0" />
-
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b dark:border-white/10 border-black/10 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-md shadow-blue-500/20 shrink-0">
-                  <Sparkles className="h-4 w-4" />
-                </div>
+      {/* Yapay zekâ önerisi */}
+      <AnimatePresence>
+        {isAiModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={(e) => e.target === e.currentTarget && setIsAiModalOpen(false)}
+          >
+            <motion.div
+              initial={{ y: 40, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 40, opacity: 0, scale: 0.98 }}
+              transition={{ type: "spring", stiffness: 380, damping: 34 }}
+              className="relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl dark:bg-neutral-900 sm:max-h-[88vh] sm:max-w-2xl sm:rounded-[28px]"
+            >
+              <div className="mx-auto mb-1 mt-2.5 h-1 w-10 shrink-0 rounded-full bg-black/15 dark:bg-white/20 sm:hidden" />
+              <div className="flex shrink-0 items-center justify-between gap-3 px-5 py-4 sm:px-6">
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-white flex items-center gap-1.5 truncate">
-                    Akıllı Koleksiyon Asistanı
-                  </h2>
-                  <p className="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 truncate">
-                    Yapay zekâ ile koleksiyonunuza uygun eser ve sanatçıları keşfedin
-                  </p>
+                  <h2 className="text-[19px] font-semibold tracking-[-0.02em]">Koleksiyon asistanı</h2>
+                  <p className="truncate text-[13px] text-neutral-500">Bir tema yazın; uygun eser ve sanatçıları önersin.</p>
                 </div>
+                <button type="button" onClick={() => setIsAiModalOpen(false)} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 hover:bg-black/[0.08] dark:bg-white/[0.08]" aria-label="Kapat">
+                  <X className="size-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsAiModalOpen(false)}
-                className="p-1.5 sm:p-2 rounded-xl dark:bg-white/5 bg-black/5 hover:dark:bg-white/10 hover:bg-black/10 text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-all shrink-0 ml-2"
-                aria-label="Kapat"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Modal Scrollable Body */}
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1 overscroll-contain">
-              <SmartCollectionGenerator
-                onApplyRecommendation={handleApplyRecommendationFromAi}
-                onDirectCreate={handleDirectCreateFromAi}
-                hideHeader
-                onClose={() => setIsAiModalOpen(false)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-6">
+                <SmartCollectionGenerator
+                  onApplyRecommendation={handleApplyRecommendationFromAi}
+                  onDirectCreate={handleDirectCreateFromAi}
+                  hideHeader
+                  onClose={() => setIsAiModalOpen(false)}
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

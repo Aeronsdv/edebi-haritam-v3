@@ -48,10 +48,10 @@ const categories: CategoryOption[] = [
   { value: 'FEATURE', label: 'Yeni Özellik', icon: <Sparkles className="w-3.5 h-3.5" />, color: 'bg-emerald-100 text-emerald-700', darkColor: 'dark:bg-emerald-500/15 dark:text-emerald-400' },
   { value: 'BUGFIX', label: 'Hata Düzeltme', icon: <Bug className="w-3.5 h-3.5" />, color: 'bg-red-100 text-red-700', darkColor: 'dark:bg-red-500/15 dark:text-red-400' },
   { value: 'IMPROVEMENT', label: 'İyileştirme', icon: <Zap className="w-3.5 h-3.5" />, color: 'bg-blue-100 text-blue-700', darkColor: 'dark:bg-blue-500/15 dark:text-blue-400' },
-  { value: 'DESIGN', label: 'Tasarım', icon: <Palette className="w-3.5 h-3.5" />, color: 'bg-purple-100 text-purple-700', darkColor: 'dark:bg-purple-500/15 dark:text-purple-400' },
+  { value: 'DESIGN', label: 'Tasarım', icon: <Palette className="w-3.5 h-3.5" />, color: 'bg-blue-100 text-blue-700', darkColor: 'dark:bg-blue-500/15 dark:text-blue-400' },
   { value: 'PERFORMANCE', label: 'Performans', icon: <Gauge className="w-3.5 h-3.5" />, color: 'bg-amber-100 text-amber-700', darkColor: 'dark:bg-amber-500/15 dark:text-amber-400' },
-  { value: 'SECURITY', label: 'Güvenlik', icon: <Shield className="w-3.5 h-3.5" />, color: 'bg-orange-100 text-orange-700', darkColor: 'dark:bg-orange-500/15 dark:text-orange-400' },
-  { value: 'CONTENT', label: 'İçerik', icon: <FileText className="w-3.5 h-3.5" />, color: 'bg-pink-100 text-pink-700', darkColor: 'dark:bg-pink-500/15 dark:text-pink-400' },
+  { value: 'SECURITY', label: 'Güvenlik', icon: <Shield className="w-3.5 h-3.5" />, color: 'bg-neutral-900 text-neutral-500', darkColor: 'dark:bg-black/[0.04] dark:text-neutral-500' },
+  { value: 'CONTENT', label: 'İçerik', icon: <FileText className="w-3.5 h-3.5" />, color: 'bg-black/[0.05] text-neutral-700', darkColor: 'dark:bg-white/[0.08] dark:text-neutral-300' },
   { value: 'OTHER', label: 'Diğer', icon: <MoreHorizontal className="w-3.5 h-3.5" />, color: 'bg-neutral-100 text-neutral-700', darkColor: 'dark:bg-neutral-500/15 dark:text-neutral-400' },
 ];
 
@@ -127,9 +127,8 @@ export default function YeniGuncellemePage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <BackButton />
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
+            <h1 className="text-3xl sm:text-[34px] font-semibold flex items-center gap-2.5 dark:text-white text-neutral-900 tracking-[-0.035em]">
               Yeni Güncelleme
             </h1>
             <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
@@ -141,51 +140,51 @@ export default function YeniGuncellemePage() {
 
       {/* Progress Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Sparkles className="w-6 h-6 dark:text-blue-200 text-blue-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Tamamlanan</div>
-              <div className="text-2xl font-semibold dark:text-white">{filledFields}/4</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{filledFields}/4</div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Tag className="w-6 h-6 dark:text-green-200 text-green-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Tag className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">Etiketler</div>
-              <div className="text-2xl font-semibold dark:text-white">{tagCount}</div>
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">{tagCount}</div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <FileText className="w-6 h-6 dark:text-amber-200 text-amber-700" />
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <FileText className="w-6 h-6 text-neutral-500 dark:text-neutral-400" />
             </div>
             <div>
               <div className="text-sm dark:text-neutral-400 text-neutral-500">İçerik</div>
-              <div className="text-2xl font-semibold dark:text-white">
+              <div className="text-[28px] leading-none font-semibold tracking-[-0.035em] tabular-nums dark:text-white">
                 {formData.content.length > 0 ? `${formData.content.length}` : '—'}
               </div>
             </div>
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
+        <div className="relative overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-5">
+          <div className="hidden" aria-hidden />
           <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
+            <div className="w-11 h-11 rounded-[13px] bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
               {selectedCategory.icon}
             </div>
             <div>
@@ -198,7 +197,7 @@ export default function YeniGuncellemePage() {
 
       {/* Error Alert */}
       {error && (
-        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl border-2 dark:bg-red-500/10 bg-red-50 dark:border-red-500/20 border-red-200">
+        <div ref={errorRef} className="flex items-center gap-3 p-4 rounded-2xl bg-red-500/[0.08] text-red-700 dark:text-red-300">
           <AlertCircle className="w-5 h-5 dark:text-red-400 text-red-600 flex-shrink-0" />
           <p className="dark:text-red-400 text-red-600 text-sm">{error}</p>
           <button onClick={() => setError(null)} className="ml-auto">
@@ -209,17 +208,17 @@ export default function YeniGuncellemePage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Section 1: Temel Bilgiler */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
-              <Calendar className="w-4 h-4 dark:text-blue-300 text-blue-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Calendar className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Temel Bilgiler</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Temel Bilgiler</h2>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" />
                 Başlık *
               </Label>
@@ -229,12 +228,12 @@ export default function YeniGuncellemePage() {
                 onChange={handleChange}
                 placeholder="Güncelleme başlığı"
                 required
-                className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+              <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5" />
                 Kısa Açıklama
               </Label>
@@ -244,7 +243,7 @@ export default function YeniGuncellemePage() {
                 onChange={handleChange}
                 placeholder="Güncelleme hakkında kısa bir açıklama (opsiyonel)"
                 rows={2}
-                className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl resize-none"
+                className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0 resize-none"
               />
               <p className="text-xs dark:text-neutral-500 text-neutral-400">
                 Liste görünümünde ve önizlemede gösterilir
@@ -253,7 +252,7 @@ export default function YeniGuncellemePage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   <Tag className="w-3.5 h-3.5" />
                   Versiyon
                 </Label>
@@ -262,12 +261,12 @@ export default function YeniGuncellemePage() {
                   value={formData.version}
                   onChange={handleChange}
                   placeholder="ör: v1.2.0"
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+                <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
                   <Tag className="w-3.5 h-3.5" />
                   Etiketler
                 </Label>
@@ -276,7 +275,7 @@ export default function YeniGuncellemePage() {
                   value={formData.tags}
                   onChange={handleChange}
                   placeholder="etiket1, etiket2, etiket3"
-                  className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
+                  className="bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 dark:text-white text-neutral-900 placeholder:text-neutral-400 rounded-xl focus-visible:border-blue-500/50 focus-visible:ring-4 focus-visible:ring-blue-500/15 focus-visible:ring-offset-0"
                 />
               </div>
             </div>
@@ -286,7 +285,7 @@ export default function YeniGuncellemePage() {
                 {formData.tags.split(',').filter(t => t.trim()).map((tag, i) => (
                   <span
                     key={i}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium dark:bg-green-500/15 bg-green-100 dark:text-green-400 text-green-700"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-black/[0.05] text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-200"
                   >
                     <Tag className="w-3 h-3" />
                     {tag.trim()}
@@ -298,23 +297,23 @@ export default function YeniGuncellemePage() {
         </div>
 
         {/* Section 2: Kategori */}
-        <div className="relative z-10 dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="relative z-10 rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
               {selectedCategory.icon}
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Kategori</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Kategori</h2>
           </div>
 
           <div className="space-y-2">
-            <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
+            <Label className="text-[13px] font-medium text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
               Kategori Seçin *
             </Label>
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-                className="w-full h-11 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-4 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-3"
+                className="w-full h-11 rounded-xl bg-white dark:bg-white/[0.04] border-black/[0.08] dark:border-white/10 border dark:text-white text-neutral-900 px-4 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center gap-3"
               >
                 <div className={`w-7 h-7 rounded-full ${selectedCategory.color} ${selectedCategory.darkColor} flex items-center justify-center flex-shrink-0`}>
                   {selectedCategory.icon}
@@ -325,7 +324,7 @@ export default function YeniGuncellemePage() {
               {showCategoryDropdown && (
                 <>
                   <div className="fixed inset-0 z-[9998]" onClick={() => setShowCategoryDropdown(false)} />
-                  <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-72">
+                  <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-xl shadow-2xl overflow-y-auto max-h-72">
                     {categories.map((cat) => (
                       <button
                         key={cat.value}
@@ -351,14 +350,14 @@ export default function YeniGuncellemePage() {
         </div>
 
         {/* Section 3: İçerik */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
+        <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-6">
           <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
-              <FileText className="w-4 h-4 dark:text-amber-300 text-amber-600" />
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <FileText className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">İçerik</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">İçerik</h2>
             {formData.content.length > 0 && (
-              <span className="ml-2 h-5 px-2 text-xs rounded-full dark:bg-amber-500/20 bg-amber-100 dark:text-amber-400 text-amber-600 flex items-center justify-center">
+              <span className="ml-2 h-5 px-2 text-xs rounded-full bg-black/[0.06] text-neutral-600 dark:bg-white/[0.1] dark:text-neutral-300 flex items-center justify-center">
                 {formData.content.length} karakter
               </span>
             )}
@@ -380,17 +379,17 @@ export default function YeniGuncellemePage() {
         </div>
 
         {/* Section 4: Yayın Ayarları & Kaydet */}
-        <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-          <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-violet-500/20 flex items-center justify-center">
-              <Eye className="w-4 h-4 dark:text-violet-300 text-violet-600" />
+        <div className="sticky bottom-[8.75rem] lg:bottom-4 z-30 rounded-[22px] border border-black/[0.08] bg-white/85 backdrop-blur-xl backdrop-saturate-150 shadow-[0_18px_50px_-20px_rgb(0_0_0/0.35)] dark:border-white/10 dark:bg-neutral-900/85 p-4 sm:px-6">
+          <div className="hidden">
+            <div className="w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center">
+              <Eye className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
             </div>
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900">Yayın Ayarları</h2>
+            <h2 className="text-[17px] font-semibold tracking-[-0.015em] dark:text-white text-neutral-900">Yayın Ayarları</h2>
           </div>
 
-          <div className="space-y-5">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
             {/* Publish Toggle */}
-            <div className="flex items-center gap-4 p-4 rounded-2xl dark:bg-white/5 bg-black/5">
+            <div className="flex items-center gap-3 px-2 py-1.5 rounded-2xl">
               <button
                 type="button"
                 onClick={() => setFormData(prev => ({ ...prev, isPublished: !prev.isPublished }))}
@@ -417,12 +416,12 @@ export default function YeniGuncellemePage() {
             </div>
 
             {/* Pin Toggle */}
-            <div className="flex items-center gap-4 p-4 rounded-2xl dark:bg-white/5 bg-black/5">
+            <div className="flex items-center gap-3 px-2 py-1.5 rounded-2xl">
               <button
                 type="button"
                 onClick={() => setFormData(prev => ({ ...prev, isPinned: !prev.isPinned }))}
                 className={`relative w-12 h-7 rounded-full transition-all duration-200 ${formData.isPinned
-                  ? 'bg-violet-500'
+                  ? 'bg-blue-500'
                   : 'dark:bg-white/10 bg-black/10'
                   }`}
               >
@@ -445,11 +444,11 @@ export default function YeniGuncellemePage() {
             </div>
 
             {/* Submit Button */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2 lg:ml-auto">
               <Button
                 type="submit"
                 disabled={saving}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold hover:scale-[1.02] active:scale-[0.98] active:rounded-3xl transition-all rounded-xl px-8 py-3 text-base"
+                className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-medium active:scale-[0.98] transition-all rounded-full px-7 h-11 text-[15px]"
               >
                 {saving ? (
                   <>

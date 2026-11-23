@@ -3,11 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from '@/lib/auth';
 import { logActivity } from '@/lib/activity-logger';
+import { requireAdminSession } from '@/lib/api-gateway/session';
 
 export async function GET(
     req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  // Gateway de denetler; bu ikinci katman rotanın tek başına güvenli kalmasını sağlar.
+  const authCheck = await requireAdminSession();
+  if (authCheck.error) return authCheck.error;
+
     const session = await getServerSession(authOptions);
     const { id } = await context.params;
     

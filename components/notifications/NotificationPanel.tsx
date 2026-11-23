@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ScrollArea } from '../ui/scroll-area'
-import { Card } from '../ui/card'
+import { motion, AnimatePresence } from 'framer-motion'
 import { formatDistance } from 'date-fns'
 import { tr } from 'date-fns/locale'
 import * as Popover from '@radix-ui/react-popover'
@@ -24,7 +23,18 @@ import {
   HeadphonesIcon,
   Rss,
   Repeat2,
-  AtSign
+  AtSign,
+  X,
+  CheckCheck,
+  Trash2,
+  Star,
+  Inbox,
+  MailOpen,
+  PencilLine,
+  Vote,
+  Crown,
+  Shield,
+  Sparkles,
 } from 'lucide-react'
 
 interface Notification {
@@ -116,111 +126,89 @@ const getNotificationIcon = (type: string) => {
     case 'WARNING':
     case 'UYARI':
       return AlertCircle
+    case 'USER_REVIEWED':
+      return Star
+    case 'CLUB_APPLICATION_RECEIVED':
+      return Inbox
+    case 'CLUB_APPLICATION_APPROVED':
+    case 'CLUB_SUBMISSION_APPROVED':
+      return CheckCircle
+    case 'CLUB_APPLICATION_REJECTED':
+    case 'CLUB_SUBMISSION_REJECTED':
+      return XCircle
+    case 'CLUB_INVITATION_RECEIVED':
+      return MailOpen
+    case 'CLUB_SUBMISSION_REVISION':
+      return PencilLine
+    case 'CLUB_GOVERNANCE_WARNING':
+      return AlertCircle
+    case 'CLUB_ELECTION_STARTED':
+      return Vote
+    case 'CLUB_HANDOVER_COMPLETED':
+      return Crown
+    case 'CLUB_ROLE_UPDATED':
+      return Shield
+    case 'CLUB_POINTS_AWARDED':
+      return Sparkles
     default:
       return Bell
   }
 }
 
-const getNotificationColors = (type: string, isRead: boolean) => {
-  const baseColors = {
-    iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-blue-500/40 to-purple-500/40',
-    cardBg: isRead
-      ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-      : 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 hover:from-blue-500/30 hover:to-purple-500/30'
-  }
-
+/** Bildirim türüne göre sade ton (yalnızca ikon rengi). */
+const getNotificationTone = (type: string): string => {
   switch (type.toUpperCase()) {
     case 'BOOK_APPROVED':
     case 'ARTIST_APPROVED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-green-500/40 to-emerald-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 hover:from-green-500/30 hover:to-emerald-500/30'
-      }
+    case 'CLUB_APPLICATION_APPROVED':
+    case 'CLUB_SUBMISSION_APPROVED':
+    case 'USER_FOLLOWED':
+    case 'FOLLOW':
+    case 'TAKİP':
+      return 'text-[#30a46c] dark:text-[#4cc98f]'
     case 'BOOK_REJECTED':
     case 'ARTIST_REJECTED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-red-500/40 to-pink-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-red-500/20 to-pink-500/20 hover:from-red-500/30 hover:to-pink-500/30'
-      }
-    case 'BADGE_EARNED':
-    case 'ACHIEVEMENT_UNLOCKED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-yellow-500/40 to-orange-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-yellow-500/20 to-orange-500/20 hover:from-yellow-500/30 hover:to-orange-500/30'
-      }
-    case 'SUPPORT_RESPONSE':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-indigo-500/40 to-cyan-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-indigo-500/20 to-cyan-500/20 hover:from-indigo-500/30 hover:to-cyan-500/30'
-      }
-    case 'ADMIN':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-purple-500/40 to-violet-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-purple-500/20 to-violet-500/20 hover:from-purple-500/30 hover:to-violet-500/30'
-      }
-    case 'USER_FOLLOWED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-emerald-500/40 to-emerald-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-teal-500/20 to-emerald-500/20 hover:from-teal-500/30 hover:to-emerald-500/30'
-      }
-    case 'USER_PUBLISHED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-indigo-500/40 to-purple-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20 hover:from-indigo-500/30 hover:to-purple-500/30'
-      }
-    case 'USER_MENTIONED':
-    case 'MENTION':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-sky-500/40 to-blue-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-sky-500/20 to-blue-500/20 hover:from-sky-500/30 hover:to-blue-500/30'
-      }
+    case 'CLUB_APPLICATION_REJECTED':
+    case 'CLUB_SUBMISSION_REJECTED':
+    case 'CLUB_GOVERNANCE_WARNING':
+    case 'WARNING':
+    case 'UYARI':
+      return 'text-[#e5484d] dark:text-[#ff6369]'
     case 'POST_LIKED':
     case 'COMMENT_LIKED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-rose-500/40 to-pink-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-rose-500/20 to-pink-500/20 hover:from-rose-500/30 hover:to-pink-500/30'
-      }
-    case 'POST_COMMENTED':
-    case 'COMMENT_REPLIED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-blue-500/40 to-cyan-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 hover:from-blue-500/30 hover:to-cyan-500/30'
-      }
-    case 'POST_REPOSTED':
-    case 'COMMENT_REPOSTED':
-      return {
-        iconBg: isRead ? 'dark:bg-white/10 bg-black/10' : 'bg-gradient-to-br from-emerald-500/40 to-teal-500/40',
-        cardBg: isRead
-          ? 'dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10'
-          : 'bg-gradient-to-r from-emerald-500/20 to-teal-500/20 hover:from-emerald-500/30 hover:to-teal-500/30'
-      }
+    case 'LIKE':
+    case 'BEĞENİ':
+      return 'text-[#d1607b] dark:text-[#e07f96]'
+    case 'BADGE_EARNED':
+    case 'ACHIEVEMENT_UNLOCKED':
+    case 'BADGE':
+    case 'ROZET':
+    case 'REWARD':
+    case 'CLUB_POINTS_AWARDED':
+    case 'CLUB_SUBMISSION_REVISION':
+    case 'USER_REVIEWED':
+      return 'text-[#cc8410] dark:text-[#f5b544]'
     default:
-      return baseColors
+      return 'text-blue-600 dark:text-blue-400'
   }
+}
+
+type Filter = 'all' | 'unread'
+
+function groupLabel(dateStr: string): string {
+  const d = new Date(dateStr)
+  const now = new Date()
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const t = d.getTime()
+  if (t >= startOfToday) return 'Bugün'
+  if (t >= startOfToday - 86400000) return 'Dün'
+  if (t >= startOfToday - 6 * 86400000) return 'Bu hafta'
+  return 'Daha eski'
 }
 
 export function NotificationPanel({ onClose, onNotificationRead, onAllNotificationsRead, onNotificationDeleted, open }: NotificationPanelProps) {
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const [filter, setFilter] = useState<Filter>('all')
 
   const safeNotifications = Array.isArray(notifications) ? notifications : []
   const hasNotifications = safeNotifications.length > 0
@@ -279,8 +267,8 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
 
   const handleMarkAllRead = async () => {
     try {
-      await fetch('/api/notifications/mark-all-read', {
-        method: 'POST',
+      await fetch('/api/notifications', {
+        method: 'PATCH',
       })
       onAllNotificationsRead()
       fetchNotifications()
@@ -306,8 +294,8 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
 
     if (!notification.isRead) {
       try {
-        await fetch(`/api/notifications/${notification.id}/mark-read`, {
-          method: 'POST',
+        await fetch(`/api/notifications/${notification.id}`, {
+          method: 'PATCH',
         })
         // Önce UI'ı güncelle (senkron)
         onNotificationRead()
@@ -330,140 +318,165 @@ export function NotificationPanel({ onClose, onNotificationRead, onAllNotificati
     }
   }
 
+  const deleteOne = async (notification: Notification) => {
+    const wasUnread = !notification.isRead
+    onNotificationDeleted(wasUnread)
+    setNotifications((prev) => (Array.isArray(prev) ? prev.filter((item) => item.id !== notification.id) : []))
+    try {
+      await fetch(`/api/notifications/${notification.id}`, { method: 'DELETE' })
+      fetchNotifications()
+    } catch (error) {
+      console.error('Failed to delete notification:', error)
+    }
+  }
+
+  const unreadCount = safeNotifications.filter((n) => n && !n.isRead).length
+  const visible = safeNotifications.filter((n) => n && n.id && (filter === 'all' || !n.isRead))
+  const groups: { label: string; items: Notification[] }[] = []
+  visible.forEach((n) => {
+    const label = n.createdAt ? groupLabel(n.createdAt) : 'Daha eski'
+    const g = groups.find((x) => x.label === label)
+    if (g) g.items.push(n)
+    else groups.push({ label, items: [n] })
+  })
+
   return (
     <Popover.Portal>
       <Popover.Content
-        className="w-96 z-50"
-        sideOffset={16}
+        className="z-50 w-[min(390px,calc(100vw-1.5rem))] data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
+        sideOffset={14}
         align="end"
+        collisionPadding={12}
         onInteractOutside={onClose}
       >
-        <Card
-          className="w-full dark:bg-black/50 bg-white/50 backdrop-blur-3xl dark:border-white/10 border-black/10 border-2 p-5 rounded-xl shadow-2xl"
-          style={{
-            backdropFilter: 'blur(64px)',
-            WebkitBackdropFilter: 'blur(64px)',
-          }}
-        >
-          <div className="flex items-center justify-between mb-5">
-            <div className="flex items-center space-x-2">
-              <Bell className="w-5 h-5 dark:text-white" />
-              <h3 className="font-semibold dark:text-white text-lg">Bildirimler</h3>
+        <div className="overflow-hidden rounded-[24px] border border-black/[0.08] bg-white/90 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.35)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-neutral-900/85">
+          {/* Başlık */}
+          <div className="flex items-center justify-between px-5 pb-3 pt-4">
+            <div className="flex items-center gap-2">
+              <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-neutral-900 dark:text-white">Bildirimler</h3>
+              {unreadCount > 0 && (
+                <span className="rounded-full bg-[#ff3b30] px-1.5 py-px text-[11px] font-semibold text-white">{unreadCount}</span>
+              )}
             </div>
-            {hasNotifications && (
-              allNotificationsRead ? (
+            <div className="inline-flex rounded-full bg-black/[0.05] p-0.5 dark:bg-white/[0.07]">
+              {(['all', 'unread'] as Filter[]).map((f) => (
                 <button
-                  onClick={handleDeleteAll}
-                  className="text-xs text-red-400 hover:text-red-300 transition-colors font-medium px-2 py-1 rounded-md hover:bg-red-500/20"
+                  key={f}
+                  onClick={() => setFilter(f)}
+                  className={`relative rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${
+                    filter === f ? 'text-neutral-900 dark:text-white' : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400'
+                  }`}
                 >
-                  Tümünü Sil
+                  {filter === f && (
+                    <motion.span
+                      layoutId="notif-filter"
+                      className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-white/[0.14]"
+                      transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                    />
+                  )}
+                  <span className="relative">{f === 'all' ? 'Tümü' : 'Okunmamış'}</span>
                 </button>
-              ) : (
-                <button
-                  onClick={handleMarkAllRead}
-                  className="text-xs text-blue-400 hover:text-blue-300 transition-colors font-medium px-2 py-1 rounded-md hover:bg-blue-500/20"
-                >
-                  Tümünü Okundu İşaretle
-                </button>
-              )
-            )}
+              ))}
+            </div>
           </div>
-          <ScrollArea className="h-[450px]">
-            {safeNotifications.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Bell className="w-12 h-12 dark:text-white mb-3" />
-                <p className="dark:text-white text-sm">
-                  Henüz bildiriminiz yok
+
+          {/* Liste */}
+          <div className="max-h-[min(460px,65vh)] overflow-y-auto overscroll-contain px-2 pb-2">
+            {visible.length === 0 ? (
+              <div className="flex flex-col items-center px-6 pb-12 pt-10 text-center">
+                <motion.span
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ rotate: [0, -12, 10, -6, 0], scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.9 }}
+                  className="flex size-14 items-center justify-center rounded-full bg-black/[0.04] text-neutral-400 dark:bg-white/[0.06]"
+                >
+                  {filter === 'unread' ? <CheckCircle className="size-7" strokeWidth={1.6} /> : <Bell className="size-7" strokeWidth={1.6} />}
+                </motion.span>
+                <p className="mt-4 text-[15px] font-semibold text-neutral-900 dark:text-white">
+                  {filter === 'unread' ? 'Hepsini okudunuz' : 'Henüz bildirim yok'}
                 </p>
-                <p className="dark:text-neutral-400 text-neutral-400 text-xs mt-1">
-                  Yeni aktiviteler olduğunda burada görünecek
+                <p className="mt-1 max-w-[250px] text-[13px] leading-relaxed text-neutral-500">
+                  {filter === 'unread'
+                    ? 'Okunmamış bildiriminiz kalmadı.'
+                    : 'Biri sizi takip ettiğinde, gönderinizi beğendiğinde ya da size yanıt verdiğinde burada görünecek.'}
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {safeNotifications.map((notification) => {
-                  if (!notification || !notification.id) return null
-                  const IconComponent = getNotificationIcon(notification.type || '')
-                  const colors = getNotificationColors(notification.type || '', !!notification.isRead)
-                  return (
-                    <div
-                      key={notification.id}
-                      className={`p-4 relative rounded-lg transition-all duration-200 group cursor-pointer ${colors.cardBg}`}
-                      onClick={() => handleNotificationClick(notification)}
-                    >
-                      <div className="flex items-start space-x-3">
-                        {/* Ikon - Sol tarafta arka plan ile */}
-                        <div className={`p-2 rounded-full flex-shrink-0 ${colors.iconBg}`}>
-                          <IconComponent
-                            className={`w-4 h-4 ${notification.isRead ? 'dark:text-white/70 text-black/70' : 'dark:text-white'
-                              }`}
-                          />
-                        </div>
-
-                        {/* İçerik - Sağ tarafta */}
-                        <div className="flex-1 min-w-0">
-                          {/* Başlık ve Tarih */}
-                          <div className="mb-2">
-                            <h4 className={`font-medium text-sm leading-tight ${notification.isRead ? 'dark:text-white/80 text-black/80' : 'dark:text-white'
-                              }`}>
-                              {notification.title}
-                            </h4>
-                            <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-1">
-                              {notification.createdAt ? formatDistance(new Date(notification.createdAt), new Date(), {
-                                addSuffix: true,
-                                locale: tr,
-                              }) : ''}
-                            </p>
-                          </div>
-
-                          {/* Mesaj İçeriği */}
-                          <p className={`text-sm leading-relaxed ${notification.isRead ? 'dark:text-neutral-500 text-neutral-600' : 'dark:text-neutral-400 text-neutral-500'
-                            }`}>
-                            {notification.message}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className='flex items-center'>
-                        {/* Silme Butonu */}
-                        <button
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            const wasUnread = !notification.isRead;
-                            try {
-                              await fetch(`/api/notifications/${notification.id}`, {
-                                method: 'DELETE',
-                              });
-                              // Önce UI'ı güncelle (senkron)
-                              onNotificationDeleted(wasUnread);
-                              setNotifications((prev) =>
-                                Array.isArray(prev) ? prev.filter((item) => item.id !== notification.id) : []
-                              );
-                              // Sonra notification listesini güncelle
-                              fetchNotifications();
-                            } catch (error) {
-                              console.error('Failed to delete notification:', error);
-                            }
-                          }}
-                          className="absolute top-2 right-2 text-white/40 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 p-1 rounded-full hover:bg-red-500/20"
+              groups.map((group) => (
+                <div key={group.label} className="mb-1">
+                  <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-neutral-400">{group.label}</p>
+                  <AnimatePresence initial={false}>
+                    {group.items.map((notification) => {
+                      const IconComponent = getNotificationIcon(notification.type || '')
+                      const tone = getNotificationTone(notification.type || '')
+                      return (
+                        <motion.div
+                          key={notification.id}
+                          layout
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, x: 40, height: 0 }}
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                          onClick={() => handleNotificationClick(notification)}
+                          className="group relative flex cursor-pointer items-start gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.05]"
                         >
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </button>
-
-                        {/* Okunmamış bildirim için nokta */}
-                        {!notification.isRead && (
-                          <div className="absolute top-3.5 right-8 w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
+                          {!notification.isRead && (
+                            <span className="absolute left-1 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-blue-600 dark:bg-blue-400" />
+                          )}
+                          <span className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] dark:bg-white/[0.07] ${tone}`}>
+                            <IconComponent className="size-[17px]" strokeWidth={1.9} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <h4 className={`truncate text-[13.5px] leading-snug ${notification.isRead ? 'font-medium text-neutral-600 dark:text-neutral-300' : 'font-semibold text-neutral-900 dark:text-white'}`}>
+                                {notification.title}
+                              </h4>
+                              <span className="shrink-0 text-[11.5px] text-neutral-400 group-hover:opacity-0">
+                                {notification.createdAt
+                                  ? formatDistance(new Date(notification.createdAt), new Date(), { addSuffix: false, locale: tr })
+                                  : ''}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-neutral-500 dark:text-neutral-400">{notification.message}</p>
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              deleteOne(notification)
+                            }}
+                            aria-label="Bildirimi sil"
+                            className="absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full bg-black/[0.06] text-neutral-500 opacity-0 transition-opacity hover:bg-red-500/15 hover:text-red-500 group-hover:opacity-100 dark:bg-white/10 dark:text-neutral-300"
+                          >
+                            <X className="size-3.5" strokeWidth={2.4} />
+                          </button>
+                        </motion.div>
+                      )
+                    })}
+                  </AnimatePresence>
+                </div>
+              ))
             )}
-          </ScrollArea>
-        </Card>
+          </div>
+
+          {/* Alt eylemler */}
+          {hasNotifications && (
+            <div className="flex items-center justify-between gap-2 border-t border-black/[0.06] px-3 py-2 dark:border-white/[0.07]">
+              <button
+                onClick={handleMarkAllRead}
+                disabled={allNotificationsRead}
+                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-blue-600 transition-colors hover:bg-blue-600/10 disabled:pointer-events-none disabled:opacity-40 dark:text-blue-400"
+              >
+                <CheckCheck className="size-4" /> Tümünü okundu yap
+              </button>
+              <button
+                onClick={handleDeleteAll}
+                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-500"
+              >
+                <Trash2 className="size-3.5" /> Temizle
+              </button>
+            </div>
+          )}
+        </div>
       </Popover.Content>
     </Popover.Portal>
   )

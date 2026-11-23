@@ -1,116 +1,110 @@
 import { prisma } from "@/lib/prisma";
-import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import Image from "next/image";
-import { Clock } from "lucide-react";
+import { Newspaper, X } from "lucide-react";
+import { PageShell, PageHero } from "@/components/site/kit";
 
-async function getNews() {
-    const news = await prisma.news.findMany({
-        where: {
-            isPublished: true
-        },
-        orderBy: {
-            createdAt: "desc"
-        },
-        include: {
-            author: {
-                select: {
-                    name: true,
-                    email: true
-                }
-            }
-        }
-    });
-    return news;
-}
+export const dynamic = "force-dynamic";
 
-export default async function NewsPage() {
-    const news = await getNews();
+const fmt = (d: Date) => new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+const excerpt = (s: string, n = 180) => {
+  const t = s.replace(/[#*`>_\[\]()!-]/g, " ").replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n).replace(/\s\S*$/, "") + "…" : t;
+};
+const tagsOf = (s: string) => s.split(",").map((t) => t.trim()).filter(Boolean);
 
-    return (
-        <div className="container mx-auto px-4 py-8">
-            {/* Header Section */}
-            <div className="text-center mb-12">
-                <h1 className="text-5xl font-bold dark:text-white text-neutral-900 mb-3">Haberler</h1>
-                <p className="dark:text-neutral-400 text-neutral-500 text-lg">Edebi dünyadan en güncel haberler ve gelişmeler</p>
-            </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {news.map((item) => (
-                    <Link key={item.id} href={`/haberler/${item.slug}`}>
-                        <Card className="group dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 overflow-hidden transition-all duration-300 h-full">
-                            {/* Image Section */}
-                            {item.image && (
-                                <div className="relative h-48 w-full overflow-hidden">
-                                    <Image
-                                        src={item.image}
-                                        alt={item.title}
-                                        fill
-                                        className="object-cover group-hover:scale-110 transition-transform duration-300"
-                                    />
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                                    
-                                    {/* Tags on Image */}
-                                    <div className="absolute bottom-3 left-3 flex flex-wrap gap-2">
-                                        {item.tags.split(",").slice(0, 2).map((tag) => (
-                                            <span
-                                                key={tag}
-                                                className="px-2 py-1 bg-blue-500/90 backdrop-blur-sm text-white rounded-lg text-xs font-medium"
-                                            >
-                                                #{tag.trim()}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                            
-                            {/* Content Section */}
-                            <div className="p-6 flex flex-col gap-3">
-                                {/* Title */}
-                                <h2 className="text-xl font-bold line-clamp-2 dark:text-white text-neutral-900 group-hover:text-blue-500 transition-colors">
-                                    {item.title}
-                                </h2>
-                                
-                                {/* Excerpt */}
-                                <p className="dark:text-neutral-400 text-neutral-500 line-clamp-3 text-sm leading-relaxed">
-                                    {item.content.replace(/[#*`]/g, '').slice(0, 150)}...
-                                </p>
-                                
-                                {/* Footer */}
-                                <div className="flex items-center justify-between mt-auto pt-4 border-t dark:border-white/5 border-black/5">
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-8 h-8 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center">
-                                            <span className="text-xs font-semibold dark:text-white text-neutral-900">
-                                                {(item.author.name || item.author.email || 'A').charAt(0).toUpperCase()}
-                                            </span>
-                                        </div>
-                                        <span className="text-sm font-medium dark:text-white text-neutral-900">
-                                            {item.author.name || (item.author.email ? item.author.email.split('@')[0] : 'Anonim')}
-                                        </span>
-                                    </div>
-                                    
-                                    <div className="flex items-center gap-1.5 dark:bg-white/5 bg-black/5 rounded-lg px-3 py-1.5">
-                                        <Clock className="text-blue-500" size={14} />
-                                        <span className="text-xs font-medium dark:text-neutral-400 text-neutral-500">
-                                            {new Date(item.createdAt).toLocaleDateString("tr-TR")}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        </Card>
-                    </Link>
-                ))}
+export default async function NewsPage({ searchParams }: { searchParams: Promise<{ etiket?: string }> }) {
+  const { etiket } = await searchParams;
+  const all = await prisma.news.findMany({
+    where: { isPublished: true },
+    orderBy: { createdAt: "desc" },
+    include: { author: { select: { name: true, email: true } } },
+  });
+  const news = etiket ? all.filter((n) => tagsOf(n.tags).some((t) => t.toLocaleLowerCase("tr") === etiket.toLocaleLowerCase("tr"))) : all;
 
-                {news.length === 0 && (
-                    <div className="col-span-2 text-center py-16">
-                        <div className="dark:bg-white/5 bg-black/5 rounded-full w-24 h-24 flex items-center justify-center mx-auto mb-6">
-                            <Clock className="w-12 h-12 text-neutral-400" />
-                        </div>
-                        <h3 className="text-xl font-medium dark:text-white text-neutral-900 mb-2">Henüz Haber Yok</h3>
-                        <p className="dark:text-neutral-400 text-neutral-500">Yakında yeni haberler eklenecek.</p>
-                    </div>
-                )}
-            </div>
+  // En çok kullanılan etiketler
+  const tagCount = new Map<string, number>();
+  all.forEach((n) => tagsOf(n.tags).forEach((t) => tagCount.set(t, (tagCount.get(t) ?? 0) + 1)));
+  const topTags = [...tagCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t]) => t);
+
+  const [featured, ...rest] = news;
+  const author = (a: { name: string | null; email: string | null }) => a.name || (a.email ? a.email.split("@")[0] : "Editör");
+
+  return (
+    <PageShell>
+      <PageHero eyebrow="Keşfet" title="Haberler" description="Edebiyat dünyasından gelişmeler, etkinlikler ve Edebî Haritam'dan duyurular." />
+
+      {topTags.length > 0 && (
+        <div className="no-scrollbar -mx-5 -mt-2 mb-8 flex gap-2 overflow-x-auto px-5 lg:-mx-6 lg:px-6">
+          <Link
+            href="/haberler"
+            className={`press flex h-9 shrink-0 items-center rounded-full px-4 text-[13.5px] font-medium ${!etiket ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "bg-black/[0.04] text-neutral-600 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-300"}`}
+          >
+            Tümü
+          </Link>
+          {topTags.map((t) => {
+            const on = etiket?.toLocaleLowerCase("tr") === t.toLocaleLowerCase("tr");
+            return (
+              <Link
+                key={t}
+                href={on ? "/haberler" : `/haberler?etiket=${encodeURIComponent(t)}`}
+                className={`press flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-medium ${on ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "bg-black/[0.04] text-neutral-600 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-300"}`}
+              >
+                #{t} {on && <X className="size-3.5" />}
+              </Link>
+            );
+          })}
         </div>
-    );
+      )}
+
+      {!featured ? (
+        <div className="flex flex-col items-center rounded-[28px] border border-dashed border-black/[0.08] px-6 py-20 text-center dark:border-white/[0.08]">
+          <Newspaper className="size-8 text-neutral-400" strokeWidth={1.5} />
+          <p className="mt-3 text-[17px] font-semibold">{etiket ? "Bu etikette haber yok" : "Henüz haber yok"}</p>
+          <p className="mt-1 text-[14px] text-neutral-500">Yeni haberler eklendiğinde burada görünecek.</p>
+        </div>
+      ) : (
+        <>
+          {/* Öne çıkan */}
+          <Link href={`/haberler/${featured.slug}`} className="group mb-12 grid overflow-hidden rounded-[28px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] lg:grid-cols-[1.4fr_1fr]">
+            <div className="relative aspect-[16/10] overflow-hidden bg-neutral-200 dark:bg-white/[0.05] lg:aspect-auto lg:min-h-[400px]">
+              {featured.image ? (
+                <Image src={featured.image} alt={featured.title} fill priority sizes="(max-width: 1024px) 100vw, 60vw" className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]" />
+              ) : (
+                <Newspaper className="absolute inset-0 m-auto size-12 text-neutral-400" strokeWidth={1.2} />
+              )}
+            </div>
+            <div className="flex flex-col justify-center p-6 sm:p-10">
+              <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">{tagsOf(featured.tags)[0] || "Haber"}</p>
+              <h2 className="mt-2 text-balance text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-[38px]">{featured.title}</h2>
+              <p className="mt-4 line-clamp-4 text-[16px] leading-relaxed text-neutral-600 dark:text-neutral-400">{excerpt(featured.content, 260)}</p>
+              <p className="mt-6 text-[13.5px] text-neutral-500">
+                {author(featured.author)} · {fmt(featured.createdAt)}
+              </p>
+            </div>
+          </Link>
+
+          {rest.length > 0 && (
+            <div className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {rest.map((n) => (
+                <Link key={n.id} href={`/haberler/${n.slug}`} className="group block">
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-[22px] bg-neutral-200 dark:bg-white/[0.05]">
+                    {n.image ? (
+                      <Image src={n.image} alt={n.title} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]" />
+                    ) : (
+                      <Newspaper className="absolute inset-0 m-auto size-10 text-neutral-400" strokeWidth={1.2} />
+                    )}
+                  </div>
+                  <p className="mt-4 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-neutral-500">{tagsOf(n.tags)[0] || "Haber"}</p>
+                  <h3 className="mt-1 line-clamp-2 text-[20px] font-semibold leading-snug tracking-[-0.02em] group-hover:underline">{n.title}</h3>
+                  <p className="mt-2 line-clamp-2 text-[14.5px] leading-relaxed text-neutral-500">{excerpt(n.content, 140)}</p>
+                  <p className="mt-3 text-[13px] text-neutral-400">{fmt(n.createdAt)}</p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </PageShell>
+  );
 }

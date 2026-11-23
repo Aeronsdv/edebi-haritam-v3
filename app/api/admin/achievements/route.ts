@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
             },
         });
 
+        await logAdminAction(request, { action: 'ADMIN_ACHIEVEMENT_ADD', entityType: 'ACHIEVEMENT', entityId: achievement.id, entityName: achievement.name });
         return NextResponse.json({ achievement });
     } catch (error) {
         console.error('Error creating achievement:', error);

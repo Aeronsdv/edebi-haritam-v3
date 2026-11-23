@@ -126,26 +126,26 @@ export default function SessionDetailView({ sessionData }: SessionDetailProps) {
         };
       case 'navigation':
         return {
-          dot: 'dark:bg-violet-400 bg-violet-500',
-          icon: 'dark:text-violet-400 text-violet-600',
-          badge: 'dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700',
-          iconBg: 'dark:bg-violet-500/15 bg-violet-100',
+          dot: 'dark:bg-blue-400 bg-blue-500',
+          icon: 'dark:text-blue-400 text-blue-600',
+          badge: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
+          iconBg: 'dark:bg-blue-500/15 bg-blue-100',
         };
       case 'scroll':
       case 'depth':
         return {
-          dot: 'dark:bg-orange-400 bg-orange-500',
-          icon: 'dark:text-orange-400 text-orange-600',
-          badge: 'dark:bg-orange-500/15 bg-orange-100 dark:text-orange-400 text-orange-700',
-          iconBg: 'dark:bg-orange-500/15 bg-orange-100',
+          dot: 'dark:bg-neutral-900 bg-neutral-900',
+          icon: 'dark:text-neutral-500 text-neutral-500',
+          badge: 'dark:bg-black/[0.04] bg-neutral-900 dark:text-neutral-500 text-neutral-500',
+          iconBg: 'dark:bg-black/[0.04] bg-neutral-900',
         };
       case 'download':
       case 'share':
         return {
-          dot: 'dark:bg-violet-400 bg-violet-500',
-          icon: 'dark:text-violet-400 text-violet-600',
-          badge: 'dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700',
-          iconBg: 'dark:bg-violet-500/15 bg-violet-100',
+          dot: 'dark:bg-blue-400 bg-blue-500',
+          icon: 'dark:text-blue-400 text-blue-600',
+          badge: 'dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700',
+          iconBg: 'dark:bg-blue-500/15 bg-blue-100',
         };
       default:
         return {
@@ -188,7 +188,7 @@ export default function SessionDetailView({ sessionData }: SessionDetailProps) {
           <Button
             variant="default"
             size="sm"
-            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 transition-all rounded-xl hover:scale-105 active:scale-95 active:rounded-3xl gap-2"
+            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 transition-all rounded-full active:scale-[0.97] gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
             Oturumlara Don
@@ -200,7 +200,7 @@ export default function SessionDetailView({ sessionData }: SessionDetailProps) {
       </div>
 
       {/* User + Stats + Device — all in one card */}
-      <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
+      <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] p-4">
         {/* Row 1: User + stats */}
         <div className="flex items-center gap-3 max-md:flex-col max-md:items-start">
           <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -293,7 +293,7 @@ export default function SessionDetailView({ sessionData }: SessionDetailProps) {
 
       {/* Top pages — compact inline */}
       {topPages.length > 0 && (
-        <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-2xl px-4 py-3">
+        <div className="bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] rounded-2xl px-4 py-3">
           <div className="flex items-center gap-3 mb-2">
             <span className="dark:text-neutral-400 text-neutral-500 text-sm font-medium">En cok ziyaret edilen</span>
           </div>
@@ -309,7 +309,7 @@ export default function SessionDetailView({ sessionData }: SessionDetailProps) {
       )}
 
       {/* Tabs */}
-      <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+      <div className="rounded-[22px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] overflow-hidden">
         {/* Tab headers */}
         <div className="flex gap-1 p-2">
           {tabs.map(tab => (

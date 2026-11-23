@@ -1,5 +1,6 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -57,6 +58,23 @@ import {
 } from "lucide-react";
 import { AdminLibraryWorkItem, AdminLibraryEntryItem } from "./page";
 import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
+import { Pencil } from "lucide-react";
+import {
+  ListHeader,
+  StatStrip,
+  Toolbar,
+  SearchField,
+  FilterMenu,
+  Segmented,
+  ListPanel,
+  ListRow,
+  Pill,
+  Checkbox as ListCheckbox,
+  EmptyState,
+  BulkBar,
+  bulkBtn,
+  btn,
+} from "@/components/admin/list-kit";
 
 const CATEGORY_LABELS: Record<string, string> = {
   POETRY: "Şiir",
@@ -67,7 +85,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
-  POETRY: "dark:bg-purple-500/15 dark:text-purple-400 dark:border-purple-500/20 bg-purple-50 text-purple-700 border-purple-200",
+  POETRY: "dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/20 bg-blue-50 text-blue-700 border-blue-200",
   STORY: "dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/20 bg-blue-50 text-blue-700 border-blue-200",
   NOVEL: "dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/20 bg-emerald-50 text-emerald-700 border-emerald-200",
   ESSAY: "dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/20 bg-amber-50 text-amber-700 border-amber-200",
@@ -119,7 +137,6 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
 
   // Multi-Selection
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [showBatchDeleteDialog, setShowBatchDeleteDialog] = useState(false);
   const [isBatchDeleteLoading, setIsBatchDeleteLoading] = useState(false);
 
   // Selection states for Modals
@@ -128,10 +145,8 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
 
   // Modals state
   const [editWorkOpen, setEditWorkOpen] = useState(false);
-  const [deleteWorkOpen, setDeleteWorkOpen] = useState(false);
   const [viewEntryOpen, setViewEntryOpen] = useState(false);
   const [editEntryOpen, setEditEntryOpen] = useState(false);
-  const [deleteEntryOpen, setDeleteEntryOpen] = useState(false);
 
   const [isWorkDeleteLoading, setIsWorkDeleteLoading] = useState(false);
   const [isEntryDeleteLoading, setIsEntryDeleteLoading] = useState(false);
@@ -272,10 +287,15 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
     setEditWorkOpen(true);
   };
 
-  const handleDeleteWorkClick = (work: AdminLibraryWorkItem, e?: React.MouseEvent) => {
+  const handleDeleteWorkClick = async (work: AdminLibraryWorkItem, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setSelectedWork(work);
-    setDeleteWorkOpen(true);
+    const ok = await islandConfirm({
+      title: "Eser silinsin mi?",
+      description: `"${work.title}" ve bağlı ${work.entries.length} bölüm kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      confirmLabel: "Sil",
+      destructive: true,
+    });
+    if (ok) await handleWorkDeleteConfirm(work);
   };
 
   const handleViewEntryClick = (entry: AdminLibraryEntryItem, work: AdminLibraryWorkItem) => {
@@ -299,10 +319,14 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
     setEditEntryOpen(true);
   };
 
-  const handleDeleteEntryClick = (entry: AdminLibraryEntryItem, work: AdminLibraryWorkItem) => {
-    setSelectedEntry(entry);
-    setSelectedWork(work);
-    setDeleteEntryOpen(true);
+  const handleDeleteEntryClick = async (entry: AdminLibraryEntryItem, work: AdminLibraryWorkItem) => {
+    const ok = await islandConfirm({
+      title: "Bölüm silinsin mi?",
+      description: `"${entry.title}" kütüphaneden kalıcı olarak kaldırılacak.`,
+      confirmLabel: "Sil",
+      destructive: true,
+    });
+    if (ok) await handleEntryDeleteConfirm(entry, work);
   };
 
   // API Mutators
@@ -352,12 +376,11 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
     }
   };
 
-  const handleWorkDeleteConfirm = async () => {
-    if (!selectedWork) return;
+  const handleWorkDeleteConfirm = async (target: AdminLibraryWorkItem) => {
 
     setIsWorkDeleteLoading(true);
     try {
-      const response = await fetch(`/api/admin/library/works/${selectedWork.id}`, {
+      const response = await fetch(`/api/admin/library/works/${target.id}`, {
         method: "DELETE",
       });
 
@@ -369,9 +392,8 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
         description: "Kütüphane eseri ve tüm bölümleri silindi.",
       });
 
-      setWorks((prev) => prev.filter((w) => w.id !== selectedWork.id));
-      setSelectedIds((prev) => prev.filter((id) => id !== selectedWork.id));
-      setDeleteWorkOpen(false);
+      setWorks((prev) => prev.filter((w) => w.id !== target.id));
+      setSelectedIds((prev) => prev.filter((id) => id !== target.id));
     } catch (err: any) {
       toast({
         title: "Hata",
@@ -441,12 +463,11 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
     }
   };
 
-  const handleEntryDeleteConfirm = async () => {
-    if (!selectedEntry || !selectedWork) return;
+  const handleEntryDeleteConfirm = async (targetEntry: AdminLibraryEntryItem, targetWork: AdminLibraryWorkItem) => {
 
     setIsEntryDeleteLoading(true);
     try {
-      const response = await fetch(`/api/admin/library/entries/${selectedEntry.id}`, {
+      const response = await fetch(`/api/admin/library/entries/${targetEntry.id}`, {
         method: "DELETE",
       });
 
@@ -460,17 +481,16 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
 
       setWorks((prev) =>
         prev.map((w) => {
-          if (w.id === selectedWork.id) {
+          if (w.id === targetWork.id) {
             return {
               ...w,
-              entries: w.entries.filter((entry) => entry.id !== selectedEntry.id),
+              entries: w.entries.filter((entry) => entry.id !== targetEntry.id),
             };
           }
           return w;
         })
       );
 
-      setDeleteEntryOpen(false);
       if (viewEntryOpen) setViewEntryOpen(false);
     } catch (err: any) {
       toast({
@@ -520,7 +540,6 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
         });
       }
 
-      setShowBatchDeleteDialog(false);
     } catch (err: any) {
       toast({
         title: "Hata",
@@ -560,598 +579,185 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
   const isAllOnPageSelected =
     paginatedWorks.length > 0 && paginatedWorks.every((w) => selectedIds.includes(w.id));
 
+  const setFilterNow = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
+    setFilters((p) => ({ ...p, [key]: value }));
+    setTempFilters((p) => ({ ...p, [key]: value }));
+    setSelectedIds([]);
+  };
+  const filtersActive = activeFilterCount > 0 || !!search;
+  const entryLabel = (e: AdminLibraryEntryItem) =>
+    e.season !== null || e.episode !== null
+      ? `${e.season !== null ? `${e.season}. sezon ` : ""}${e.episode !== null ? `${e.episode}. bölüm` : ""}`.trim()
+      : e.pageNumber !== null
+        ? `Sayfa ${e.pageNumber}`
+        : null;
+
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-              Kütüphane Yönetimi
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-0.5">
-              Kulüp ve Genel Topluluk kütüphanelerindeki tüm eserleri ve bölümleri yönetin
-            </p>
-          </div>
-        </div>
+    <div>
+      <ListHeader title="Kütüphane" description="Kulüp ve topluluk kütüphanelerindeki eserler ve bölümleri." count={works.length} onRefresh={handleRefresh} refreshing={refreshing}>
+        <Link href="/topluluk/kutuphane" target="_blank" className={btn.secondary}><ExternalLink className="size-4" /> Sitede gör</Link>
+      </ListHeader>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all rounded-xl text-xs h-8 px-3"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
-            Yenile
-          </Button>
+      <StatStrip
+        items={[
+          { label: "Toplam eser", value: works.length, icon: BookOpen },
+          { label: "Kulüp", value: clubWorksCount, icon: Users },
+          { label: "Topluluk", value: communityWorksCount, icon: Layers },
+          { label: "Toplam okunma", value: totalViews, icon: Eye },
+        ]}
+      />
 
-          {selectedCount > 0 && (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setShowBatchDeleteDialog(true)}
-              disabled={isBatchDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs h-8 px-3 font-semibold shadow-sm hover:scale-105 active:scale-95 transition-all"
-            >
-              <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-              {isBatchDeleteLoading ? "Siliniyor..." : `Sil (${selectedCount})`}
-            </Button>
-          )}
-
-          <Link href="/topluluk/kutuphane" target="_blank">
-            <Button
-              size="sm"
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-3.5 font-semibold gap-1.5 shadow-sm hover:scale-105 active:scale-95 transition-all"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Toplulukta Gör
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Stats 4-Grid (Restored Gradient Design) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Toplam Eser (Mavi) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Book className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Eser</div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">{totalWorks}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Kulüp Eserleri (Yeşil) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Users className="w-6 h-6 dark:text-green-200 text-green-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Kulüp Eserleri</div>
-              <div className="text-2xl font-semibold dark:text-white text-neutral-900">{clubWorksCount}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Topluluk Eserleri (Mor) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Globe className="w-6 h-6 dark:text-violet-200 text-violet-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Topluluk Eserleri</div>
-              <div className="text-2xl font-semibold dark:text-white text-neutral-900">{communityWorksCount}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Toplam Okunma / Seçili (Turuncu) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-orange-500/20 dark:via-amber-500/10 dark:to-transparent from-orange-200 to-amber-100" aria-hidden />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-orange-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Eye className="w-6 h-6 dark:text-orange-200 text-orange-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">
-                  {selectedCount > 0 ? "Seçili Eser" : "Toplam Okunma"}
-                </div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">
-                  {selectedCount > 0 ? selectedCount : totalViews}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filters Bar */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border dark:border-white/10 border-black/10 rounded-2xl p-3">
-        <div className="flex flex-col md:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-            <Input
-              placeholder="Eser adı, bölüm, yazar, inceleme konusu veya kulüp ara..."
-              value={tempSearch}
-              onChange={(e) => setTempSearch(e.target.value)}
-              className="pl-9 h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
-            />
-            {tempSearch && (
-              <button
-                type="button"
-                onClick={() => setTempSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:dark:text-white hover:text-black"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            {/* Select All Button */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleToggleSelectAll}
-              className="rounded-xl text-xs h-8.5 px-3 gap-1.5 border dark:border-white/10 border-neutral-200 dark:text-neutral-300 text-neutral-700"
-            >
-              {isAllOnPageSelected ? (
-                <CheckSquare className="w-3.5 h-3.5 text-blue-500" />
-              ) : (
-                <Square className="w-3.5 h-3.5 text-neutral-400" />
-              )}
-              <span>{isAllOnPageSelected ? "Tümünü Bırak" : "Tümünü Seç"}</span>
-            </Button>
-
-            {/* Filter Popover */}
-            <Popover open={showFilters} onOpenChange={setShowFilters}>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl text-xs h-8.5 px-3 gap-1.5 border dark:border-white/10 border-neutral-200 dark:text-neutral-300 text-neutral-700"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Filtreler</span>
-                  {activeFilterCount > 0 && (
-                    <span className="h-4 px-1 text-[10px] rounded-full bg-blue-600 text-white font-bold flex items-center justify-center">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                  <ChevronDown className="w-3 h-3 text-neutral-400" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-3.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100 space-y-3 shadow-2xl"
-                align="end"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-xs dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="text-xs dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                    Sıfırla
-                  </button>
-                </div>
-
-                {/* Source Filter */}
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-semibold dark:text-neutral-300 text-neutral-700 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-blue-500" /> Kaynak
-                  </Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: "all", label: "Tümü" },
-                      { id: "club", label: "Kulüp" },
-                      { id: "community", label: "Topluluk" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setTempFilters((prev) => ({ ...prev, source: opt.id as any }))}
-                        className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all ${
-                          tempFilters.source === opt.id
-                            ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                            : "border-transparent dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Category Filter */}
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-semibold dark:text-neutral-300 text-neutral-700 flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-blue-500" /> Kategori
-                  </Label>
-                  <select
-                    value={tempFilters.category}
-                    onChange={(e) => setTempFilters((prev) => ({ ...prev, category: e.target.value }))}
-                    className="w-full h-8 px-2.5 rounded-xl text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-white text-neutral-900 focus:outline-none"
-                  >
-                    <option value="all">Tüm Kategoriler</option>
-                    {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Has Entries Filter */}
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-semibold dark:text-neutral-300 text-neutral-700 flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-blue-500" /> Bölüm Durumu
-                  </Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: "all", label: "Tümü" },
-                      { id: "yes", label: "Bölümlü" },
-                      { id: "no", label: "Bölümsüz" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setTempFilters((prev) => ({ ...prev, hasEntries: opt.id as any }))}
-                        className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all ${
-                          tempFilters.hasEntries === opt.id
-                            ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                            : "border-transparent dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-2 flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetFilters}
-                    className="flex-1 rounded-xl text-xs h-8"
-                  >
-                    Sıfırla
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={applyFilters}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 font-semibold shadow-sm"
-                  >
-                    Uygula
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        {/* Active Filter Pills */}
-        {activeFilterCount > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap pt-2 mt-2 border-t dark:border-white/5 border-black/5 text-[11px]">
-            <span className="text-neutral-400 font-medium">Aktif Filtreler:</span>
-            {filters.source !== "all" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-600/10 text-blue-500 border border-blue-500/20 font-semibold">
-                Kaynak: {filters.source === "club" ? "Kulüp" : "Topluluk"}
-                <button type="button" onClick={() => setFilters((prev) => ({ ...prev, source: "all" }))}>
-                  <X className="w-3 h-3 ml-0.5 hover:text-blue-700" />
-                </button>
-              </span>
-            )}
-            {filters.category !== "all" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-600/10 text-blue-500 border border-blue-500/20 font-semibold">
-                Kategori: {CATEGORY_LABELS[filters.category] || filters.category}
-                <button type="button" onClick={() => setFilters((prev) => ({ ...prev, category: "all" }))}>
-                  <X className="w-3 h-3 ml-0.5 hover:text-blue-700" />
-                </button>
-              </span>
-            )}
-            {filters.hasEntries !== "all" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-600/10 text-blue-500 border border-blue-500/20 font-semibold">
-                Durum: {filters.hasEntries === "yes" ? "Bölümlü" : "Bölümsüz"}
-                <button type="button" onClick={() => setFilters((prev) => ({ ...prev, hasEntries: "all" }))}>
-                  <X className="w-3 h-3 ml-0.5 hover:text-blue-700" />
-                </button>
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Unified List View (Transparent Background & No Border, Hover Effect) */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border dark:border-white/10 border-black/10 rounded-3xl overflow-hidden">
-        {filteredWorks.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className="w-14 h-14 dark:bg-white/5 bg-black/5 rounded-2xl flex items-center justify-center">
-              <AlertCircle className="w-7 h-7 text-neutral-400" />
-            </div>
-            <div className="text-center">
-              <p className="dark:text-neutral-200 text-neutral-800 text-sm font-semibold">
-                Eser bulunamadı
-              </p>
-              <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-0.5">
-                Filtrelerinizi değiştirerek tekrar deneyin.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <ScrollArea className="h-[650px] w-full">
-            <div className="p-3 space-y-2 min-w-[700px]">
-              {paginatedWorks.map((work) => {
-                const isSelected = selectedIds.includes(work.id);
-                const isExpanded = !!expandedWorks[work.id];
-
-                return (
-                  <div
-                    key={work.id}
-                    className={`flex flex-col gap-2 p-3 rounded-2xl transition-all ${
-                      isSelected
-                        ? "dark:bg-blue-500/15 bg-blue-100/70"
-                        : "bg-transparent dark:hover:bg-white/5 hover:bg-black/5"
-                    }`}
-                  >
-                    {/* Main Row */}
-                    <div className="flex items-center gap-3">
-                      {/* Checkbox */}
-                      <button
-                        type="button"
-                        onClick={() => handleSelectWork(work.id)}
-                        className={`flex-shrink-0 w-4.5 h-4.5 rounded-md border-2 flex items-center justify-center transition-all ${
-                          isSelected
-                            ? "bg-blue-600 border-blue-600 text-white"
-                            : "dark:border-neutral-600 border-neutral-300 hover:border-blue-500"
-                        }`}
-                      >
-                        {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                      </button>
-
-                      {/* Book Icon Box */}
-                      <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/10 bg-black/10 flex items-center justify-center border dark:border-white/10 border-black/10">
-                        <Book className="w-5 h-5 text-blue-500" />
-                      </div>
-
-                      {/* Work Details */}
-                      <div className="flex-1 min-w-0">
-                        {/* Top row */}
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold dark:text-white text-neutral-900 text-xs truncate max-w-[280px]">
-                            {work.title}
-                          </span>
-
-                          <span className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-semibold border ${CATEGORY_COLORS[work.category]}`}>
-                            {CATEGORY_LABELS[work.category] || work.category}
-                          </span>
-
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-semibold border ${
-                              work.source === "club"
-                                ? "dark:bg-violet-500/15 dark:text-violet-400 dark:border-violet-500/20 bg-violet-50 text-violet-700 border-violet-200"
-                                : "dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/20 bg-emerald-50 text-emerald-700 border-emerald-200"
-                            }`}
-                          >
-                            {work.source === "club" ? "Kulüp Eseri" : "Topluluk Eseri"}
-                          </span>
-
-                          {work.reviewedSubject && (
-                            <span className="inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 border dark:border-white/10 border-black/10 truncate max-w-[150px]">
-                              Konu: {work.reviewedSubject}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Meta info subrow */}
-                        <div className="flex items-center gap-3 mt-1 flex-wrap text-[11px] dark:text-neutral-400 text-neutral-500">
-                          {/* Author */}
-                          <div className="flex items-center gap-1.5 font-medium dark:text-neutral-300 text-neutral-700">
-                            {work.author.image ? (
-                              <img
-                                src={work.author.image}
-                                alt=""
-                                className="w-4 h-4 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-4 h-4 rounded-full bg-blue-600 flex items-center justify-center text-[9px] text-white font-bold">
-                                {(work.author.name || "U")[0].toUpperCase()}
-                              </div>
-                            )}
-                            <span className="truncate max-w-[120px]">{work.author.name || "İsimsiz"}</span>
-                          </div>
-
-                          {/* Source Name */}
-                          <span className="flex items-center gap-1 truncate max-w-[130px]">
-                            <Layers className="w-3 h-3 text-violet-500" />
-                            {work.source === "club" ? work.club.name : "Genel Topluluk"}
-                          </span>
-
-                          {/* Followers */}
-                          <span className="flex items-center gap-1">
-                            <Bookmark className="w-3 h-3 text-neutral-400" />
-                            {work._count?.followers || 0} takip
-                          </span>
-
-                          {/* Chapters */}
-                          <span className="flex items-center gap-1 font-semibold dark:text-neutral-200 text-neutral-800">
-                            <FileText className="w-3 h-3 text-blue-500" />
-                            {work.entries.length} bölüm
-                          </span>
-
-                          {/* Created date */}
-                          <span className="flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-neutral-400" />
-                            {formatDate(work.createdAt)}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Actions (Blue, White, Black, Red) */}
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="sm"
-                          onClick={() => toggleWorkExpand(work.id)}
-                          className="dark:bg-white bg-black dark:text-black text-white hover:opacity-90 active:scale-95 text-xs h-7.5 px-3 rounded-xl font-semibold shadow-xs flex items-center gap-1.5 transition-all"
-                        >
-                          <BookOpen className="w-3 h-3" />
-                          <span>Bölümler ({work.entries.length})</span>
-                          {isExpanded ? <ChevronUp className="w-3 h-3 ml-0.5" /> : <ChevronDown className="w-3 h-3 ml-0.5" />}
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => handleEditWorkClick(work, e)}
-                          className="dark:bg-white/10 bg-black/5 dark:border-white/10 border-neutral-200 dark:text-white text-neutral-800 hover:dark:bg-white/15 hover:bg-black/10 active:scale-95 text-xs h-7.5 px-3 rounded-xl font-medium flex items-center gap-1.5 transition-all"
-                        >
-                          <Edit className="w-3 h-3" /> Düzenle
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="default"
-                          size="sm"
-                          onClick={(e) => handleDeleteWorkClick(work, e)}
-                          className="dark:bg-red-500/15 bg-red-50 dark:text-red-400 text-red-700 hover:bg-red-600 hover:text-white active:scale-95 text-xs h-7.5 px-3 rounded-xl font-semibold transition-all flex items-center gap-1.5 shadow-none"
-                        >
-                          <Trash2 className="w-3 h-3" /> Sil
-                        </Button>
-                      </div>
-                    </div>
-
-                    {/* Accordion Entries Sublist */}
-                    {isExpanded && (
-                      <div className="mt-2 pt-2.5 border-t dark:border-white/5 border-black/5 pl-8 pr-1 space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] font-semibold dark:text-neutral-400 text-neutral-500 mb-1">
-                          <span>Bölümler & Girdiler ({work.entries.length})</span>
-                          {work.description && (
-                            <span className="text-[11px] italic text-neutral-400 line-clamp-1 max-w-md">
-                              "{work.description}"
-                            </span>
-                          )}
-                        </div>
-
-                        {work.entries.length > 0 ? (
-                          <div className="space-y-1">
-                            {work.entries.map((entry) => (
-                              <div
-                                key={entry.id}
-                                className="flex items-center justify-between gap-3 p-2 px-3 rounded-xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 text-xs"
-                              >
-                                <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 text-neutral-700 flex-shrink-0">
-                                    {entry.season !== null || entry.episode !== null ? (
-                                      <>
-                                        {entry.season !== null && `${entry.season}.S `}
-                                        {entry.episode !== null && `${entry.episode}.Bölüm`}
-                                      </>
-                                    ) : entry.pageNumber !== null ? (
-                                      `Sayfa ${entry.pageNumber}`
-                                    ) : (
-                                      "Girdi"
-                                    )}
-                                  </span>
-
-                                  <span className="font-semibold dark:text-white text-neutral-900 truncate">
-                                    {entry.title}
-                                  </span>
-
-                                  <span className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${STATUS_COLORS[entry.status]}`}>
-                                    {STATUS_LABELS[entry.status] || entry.status}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center gap-3 text-[11px] text-neutral-400 flex-shrink-0">
-                                  <span className="flex items-center gap-1">
-                                    <Eye className="w-3 h-3" /> {entry.views} okuma
-                                  </span>
-
-                                  <div className="flex items-center gap-1">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleViewEntryClick(entry, work)}
-                                      className="rounded-lg h-6 px-2 text-[11px] hover:bg-neutral-200 dark:hover:bg-white/10 gap-1 font-semibold"
-                                    >
-                                      <Eye className="w-3 h-3" /> Oku
-                                    </Button>
-
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleEditEntryClick(entry, work)}
-                                      className="rounded-lg h-6 px-2 text-[11px] text-blue-500 hover:bg-blue-500/10 gap-1 font-semibold"
-                                    >
-                                      <Edit className="w-3 h-3" /> Düzenle
-                                    </Button>
-
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleDeleteEntryClick(entry, work)}
-                                      className="rounded-lg h-6 px-2 text-[11px] text-red-500 hover:bg-red-500/10 gap-1 font-semibold"
-                                    >
-                                      <Trash2 className="w-3 h-3" /> Sil
-                                    </Button>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="text-center py-4 rounded-xl border border-dashed dark:border-white/10 border-neutral-300 text-neutral-400 text-xs">
-                            Bu esere ait henüz bölüm eklenmemiş.
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </ScrollArea>
-        )}
-
-        <AdminPagination
-          page={page}
-          setPage={setPage}
-          totalCount={filteredWorks.length}
-          itemsPerPage={ITEMS_PER_PAGE}
-          unitName="eser"
+      <div className="no-scrollbar -mx-4 mb-3 overflow-x-auto px-4">
+        <Segmented
+          layoutId="library-category"
+          value={filters.category}
+          onChange={(v) => setFilterNow("category", v)}
+          options={[{ value: "all", label: "Tümü" }, ...Object.entries(CATEGORY_LABELS).map(([k, l]) => ({ value: k, label: l }))]}
         />
       </div>
 
+      <Toolbar>
+        <SearchField value={tempSearch} onChange={setTempSearch} placeholder="Eser, bölüm, yazar veya kulüp ara…" />
+        <div className="flex flex-wrap gap-2">
+          <FilterMenu
+            label="Kaynak"
+            icon={Users}
+            value={filters.source}
+            defaultValue="all"
+            onChange={(v) => setFilterNow("source", v as FilterState["source"])}
+            options={[
+              { value: "all", label: "Tümü" },
+              { value: "club", label: "Kulüp kütüphaneleri" },
+              { value: "community", label: "Topluluk kütüphanesi" },
+            ]}
+          />
+          <FilterMenu
+            label="Bölümler"
+            icon={FileText}
+            value={filters.hasEntries}
+            defaultValue="all"
+            onChange={(v) => setFilterNow("hasEntries", v as FilterState["hasEntries"])}
+            options={[
+              { value: "all", label: "Tümü" },
+              { value: "yes", label: "Bölümü olanlar" },
+              { value: "no", label: "Bölümü olmayanlar" },
+            ]}
+          />
+          {filtersActive && (
+            <button
+              onClick={() => {
+                resetFilters();
+                resetSearch();
+                setTempSearch("");
+                resetPage();
+              }}
+              className={btn.ghost}
+            >
+              Sıfırla
+            </button>
+          )}
+        </div>
+      </Toolbar>
+
+      <ListPanel
+        header={
+          paginatedWorks.length > 0 && (
+            <>
+              <ListCheckbox checked={isAllOnPageSelected} onChange={handleToggleSelectAll} label="Bu sayfadakilerin tümünü seç" />
+              <span>{filteredWorks.length} sonuç</span>
+            </>
+          )
+        }
+        footer={<AdminPagination page={page} setPage={setPage} totalCount={filteredWorks.length} itemsPerPage={ITEMS_PER_PAGE} unitName="eser" />}
+      >
+        {paginatedWorks.length === 0 ? (
+          <EmptyState icon={BookOpen} title="Eser bulunamadı" text={filtersActive ? "Filtreleri değiştirerek tekrar deneyin." : "Kütüphanede henüz eser yok."} />
+        ) : (
+          paginatedWorks.map((work) => {
+            const open = !!expandedWorks[work.id];
+            return (
+              <div key={work.id} className="border-b border-black/[0.04] last:border-b-0 dark:border-white/[0.05]">
+                <ListRow
+                  selected={selectedIds.includes(work.id)}
+                  onSelect={() => handleSelectWork(work.id)}
+                  leading={
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-black/[0.05] text-neutral-500 dark:bg-white/[0.07]">
+                      <BookOpen className="size-[18px]" strokeWidth={1.8} />
+                    </span>
+                  }
+                  title={work.title}
+                  badges={
+                    <>
+                      <Pill>{CATEGORY_LABELS[work.category] ?? work.category}</Pill>
+                      {work.reviewedSubject && <Pill>{work.reviewedSubject}</Pill>}
+                    </>
+                  }
+                  meta={
+                    <>
+                      <span>{work.author?.name ?? work.author?.email ?? "—"}</span>
+                      <span className="flex items-center gap-1">
+                        {work.source === "club" ? <Users className="size-3" /> : <Layers className="size-3" />}
+                        {work.source === "club" ? work.club?.name : "Topluluk"}
+                      </span>
+                      <span className="flex items-center gap-1"><Bookmark className="size-3" /> {work._count?.followers || 0}</span>
+                      <span>{formatDate(work.createdAt)}</span>
+                    </>
+                  }
+                  actions={
+                    <>
+                      <button onClick={() => toggleWorkExpand(work.id)} className={btn.ghost} disabled={work.entries.length === 0}>
+                        <FileText className="size-3.5" /> {work.entries.length} bölüm
+                        <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+                      </button>
+                      <button onClick={(e) => handleEditWorkClick(work, e)} className={btn.icon} title="Düzenle"><Pencil className="size-4" /></button>
+                      <button onClick={(e) => handleDeleteWorkClick(work, e)} className={btn.icon} title="Sil"><Trash2 className="size-4" /></button>
+                    </>
+                  }
+                />
+                {open && work.entries.length > 0 && (
+                  <ul className="mx-4 mb-3 overflow-hidden rounded-2xl bg-black/[0.025] dark:bg-white/[0.03]">
+                    {work.entries.map((entry, i) => (
+                      <li key={entry.id} className={`flex items-center gap-3 px-4 py-2.5 ${i > 0 ? "border-t border-black/[0.05] dark:border-white/[0.06]" : ""}`}>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {entryLabel(entry) && <span className="text-[12px] font-medium text-neutral-500">{entryLabel(entry)}</span>}
+                            <span className="truncate text-[13.5px] font-medium">{entry.title}</span>
+                            <Pill tone={entry.status === "PUBLISHED" ? "good" : entry.status === "SCHEDULED" ? "accent" : "neutral"}>
+                              {STATUS_LABELS[entry.status] || entry.status}
+                            </Pill>
+                          </div>
+                          <div className="mt-0.5 flex gap-3 text-[12px] text-neutral-500">
+                            <span className="flex items-center gap-1"><Eye className="size-3" /> {entry.views}</span>
+                            <span>{formatDate(entry.createdAt)}</span>
+                            {entry.fileName && <span className="truncate">{entry.fileName}</span>}
+                          </div>
+                        </div>
+                        <button onClick={() => handleViewEntryClick(entry, work)} className={btn.icon} title="Oku"><Eye className="size-4" /></button>
+                        <button onClick={() => handleEditEntryClick(entry, work)} className={btn.icon} title="Düzenle"><Pencil className="size-4" /></button>
+                        <button onClick={() => handleDeleteEntryClick(entry, work)} className={btn.icon} title="Sil"><Trash2 className="size-4" /></button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })
+        )}
+      </ListPanel>
+
+      <BulkBar count={selectedCount} onClear={() => setSelectedIds([])}>
+        <button onClick={async () => {
+          if (await islandConfirm({ title: `${selectedCount} eser silinsin mi?`, description: "Seçilen eserler ve altındaki tüm bölümler kalıcı olarak silinecek.", confirmLabel: "Tümünü sil", destructive: true })) await handleBatchDelete();
+        }} disabled={isBatchDeleteLoading} className={`${bulkBtn} text-red-300`}>
+          <Trash2 className="size-4" /> Sil
+        </button>
+      </BulkBar>
+
       {/* EDIT WORK MODAL */}
       <Dialog open={editWorkOpen} onOpenChange={setEditWorkOpen}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-5 shadow-2xl">
+        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] p-5 shadow-2xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold dark:text-white flex items-center gap-2">
+            <DialogTitle className="text-base font-semibold dark:text-white flex items-center gap-2">
               <Edit className="w-4 h-4 text-blue-500" />
               Eseri Düzenle
             </DialogTitle>
@@ -1168,7 +774,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                 value={workForm.title}
                 onChange={(e) => setWorkForm((prev) => ({ ...prev, title: e.target.value }))}
                 required
-                className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
               />
             </div>
 
@@ -1195,7 +801,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                 placeholder="Örn: Nutuk, Sabahat..."
                 value={workForm.reviewedSubject}
                 onChange={(e) => setWorkForm((prev) => ({ ...prev, reviewedSubject: e.target.value }))}
-                className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
               />
             </div>
 
@@ -1206,7 +812,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                 value={workForm.description}
                 onChange={(e) => setWorkForm((prev) => ({ ...prev, description: e.target.value }))}
                 rows={3}
-                className="rounded-xl text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                className="rounded-xl text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
               />
             </div>
 
@@ -1222,7 +828,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
               <Button
                 type="submit"
                 disabled={isWorkEditLoading}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
+                className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
               >
                 {isWorkEditLoading ? "Kaydediliyor..." : "Kaydet"}
               </Button>
@@ -1231,70 +837,16 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
         </DialogContent>
       </Dialog>
 
-      {/* DELETE WORK CONFIRMATION MODAL */}
-      <Dialog open={deleteWorkOpen} onOpenChange={setDeleteWorkOpen}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              Eseri Silmek İstiyor Musunuz?
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              Bu işlem geri alınamaz. Eser ve bağlı olan tüm bölümler kalıcı olarak silinecektir.
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedWork && (
-            <div className="dark:bg-white/5 bg-black/5 p-3.5 rounded-2xl border dark:border-white/5 border-black/5 text-xs space-y-1.5 my-1">
-              <div>
-                <span className="font-semibold text-neutral-400">Eser Başlığı:</span>{" "}
-                <span className="font-bold dark:text-white text-neutral-900">{selectedWork.title}</span>
-              </div>
-              <div>
-                <span className="font-semibold text-neutral-400">Kaynak:</span>{" "}
-                <span className="font-medium dark:text-neutral-300 text-neutral-800">
-                  {selectedWork.source === "club" ? selectedWork.club.name : "Genel Topluluk"}
-                </span>
-              </div>
-              <div className="text-[11px] text-red-400 font-medium pt-1.5 border-t dark:border-white/5 border-black/5">
-                Bu işlemle birlikte <strong>{selectedWork.entries.length} adet bölüm</strong> kalıcı olarak silinecektir.
-              </div>
-            </div>
-          )}
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl flex-1 text-xs"
-              onClick={() => setDeleteWorkOpen(false)}
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isWorkDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1 text-xs font-semibold shadow-sm"
-              onClick={handleWorkDeleteConfirm}
-            >
-              {isWorkDeleteLoading ? "Siliniyor..." : "Evet, Eseri Sil"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* VIEW ENTRY MODAL */}
       <Dialog open={viewEntryOpen} onOpenChange={setViewEntryOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-5 shadow-2xl flex flex-col gap-0 overflow-hidden">
+        <DialogContent className="max-w-2xl max-h-[85vh] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] p-5 shadow-2xl flex flex-col gap-0 overflow-hidden">
           {selectedEntry && (
             <>
               <DialogHeader className="p-0 pb-3 border-b dark:border-white/10 border-neutral-200">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <DialogTitle className="text-base font-bold dark:text-white text-neutral-900">
+                      <DialogTitle className="text-base font-semibold dark:text-white text-neutral-900">
                         {selectedEntry.title}
                       </DialogTitle>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${STATUS_COLORS[selectedEntry.status]}`}>
@@ -1312,10 +864,10 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
 
               <div className="flex-1 overflow-y-auto py-3 space-y-3 pr-1 text-xs">
                 {/* Meta Bar */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                   <div>
                     <span className="text-neutral-400 text-[10px] uppercase font-semibold block">Sıra / Bölüm</span>
-                    <span className="font-bold dark:text-white text-neutral-900">
+                    <span className="font-semibold dark:text-white text-neutral-900">
                       {selectedEntry.season !== null || selectedEntry.episode !== null ? (
                         `${selectedEntry.season || 0}. Sezon ${selectedEntry.episode || 0}. Bölüm`
                       ) : selectedEntry.pageNumber !== null ? (
@@ -1331,13 +883,13 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                   </div>
                   <div>
                     <span className="text-neutral-400 text-[10px] uppercase font-semibold block">Görüntülenme</span>
-                    <span className="font-bold text-blue-500">{selectedEntry.views}</span>
+                    <span className="font-semibold text-blue-500">{selectedEntry.views}</span>
                   </div>
                 </div>
 
                 {/* Description */}
                 {selectedEntry.description && (
-                  <div className="p-3 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5">
+                  <div className="p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                     <span className="text-neutral-400 font-semibold block mb-0.5">Özet / Not</span>
                     <p className="dark:text-neutral-300 text-neutral-700 italic leading-relaxed">
                       {selectedEntry.description}
@@ -1348,7 +900,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                 {/* Content */}
                 <div className="space-y-1">
                   <span className="text-neutral-400 font-semibold block">İçerik Metni</span>
-                  <div className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 font-normal leading-relaxed dark:text-neutral-200 text-neutral-800 whitespace-pre-wrap max-h-80 overflow-y-auto border dark:border-white/5 border-black/5">
+                  <div className="p-4 rounded-2xl dark:bg-white/[0.04] bg-black/[0.03] font-normal leading-relaxed dark:text-neutral-200 text-neutral-800 whitespace-pre-wrap max-h-80 overflow-y-auto border dark:border-white/5 border-black/5">
                     {selectedEntry.content}
                   </div>
                 </div>
@@ -1367,7 +919,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                       href={selectedEntry.fileUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs font-bold text-blue-500 hover:underline flex items-center gap-1"
+                      className="text-xs font-semibold text-blue-500 hover:underline flex items-center gap-1"
                     >
                       İndir / Görüntüle
                     </a>
@@ -1408,9 +960,9 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
 
       {/* EDIT ENTRY MODAL */}
       <Dialog open={editEntryOpen} onOpenChange={setEditEntryOpen}>
-        <DialogContent className="max-w-xl dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-5 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <DialogContent className="max-w-xl dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] p-5 shadow-2xl overflow-y-auto max-h-[90vh]">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold dark:text-white flex items-center gap-2">
+            <DialogTitle className="text-base font-semibold dark:text-white flex items-center gap-2">
               <Edit className="w-4 h-4 text-blue-500" />
               Bölümü Düzenle
             </DialogTitle>
@@ -1427,7 +979,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                 value={entryForm.title}
                 onChange={(e) => setEntryForm((prev) => ({ ...prev, title: e.target.value }))}
                 required
-                className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
               />
             </div>
 
@@ -1440,7 +992,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                   placeholder="Opsiyonel"
                   value={entryForm.season}
                   onChange={(e) => setEntryForm((prev) => ({ ...prev, season: e.target.value }))}
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
 
@@ -1452,7 +1004,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                   placeholder="Opsiyonel"
                   value={entryForm.episode}
                   onChange={(e) => setEntryForm((prev) => ({ ...prev, episode: e.target.value }))}
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
 
@@ -1464,7 +1016,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                   placeholder="Opsiyonel"
                   value={entryForm.pageNumber}
                   onChange={(e) => setEntryForm((prev) => ({ ...prev, pageNumber: e.target.value }))}
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
             </div>
@@ -1493,7 +1045,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                   placeholder="Girdi hakkında kısa not"
                   value={entryForm.description}
                   onChange={(e) => setEntryForm((prev) => ({ ...prev, description: e.target.value }))}
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
             </div>
@@ -1506,7 +1058,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
                 onChange={(e) => setEntryForm((prev) => ({ ...prev, content: e.target.value }))}
                 required
                 rows={6}
-                className="rounded-xl text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white leading-relaxed"
+                className="rounded-xl text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white leading-relaxed"
               />
             </div>
 
@@ -1522,7 +1074,7 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
               <Button
                 type="submit"
                 disabled={isEntryEditLoading}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
+                className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
               >
                 {isEntryEditLoading ? "Kaydediliyor..." : "Kaydet"}
               </Button>
@@ -1531,92 +1083,6 @@ export default function LibraryListClient({ initialWorks }: { initialWorks: Admi
         </DialogContent>
       </Dialog>
 
-      {/* DELETE ENTRY CONFIRMATION MODAL */}
-      <Dialog open={deleteEntryOpen} onOpenChange={setDeleteEntryOpen}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              Bölümü Silmek İstiyor Musunuz?
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              Bu bölüm kalıcı olarak kütüphaneden kaldırılacaktır.
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedEntry && (
-            <div className="dark:bg-white/5 bg-black/5 p-3.5 rounded-2xl border dark:border-white/5 border-black/5 text-xs space-y-1.5 my-1">
-              <div>
-                <span className="font-semibold text-neutral-400">Bölüm:</span>{" "}
-                <span className="font-bold dark:text-white text-neutral-900">{selectedEntry.title}</span>
-              </div>
-              {selectedWork && (
-                <div>
-                  <span className="font-semibold text-neutral-400">Ait Olduğu Eser:</span>{" "}
-                  <span className="font-medium dark:text-neutral-300 text-neutral-800">{selectedWork.title}</span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl flex-1 text-xs"
-              onClick={() => setDeleteEntryOpen(false)}
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isEntryDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1 text-xs font-semibold shadow-sm"
-              onClick={handleEntryDeleteConfirm}
-            >
-              {isEntryDeleteLoading ? "Siliniyor..." : "Evet, Bölümü Sil"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* BULK DELETE WORKS CONFIRMATION MODAL */}
-      <Dialog open={showBatchDeleteDialog} onOpenChange={setShowBatchDeleteDialog}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              Seçilen {selectedCount} Eseri Sil
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              Seçtiğiniz {selectedCount} adet eser ve altındaki tüm bölümler kalıcı olarak silinecektir.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl flex-1 text-xs"
-              onClick={() => setShowBatchDeleteDialog(false)}
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isBatchDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1 text-xs font-semibold shadow-sm"
-              onClick={handleBatchDelete}
-            >
-              {isBatchDeleteLoading ? "Siliniyor..." : `Tümünü Sil (${selectedCount})`}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

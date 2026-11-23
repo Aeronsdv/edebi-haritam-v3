@@ -1,10 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { motion, AnimatePresence } from "framer-motion";
 import { getLevelInfo } from "@/lib/level";
 import { PenTool, Star, Target, Zap } from "lucide-react";
 
@@ -69,178 +67,94 @@ export function UserStatsCard({ stats, themeColor }: UserStatsCardProps) {
   }, [eggBubble]);
 
   return (
-    <>
-      <Card 
-        className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 overflow-visible"
-        style={themeColor ? {
-          backgroundColor: hexToRgba(themeColor, 0.1),
-          borderColor: hexToRgba(themeColor, 0.2),
-        } : undefined}
-      >
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center justify-between text-base font-semibold">
-            <span>İstatistikler</span>
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <button
-                    type="button"
-                    onClick={handleEggClick}
-                    className="flex items-center justify-center rounded-full  text-sm font-bold text-white transition  focus:outline-none focus:ring-none focus:ring-offset-none focus:ring-offset-background"
-                    style={{ animation: shake ? "egg-shake 0.45s ease-in-out" : undefined }}
-                    aria-label="Sürpriz buton"
-                  >
-                    <span className="inline-flex items-center gap-2 rounded-full dark:bg-white/5 bg-black/5 pr-2 pl-1 py-1 text-xs font-medium dark:text-neutral-400 text-neutral-500">
-                      <Target className="h-4 w-4" />
-                      Seviye {displayLevel}
-                    </span>
-                </button>
+    <div
+      className="rounded-[24px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03]"
+      // Kullanıcının profilinde seçtiği kart rengi (serbest renk)
+      style={themeColor ? { backgroundColor: hexToRgba(themeColor, 0.1), borderColor: hexToRgba(themeColor, 0.2) } : undefined}
+    >
+      {/* Seviye halkası */}
+      <div className="flex items-center gap-4">
+        <div className="relative">
+          <motion.button
+            type="button"
+            onClick={handleEggClick}
+            animate={shake ? { x: [0, -3, 3, -3, 3, -2, 0] } : { x: 0 }}
+            transition={{ duration: 0.45 }}
+            aria-label="Seviye"
+            className="relative size-20 shrink-0"
+          >
+            <svg viewBox="0 0 80 80" className="size-full -rotate-90">
+              <circle cx="40" cy="40" r="34" fill="none" strokeWidth="7" className="stroke-black/[0.07] dark:stroke-white/[0.1]" />
+              <motion.circle
+                cx="40"
+                cy="40"
+                r="34"
+                fill="none"
+                strokeWidth="7"
+                strokeLinecap="round"
+                className="stroke-blue-600 dark:stroke-blue-400"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: progressPercent / 100 }}
+                transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+              />
+            </svg>
+            <span className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-[24px] font-semibold leading-none tabular-nums">{displayLevel}</span>
+              <span className="text-[10.5px] text-neutral-500">seviye</span>
+            </span>
+          </motion.button>
+          <AnimatePresence>
+            {eggBubbleVisible && eggBubble && (
+              <motion.span
+                initial={{ opacity: 0, y: 4, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute -top-9 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-neutral-900 px-3 py-1 text-[12px] font-medium text-white dark:bg-white dark:text-neutral-900"
+              >
+                {eggBubble}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[22px] font-semibold tabular-nums tracking-[-0.02em]">
+            {totalXp.toLocaleString('tr-TR')} <span className="text-[14px] font-medium text-neutral-500">XP</span>
+          </p>
+          <p className="text-[13px] text-neutral-500">Sonraki seviyeye {Math.max(0, nextLevelTotalXp - totalXp).toLocaleString('tr-TR')} XP</p>
+        </div>
+      </div>
 
-                  {eggBubbleVisible && eggBubble && (
-                    <div className="absolute -top-9 left-1/2 flex -translate-x-1/2 flex-col items-center z-50">
-                      <div className="whitespace-nowrap rounded-lg bg-blue-500 px-3 py-1 text-[11px] font-semibold text-white shadow-sm">
-                        {eggBubble}
-                      </div>
-                      <div className="-mt-1 h-2 w-2 rotate-45 bg-blue-500" />
-                    </div>
-                  )}
-              </div>
-              
-            </div>
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          {/* Progress */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm dark:text-neutral-400 text-neutral-500">
-              <span>Toplam XP</span>
-              <span className="font-medium text-foreground">
-                {totalXp} / {nextLevelTotalXp}
-              </span>
-            </div>
-            <Progress value={progressPercent} className="h-2" />
+      {/* İstatistikler */}
+      <dl className="mt-5 divide-y divide-black/[0.05] text-[14px] dark:divide-white/[0.06]">
+        {[
+          { icon: Star, label: 'Başarım puanı', value: formatDisplayValue(stats.achievementScore) },
+          { icon: Zap, label: 'Giriş serisi', value: `${stats.loginStreak} gün` },
+          { icon: Target, label: 'İncelenen sanatçı · eser', value: `${formatDisplayValue(stats.viewedArtists)} · ${formatDisplayValue(stats.viewedBooks)}` },
+          { icon: Target, label: 'Keşfedilen rota · koleksiyon', value: `${formatDisplayValue(stats.viewedRoutes)} · ${formatDisplayValue(stats.viewedCollections)}` },
+          { icon: PenTool, label: 'Oluşturulan rota · koleksiyon', value: `${formatDisplayValue(stats.createdRoutes || 0)} · ${formatDisplayValue(stats.createdCollections || 0)}` },
+        ].map((r) => (
+          <div key={r.label} className="flex items-center justify-between gap-3 py-2.5">
+            <dt className="flex items-center gap-2 text-neutral-500">
+              <r.icon className="size-4" /> {r.label}
+            </dt>
+            <dd className="font-semibold tabular-nums">{r.value}</dd>
           </div>
-
-          {/* Compact stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
-            <StatItem
-              icon={<Star className="h-4 w-4" />}
-              label="Başarım"
-              value={formatDisplayValue(stats.achievementScore)}
-            />
-            <StatItem icon={<Zap className="h-4 w-4" />} label="Giriş serisi" value={`${stats.loginStreak} gün`} />
-            <DetailStat
-              className="sm:col-span-2"
-              icon={<Target className="h-4 w-4" />}
-              label="İncelemeler"
-              items={[
-                { label: "Sanatçı", value: formatDisplayValue(stats.viewedArtists) },
-                { label: "Eser", value: formatDisplayValue(stats.viewedBooks) },
-              ]}
-            />
-            <DetailStat
-              className="sm:col-span-2"
-              icon={<Target className="h-4 w-4" />}
-              label="Keşifler"
-              items={[
-                { label: "Rota", value: formatDisplayValue(stats.viewedRoutes) },
-                { label: "Koleksiyon", value: formatDisplayValue(stats.viewedCollections) },
-              ]}
-            />
-            <DetailStat
-              className="sm:col-span-2"
-              icon={<PenTool className="h-4 w-4" />}
-              label="Oluşturulanlar"
-              items={[
-                { label: "Rota", value: formatDisplayValue(stats.createdRoutes || 0) },
-                { label: "Koleksiyon", value: formatDisplayValue(stats.createdCollections || 0) },
-              ]}
-            />
-          </div>
-        </CardContent>
-      </Card>
-      <style jsx>{`
-        @keyframes egg-shake {
-          0%, 100% { transform: translateX(0); }
-          15% { transform: translateX(-3px); }
-          30% { transform: translateX(3px); }
-          45% { transform: translateX(-3px); }
-          60% { transform: translateX(3px); }
-          75% { transform: translateX(-3px); }
-          90% { transform: translateX(2px); }
-        }
-      `}</style>
-    </>
+        ))}
+      </dl>
+    </div>
   );
 }
-
-type StatItemProps = {
-  icon: ReactNode;
-  label: string;
-  value: string | number;
-  className?: string;
-};
-
-type DetailStatProps = {
-  icon: ReactNode;
-  label: string;
-  items: { label: string; value: string | number }[];
-  className?: string;
-};
 
 const formatCompactNumber = (value: number) => {
   if (value >= 1_000_000) {
     const v = value / 1_000_000;
-    const formatted = Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1);
-    return `${formatted}m`;
+    return `${Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)}m`;
   }
   if (value >= 1_000) {
     const v = value / 1_000;
-    const formatted = Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1);
-    return `${formatted}k`;
+    return `${Number.isInteger(v) ? v.toFixed(0) : v.toFixed(1)}k`;
   }
   return value.toString();
 };
 
-const formatDisplayValue = (value: string | number) =>
-  typeof value === "number" ? formatCompactNumber(value) : value;
-
-function StatItem({ icon, label, value, className }: StatItemProps) {
-  return (
-    <div
-      className={`flex items-start gap-3 rounded-xl dark:bg-white/5 bg-black/5 px-3 py-2 shadow-xs ${
-        className || ""
-      }`}
-    >
-      <span className="mt-0.5 dark:text-neutral-400 text-neutral-500">{icon}</span>
-      <div className="flex flex-col leading-tight">
-        <span className="text-xs font-medium dark:text-neutral-400 text-neutral-500">{label}</span>
-        <span className="text-sm font-semibold text-foreground">{formatDisplayValue(value)}</span>
-      </div>
-    </div>
-  );
-}
-
-function DetailStat({ icon, label, items, className }: DetailStatProps) {
-  return (
-    <div
-      className={`rounded-xl dark:bg-white/5 bg-black/5 px-3 py-2 shadow-xs ${className || ""}`}
-    >
-      <div className="flex items-start gap-2 dark:text-neutral-400 text-neutral-500">
-        <span className="mt-0.5">{icon}</span>
-        <span className="text-xs font-medium">{label}</span>
-      </div>
-      <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className="flex flex-col  px-2 py-1"
-          >
-            <span className="dark:text-neutral-400 text-neutral-500">{item.label}</span>
-                <span className="text-sm font-semibold text-foreground">{formatDisplayValue(item.value)}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+const formatDisplayValue = (value: string | number) => (typeof value === 'number' ? formatCompactNumber(value) : value);

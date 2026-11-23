@@ -432,3 +432,85 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Yorum yüklenirken hata oluştu." }, { status: 500 });
   }
 }
+
+// DELETE /api/community/comments/[id] - Kullanıcı kendi yanıtını siler (admin her yanıtı silebilir).
+// Yanıtın altındaki tüm yanıtlar ve bunlara bağlı beğeni/kaydetme/repost/anket kayıtları da silinir.
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getServerSession(authOptions);
+    const userId = session?.user?.id;
+    if (!userId) {
+      return NextResponse.json({ error: "Giriş yapmalısınız." }, { status: 401 });
+    }
+
+    const { id } = await params;
+    const db = prisma as any;
+
+    const comment = await db.communityPostComment.findUnique({
+      where: { id },
+      select: { id: true, authorId: true },
+    });
+    if (!comment) {
+      return NextResponse.json({ error: "Yanıt bulunamadı." }, { status: 404 });
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true } });
+    if (comment.authorId !== userId && !user?.isAdmin) {
+      return NextResponse.json({ error: "Bu yanıtı silme yetkiniz yok." }, { status: 403 });
+    }
+
+    // Tüm alt yanıt ağacını topla
+    const allIds: string[] = [id];
+    let frontier: string[] = [id];
+    while (frontier.length > 0) {
+      const children = await db.communityPostComment.findMany({
+        where: { parentId: { in: frontier } },
+        select: { id: true },
+      });
+      frontier = children.map((c: { id: string }) => c.id);
+      allIds.push(...frontier);
+    }
+
+    await prisma.$transaction(async (tx: any) => {
+      await tx.communityPostCommentLike.deleteMany({ where: { commentId: { in: allIds } } });
+      await tx.communityPostCommentBookmark.deleteMany({ where: { commentId: { in: allIds } } });
+      await tx.communityPostCommentRepost.deleteMany({ where: { commentId: { in: allIds } } });
+
+      const polls = await tx.communityPostCommentPoll.findMany({
+        where: { commentId: { in: allIds } },
+        select: { id: true },
+      });
+      const pollIds = polls.map((p: { id: string }) => p.id);
+      if (pollIds.length > 0) {
+        const options = await tx.communityPostCommentPollOption.findMany({
+          where: { pollId: { in: pollIds } },
+          select: { id: true },
+        });
+        const optionIds = options.map((o: { id: string }) => o.id);
+        if (optionIds.length > 0) {
+          await tx.communityPostCommentPollVote.deleteMany({ where: { optionId: { in: optionIds } } });
+          await tx.communityPostCommentPollOption.deleteMany({ where: { pollId: { in: pollIds } } });
+        }
+        await tx.communityPostCommentPoll.deleteMany({ where: { commentId: { in: allIds } } });
+      }
+
+      // En alttan yukarı doğru sil (ebeveyn ilişkisi nedeniyle ters sırada)
+      for (const cid of [...allIds].reverse()) {
+        await tx.communityPostComment.delete({ where: { id: cid } });
+      }
+    });
+
+    // Günlük görev sayacını geri al (yalnızca yanıtın sahibi için)
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      await decrementDailyTask(comment.authorId, "COMMENT");
+    } catch (taskErr) {
+      console.error("Daily task decrement error for COMMENT:", taskErr);
+    }
+
+    return NextResponse.json({ success: true, deletedCount: allIds.length });
+  } catch (error) {
+    console.error("Community comment DELETE error:", error);
+    return NextResponse.json({ error: "Yanıt silinirken bir hata oluştu." }, { status: 500 });
+  }
+}

@@ -6,14 +6,16 @@ import LoadingBar from "@/components/LoadingBar";
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 
-import { Montserrat } from "next/font/google";
+import { Inter, Fraunces } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import BackSpark from "@/components/backSpark";
 import { Toaster } from "@/components/ui/toaster";
+import WrappedAnnouncer from "@/components/reading/WrappedAnnouncer";
 
-const font = Montserrat({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter", display: "swap" });
+const serif = Fraunces({ subsets: ["latin", "latin-ext"], variable: "--font-serif-display", display: "swap", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   title: {
@@ -94,6 +96,8 @@ import PostHogPageView from "@/components/analytics/PostHogPageView";
 import AdBlockDetector from "@/components/AdBlockDetector";
 import CookieConsent from "@/components/CookieConsent";
 import { DirectMessageWidget } from "@/components/dm/DirectMessageWidget";
+import CommandPalette from "@/components/CommandPalette";
+import ScrollToTop from "@/components/ScrollToTop";
 
 export default async function RootLayout({
   children,
@@ -104,14 +108,14 @@ export default async function RootLayout({
 
   return (
     <html lang="tr" suppressHydrationWarning>
-      <body className={font.className}>
+      <body className={`${inter.variable} ${serif.variable} font-sans antialiased`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          <SessionProviderWrapper>
+          <SessionProviderWrapper session={session}>
             <PostHogProvider>
               <Suspense fallback={null}>
                 <PostHogPageView />
@@ -120,14 +124,17 @@ export default async function RootLayout({
               <AnalyticsTracker />
               <AdBlockDetector />
               <CookieConsent />
-              <div className="relative min-h-screen flex flex-col dark:bg-linear-[120deg,#06070c,#090a0f] bg-white">
+              <div className="relative min-h-screen flex flex-col bg-background">
                 <BackSpark />
                 <Navbar session={session} />
-                <main className="flex-1">{children}</main>
+                <main className="relative flex-1 pt-4 lg:pt-8">{children}</main>
                 <Footer />
               </div>
               <Toaster />
+              <WrappedAnnouncer />
               <DirectMessageWidget />
+              <CommandPalette />
+              <ScrollToTop />
             </PostHogProvider>
           </SessionProviderWrapper>
         </ThemeProvider>

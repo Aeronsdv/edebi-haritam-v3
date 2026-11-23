@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 
 import { AI_MODELS } from '@/lib/ai-config';
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 export interface LibraryFeedbackResponse {
   rating: number;
@@ -17,6 +18,9 @@ export interface LibraryFeedbackResponse {
 }
 
 export async function POST(request: NextRequest) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const body = await request.json();
     const { title, content, category } = body;

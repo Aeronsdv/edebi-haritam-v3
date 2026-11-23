@@ -1,14 +1,10 @@
 import {NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getAllMarkers } from '@/lib/public-data';
 
 // Tüm işaretçileri getir
 export async function GET() {
   try {
-    const markers = await prisma.marker.findMany({
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    const markers = await getAllMarkers();
     
     return NextResponse.json(markers);
   } catch (error) {

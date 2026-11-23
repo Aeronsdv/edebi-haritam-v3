@@ -1,654 +1,530 @@
 "use client"
 
-import * as React from "react"
-import { PencilLine, Brain, ChevronRight, Languages, Volume1, Book, Eye, Group, MapPin } from "lucide-react";
+import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import hero from "@/public/hero.svg";
-import { motion } from 'framer-motion';
-import ai from "@/public/ai.gif"
-import dynamic from 'next/dynamic';
-import { SizinIcinSection } from '@/components/SizinIcinSection';
+import dynamic from "next/dynamic";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  Search,
+  Map,
+  Feather,
+  BookOpen,
+  Library,
+  Sparkles,
+  GitCompareArrows,
+  Bot,
+  MessagesSquare,
+  Brain,
+  Languages,
+  AudioLines,
+  Eye,
+  Home as HomeIcon,
+  PenLine,
+  GraduationCap,
+  ChevronRight,
+  Plus,
+  Route,
+  Trophy,
+} from "lucide-react";
+import { SizinIcinSection } from "@/components/SizinIcinSection";
+import { openCommandPalette } from "@/components/CommandPalette";
+import { Reveal, Stagger, StaggerItem, CountUp } from "@/components/ui/motion";
+import { cn } from "@/lib/utils";
 
-// Harita bileşenini dinamik olarak yükle (SSR hatalarını önlemek için)
-const ClientMap = dynamic(
-  () => import('@/app/(araştırmaya başla)/harita/ClientMap'),
+const ClientMap = dynamic(() => import("@/app/(araştırmaya başla)/harita/ClientMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[480px] items-center justify-center rounded-[28px] bg-neutral-100 text-sm text-neutral-500 dark:bg-white/[0.04]">
+      <Map className="mr-2 size-4 animate-pulse" /> Harita yükleniyor…
+    </div>
+  ),
+});
+
+const StaticPreviewMap = dynamic(() => import("@/components/maps/StaticPreviewMap"), {
+  ssr: false,
+  loading: () => <div className="absolute inset-0 animate-pulse bg-neutral-200 dark:bg-white/[0.04]" />,
+});
+
+const ease = [0.16, 1, 0.3, 1] as const;
+
+const stats = [
+  { value: 250, suffix: "+", label: "Edebi lokasyon" },
+  { value: 260, suffix: "+", label: "Eser" },
+  { value: 45, suffix: "", label: "Sanatçı profili" },
+  { value: 24, suffix: "", label: "Hazır rota" },
+];
+
+const artists = [
   {
-    ssr: false,
-    loading: () => <div className="flex items-center justify-center h-96 bg-white/5 rounded-3xl">Harita yükleniyor...</div>
-  }
-);
+    href: "/sanatci/ahmet_hamdi_tanpinar",
+    name: "Ahmet Hamdi Tanpınar",
+    role: "Şair, romancı, deneme yazarı",
+    image: "https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg",
+    books: 4,
+    views: 630,
+  },
+  {
+    href: "/sanatci/ahmet_umit",
+    name: "Ahmet Ümit",
+    role: "Romancı, şair",
+    image: "https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg",
+    books: 5,
+    views: 952,
+  },
+  {
+    href: "/sanatci/adil_erdem_bayazit",
+    name: "Adil Erdem Bayazıt",
+    role: "Şair, yazar",
+    image: "https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg",
+    books: 3,
+    views: 322,
+  },
+];
+
+const books = [
+  { title: "Huzur", author: "Ahmet Hamdi Tanpınar", image: "https://m.media-amazon.com/images/I/41a7TndHDuL._UF894,1000_QL80_.jpg" },
+  { title: "Sokağın Zulası", author: "Ahmet Ümit", image: "https://static.nadirkitap.com/fotograf/1326448/21/Kitap_2021020108543013264487.jpg" },
+  { title: "Sebeb Ey", author: "Adil Erdem Bayazıt", image: "https://1k-cdn.com/resimler/kitaplar/302707_85e2e_1565366986.jpg" },
+];
 
 export default function Home() {
-
   return (
-    <>
-      <div className="pb-24">
-        <section id="hero" className="flex mx-auto items-center justify-center max-w-[98.6rem] min-h-[40vh] pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <div className="w-full flex flex-col 2xl:flex-row justify-between items-center gap-24 max-lg:gap-0">
-            <div className="w-max">
-              <motion.div
-                initial={{ opacity: 0, y: -25 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 1.5, delay: 1.4 }}
-              >
-                <span className="flex text-center items-center gap-3 mb-8 text-neutral-300 max-2xl:justify-center max-2xl:w-full max-2xl:mb-6">
-                  <h5 className="bg-blue-600 text-sm font-medium text-white px-3 py-1.5 rounded-full">Neler Yeni</h5>
-                  <p className="text-sm dark:text-neutral-300 text-neutral-500">Yeni V3 şimdi yayında!</p>
-                </span>
-                <h1 className="2xl:text-6xl max-2xl:text-5xl max-md:text-4xl max-sm:text-2xl max-2xl:text-center mb-4 font-bold dark:text-white text-neutral-900 text-start">
-                  İstanbul Edebiyatçılar Haritası
-                </h1>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 25 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 1.5, delay: 1.4 }}
-              >
-                <p className="text-start text-lg max-md:text-base max-sm:text-sm dark:text-neutral-300 text-neutral-500 max-2xl:max-w-[50rem] max-md:max-w-[40rem] max-sm:max-w-[25rem] max-2xl:text-center">
-                  İstanbul&apos;un büyülü dokusundan ilham alarak literatüre imza atmış sanatçılarımızın bulunduğu en keyifli ortam Edebi Haritam.
-                </p>
-                <div className="w-full text-center hidden max-2xl:block mt-6">
-                  <Link href="#artist" className="dark:bg-white/5 bg-black/5 px-5 py-3 font-medium rounded-3xl">Araştırmaya Başla</Link>
-                  <Link href="/edebi-asistan" className="dark:bg-white bg-neutral-900 dark:text-neutral-900 text-white px-5 py-3 pl-0 hover:pl-4 ease-in-out font-medium rounded-3xl ml-4 ai transition-all dark:hover:bg-white/25 hover:bg-transparent group hover:text-neutral-900">
-                    <Image src={ai} alt="AI Icon" width={26} height={26} unoptimized className="inline-block mr-0 group-hover:mr-2 opacity-0 group-hover:opacity-100 transition-all ease-in-out" />
-                    Yapay Zeka
-                  </Link>
-                </div>
-              </motion.div>
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 25 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 1.5, delay: 1.4 }}
-            >
-              <div className="flex">
-                <Image src={hero} alt="hero" className="relative hidden 2xl:block hero h-[10%] w-min" />
-              </div>
-            </motion.div>
-
-          </div>
-        </section>
-
-        <section id="artist" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <motion.div
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, delay: 1.8 }}
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-blue-600">
-                <PencilLine color="white" size={25} />
-              </div>
-              <h1 className="text-3xl dark:text-white text-neutral-900 font-semibold">Sanatçılar</h1>
-            </div>
-          </motion.div>
-
-
-          <div className="grid grid-cols-3 gap-6 w-full max-lg:grid-cols-2 max-md:grid-cols-1">
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.5, delay: 1.8 }}
-            >
-              <Link href="/sanatci/adil_erdem_bayazit" className="w-full">
-                <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                  <div className="relative h-48 w-full">
-                    <Image
-                      src="https://diyanethabercomtr.teimg.com/crop/1280x720/diyanethaber-com-tr/uploads/2023/07/erdembayazityazisiz.jpg"
-                      alt="Adil Erdem Bayazıt"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="p-4 mt-2">
-                    <h2 className="text-xl font-semibold mb-2">Adil Erdem Bayazıt</h2>
-                    <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify">
-                      Adil Erdem Bayazıt, 1939 yılında dünyaya geldi. İlk ve orta öğrenimini...
-                    </p>
-
-                    <div className='flex justify-between items-center'>
-                      <p className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
-                        <Book size={16} />
-                        3
-                      </p>
-                      <div className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
-                        <Eye size={16} />
-                        322
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.5, delay: 2 }}
-            >
-              <Link href="/sanatci/ahmet_umit" className="w-full">
-                <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                  <div className="relative h-48 w-full">
-                    <Image
-                      src="https://alternatifgazetesicom.teimg.com/crop/1280x720/alternatifgazetesi-com/uploads/2023/09/ahmet-umit-kapak-758x429.jpg"
-                      alt="Ahmet Ümit"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="p-4 mt-2">
-                    <h2 className="text-xl font-semibold mb-2">Ahmet Ümit</h2>
-                    <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify">
-                      Ahmet Ümit Türk şair ve yazar. 30 Eylül 1960&apos;ta Gaziantep&apos;te doğdu...
-                    </p>
-
-                    <div className='flex justify-between items-center'>
-                      <p className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
-                        <Book size={16} />
-                        5
-                      </p>
-                      <div className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
-                        <Eye size={16} />
-                        952
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.5, delay: 2.2 }}
-            >
-              <Link href="/sanatci/ahmet_hamdi_tanpinar" className="w-full">
-                <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                  <div className="relative h-48 w-full">
-                    <Image
-                      src="https://habervakticom.teimg.com/crop/1280x720/habervakti-com/uploads/2022/01/ahmet-hamdi-tanpinar.jpg"
-                      alt="Ahmet Hamdi Tanpınar"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="p-4 mt-2">
-                    <h2 className="text-xl font-semibold mb-2">Ahmet Hamdi T.</h2>
-                    <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-base line-clamp-3 text-justify">
-                      Ahmet Hamdi Tanpınar, Türk şair, romancı, deneme yazarı...
-                    </p>
-
-                    <div className='flex justify-between items-center'>
-                      <p className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
-                        <Book size={16} />
-                        4
-                      </p>
-                      <div className="flex items-center gap-1 text-sm dark:text-neutral-400 text-neutral-500">
-                        <Eye size={16} />
-                        630
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </motion.div>
-
-          </div>
-
-          <div className="flex flex-wrap justify-center gap-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 1.5, delay: 2 }}
-            >
-              <div className="flex flex-wrap justify-center gap-6">
-                <span className="border-2 dark:border-white/5 border-black/5 rounded-3xl p-3">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="dark:bg-white/5 bg-black/5 p-2 rounded-xl">
-                      <Brain size={22} />
-                    </div>
-                    <h4 className="text-lg font-medium">Yapay Zeka Desteği</h4>
-                  </div>
-                  <p className="px-1 text-base mb-3 text-justify dark:text-neutral-400 text-neutral-500">Sistemimiz, yapay zeka desteğiyle kullanıcı deneyimini en üst seviyeye çıkarıyor. Gelişmiş algoritmalarımız sayesinde içerikler yalnızca bilgi sunmakla kalmıyor, aynı zamanda kişiselleştirilmiş ve etkileşimli hale geliyor. Akıllı öneri sistemi, ilgi alanlarınıza göre en uygun içerikleri seçerken, yapay zeka destekli sesli asistanımız araştırmalarınızı kolaylaştırıyor ve anlık yanıtlar sunuyor. Ayrıca, metin özetleme ve anahtar noktaları çıkarma gibi özelliklerle bilgiye hızlı ve verimli bir şekilde ulaşmanızı sağlıyor.</p>
-                  <div className="px-1 flex items-center">
-                    <Link className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/ai/adil_erdem_bayazit">Hemen Dene</Link>
-                    <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
-                  </div>
-                </span>
-              </div>
-            </motion.div>
-
-
-            <div className="flex justify-between max-sm:flex-col gap-6">
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1.5, delay: 2.2 }}
-              >
-                <div className="flex justify-between max-sm:flex-col gap-6">
-                  <span className="border-2 dark:border-white/5 border-black/5 rounded-3xl p-3">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="dark:bg-white/5 bg-black/5 p-2 rounded-xl">
-                        <Languages size={22} />
-                      </div>
-                      <h4 className="text-lg font-medium">Dil Desteği</h4>
-                    </div>
-                    <p className="px-1 text-base mb-3 text-justify dark:text-neutral-400 text-neutral-500">Sistemimiz, üç dili destekleyerek geniş ufuklara yelken açıyor. İçeriklerimiz, bu üç ana dil sayesinde büyük bir kitleye hitap etmekle kalmıyor, aynı zamanda yabancılara da Türk edebiyatının imgelerini ve detaylarını tanıtıyor.</p>
-                    <div className="px-1 flex items-center">
-                      <Link className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</Link>
-                      <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
-                    </div>
-                  </span>
-                </div>
-              </motion.div>
-
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1.5, delay: 2.2 }}
-              >
-                <div className="flex justify-between max-sm:flex-col gap-6">
-                  <span className="border-2 dark:border-white/5 border-black/5 rounded-3xl p-3">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="dark:bg-white/5 bg-black/5 p-2 rounded-xl">
-                        <Volume1 size={22} />
-                      </div>
-                      <h4 className="text-lg font-medium">Sesli Okuma Asistanı</h4>
-                    </div>
-                    <p className="px-1 text-base mb-3 text-justify dark:text-neutral-400 text-neutral-500">Çok amaçlı olarak programladığımız sesli okuma asistanı, dışarıda kulaklığınızı takarak araştırma yapmanıza, dinleyerek yazmanıza gibi işlevlerde size yardımcı oluyor. Sizin hangi durumda olduğunuza bağlı olarak araştırmanızı kolaylaştırıyor.</p>
-                    <div className="px-1 flex items-center">
-                      <Link className="text-blue-500 font-semibold hover:mr-1 transition-all" href="/sanatci/adil_erdem_bayazit">Hemen Dene</Link>
-                      <ChevronRight className="hover:rotate-360 transition-all" color="oklch(0.623 0.214 259.815)" size={20} />
-                    </div>
-                  </span>
-                </div>
-              </motion.div>
-            </div>
-          </div>
-        </section>
-
+    <div className="pb-10">
+      <Hero />
+      <QuickStart />
+      <FeaturedArtists />
+      <div className="mt-28">
         <SizinIcinSection />
-
-        <section id="books" className="flex gap-6 flex-col mx-auto items-end justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <div className="flex items-center gap-2">
-            <h1 className="text-3xl dark:text-white text-neutral-900 font-semibold">Eserler</h1>
-            <div className="p-2.5 rounded-2xl bg-blue-600">
-              <Book color="white" size={25} />
-            </div>
-          </div>
-
-          <div className="flex gap-6 justify-between max-sm:w-full max-sm:flex-col">
-            <ul className="flex flex-row gap-6 w-auto justify-between">
-              <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 max-sm:w-full rounded-3xl flex flex-col">
-                <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] max-sm:w-full relative rounded-xl">,
-                  <Image
-                    src="https://1k-cdn.com/resimler/kitaplar/302707_85e2e_1565366986.jpg"
-                    alt="Ahmet Hamdi Tanpınar"
-                    fill
-                    className="object-cover rounded-xl"
-                  />
-                </span>
-                <div className="px-1">
-                  <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">Sebeb Ey</h3>
-                  <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">Adil Erdem Bayazıt</p>
-                </div>
-              </li>
-
-              <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex flex-col max-lg:hidden">
-                <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl">
-                  <Image
-                    src="https://static.nadirkitap.com/fotograf/1326448/21/Kitap_2021020108543013264487.jpg"
-                    alt="Ahmet Hamdi Tanpınar"
-                    fill
-                    className="object-cover rounded-xl"
-                  />
-                </span>
-                <div className="px-1">
-                  <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">Sokağın Zulası</h3>
-                  <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">Ahmet Ümit</p>
-                </div>
-              </li>
-
-              <li className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-3 rounded-3xl flex flex-col max-2xl:hidden">
-                <span className="dark:bg-white/5 bg-black/5 w-[282px] h-[350px] relative rounded-xl">
-                  <Image
-                    src="https://m.media-amazon.com/images/I/41a7TndHDuL._UF894,1000_QL80_.jpg"
-                    alt="Ahmet Hamdi Tanpınar"
-                    fill
-                    className="object-cover rounded-xl"
-                  />
-                </span>
-                <div className="px-1">
-                  <h3 className="mt-4 mb-1 dark:text-white text-neutral-900 font-medium text-xl">Huzur</h3>
-                  <p className="text-base text-justify dark:text-neutral-400 text-neutral-500">Ahmet Hamdi Tanpınar</p>
-                </div>
-              </li>
-            </ul>
-
-            <div className="flex flex-col w-[34%] max-2xl:w-auto">
-              <div className="dark:bg-white/5 bg-black/5 p-3 px-4 rounded-3xl">
-                <p className="text-justify">260&apos;dan fazla eser koleksiyonu ile Edebî Haritam her zaman akademik araştırmalara yardımcı olmaktadır. Eserler, farklı dönemlerden ve türlerden gelerek geniş bir perspektif sunmaktadır. Bu eserler, edebi çalışmalar yaparken derinlemesine inceleme imkanı sağlamakla kalmıyor çeşitli temalar etrafında zengin bir analiz yapılmasına da olanak tanıyor.</p>
-                <div className="flex items-center mt-4 -mx-1">
-                  <Link className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 rounded-xl py-3 w-full text-center font-semibold hover:bg-transparent transition-all" href="/eserler">Eserleri İncele</Link>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        </section>
-
-        <section id="collections" className="flex gap-6 flex-col mx-auto items-start justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <motion.div
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, delay: 2.4 }}
-          >
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-blue-600">
-                <Group color="white" size={25} />
-              </div>
-              <h1 className="text-3xl dark:text-white text-neutral-900 font-semibold">Koleksiyonlar</h1>
-            </div>
-          </motion.div>
-
-          {/* Koleksiyonlar Tanıtım Bölümü */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, delay: 2.6 }}
-            className="w-full"
-          >
-            <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 mb-8">
-              <p className="dark:text-neutral-400 text-neutral-500 text-base text-justify leading-relaxed mb-6">
-                Koleksiyonlar, kullanıcıların belirli bir konu, kişi veya eser etrafında özenle seçtikleri sanatçıları, eserleri ve harita rotalarını
-                bir araya getirerek oluşturdukları kişisel edebiyat arşivleridir. Bu sistem sayesinde ilgi alanlarınıza göre organize edilmiş
-                tematik gruplar oluşturabilir ve bunları toplulukla paylaşabilirsiniz.
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Sol Taraf - Nasıl Çalışır */}
-                <div className="space-y-4">
-                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
-                    <h4 className="dark:text-white text-neutral-900 font-medium mb-3 flex items-center gap-2">
-                      <span className="text-lg">📚</span> İçerik Organizasyonu
-                    </h4>
-                    <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Sanatçılar, eserleri ve harita rotalarını birleştirerek kapsamlı koleksiyonlar oluşturun.
-                      Her koleksiyon farklı içerik türlerini bir arada barındırabilir.
-                    </p>
-                  </div>
-
-                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
-                    <h4 className="dark:text-white text-neutral-900 font-medium mb-3 flex items-center gap-2">
-                      <span className="text-lg">🎯</span> Tematik Gruplandırma
-                    </h4>
-                    <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Belirli bir tema, dönem, coğrafya veya edebî akım etrafında içerikleri organize ederek
-                      araştırmacılar için değerli kaynaklar oluşturun.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Sağ Taraf - Özellikler */}
-                <div className="space-y-4">
-                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
-                    <h4 className="dark:text-white text-neutral-900 font-medium mb-3 flex items-center gap-2">
-                      <span className="text-lg">🌍</span> Paylaşım ve Keşif
-                    </h4>
-                    <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Oluşturduğunuz koleksiyonları toplulukla paylaşın ve diğer kullanıcıların
-                      koleksiyonlarını keşfederek yeni perspektifler kazanın.
-                    </p>
-                  </div>
-
-                  <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
-                    <h4 className="dark:text-white text-neutral-900 font-medium mb-3 flex items-center gap-2">
-                      <span className="text-lg">📊</span> İstatistik Takibi
-                    </h4>
-                    <p className="dark:text-neutral-400 text-neutral-500 text-sm leading-relaxed">
-                      Koleksiyonlarınızın görüntülenme sayılarını takip edin ve hangi içeriklerin
-                      daha çok ilgi gördüğünü analiz edin.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Örnek Koleksiyon Kartları */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.5, delay: 2.8 }}
-            >
-              <Link href="/koleksiyonlar/kesfet" className="w-full">
-                <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                  <div className="relative h-48 w-full bg-gradient-to-br from-blue-500/10 to-cyan-500/10 flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="dark:bg-white/10 bg-black/10 rounded-full p-4 mx-auto mb-3 w-16 h-16 flex items-center justify-center backdrop-blur-sm">
-                        <span className="text-2xl">🏙️</span>
-                      </div>
-                      <span className="dark:text-white text-neutral-900 font-semibold text-lg">İstanbul Edebiyatı</span>
-                    </div>
-                  </div>
-                  <div className="p-5">
-                    <h2 className="text-xl font-semibold mb-2 dark:text-white text-neutral-900">Şehrin Kalbi</h2>
-                    <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-sm line-clamp-3 text-justify leading-relaxed">
-                      İstanbul&apos;da yaşamış ve şehirden ilham almış sanatçılar, onların eserleri ve yaşadıkları semtlerin haritası.
-                    </p>
-
-                    <div className='flex justify-between items-center text-xs'>
-                      <div className="flex gap-3 dark:text-neutral-500 text-neutral-400">
-                        <span>45 eser</span>
-                        <span>12 sanatçı</span>
-                        <span>8 rota</span>
-                      </div>
-                      <div className="flex items-center gap-1 dark:text-neutral-500 text-neutral-400">
-                        <Eye size={14} />
-                        <span>1.2k</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.5, delay: 3 }}
-            >
-              <Link href="/koleksiyonlar/kesfet" className="w-full">
-                <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                  <div className="relative h-48 w-full bg-gradient-to-br from-pink-500/10 to-rose-500/10 flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="dark:bg-white/10 bg-black/10 rounded-full p-4 mx-auto mb-3 w-16 h-16 flex items-center justify-center backdrop-blur-sm">
-                        <span className="text-2xl">💝</span>
-                      </div>
-                      <span className="dark:text-white text-neutral-900 font-semibold text-lg">Aşk Edebiyatı</span>
-                    </div>
-                  </div>
-                  <div className="p-5">
-                    <h2 className="text-xl font-semibold mb-2 dark:text-white text-neutral-900">Kalbin Sesi</h2>
-                    <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-sm line-clamp-3 text-justify leading-relaxed">
-                      Aşk temalı şiir ve romanları, bu eserleri yazan sanatçıları ve aşk hikayelerinin geçtiği mekanları içeren koleksiyon.
-                    </p>
-
-                    <div className='flex justify-between items-center text-xs'>
-                      <div className="flex gap-3 dark:text-neutral-500 text-neutral-400">
-                        <span>32 eser</span>
-                        <span>8 sanatçı</span>
-                        <span>3 rota</span>
-                      </div>
-                      <div className="flex items-center gap-1 dark:text-neutral-500 text-neutral-400">
-                        <Eye size={14} />
-                        <span>856</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.5, delay: 3.2 }}
-            >
-              <Link href="/koleksiyonlar/kesfet" className="w-full">
-                <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 backdrop-blur-3xl overflow-hidden hover:scale-105 transition-all h-full">
-                  <div className="relative h-48 w-full bg-gradient-to-br from-emerald-500/10 to-green-500/10 flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="dark:bg-white/10 bg-black/10 rounded-full p-4 mx-auto mb-3 w-16 h-16 flex items-center justify-center backdrop-blur-sm">
-                        <span className="text-2xl">🏛️</span>
-                      </div>
-                      <span className="dark:text-white text-neutral-900 font-semibold text-lg">Cumhuriyet Dönemi</span>
-                    </div>
-                  </div>
-                  <div className="p-5">
-                    <h2 className="text-xl font-semibold mb-2 dark:text-white text-neutral-900">Yeni Çağın Sesi</h2>
-                    <p className="dark:text-neutral-400 text-neutral-500 mb-4 text-sm line-clamp-3 text-justify leading-relaxed">
-                      Cumhuriyet döneminin öncü yazarları, bu dönemde yazılan eserler ve modernleşme sürecinin yaşandığı yerler.
-                    </p>
-
-                    <div className='flex justify-between items-center text-xs'>
-                      <div className="flex gap-3 dark:text-neutral-500 text-neutral-400">
-                        <span>67 eser</span>
-                        <span>15 sanatçı</span>
-                        <span>12 rota</span>
-                      </div>
-                      <div className="flex items-center gap-1 dark:text-neutral-500 text-neutral-400">
-                        <Eye size={14} />
-                        <span>2.1k</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </Link>
-            </motion.div>
-          </div>
-
-          {/* Koleksiyon Oluşturma Çağrısı */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1.5, delay: 3.4 }}
-            className="w-full"
-          >
-            <div className="dark:bg-blue-500/5 bg-blue-600/5 border-2 dark:border-blue-500/5 border-blue-600/5 p-6 rounded-3xl">
-              <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                <div className="flex-1">
-                  <h4 className="text-xl font-semibold dark:text-white text-neutral-900 mb-3 flex items-center gap-2">
-                    <span className="text-2xl">🚀</span>
-                    Kendi Koleksiyonunuzu Oluşturun
-                  </h4>
-                  <p className="text-justify dark:text-neutral-400 text-neutral-500 leading-relaxed">
-                    Edebî Haritam&apos;da dilediğiniz sanatçıları, eserleri ve rotaları bir araya getirerek benzersiz koleksiyonlar oluşturun.
-                    İlgi alanlarınıza göre düzenlediğiniz bu koleksiyonları toplulukla paylaşarak edebi araştırmalara katkı sağlayın
-                    ve diğer kullanıcıların oluşturduğu zengin koleksiyonları keşfedin.
-                  </p>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
-                  <Link className="dark:bg-blue-500/5 bg-blue-600/5 dark:text-blue-400 text-blue-500 rounded-xl px-5 py-3 text-sm font-medium hover:scale-105 transition-all text-center" href="/koleksiyonlar/kesfet">
-                    Koleksiyonları Keşfet
-                  </Link>
-                  <Link className="dark:bg-white/5 bg-black/5 dark:text-white text-neutral-900 rounded-xl px-5 py-3 text-sm font-medium hover:scale-105 transition-all text-center" href="/koleksiyonlar/yeni">
-                    Koleksiyon Oluştur
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </section>
-
-        <section id="maps" className="flex gap-6 flex-col mx-auto items-end justify-start max-w-[98.6rem] mt-24 pr-10 pl-10 max-sm:pl-5 max-sm:pr-5">
-          <motion.div
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, delay: 3.6 }}
-          >
-            <div className="flex items-center gap-2">
-              <h1 className="text-3xl dark:text-white text-neutral-900 font-semibold">İnteraktif Edebi Harita</h1>
-              <div className="p-2.5 rounded-2xl bg-blue-600">
-                <MapPin color="white" size={25} />
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Harita Tanıtım Bölümü */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, delay: 3.8 }}
-            className="w-full"
-          >
-            <div className="dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 rounded-3xl p-6 mb-8">
-              <p className="dark:text-neutral-400 text-neutral-500 text-base text-justify leading-relaxed mb-4">
-                Aşağıdaki interaktif haritada İstanbul'un edebi coğrafyasını gerçek zamanlı olarak keşfedebilirsiniz.
-                Sanatçıların yaşadığı yerler, çalıştığı mekânlar ve defnedildiği yerler kategorilere göre filtrelenebilir.
-                Ayrıca hazır rotaları inceleyebilir veya kendiniz yeni rotalar oluşturabilirsiniz.
-              </p>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
-                  <h4 className="dark:text-white text-neutral-900 font-medium mb-2 flex items-center gap-2">
-                    <span className="text-lg">🏠</span> Yaşam Alanları
-                  </h4>
-                  <p className="dark:text-neutral-400 text-neutral-500 text-sm">Sanatçıların hayatlarını sürdürdükleri ev ve semtler</p>
-                </div>
-                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
-                  <h4 className="dark:text-white text-neutral-900 font-medium mb-2 flex items-center gap-2">
-                    <span className="text-lg">📖</span> Çalışma Alanları
-                  </h4>
-                  <p className="dark:text-neutral-400 text-neutral-500 text-sm">Eserlerini yazdıkları kütüphaneler, kafeler ve ofisler</p>
-                </div>
-                <div className="dark:bg-white/5 bg-black/5 rounded-xl p-4">
-                  <h4 className="dark:text-white text-neutral-900 font-medium mb-2 flex items-center gap-2">
-                    <span className="text-lg">🎓</span> Eğitim Merkezleri
-                  </h4>
-                  <p className="dark:text-neutral-400 text-neutral-500 text-sm">Eğitim aldıkları ve verdikleri okullar, üniversiteler</p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Gerçek Harita Bileşeni */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, delay: 4 }}
-            className="w-full"
-          >
-            <div>
-              <div className="">
-                <ClientMap />
-              </div>
-
-              {/* Harita Altı Bilgi */}
-              <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                <div className="dark:bg-white/5 bg-black/5 rounded-3xl p-3">
-                  <div className="text-2xl font-bold dark:text-white text-neutral-900">250+</div>
-                  <div className="text-sm dark:text-neutral-400 text-neutral-500">Kayıtlı Lokasyon</div>
-                </div>
-                <div className="dark:bg-white/5 bg-black/5 rounded-3xl p-3">
-                  <div className="text-2xl font-bold dark:text-white text-neutral-900">45</div>
-                  <div className="text-sm dark:text-neutral-400 text-neutral-500">Sanatçı Profili</div>
-                </div>
-                <div className="dark:bg-white/5 bg-black/5 rounded-3xl p-3">
-                  <div className="text-2xl font-bold dark:text-white text-neutral-900">24</div>
-                  <div className="text-sm dark:text-neutral-400 text-neutral-500">Hazır Rota</div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </section>
-
-
       </div>
-    </>
+      <FeaturedBooks />
+      <AIFeatures />
+      <MapSection />
+      <CollectionsCTA />
+    </div>
+  );
+}
+
+/* ───────────────────────────── Hero ───────────────────────────── */
+
+function Hero() {
+  return (
+    <section className="relative mx-auto flex max-w-[83rem] flex-col items-center px-5 pb-10 pt-10 text-center lg:px-6 lg:pt-16">
+      <motion.div
+        initial={{ opacity: 0, y: -8, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.8, ease }}
+      >
+        <Link
+          href="/guncellemeler"
+          className="press group mb-7 inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/70 py-1 pl-1 pr-3 text-[13px] text-neutral-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-300"
+        >
+          <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">Yeni</span>
+          Edebî Haritam V3 yayında
+          <ChevronRight className="size-3.5 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      </motion.div>
+
+      <motion.h1
+        initial={{ opacity: 0, y: 24, filter: "blur(10px)" }}
+        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        transition={{ duration: 1, delay: 0.08, ease }}
+        className="max-w-4xl text-balance text-[44px] font-semibold leading-[1.02] tracking-[-0.045em] text-neutral-900 dark:text-white sm:text-6xl lg:text-[84px]"
+      >
+        İstanbul&apos;un <span className="font-serif font-normal italic tracking-[-0.02em] text-gradient">edebi</span> haritası.
+      </motion.h1>
+
+      <motion.p
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, delay: 0.2, ease }}
+        className="mt-6 max-w-2xl text-pretty text-[17px] leading-relaxed text-neutral-500 dark:text-neutral-400 sm:text-xl"
+      >
+        Şehrin sokaklarında şairlerin ve yazarların izini sürün. Sanatçıları, eserleri ve edebi rotaları tek bir yerde keşfedin.
+      </motion.p>
+
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, delay: 0.3, ease }}
+        className="mt-9 flex flex-wrap items-center justify-center gap-3"
+      >
+        <Link
+          href="/harita"
+          className="press group inline-flex h-12 items-center gap-2 rounded-full bg-blue-600 px-6 text-[15px] font-medium text-white shadow-[0_10px_30px_-10px_rgb(69_82_230/0.7)] hover:bg-blue-500"
+        >
+          Haritayı keşfet
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+        <Link
+          href="/edebi-asistan"
+          className="press inline-flex h-12 items-center gap-2 rounded-full bg-black/[0.05] px-6 text-[15px] font-medium text-neutral-900 hover:bg-black/[0.08] dark:bg-white/[0.08] dark:text-white dark:hover:bg-white/[0.12]"
+        >
+          <Sparkles className="size-4 text-blue-600 dark:text-blue-400" />
+          Edebi Asistan
+        </Link>
+      </motion.div>
+
+      {/* Arama çubuğu */}
+      <motion.button
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, delay: 0.4, ease }}
+        onClick={openCommandPalette}
+        className="press group mt-10 flex h-14 w-full max-w-xl items-center gap-3 rounded-2xl border border-black/[0.07] bg-white/80 px-5 text-left text-neutral-400 shadow-[0_20px_50px_-24px_rgb(0_0_0/0.25)] backdrop-blur-xl hover:border-black/[0.12] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20"
+      >
+        <Search className="size-5 text-neutral-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400" />
+        <span className="flex-1 text-[15px]">Tanpınar, Huzur, Beyoğlu…</span>
+        <span className="kbd max-sm:hidden">⌘K</span>
+      </motion.button>
+
+      {/* İstatistikler */}
+      <motion.dl
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1, delay: 0.55 }}
+        className="mt-16 grid w-full max-w-3xl grid-cols-2 gap-y-8 sm:grid-cols-4"
+      >
+        {stats.map((s, i) => (
+          <div key={s.label} className={cn("flex flex-col items-center", i > 0 && "sm:border-l sm:border-black/[0.06] sm:dark:border-white/[0.08]")}>
+            <dt className="order-2 mt-1 text-[13px] text-neutral-500">{s.label}</dt>
+            <dd className="order-1 text-3xl font-semibold tracking-[-0.03em] text-neutral-900 tabular-nums dark:text-white">
+              <CountUp to={s.value} suffix={s.suffix} />
+            </dd>
+          </div>
+        ))}
+      </motion.dl>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Hızlı başlangıç ─────────────────────────── */
+
+const tiles = [
+  { href: "/sanatcilar", title: "Sanatçılar", text: "Şair ve yazarların hayatları, eserleri ve izleri.", icon: Feather },
+  { href: "/eserler", title: "Eserler", text: "Roman, şiir, deneme — dönem ve türe göre.", icon: BookOpen },
+  { href: "/koleksiyonlar", title: "Koleksiyonlar", text: "Tematik listeler oluşturun, paylaşın.", icon: Library },
+  { href: "/quiz", title: "Edebi Quiz", text: "Yapay zekâ üretimli sorularla kendinizi sınayın.", icon: Sparkles },
+  { href: "/karsilastir", title: "Karşılaştır", text: "İki eseri tema ve akım açısından kıyaslayın.", icon: GitCompareArrows },
+  { href: "/topluluk", title: "Topluluk", text: "Okurlarla tartışın, kulüplere katılın.", icon: MessagesSquare },
+  { href: "/harita/rotalar", title: "Rotalar", text: "Hazır edebi yürüyüş rotalarını takip edin.", icon: Route },
+  { href: "/kullanicilar/skor-tablosu", title: "Skor Tablosu", text: "En aktif okurlar arasında yerinizi alın.", icon: Trophy },
+];
+
+function QuickStart() {
+  return (
+    <section className="mx-auto mt-20 max-w-[83rem] px-5 lg:px-6">
+      <SectionHeader eyebrow="Başlarken" title="Nereden başlamak istersiniz?" />
+      <Stagger className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {/* Büyük harita kartı */}
+        <StaggerItem className="md:col-span-2 lg:row-span-2">
+          <Link
+            href="/harita"
+            className="group relative isolate flex h-full min-h-[320px] flex-col justify-between overflow-hidden rounded-[28px] bg-neutral-900 p-7 text-white dark:bg-white/[0.05] dark:ring-1 dark:ring-white/[0.08]"
+          >
+            {/* Sunucudaki gerçek işaretçilerle etkileşimsiz harita */}
+            <div className="pointer-events-none absolute inset-0 isolate z-0 transition-transform duration-[1.5s] ease-out group-hover:scale-[1.03]">
+              <StaticPreviewMap />
+            </div>
+            <div aria-hidden className="pointer-events-none absolute inset-0 z-[400] bg-gradient-to-t from-black/85 via-black/35 to-black/0" />
+            <div className="relative z-[401]">
+              <span className="flex size-12 items-center justify-center rounded-[14px] bg-black/30 ring-1 ring-white/20 backdrop-blur-md">
+                <Map className="size-6" strokeWidth={1.7} />
+              </span>
+            </div>
+            <div className="relative z-[401]">
+              <h3 className="text-3xl font-semibold tracking-[-0.03em]">İnteraktif Harita</h3>
+              <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-white/75">
+                Sanatçıların yaşadığı evler, yazdıkları kafeler ve okudukları okullar — hepsi haritada.
+              </p>
+              <span className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-medium text-blue-300">
+                Haritayı aç <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </span>
+            </div>
+          </Link>
+        </StaggerItem>
+
+        {tiles.map((t) => (
+          <StaggerItem key={t.href}>
+            <Link
+              href={t.href}
+              className="group surface flex h-full flex-col rounded-[24px] p-5 transition-[transform,box-shadow] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-[var(--shadow-lifted)]"
+            >
+              <span className="flex size-11 items-center justify-center rounded-[13px] bg-blue-600/[0.08] text-blue-600 transition-transform duration-500 group-hover:scale-110 dark:bg-blue-400/[0.12] dark:text-blue-300">
+                <t.icon className="size-[22px]" strokeWidth={1.8} />
+              </span>
+              <h3 className="mt-5 text-[17px] font-semibold tracking-[-0.02em]">{t.title}</h3>
+              <p className="mt-1 text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">{t.text}</p>
+              <ArrowRight className="mt-auto size-4 translate-y-0 pt-0 text-neutral-300 opacity-0 transition-all duration-300 group-hover:translate-x-1 group-hover:text-blue-600 group-hover:opacity-100 dark:text-neutral-600 dark:group-hover:text-blue-400" />
+            </Link>
+          </StaggerItem>
+        ))}
+      </Stagger>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Öne çıkan sanatçılar ─────────────────────────── */
+
+function FeaturedArtists() {
+  return (
+    <section className="mx-auto mt-28 max-w-[83rem] px-5 lg:px-6">
+      <SectionHeader eyebrow="Sanatçılar" title="Şehrin kalemleri." href="/sanatcilar" linkLabel="Tümünü gör" />
+      <Stagger className="grid gap-5 md:grid-cols-3">
+        {artists.map((a) => (
+          <StaggerItem key={a.href}>
+            <Link href={a.href} className="group block">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-[24px] bg-neutral-200 dark:bg-white/[0.05]">
+                <Image
+                  src={a.image}
+                  alt={a.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0" />
+                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5 text-white">
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-[-0.02em]">{a.name}</h3>
+                    <p className="text-[13px] text-white/75">{a.role}</p>
+                  </div>
+                  <span className="glass flex size-9 items-center justify-center rounded-full !bg-white/20 opacity-0 transition-all duration-500 group-hover:opacity-100">
+                    <ArrowRight className="size-4" />
+                  </span>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-4 px-1 text-[13px] text-neutral-500">
+                <span className="flex items-center gap-1.5"><BookOpen className="size-3.5" /> {a.books} eser</span>
+                <span className="flex items-center gap-1.5"><Eye className="size-3.5" /> {a.views.toLocaleString("tr-TR")} görüntülenme</span>
+              </div>
+            </Link>
+          </StaggerItem>
+        ))}
+      </Stagger>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Öne çıkan eserler ─────────────────────────── */
+
+function FeaturedBooks() {
+  return (
+    <section className="mx-auto mt-28 max-w-[83rem] px-5 lg:px-6">
+      <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.3fr]">
+        <Reveal>
+          <p className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">Eserler</p>
+          <h2 className="text-balance text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
+            260&apos;tan fazla eser, <span className="text-neutral-400 dark:text-neutral-500">tek bir rafta.</span>
+          </h2>
+          <p className="mt-5 max-w-md text-pretty text-[16px] leading-relaxed text-neutral-500 dark:text-neutral-400">
+            Farklı dönem ve türlerden eserler akademik araştırmalara geniş bir perspektif sunar. Temalar etrafında
+            derinlemesine incelemeler yapın, notlar alın, koleksiyonlara ekleyin.
+          </p>
+          <Link
+            href="/eserler"
+            className="press group mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-neutral-900 px-5 text-[14px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+          >
+            Eserleri incele <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </Reveal>
+
+        <Stagger className="grid grid-cols-3 gap-4 sm:gap-6" gap={0.1}>
+          {books.map((b, i) => (
+            <StaggerItem key={b.title} className={cn(i === 1 && "mt-8")}>
+              <div className="group">
+                <div className="relative aspect-[2/3] overflow-hidden rounded-[14px] bg-neutral-200 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.45)] ring-1 ring-black/5 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:rotate-[-1.5deg] dark:bg-white/[0.05] dark:ring-white/10">
+                  <Image src={b.image} alt={b.title} fill sizes="(max-width: 768px) 33vw, 20vw" className="object-cover" />
+                  <div className="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/25 to-transparent" />
+                </div>
+                <h3 className="mt-3 truncate text-[14px] font-semibold tracking-[-0.01em] sm:text-[15px]">{b.title}</h3>
+                <p className="truncate text-[12.5px] text-neutral-500">{b.author}</p>
+              </div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </div>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Yapay zekâ ─────────────────────────── */
+
+const aiFeatures = [
+  {
+    icon: Brain,
+    title: "Yapay zekâ desteği",
+    text: "Kişiselleştirilmiş öneriler, metin özetleme ve anahtar noktaları çıkarma ile bilgiye hızla ulaşın.",
+    href: "/edebi-asistan",
+  },
+  {
+    icon: Languages,
+    title: "Üç dil desteği",
+    text: "İçerikler üç dilde; Türk edebiyatının imgeleri dünyadaki okurlara da ulaşıyor.",
+    href: "/sanatcilar",
+  },
+  {
+    icon: AudioLines,
+    title: "Sesli okuma",
+    text: "Kulaklığınızı takın, dinleyerek araştırın. Yolda, yürürken ya da not alırken.",
+    href: "/eserler",
+  },
+];
+
+function AIFeatures() {
+  return (
+    <section className="mx-auto mt-28 max-w-[83rem] px-5 lg:px-6">
+      <Reveal className="relative overflow-hidden rounded-[32px] border border-black/[0.06] bg-gradient-to-b from-white to-neutral-50 p-8 dark:border-white/[0.08] dark:from-white/[0.05] dark:to-white/[0.015] sm:p-12">
+        <div aria-hidden className="absolute -right-24 -top-24 size-72 rounded-full bg-blue-500/15 blur-3xl" />
+        <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <span className="mb-5 flex size-12 items-center justify-center rounded-[14px] bg-gradient-to-b from-blue-500 to-blue-700 text-white shadow-[0_10px_24px_-8px_rgb(69_82_230/0.7)]">
+              <Bot className="size-6" strokeWidth={1.8} />
+            </span>
+            <h2 className="max-w-xl text-balance text-4xl font-semibold tracking-[-0.035em]">
+              Okumanın yeni yolu: <span className="text-gradient">akıllı</span> ve sizin için.
+            </h2>
+          </div>
+          <Link
+            href="/edebi-asistan"
+            className="press group inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-blue-600 px-5 text-[14px] font-medium text-white hover:bg-blue-500 md:self-auto"
+          >
+            Asistanı dene <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+
+        <Stagger className="relative mt-10 grid gap-4 md:grid-cols-3">
+          {aiFeatures.map((f) => (
+            <StaggerItem key={f.title}>
+              <Link
+                href={f.href}
+                className="group flex h-full flex-col rounded-[22px] bg-white p-5 ring-1 ring-black/[0.05] transition-shadow duration-500 hover:shadow-[var(--shadow-lifted)] dark:bg-white/[0.04] dark:ring-white/[0.07]"
+              >
+                <f.icon className="size-6 text-blue-600 dark:text-blue-400" strokeWidth={1.8} />
+                <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.02em]">{f.title}</h3>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">{f.text}</p>
+                <span className="mt-4 inline-flex items-center gap-1 text-[13.5px] font-medium text-blue-600 dark:text-blue-400">
+                  Hemen dene <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Harita ─────────────────────────── */
+
+const mapLegend = [
+  { icon: HomeIcon, title: "Yaşam alanları", text: "Ev ve semtler" },
+  { icon: PenLine, title: "Çalışma alanları", text: "Kütüphane, kafe, ofis" },
+  { icon: GraduationCap, title: "Eğitim merkezleri", text: "Okul ve üniversiteler" },
+];
+
+function MapSection() {
+  return (
+    <section className="mx-auto mt-28 max-w-[83rem] px-5 lg:px-6">
+      <SectionHeader
+        eyebrow="Harita"
+        title="Edebiyatı sokak sokak gezin."
+        description="Sanatçıların yaşadığı, çalıştığı ve iz bıraktığı yerleri kategorilere göre filtreleyin; hazır rotaları inceleyin ya da kendi rotanızı oluşturun."
+        href="/harita/rotalar"
+        linkLabel="Rotaları gör"
+      />
+      <Reveal>
+        <div>
+          <ClientMap />
+        </div>
+      </Reveal>
+      <Stagger className="mt-4 grid gap-3 sm:grid-cols-3">
+        {mapLegend.map((l) => (
+          <StaggerItem key={l.title}>
+            <div className="surface flex items-center gap-3 rounded-2xl p-4 shadow-none">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700 dark:bg-white/[0.06] dark:text-neutral-200">
+                <l.icon className="size-[18px]" strokeWidth={1.8} />
+              </span>
+              <div>
+                <p className="text-[14px] font-medium">{l.title}</p>
+                <p className="text-[12.5px] text-neutral-500">{l.text}</p>
+              </div>
+            </div>
+          </StaggerItem>
+        ))}
+      </Stagger>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Koleksiyon çağrısı ─────────────────────────── */
+
+function CollectionsCTA() {
+  return (
+    <section className="mx-auto mt-28 max-w-[83rem] px-5 lg:px-6">
+      <Reveal className="relative overflow-hidden rounded-[32px] bg-neutral-900 px-8 py-14 text-center text-white dark:bg-white/[0.05] dark:ring-1 dark:ring-white/[0.08] sm:px-16 sm:py-20">
+        <div aria-hidden className="absolute left-1/2 top-0 h-64 w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/40 blur-[90px]" />
+        <span className="relative mx-auto mb-6 flex size-14 items-center justify-center rounded-[16px] bg-white/10 ring-1 ring-white/15">
+          <Library className="size-7" strokeWidth={1.6} />
+        </span>
+        <h2 className="relative mx-auto max-w-2xl text-balance text-4xl font-semibold tracking-[-0.035em] sm:text-5xl">
+          Kendi edebiyat arşivinizi oluşturun.
+        </h2>
+        <p className="relative mx-auto mt-5 max-w-xl text-pretty text-[16px] leading-relaxed text-white/65">
+          Sanatçıları, eserleri ve rotaları tematik koleksiyonlarda bir araya getirin; toplulukla paylaşın, başkalarının
+          koleksiyonlarından ilham alın.
+        </p>
+        <div className="relative mt-9 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/koleksiyonlar/yeni"
+            className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-neutral-900 hover:bg-neutral-200"
+          >
+            <Plus className="size-4" /> Koleksiyon oluştur
+          </Link>
+          <Link
+            href="/koleksiyonlar/kesfet"
+            className="press inline-flex h-12 items-center gap-2 rounded-full bg-white/10 px-6 text-[15px] font-medium text-white ring-1 ring-white/15 hover:bg-white/15"
+          >
+            Koleksiyonları keşfet
+          </Link>
+        </div>
+      </Reveal>
+    </section>
+  );
+}
+
+/* ─────────────────────────── Ortak ─────────────────────────── */
+
+function SectionHeader({
+  eyebrow,
+  title,
+  description,
+  href,
+  linkLabel,
+}: {
+  eyebrow: string;
+  title: string;
+  description?: string;
+  href?: string;
+  linkLabel?: string;
+}) {
+  return (
+    <Reveal className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <p className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">{eyebrow}</p>
+        <h2 className="text-balance text-3xl font-semibold tracking-[-0.035em] sm:text-[40px] sm:leading-[1.1]">{title}</h2>
+        {description && (
+          <p className="mt-3 max-w-2xl text-pretty text-[15px] leading-relaxed text-neutral-500 dark:text-neutral-400">{description}</p>
+        )}
+      </div>
+      {href && (
+        <Link
+          href={href}
+          className="group inline-flex shrink-0 items-center gap-1 text-[14px] font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400"
+        >
+          {linkLabel} <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      )}
+    </Reveal>
   );
 }

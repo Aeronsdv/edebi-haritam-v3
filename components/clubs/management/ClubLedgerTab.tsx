@@ -25,11 +25,11 @@ interface ClubLedgerTabProps {
 
 const sourceLabels: Record<string, { label: string; color: string; bg: string }> = {
   EVENT_ATTENDANCE: { label: "Etkinlik Katılımı", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
-  EVENT_HOST: { label: "Etkinlik Düzenleme", color: "text-indigo-500", bg: "bg-indigo-500/10 border-indigo-500/20" },
+  EVENT_HOST: { label: "Etkinlik Düzenleme", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
   CONTENT_PUBLISH: { label: "Eser Yayını", color: "text-emerald-500", bg: "bg-emerald-500/10 border-emerald-500/20" },
-  MEMBER_JOIN: { label: "Yeni Üye", color: "text-teal-500", bg: "bg-teal-500/10 border-teal-500/20" },
+  MEMBER_JOIN: { label: "Yeni Üye", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
   MANUAL_ADJUSTMENT: { label: "Manuel Ayarlama", color: "text-amber-500", bg: "bg-amber-500/10 border-amber-500/20" },
-  GOVERNANCE_BONUS: { label: "Yönetim Bonusu", color: "text-purple-500", bg: "bg-purple-500/10 border-purple-500/20" },
+  GOVERNANCE_BONUS: { label: "Yönetim Bonusu", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20" },
   MIGRATION_OPENING: { label: "Başlangıç Bakiyesi", color: "text-zinc-400", bg: "bg-zinc-500/10 border-zinc-500/20" }
 };
 
@@ -143,7 +143,7 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
             <Coins size={20} />
           </div>
           <div>
-            <h3 className="text-base font-black text-neutral-900 dark:text-white">Kulüp Puan Defteri</h3>
+            <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Kulüp Puan Defteri</h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Bütün puan hareketleri denetlenebilir ve tekilleştirilmiş olarak listelenir.
             </p>
@@ -152,13 +152,13 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
 
         <div className="flex items-center gap-4 shrink-0">
           <div className="text-right">
-            <div className="text-xl font-black text-amber-500">{clubPoints.toLocaleString("tr-TR")}</div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Toplam Kulüp Puanı</div>
+            <div className="text-xl font-semibold text-amber-500">{clubPoints.toLocaleString("tr-TR")}</div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400">Toplam Kulüp Puanı</div>
           </div>
           {isManager && (
             <button
               onClick={() => setIsModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-white transition-all hover:bg-amber-600 shadow-sm"
+              className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-semibold text-white transition-all hover:bg-amber-600 shadow-sm"
             >
               <Plus size={15} />
               <span>Manuel Ayarla</span>
@@ -205,13 +205,13 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
       {/* Ledger Table */}
       <div className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm dark:border-white/5 dark:bg-neutral-900/60">
         {loading ? (
-          <div className="py-12 text-center text-xs font-bold text-neutral-400">Puan kayıtları yükleniyor...</div>
+          <div className="py-12 text-center text-xs font-semibold text-neutral-400">Puan kayıtları yükleniyor...</div>
         ) : entries.length === 0 ? (
-          <div className="py-12 text-center text-xs font-bold text-neutral-400">Henüz puan kaydı bulunmamaktadır.</div>
+          <div className="py-12 text-center text-xs font-semibold text-neutral-400">Henüz puan kaydı bulunmamaktadır.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-black/5 bg-black/[0.02] text-[10px] font-black uppercase tracking-wider text-neutral-400 dark:border-white/5 dark:bg-white/[0.02]">
+              <thead className="border-b border-black/5 bg-black/[0.02] text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400 dark:border-white/5 dark:bg-white/[0.02]">
                 <tr>
                   <th className="px-3.5 py-2.5">Tarih</th>
                   <th className="px-3.5 py-2.5">Kullanıcı</th>
@@ -248,11 +248,11 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
                             {entry.user.image ? (
                               <img src={entry.user.image} alt="" className="h-5 w-5 rounded-full object-cover" />
                             ) : (
-                              <div className="h-5 w-5 rounded-full bg-amber-500/20 text-[9px] font-black flex items-center justify-center text-amber-600">
+                              <div className="h-5 w-5 rounded-full bg-amber-500/20 text-[9px] font-semibold flex items-center justify-center text-amber-600">
                                 {entry.user.name?.[0] || "U"}
                               </div>
                             )}
-                            <span className="font-bold text-neutral-900 dark:text-white">{entry.user.name}</span>
+                            <span className="font-semibold text-neutral-900 dark:text-white">{entry.user.name}</span>
                           </div>
                         ) : (
                           <span className="italic text-neutral-400">Genel Kulüp</span>
@@ -260,7 +260,7 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
                       </td>
 
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
-                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[10px] font-bold ${src.bg} ${src.color}`}>
+                        <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[10px] font-semibold ${src.bg} ${src.color}`}>
                           {src.label}
                         </span>
                       </td>
@@ -268,13 +268,13 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
                       <td className="px-3.5 py-2.5 max-w-xs truncate text-neutral-700 dark:text-neutral-300">
                         {entry.reason}
                         {entry.isCancelled && (
-                          <span className="ml-1.5 rounded-md bg-red-500/10 px-1.5 py-0.2 text-[9px] font-bold text-red-500 no-underline inline-block">
+                          <span className="ml-1.5 rounded-md bg-red-500/10 px-1.5 py-0.2 text-[9px] font-semibold text-red-500 no-underline inline-block">
                             İptal: {entry.cancelReason}
                           </span>
                         )}
                       </td>
 
-                      <td className="px-3.5 py-2.5 whitespace-nowrap text-right font-black">
+                      <td className="px-3.5 py-2.5 whitespace-nowrap text-right font-semibold">
                         <span className={`inline-flex items-center gap-0.5 ${isPositive ? "text-emerald-500" : "text-red-500"}`}>
                           {isPositive ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
                           {isPositive ? `+${entry.points}` : entry.points}
@@ -308,7 +308,7 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="rounded-lg px-2.5 py-1 text-xs font-bold disabled:opacity-40 hover:bg-black/5 dark:hover:bg-white/5"
+              className="rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-40 hover:bg-black/5 dark:hover:bg-white/5"
             >
               Önceki
             </button>
@@ -318,7 +318,7 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
-              className="rounded-lg px-2.5 py-1 text-xs font-bold disabled:opacity-40 hover:bg-black/5 dark:hover:bg-white/5"
+              className="rounded-lg px-2.5 py-1 text-xs font-semibold disabled:opacity-40 hover:bg-black/5 dark:hover:bg-white/5"
             >
               Sonraki
             </button>
@@ -329,9 +329,9 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
       {/* Manual Point Adjustment Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900">
+          <div className="w-full max-w-md rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900">
             <div className="flex items-center justify-between border-b border-black/5 pb-4 dark:border-white/5">
-              <h3 className="text-base font-black text-neutral-900 dark:text-white">Manuel Puan Ayarla</h3>
+              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Manuel Puan Ayarla</h3>
               <button onClick={() => setIsModalOpen(false)} className="rounded-xl p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5">
                 <X size={18} />
               </button>
@@ -339,18 +339,18 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
 
             <form onSubmit={handleManualAdjust} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Puan Değeri (+ veya -)</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Puan Değeri (+ veya -)</label>
                 <input
                   type="number"
                   value={adjustPoints}
                   onChange={(e) => setAdjustPoints(Number(e.target.value))}
                   required
-                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs font-bold text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-amber-500"
+                  className="mt-1.5 w-full rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-xs font-semibold text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Gerekçe / Açıklama</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Gerekçe / Açıklama</label>
                 <textarea
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value)}
@@ -365,14 +365,14 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-2xl px-4 py-2 text-xs font-bold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
+                  className="rounded-2xl px-4 py-2 text-xs font-semibold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   Vazgeç
                 </button>
                 <button
                   type="submit"
                   disabled={adjusting}
-                  className="rounded-2xl bg-amber-500 px-5 py-2 text-xs font-black text-white hover:bg-amber-600 disabled:opacity-50"
+                  className="rounded-2xl bg-amber-500 px-5 py-2 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
                 >
                   {adjusting ? "Kaydediliyor..." : "Puanı Uygula"}
                 </button>
@@ -385,9 +385,9 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
       {/* Cancellation Reason Modal */}
       {cancelLedgerId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900">
+          <div className="w-full max-w-md rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-neutral-900">
             <div className="flex items-center justify-between border-b border-black/5 pb-4 dark:border-white/5">
-              <h3 className="text-base font-black text-red-500 flex items-center gap-2">
+              <h3 className="text-base font-semibold text-red-500 flex items-center gap-2">
                 <AlertCircle size={18} /> Puan İptali
               </h3>
               <button onClick={() => setCancelLedgerId(null)} className="rounded-xl p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5">
@@ -400,7 +400,7 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
             </p>
 
             <div className="mt-4">
-              <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">İptal Gerekçesi</label>
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">İptal Gerekçesi</label>
               <input
                 type="text"
                 value={cancelReason}
@@ -414,7 +414,7 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
               <button
                 type="button"
                 onClick={() => setCancelLedgerId(null)}
-                className="rounded-2xl px-4 py-2 text-xs font-bold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
+                className="rounded-2xl px-4 py-2 text-xs font-semibold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Vazgeç
               </button>
@@ -422,7 +422,7 @@ export function ClubLedgerTab({ clubId, isManager, clubPoints }: ClubLedgerTabPr
                 type="button"
                 onClick={handleCancelLedger}
                 disabled={cancelling}
-                className="rounded-2xl bg-red-600 px-5 py-2 text-xs font-black text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-2xl bg-red-600 px-5 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
               >
                 {cancelling ? "İptal Ediliyor..." : "Puanı İptal Et"}
               </button>

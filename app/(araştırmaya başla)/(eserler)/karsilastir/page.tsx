@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -25,7 +25,9 @@ import {
 import aiGif from '@/public/ai.gif';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useToast } from '@/components/ui/use-toast';
-import { PageBreadcrumb } from '@/components/ui/PageBreadcrumb';
+import { PageShell, PageHero, Segmented, pillBtn } from '@/components/site/kit';
+import { BookCover } from '@/components/site/BookCover';
+import { promptSignInIfNeeded } from "@/lib/sign-in-prompt";
 
 interface WorkSlot {
   id?: string;
@@ -124,14 +126,23 @@ const PRESET_COMPARISONS: Array<{ label: string; works: WorkSlot[] }> = [
   },
 ];
 
+// Sade vurgu tonları: eserleri ayırt etmek için yalnızca nokta ve çubuklarda
 const WORK_COLOR_ACCENTS = [
-  { bg: 'bg-violet-500/10 dark:bg-violet-500/20', text: 'text-violet-600 dark:text-violet-400', border: 'border-violet-500/30', bar: 'bg-violet-500' },
-  { bg: 'bg-blue-500/10 dark:bg-blue-500/20', text: 'text-blue-600 dark:text-blue-400', border: 'border-blue-500/30', bar: 'bg-blue-500' },
-  { bg: 'bg-orange-500/10 dark:bg-orange-500/20', text: 'text-orange-600 dark:text-orange-400', border: 'border-orange-500/30', bar: 'bg-orange-500' },
-  { bg: 'bg-neutral-500/10 dark:bg-neutral-500/20', text: 'text-neutral-600 dark:text-neutral-400', border: 'border-neutral-500/30', bar: 'bg-neutral-500' },
+  { bar: 'bg-blue-600 dark:bg-blue-400' },
+  { bar: 'bg-neutral-900 dark:bg-white' },
+  { bar: 'bg-neutral-400' },
+  { bar: 'bg-blue-300 dark:bg-blue-200' },
 ];
 
 export default function CompareWorksPage() {
+  return (
+    <Suspense fallback={null}>
+      <CompareWorksInner />
+    </Suspense>
+  );
+}
+
+function CompareWorksInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { toast } = useToast();
@@ -324,6 +335,7 @@ export default function CompareWorksPage() {
           customWorks,
         }),
       });
+      if (await promptSignInIfNeeded(res)) return;
 
       const data = await res.json();
 
@@ -364,413 +376,228 @@ Edebi Haritam - edebiharitam.com.tr`;
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const canCompare = selectedWorks.length >= 2 && !analyzing;
+  const TABS = [
+    { value: 'matrix' as const, label: 'Matris' },
+    { value: 'thematic' as const, label: 'Tema' },
+    { value: 'period' as const, label: 'Dönem' },
+    { value: 'style' as const, label: 'Akım ve üslup' },
+    { value: 'compare' as const, label: 'Benzerlik ve fark' },
+  ];
+
   return (
-    <div className="min-h-screen pb-24 pt-4">
-      <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
-        
-        {/* Navigation Breadcrumb Bar */}
-        <PageBreadcrumb
-          backHref="/eserler"
-          backTitle="Eserlere Dön"
-          className="w-full"
-          items={[
-            { label: 'Eserler', href: '/eserler' },
-            { label: 'Eser Karşılaştırma', isCurrent: true },
-          ]}
-        />
+    <PageShell>
+      <PageHero
+        eyebrow="Yapay zekâ destekli"
+        title="Karşılaştır"
+        description="İki ila dört eser seçin; tema, dönem, anlatım ve üslup bakımından yan yana inceleyin."
+      >
+        <button onClick={() => runComparison()} disabled={!canCompare} className={pillBtn.accent}>
+          {analyzing ? <Image src={aiGif} alt="" width={18} height={18} unoptimized /> : <Scale className="size-4" />}
+          {analyzing ? 'Analiz ediliyor…' : `Karşılaştır${selectedWorks.length ? ` (${selectedWorks.length})` : ''}`}
+        </button>
+      </PageHero>
 
-        {/* HERO HEADER CARD */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="p-6 sm:p-7 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 relative overflow-hidden"
-        >
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 relative z-10">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 rounded-xl bg-blue-500/10 px-3 py-1 text-xs font-bold text-blue-600 dark:bg-blue-500/20 dark:text-blue-400">
-                <Sparkles size={13} />
-                <span>Yapay Zeka Destekli Karşılaştırma</span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
-                Eser Karşılaştırma & Edebi Analiz
-              </h1>
-              <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                İki veya daha fazla edebi eseri seçin; tematik yapı, dönemsel bağlam, anlatım tekniği ve akım yönünden detaylı yapay zekâ analizini keşfedin.
-              </p>
-            </div>
-
-            <button
-              onClick={() => runComparison()}
-              disabled={analyzing || selectedWorks.length < 2}
-              className={`w-full sm:w-auto px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md shrink-0 hover:scale-105 active:scale-95 ${
-                analyzing || selectedWorks.length < 2
-                  ? 'bg-black/5 dark:bg-white/5 text-neutral-400 cursor-not-allowed border-2 border-black/5 dark:border-white/5 hover:scale-100'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20'
-              }`}
-            >
-              {analyzing ? (
-                <>
-                  <Image src={aiGif} alt="AI" width={20} height={20} unoptimized />
-                  <span>Analiz Ediliyor...</span>
-                </>
-              ) : (
-                <>
-                  <Scale size={16} />
-                  <span>Karşılaştır ({selectedWorks.length})</span>
-                </>
-              )}
-            </button>
-          </div>
-        </motion.div>
-
-        {/* QUICK PRESET BUTTONS */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, delay: 0.05 }}
-          className="p-5 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 space-y-3"
-        >
-          <h3 className="text-xs font-bold text-neutral-400 uppercase tracking-wider flex items-center gap-2">
-            <BookMarked size={14} className="text-blue-500" /> Popüler Karşılaştırma İkilileri:
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {PRESET_COMPARISONS.map((preset, idx) => (
-              <motion.button
-                key={idx}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => {
-                  setSelectedWorks(preset.works);
-                  runComparison(preset.works);
-                }}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-bold border-2 border-black/5 bg-white/60 dark:border-white/5 dark:bg-black/40 text-neutral-700 dark:text-neutral-300 hover:bg-white dark:hover:bg-black/60 transition-colors flex items-center gap-1.5"
-              >
-                <Sparkle size={12} className="text-amber-500" />
-                <span>{preset.label}</span>
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* WORK SELECTOR SLOTS SECTION */}
-        <div ref={dropdownRef}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <AnimatePresence mode="popLayout">
-              {selectedWorks.map((work, idx) => {
-                const accent = WORK_COLOR_ACCENTS[idx % WORK_COLOR_ACCENTS.length];
-                return (
-                  <motion.div
-                    key={work.id || `${work.name}-${idx}`}
-                    layout
-                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                    transition={{ duration: 0.25 }}
-                    whileHover={{ y: -3, scale: 1.01 }}
-                    className="relative rounded-3xl p-5 dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 hover:border-blue-500/40 flex flex-col justify-between group shadow-sm"
-                  >
-                    <button
-                      onClick={() => removeWork(idx)}
-                      className="absolute top-3.5 right-3.5 p-1.5 rounded-xl dark:bg-white/10 bg-black/10 hover:dark:bg-red-500/20 hover:bg-red-100 text-neutral-400 hover:text-red-500 transition-colors"
-                      title="Eseri Kaldır"
-                    >
-                      <X size={15} />
-                    </button>
-
-                    <div>
-                      <div className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-lg dark:bg-white/10 bg-black/10 mb-3.5 text-neutral-700 dark:text-neutral-300">
-                        <span className={`w-2 h-2 rounded-full ${accent.bar}`} /> Eser {idx + 1}
-                      </div>
-
-                      <div className="flex gap-3 items-start">
-                        {work.image ? (
-                          <div className="relative w-14 h-20 rounded-2xl overflow-hidden shadow-sm shrink-0 border dark:border-white/10 border-black/10">
-                            <Image src={work.image} alt={work.name} fill className="object-cover transition-transform duration-500 group-hover:scale-105" />
-                          </div>
-                        ) : (
-                          <div className="w-14 h-20 rounded-2xl dark:bg-white/10 bg-black/10 flex items-center justify-center shrink-0 border dark:border-white/10 border-black/10">
-                            <BookOpen size={20} className="text-neutral-400" />
-                          </div>
-                        )}
-
-                        <div className="pr-4">
-                          <h4 className="font-bold text-sm dark:text-white text-neutral-900 line-clamp-2 leading-snug">
-                            {work.name}
-                          </h4>
-                          <p className={`text-xs font-semibold ${accent.text} mt-1 flex items-center gap-1`}>
-                            <Feather size={12} /> {work.artistName || 'Yazar Belirtilmedi'}
-                          </p>
-
-                          {work.book_date && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-neutral-400 mt-2 font-medium">
-                              <Calendar size={11} /> {work.book_date}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t dark:border-white/5 border-black/5 flex justify-between items-center text-xs font-semibold">
-                      <span className="text-neutral-400 text-[11px]">{work.book_type || 'Roman'}</span>
-                      {work.id && !work.id.startsWith('custom-') && (
-                        <Link
-                          href={`/eser/${work.id}`}
-                          target="_blank"
-                          className="text-blue-500 hover:underline flex items-center gap-0.5 text-xs"
-                        >
-                          Detay <ArrowRightLeft size={10} />
-                        </Link>
-                      )}
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </AnimatePresence>
-
-            {/* Add Slot Button / Search Input */}
-            {selectedWorks.length < 4 && (
-              <motion.div
-                layout
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                whileHover={{ scale: 1.01 }}
-                className="relative rounded-3xl border-2 border-dashed dark:border-white/10 border-black/10 p-5 min-h-[170px] flex flex-col items-center justify-center text-center hover:border-blue-500/50 dark:bg-white/5 bg-black/5"
-              >
-                {activeSlotIndex === null ? (
-                  <button
-                    onClick={() => setActiveSlotIndex(selectedWorks.length)}
-                    className="w-full h-full flex flex-col items-center justify-center gap-2 text-neutral-400 hover:text-blue-500 transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded-2xl dark:bg-white/10 bg-black/10 flex items-center justify-center text-blue-500 shadow-sm">
-                      <Plus size={20} />
-                    </div>
-                    <span className="font-bold text-xs sm:text-sm dark:text-neutral-200 text-neutral-800">Karşılaştırılacak Eser Ekle</span>
-                    <span className="text-[11px] text-neutral-400">Veritabanından ara veya yaz</span>
-                  </button>
-                ) : (
-                  <div className="w-full relative">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="relative w-full">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-                        <input
-                          type="text"
-                          placeholder="Eser adı veya yazar yazın..."
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          autoFocus
-                          className="w-full pl-9 pr-8 py-2 rounded-2xl dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                        {searchQuery && (
-                          <button
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-200"
-                          >
-                            <X size={13} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Dropdown list */}
-                    {(searchResults.length > 0 || searchQuery.trim().length > 0) && (
-                      <div className="absolute top-full left-0 right-0 mt-2 max-h-60 overflow-y-auto rounded-2xl dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10 shadow-2xl z-50 p-2 space-y-1">
-                        {searching && (
-                          <div className="p-3 text-xs text-neutral-400 text-center">Aranıyor...</div>
-                        )}
-
-                        {searchResults.map((b) => (
-                          <button
-                            key={b.id}
-                            onClick={() => addBookToSlot(b, activeSlotIndex)}
-                            className="w-full text-left p-2.5 rounded-xl hover:dark:bg-white/10 hover:bg-neutral-100 flex items-center gap-3 transition-colors"
-                          >
-                            <div className="w-8 h-10 rounded-lg bg-neutral-200 dark:bg-neutral-800 relative overflow-hidden shrink-0">
-                              {b.image ? (
-                                <Image src={b.image} alt={b.name} fill className="object-cover" />
-                              ) : (
-                                <BookOpen size={14} className="m-auto text-neutral-400" />
-                              )}
-                            </div>
-                            <div className="overflow-hidden">
-                              <h5 className="font-bold text-xs text-neutral-900 dark:text-white truncate">
-                                {b.name}
-                              </h5>
-                              <p className="text-[11px] text-neutral-500 truncate">{b.artist?.name}</p>
-                            </div>
-                          </button>
-                        ))}
-
-                        {searchQuery.trim().length > 0 && (
-                          <button
-                            onClick={() => addCustomBook(activeSlotIndex)}
-                            className="w-full text-left p-2.5 rounded-xl dark:bg-blue-500/10 bg-blue-50 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-500/20 font-bold text-xs flex items-center gap-2 transition-colors border border-blue-500/20"
-                          >
-                            <Plus size={14} /> Özel Eser Olarak Ekle: "{searchQuery}"
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    <button
-                      onClick={() => setActiveSlotIndex(null)}
-                      className="mt-2 text-xs text-neutral-400 hover:underline font-semibold"
-                    >
-                      Vazgeç
-                    </button>
-                  </div>
-                )}
-              </motion.div>
-            )}
-          </div>
-        </div>
-
-        {/* ERROR DISPLAY */}
-        {analysisError && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="p-5 rounded-3xl dark:bg-red-500/10 bg-red-50 border-2 border-red-500/20 text-red-600 dark:text-red-400 text-xs sm:text-sm font-semibold flex items-center gap-2"
+      {/* Hazır ikililer */}
+      <div className="no-scrollbar -mx-5 mb-6 flex items-center gap-2 overflow-x-auto px-5 lg:-mx-6 lg:px-6">
+        <span className="shrink-0 text-[13px] font-medium text-neutral-500">Popüler:</span>
+        {PRESET_COMPARISONS.map((preset) => (
+          <button
+            key={preset.label}
+            onClick={() => {
+              setSelectedWorks(preset.works);
+              runComparison(preset.works);
+            }}
+            className="press h-9 shrink-0 rounded-full bg-black/[0.04] px-4 text-[13.5px] font-medium text-neutral-700 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-300 dark:hover:bg-white/[0.1]"
           >
-            <Info size={18} /> {analysisError}
+            {preset.label.replace(' vs ', ' · ')}
+          </button>
+        ))}
+      </div>
+
+      {/* Eser seçimi */}
+      <div ref={dropdownRef} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <AnimatePresence mode="popLayout">
+          {selectedWorks.map((work, idx) => {
+            const accent = WORK_COLOR_ACCENTS[idx % WORK_COLOR_ACCENTS.length];
+            const isDb = work.id && !work.id.startsWith('custom-');
+            return (
+              <motion.div
+                key={work.id || `${work.name}-${idx}`}
+                layout
+                initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className="group relative flex flex-col rounded-[24px] border border-black/[0.06] bg-white p-4 dark:border-white/[0.07] dark:bg-white/[0.03]"
+              >
+                <button
+                  onClick={() => removeWork(idx)}
+                  className="absolute right-3 top-3 z-10 flex size-7 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 opacity-100 transition-opacity hover:bg-black/[0.1] dark:bg-white/[0.08] sm:opacity-0 sm:group-hover:opacity-100"
+                  aria-label="Eseri kaldır"
+                >
+                  <X className="size-3.5" />
+                </button>
+                <div className="mx-auto w-24 sm:w-28">
+                  <BookCover src={work.image} title={work.name} sizes="112px" className="shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)]" />
+                </div>
+                <div className="mt-4 text-center">
+                  <p className="flex items-center justify-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-neutral-400">
+                    <span className={`size-2 rounded-full ${accent.bar}`} /> Eser {idx + 1}
+                  </p>
+                  <h3 className="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.01em]">
+                    {isDb ? (
+                      <Link href={`/eser/${work.id}`} target="_blank" className="hover:underline">
+                        {work.name}
+                      </Link>
+                    ) : (
+                      work.name
+                    )}
+                  </h3>
+                  <p className="mt-0.5 truncate text-[13px] text-neutral-500">
+                    {work.artistName || 'Yazar belirtilmedi'}
+                    {work.book_date && ` · ${work.book_date}`}
+                  </p>
+                </div>
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+
+        {selectedWorks.length < 4 && (
+          <motion.div
+            layout
+            className={`relative flex min-h-[260px] flex-col rounded-[24px] border border-dashed border-black/[0.12] p-4 transition-colors dark:border-white/[0.12] ${
+              activeSlotIndex === null ? 'items-center justify-center hover:border-blue-500/50 hover:bg-blue-500/[0.03]' : 'bg-white dark:bg-white/[0.03]'
+            }`}
+          >
+            {activeSlotIndex === null ? (
+              <button onClick={() => setActiveSlotIndex(selectedWorks.length)} className="flex size-full flex-col items-center justify-center gap-3 text-center">
+                <span className="flex size-12 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 dark:bg-white/[0.08]">
+                  <Plus className="size-5" />
+                </span>
+                <span className="text-[14.5px] font-medium">Eser ekle</span>
+                <span className="text-[12.5px] text-neutral-500">Kütüphaneden seçin ya da yazın</span>
+              </button>
+            ) : (
+              <div className="w-full">
+                <label className="flex h-10 items-center gap-2 rounded-[14px] bg-black/[0.04] px-3 dark:bg-white/[0.06]">
+                  <Search className="size-4 text-neutral-400" />
+                  <input
+                    type="text"
+                    placeholder="Eser ya da yazar…"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setActiveSlotIndex(null);
+                      if (e.key === 'Enter' && searchResults[0]) addBookToSlot(searchResults[0], activeSlotIndex);
+                    }}
+                    autoFocus
+                    className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-neutral-400"
+                  />
+                </label>
+                <div className="mt-2 max-h-56 space-y-0.5 overflow-y-auto">
+                  {searching && <p className="p-3 text-center text-[13px] text-neutral-400">Aranıyor…</p>}
+                  {searchResults.map((b) => (
+                    <button key={b.id} onClick={() => addBookToSlot(b, activeSlotIndex)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+                      <BookCover src={b.image} title={b.name} sizes="32px" className="w-8 shrink-0 rounded-[4px]" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[13.5px] font-medium">{b.name}</span>
+                        <span className="block truncate text-[12px] text-neutral-500">{b.artist?.name}</span>
+                      </span>
+                    </button>
+                  ))}
+                  {searchQuery.trim() && (
+                    <button onClick={() => addCustomBook(activeSlotIndex)} className="flex w-full items-center gap-2 rounded-xl p-2.5 text-left text-[13px] font-medium text-blue-600 hover:bg-blue-500/[0.06] dark:text-blue-400">
+                      <Plus className="size-4" /> &ldquo;{searchQuery}&rdquo; olarak ekle
+                    </button>
+                  )}
+                </div>
+                <p className="mt-2 text-[11.5px] text-neutral-400">İpucu: kütüphanede yoksa &ldquo;Eser - Yazar&rdquo; biçiminde yazın.</p>
+                <button onClick={() => setActiveSlotIndex(null)} className="mt-2 text-[13px] font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white">
+                  Vazgeç
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
+      </div>
 
-        {/* COMPARISON RESULTS CONTAINER */}
-        {analysisResult && (
-          <motion.div
-            ref={resultsRef}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="space-y-6 scroll-mt-6 md:scroll-mt-8"
-          >
-            {/* OVERVIEW & ACTIONS CARD */}
-            <div className="p-6 sm:p-7 rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 space-y-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b dark:border-white/5 border-black/5">
-                <div className="flex items-center gap-2 text-blue-500 font-bold text-sm sm:text-base">
-                  <Sparkles size={18} /> AI Edebi Analiz Özeti
-                </div>
+      {selectedWorks.length === 1 && !analysisResult && (
+        <p className="mt-4 text-center text-[14px] text-neutral-500">Karşılaştırmak için bir eser daha ekleyin.</p>
+      )}
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleCopyAnalysis}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold dark:bg-white/10 bg-black/10 hover:dark:bg-white/20 hover:bg-black/20 flex items-center gap-1.5 transition-all active:scale-95"
-                  >
-                    {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                    <span>{copied ? 'Kopyalandı' : 'Kopyala'}</span>
-                  </button>
-                  <button
-                    onClick={() => runComparison()}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold dark:bg-white/10 bg-black/10 hover:dark:bg-white/20 hover:bg-black/20 flex items-center gap-1.5 transition-all active:scale-95"
-                  >
-                    <RotateCcw size={13} /> Yeniden Analiz Et
-                  </button>
-                </div>
-              </div>
+      {analysisError && (
+        <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-6 flex items-center gap-2 rounded-2xl bg-red-500/10 px-4 py-3 text-[14px] text-red-600 dark:text-red-400">
+          <Info className="size-4" /> {analysisError}
+        </motion.p>
+      )}
 
-              <p className="dark:text-neutral-200 text-neutral-800 text-sm sm:text-base leading-relaxed font-medium">
-                {analysisResult.overview}
+      {/* Analiz iskeleti */}
+      {analyzing && (
+        <div className="mt-12 animate-pulse space-y-4">
+          <div className="h-5 w-40 rounded-full bg-black/[0.06] dark:bg-white/[0.07]" />
+          <div className="h-4 w-full rounded-full bg-black/[0.05] dark:bg-white/[0.05]" />
+          <div className="h-4 w-5/6 rounded-full bg-black/[0.05] dark:bg-white/[0.05]" />
+          <div className="h-48 rounded-[24px] bg-black/[0.04] dark:bg-white/[0.04]" />
+        </div>
+      )}
+
+      {/* ───────── Sonuç ───────── */}
+      {analysisResult && !analyzing && (
+        <motion.div ref={resultsRef} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="mt-14 scroll-mt-28 space-y-8">
+          <section className="relative overflow-hidden rounded-[28px] border border-black/[0.06] bg-white p-6 shadow-[0_10px_40px_-12px_rgba(69,82,230,0.2)] dark:border-white/[0.08] dark:bg-white/[0.04] sm:p-8">
+            <span aria-hidden className="absolute -right-24 -top-24 size-64 rounded-full bg-blue-500/10 blur-3xl" />
+            <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">
+                <Sparkles className="size-4" /> Genel bakış
               </p>
+              <div className="flex gap-2">
+                <button onClick={handleCopyAnalysis} className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-black/[0.05] px-4 text-[13px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08]">
+                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />} {copied ? 'Kopyalandı' : 'Kopyala'}
+                </button>
+                <button onClick={() => runComparison()} className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-black/[0.05] px-4 text-[13px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08]">
+                  <RotateCcw className="size-4" /> Yeniden
+                </button>
+              </div>
             </div>
+            <p className="relative mt-4 max-w-4xl text-pretty text-[17px] leading-relaxed text-neutral-800 dark:text-neutral-200">{analysisResult.overview}</p>
+          </section>
 
-            {/* TABS NAVIGATION WITH ANIMATED INDICATOR */}
-            <div className="p-1.5 rounded-2xl sm:rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {[
-                { id: 'matrix' as const, label: 'Karşılaştırma Matrisi', icon: Scale },
-                { id: 'thematic' as const, label: 'Tematik & İçerik', icon: BookOpen },
-                { id: 'period' as const, label: 'Dönemsel Bağlam', icon: Calendar },
-                { id: 'style' as const, label: 'Edebi Akım & Üslup', icon: Feather },
-                { id: 'compare' as const, label: 'Benzerlik & Farklar', icon: ArrowRightLeft },
-              ].map((tab) => {
-                const isActive = activeTab === tab.id;
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`relative px-4 py-2.5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center justify-center gap-2 select-none shrink-0 ${
-                      isActive
-                        ? 'text-white font-bold'
-                        : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.div
-                        layoutId="activeCompareTabIndicator"
-                        className="absolute inset-0 rounded-xl sm:rounded-2xl bg-blue-600 shadow-md shadow-blue-500/20"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      />
-                    )}
-                    <span className="relative z-10 flex items-center gap-2">
-                      <Icon size={15} />
-                      <span>{tab.label}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="flex justify-center">
+            <Segmented layoutId="compare-tab" value={activeTab} onChange={setActiveTab} options={TABS} />
+          </div>
 
-            {/* TAB CONTENT WITH ANIMATE PRESENCE */}
-            <AnimatePresence mode="wait">
-              {/* TAB 1: COMPARISON MATRIX TABLE */}
+          <AnimatePresence mode="wait">
+            <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
               {activeTab === 'matrix' && (
-                <motion.div
-                  key="matrix"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-6"
-                >
-                  <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 overflow-hidden">
-                    <div className="p-5 dark:bg-white/5 bg-black/5 border-b dark:border-white/5 border-black/5 flex justify-between items-center">
-                      <h3 className="font-bold text-sm sm:text-base dark:text-white text-neutral-900 flex items-center gap-2">
-                        <Scale size={18} className="text-blue-500" /> Kriter Bazlı Edebi Karşılaştırma Matrisi
-                      </h3>
-                      <span className="text-xs text-neutral-400 font-semibold">{analysisResult.works.length} Eser Karşılaştırılıyor</span>
-                    </div>
-
+                <div className="space-y-8">
+                  <div className="overflow-hidden rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse min-w-[650px]">
+                      <table className="w-full min-w-[640px] border-collapse text-left">
                         <thead>
-                          <tr className="border-b dark:border-white/5 border-black/5 dark:bg-white/5 bg-black/5">
-                            <th className="py-3.5 px-5 text-xs font-bold uppercase tracking-wider text-neutral-400 w-1/4">Kriter</th>
-                            {analysisResult.works.map((work, idx) => {
-                              const accent = WORK_COLOR_ACCENTS[idx % WORK_COLOR_ACCENTS.length];
-                              return (
-                                <th key={work.id} className="py-3.5 px-5 font-bold text-xs sm:text-sm text-neutral-900 dark:text-white">
-                                  <div className="flex items-center gap-2">
-                                    <span className={`w-2.5 h-2.5 rounded-full ${accent.bar}`} />
-                                    <div>
-                                      <div className="leading-snug">{work.name}</div>
-                                      <div className="text-[11px] font-normal text-neutral-400">{work.artistName}</div>
-                                    </div>
-                                  </div>
-                                </th>
-                              );
-                            })}
+                          <tr className="border-b border-black/[0.06] dark:border-white/[0.07]">
+                            <th className="w-1/5 px-5 py-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-neutral-400">Ölçüt</th>
+                            {analysisResult.works.map((w, i) => (
+                              <th key={w.id} className="px-5 py-4">
+                                <span className="flex items-center gap-2 text-[14px] font-semibold">
+                                  <span className={`size-2 shrink-0 rounded-full ${WORK_COLOR_ACCENTS[i % WORK_COLOR_ACCENTS.length].bar}`} />
+                                  {w.name}
+                                </span>
+                                <span className="ml-4 block text-[12px] font-normal text-neutral-500">{w.artistName}</span>
+                              </th>
+                            ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y dark:divide-white/5 divide-black/5 text-xs sm:text-sm">
-                          {analysisResult.criteriaMatrix.map((row, rIdx) => (
-                            <tr
-                              key={rIdx}
-                              className="hover:dark:bg-white/5 hover:bg-neutral-100/50 transition-colors"
-                            >
-                              <td className="py-3.5 px-5 font-bold dark:text-neutral-200 text-neutral-800 dark:bg-white/5 bg-black/5 text-xs">
-                                {row.criterion}
-                              </td>
-                              {analysisResult.works.map((work, wIdx) => {
-                                const accent = WORK_COLOR_ACCENTS[wIdx % WORK_COLOR_ACCENTS.length];
-                                const val = row.values[work.id] || 'Belirtilmedi';
-                                return (
-                                  <td key={work.id} className="py-3.5 px-5 dark:text-neutral-300 text-neutral-700 leading-relaxed text-xs">
-                                    <span className={`inline-block font-semibold ${accent.text}`}>{val}</span>
-                                  </td>
-                                );
-                              })}
+                        <tbody className="divide-y divide-black/[0.05] text-[14px] dark:divide-white/[0.06]">
+                          {analysisResult.criteriaMatrix.map((row, r) => (
+                            <tr key={r} className="align-top">
+                              <td className="px-5 py-4 font-medium text-neutral-500">{row.criterion}</td>
+                              {analysisResult.works.map((w) => (
+                                <td key={w.id} className="px-5 py-4 leading-relaxed text-neutral-800 dark:text-neutral-200">
+                                  {row.values[w.id] || <span className="text-neutral-400">—</span>}
+                                </td>
+                              ))}
                             </tr>
                           ))}
                         </tbody>
@@ -778,33 +605,28 @@ Edebi Haritam - edebiharitam.com.tr`;
                     </div>
                   </div>
 
-                  {/* VISUAL DIMENSION BAR COMPARISON */}
-                  {analysisResult.radarMetrics && analysisResult.radarMetrics.length > 0 && (
-                    <div className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 space-y-6">
-                      <h4 className="font-bold text-sm sm:text-base dark:text-white text-neutral-900 flex items-center gap-2">
-                        📊 Edebi Boyut ve Yoğunluk Karşılaştırması (Puanlama)
-                      </h4>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {analysisResult.radarMetrics.map((m, idx) => (
-                          <div key={idx} className="p-4 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 space-y-3">
-                            <h5 className="font-bold text-xs uppercase tracking-wider text-neutral-400">{m.metric}</h5>
-                            <div className="space-y-2.5">
-                              {analysisResult.works.map((work, wIdx) => {
-                                const accent = WORK_COLOR_ACCENTS[wIdx % WORK_COLOR_ACCENTS.length];
-                                const score = m.scores[work.id] || 75;
+                  {analysisResult.radarMetrics?.length > 0 && (
+                    <div>
+                      <h3 className="mb-4 text-[22px] font-semibold tracking-[-0.02em]">Boyutlar</h3>
+                      <div className="grid gap-4 md:grid-cols-2">
+                        {analysisResult.radarMetrics.map((m, mi) => (
+                          <div key={mi} className="rounded-[22px] border border-black/[0.06] bg-white p-5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                            <p className="mb-4 text-[14px] font-semibold">{m.metric}</p>
+                            <div className="space-y-3">
+                              {analysisResult.works.map((w, wi) => {
+                                const score = m.scores[w.id] ?? 0;
                                 return (
-                                  <div key={work.id} className="space-y-1">
-                                    <div className="flex justify-between text-xs font-semibold">
-                                      <span className="dark:text-neutral-300 text-neutral-700">{work.name}</span>
-                                      <span className={accent.text}>{score} / 100</span>
+                                  <div key={w.id}>
+                                    <div className="mb-1 flex justify-between text-[12.5px]">
+                                      <span className="truncate text-neutral-600 dark:text-neutral-400">{w.name}</span>
+                                      <span className="font-semibold tabular-nums">{score}</span>
                                     </div>
-                                    <div className="w-full h-2 rounded-full dark:bg-white/10 bg-black/10 overflow-hidden">
+                                    <div className="h-1.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
                                       <motion.div
                                         initial={{ width: 0 }}
                                         animate={{ width: `${score}%` }}
-                                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: idx * 0.04 }}
-                                        className={`h-full ${accent.bar} rounded-full`}
+                                        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: mi * 0.05 }}
+                                        className={`h-full rounded-full ${WORK_COLOR_ACCENTS[wi % WORK_COLOR_ACCENTS.length].bar}`}
                                       />
                                     </div>
                                   </div>
@@ -816,140 +638,59 @@ Edebi Haritam - edebiharitam.com.tr`;
                       </div>
                     </div>
                   )}
-                </motion.div>
+                </div>
               )}
 
-              {/* TAB 2: THEMATIC ANALYSIS */}
-              {activeTab === 'thematic' && (
-                <motion.div
-                  key="thematic"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 sm:p-7 space-y-4"
-                >
-                  <h3 className="text-lg font-bold text-blue-500 flex items-center gap-2">
-                    🎯 {analysisResult.thematicAnalysis.title}
-                  </h3>
-                  <p className="dark:text-neutral-300 text-neutral-700 text-sm leading-relaxed whitespace-pre-line">
-                    {analysisResult.thematicAnalysis.content}
-                  </p>
-                </motion.div>
-              )}
+              {(['thematic', 'period', 'style'] as const).includes(activeTab as 'thematic') && (() => {
+                const block = activeTab === 'thematic' ? analysisResult.thematicAnalysis : activeTab === 'period' ? analysisResult.periodContext : analysisResult.movementAndStyle;
+                return (
+                  <article className="mx-auto max-w-3xl">
+                    <h3 className="text-[28px] font-semibold tracking-[-0.03em]">{block.title}</h3>
+                    <p className="mt-4 whitespace-pre-line text-[17px] leading-[1.75] text-neutral-700 dark:text-neutral-300">{block.content}</p>
+                  </article>
+                );
+              })()}
 
-              {/* TAB 3: PERIOD CONTEXT */}
-              {activeTab === 'period' && (
-                <motion.div
-                  key="period"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 sm:p-7 space-y-4"
-                >
-                  <h3 className="text-lg font-bold text-purple-500 flex items-center gap-2">
-                    ⏳ {analysisResult.periodContext.title}
-                  </h3>
-                  <p className="dark:text-neutral-300 text-neutral-700 text-sm leading-relaxed whitespace-pre-line">
-                    {analysisResult.periodContext.content}
-                  </p>
-                </motion.div>
-              )}
-
-              {/* TAB 4: MOVEMENT & STYLE */}
-              {activeTab === 'style' && (
-                <motion.div
-                  key="style"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 sm:p-7 space-y-4"
-                >
-                  <h3 className="text-lg font-bold text-emerald-500 flex items-center gap-2">
-                    ✍️ {analysisResult.movementAndStyle.title}
-                  </h3>
-                  <p className="dark:text-neutral-300 text-neutral-700 text-sm leading-relaxed whitespace-pre-line">
-                    {analysisResult.movementAndStyle.content}
-                  </p>
-                </motion.div>
-              )}
-
-              {/* TAB 5: SIMILARITIES & DIFFERENCES */}
               {activeTab === 'compare' && (
-                <motion.div
-                  key="compare"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="grid grid-cols-1 md:grid-cols-2 gap-5"
-                >
-                  {/* SIMILARITIES */}
-                  <div className="rounded-3xl dark:bg-emerald-950/20 bg-emerald-50/50 border-2 border-emerald-500/20 p-5 sm:p-6 space-y-4">
-                    <h4 className="font-bold text-base text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
-                      <CheckCircle2 size={18} /> Benzerlikler & Ortak Yönler
-                    </h4>
-                    <div className="space-y-2.5">
-                      {analysisResult.similarities.map((item, idx) => (
-                        <motion.div
-                          key={idx}
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.25, delay: idx * 0.04 }}
-                          whileHover={{ y: -2, scale: 1.01 }}
-                          className="p-3.5 rounded-2xl dark:bg-emerald-900/20 bg-emerald-100/40 border border-emerald-500/20"
-                        >
-                          <h5 className="font-bold text-xs sm:text-sm dark:text-emerald-200 text-emerald-900 mb-1">{item.title}</h5>
-                          <p className="text-xs dark:text-emerald-300 text-emerald-800 leading-relaxed">{item.description}</p>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* DIFFERENCES */}
-                  <div className="rounded-3xl dark:bg-indigo-950/20 bg-indigo-50/50 border-2 border-indigo-500/20 p-5 sm:p-6 space-y-4">
-                    <h4 className="font-bold text-base text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
-                      <ArrowRightLeft size={18} /> Farklılıklar & Ayrışan Noktalar
-                    </h4>
-                    <div className="space-y-2.5">
-                      {analysisResult.differences.map((item, idx) => (
-                        <motion.div
-                          key={idx}
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.25, delay: idx * 0.04 }}
-                          whileHover={{ y: -2, scale: 1.01 }}
-                          className="p-3.5 rounded-2xl dark:bg-indigo-900/20 bg-indigo-100/40 border border-indigo-500/20"
-                        >
-                          <h5 className="font-bold text-xs sm:text-sm dark:text-indigo-200 text-indigo-900 mb-1">{item.title}</h5>
-                          <p className="text-xs dark:text-indigo-300 text-indigo-800 leading-relaxed">{item.description}</p>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
+                <div className="grid gap-6 md:grid-cols-2">
+                  {[
+                    { title: 'Benzerlikler', icon: CheckCircle2, items: analysisResult.similarities },
+                    { title: 'Farklılıklar', icon: ArrowRightLeft, items: analysisResult.differences },
+                  ].map((col) => (
+                    <section key={col.title}>
+                      <h3 className="mb-3 flex items-center gap-2 text-[20px] font-semibold tracking-[-0.02em]">
+                        <col.icon className="size-5 text-neutral-400" /> {col.title}
+                      </h3>
+                      <ul className="divide-y divide-black/[0.05] overflow-hidden rounded-[22px] border border-black/[0.06] bg-white dark:divide-white/[0.06] dark:border-white/[0.07] dark:bg-white/[0.03]">
+                        {col.items.map((it, i) => (
+                          <motion.li key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.04 }} className="p-4">
+                            <p className="text-[14.5px] font-semibold">{it.title}</p>
+                            <p className="mt-1 text-[14px] leading-relaxed text-neutral-600 dark:text-neutral-400">{it.description}</p>
+                          </motion.li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               )}
-            </AnimatePresence>
-
-            {/* FINAL VERDICT CARD */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: 0.1 }}
-              className="rounded-3xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 p-6 sm:p-7 space-y-2.5"
-            >
-              <h4 className="text-base font-bold text-amber-500 flex items-center gap-2">
-                💡 Yapay Zeka Sonuç & Genel Edebi Değerlendirme
-              </h4>
-              <p className="dark:text-neutral-200 text-neutral-800 text-sm leading-relaxed italic">
-                "{analysisResult.verdict}"
-              </p>
             </motion.div>
-          </motion.div>
-        )}
-      </div>
-    </div>
+          </AnimatePresence>
+
+          <section className="rounded-[28px] bg-neutral-900 p-7 text-white dark:bg-white dark:text-neutral-900 sm:p-9">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] opacity-60">Sonuç</p>
+            <p className="mt-3 max-w-4xl font-serif text-[22px] leading-snug sm:text-[26px]">&ldquo;{analysisResult.verdict}&rdquo;</p>
+          </section>
+        </motion.div>
+      )}
+
+      {/* Mobilde altta sabit karşılaştır düğmesi */}
+      {selectedWorks.length >= 2 && !analysisResult && !analyzing && (
+        <div className="fixed inset-x-4 bottom-[8.75rem] z-40 sm:hidden">
+          <button onClick={() => runComparison()} className="press flex h-12 w-full items-center justify-center gap-2 rounded-full bg-blue-600 text-[15px] font-medium text-white shadow-[0_10px_30px_-8px_rgba(69,82,230,0.6)]">
+            <Scale className="size-4" /> {selectedWorks.length} eseri karşılaştır
+          </button>
+        </div>
+      )}
+    </PageShell>
   );
 }

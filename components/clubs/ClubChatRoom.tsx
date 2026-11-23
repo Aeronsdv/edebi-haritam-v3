@@ -1,5 +1,6 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import * as React from "react";
 import Pusher from "pusher-js";
 import type PresenceChannel from "pusher-js/types/src/core/channels/presence_channel";
@@ -36,6 +37,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   CLUB_CHAT_CHANNEL_PREFIX,
   CLUB_CHAT_MESSAGE_EVENT,
@@ -126,7 +128,7 @@ const roleLabels: Record<Role, string> = {
 const roleColors: Record<Role, string> = {
   PRESIDENT: "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/15 dark:text-yellow-300",
   VICE_PRESIDENT: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300",
-  MODERATOR: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
+  MODERATOR: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300",
   MEMBER: "bg-black/5 text-neutral-700 dark:bg-white/10 dark:text-neutral-300",
 };
 
@@ -214,7 +216,7 @@ function getMinuteKey(value: string) {
 function Avatar({ user, className = "h-10 w-10 rounded-xl" }: { user: UserSummary; className?: string }) {
   return (
     <div
-      className={`${className} flex shrink-0 items-center justify-center overflow-hidden bg-neutral-900 text-xs font-bold text-white dark:bg-white dark:text-neutral-900`}
+      className={`${className} flex shrink-0 items-center justify-center overflow-hidden bg-neutral-900 text-xs font-semibold text-white dark:bg-white dark:text-neutral-900`}
     >
       {user.image ? (
         <img src={user.image} alt={user.name || "Kullanıcı"} className="h-full w-full object-cover" />
@@ -289,7 +291,7 @@ function renderMessageText(content: string, isMine: boolean, candidateNames: str
       return (
         <span
           key={`mention-${index}-${part}`}
-          className={`inline-flex items-center font-bold px-1.5 py-0.5 rounded-lg text-[12px] sm:text-[13px] mx-0.5 ${
+          className={`inline-flex items-center font-semibold px-1.5 py-0.5 rounded-lg text-[12px] sm:text-[13px] mx-0.5 ${
             isMine ? "bg-white/20 text-white" : "bg-blue-500/15 text-blue-600 dark:bg-blue-500/25 dark:text-blue-300"
           }`}
         >
@@ -440,7 +442,7 @@ function SwipeableMessageItem({
 
   const handleDelete = async () => {
     if (isDeleting) return;
-    const ok = window.confirm("Bu mesajı / medyayı sohbetten silmek istediğinize emin misiniz?");
+    const ok = (await islandConfirm("Bu mesajı / medyayı sohbetten silmek istediğinize emin misiniz?"));
     if (!ok) return;
 
     setIsDeleting(true);
@@ -468,22 +470,18 @@ function SwipeableMessageItem({
       }`}
     >
       {/* Swipe reply indicator */}
-      <div
-        className={`pointer-events-none absolute top-1/2 flex -translate-y-1/2 items-center justify-center transition-opacity ${
+      <motion.div
+        className={`pointer-events-none absolute top-1/2 flex items-center justify-center transition-opacity ${
           isMine ? "left-2" : "right-2 sm:right-4"
         }`}
-        style={{
-          transform: isMine
-            ? `translate3d(${Math.min(dragOffset * 0.65, 36)}px, -50%, 0) scale(${Math.min(
-                0.4 + (dragOffset / SWIPE_THRESHOLD) * 0.6,
-                1.1
-              )})`
-            : `translate3d(${Math.max(-dragOffset * 0.65, -36)}px, -50%, 0) scale(${Math.min(
-                0.4 + (dragOffset / SWIPE_THRESHOLD) * 0.6,
-                1.1
-              )})`,
+        initial={false}
+        animate={{
+          x: isMine ? Math.min(dragOffset * 0.65, 36) : Math.max(-dragOffset * 0.65, -36),
+          y: "-50%",
+          scale: Math.min(0.4 + (dragOffset / SWIPE_THRESHOLD) * 0.6, 1.1),
           opacity: dragOffset > 10 ? Math.min(dragOffset / SWIPE_THRESHOLD, 1) : 0,
         }}
+        transition={{ duration: 0 }}
       >
         <div
           className={`flex h-8 w-8 items-center justify-center rounded-full shadow-md transition-colors ${
@@ -494,7 +492,7 @@ function SwipeableMessageItem({
         >
           <Reply size={16} />
         </div>
-      </div>
+      </motion.div>
 
       {/* Avatar for other users (on left) */}
       {!isMine && <Avatar user={message.author} className="h-7 w-7 rounded-lg sm:h-10 sm:w-10 sm:rounded-xl shrink-0" />}
@@ -526,16 +524,15 @@ function SwipeableMessageItem({
       )}
 
       {/* Message Bubble Container */}
-      <div
+      <motion.div
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
         onMouseDown={handleMouseDown}
-        style={{
-          transform: `translate3d(${dragOffset}px, 0, 0)`,
-          transition: isSwiping ? "none" : "transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)",
-        }}
+        initial={false}
+        animate={{ x: dragOffset }}
+        transition={isSwiping ? { duration: 0 } : { duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
         className={`flex min-w-0 flex-col select-text ${
           isMine
             ? "max-w-[86%] items-end sm:max-w-[min(38rem,82%)]"
@@ -549,7 +546,7 @@ function SwipeableMessageItem({
             }`}
           >
             {!isMine && (
-              <span className="min-w-0 max-w-36 truncate font-bold sm:max-w-40">
+              <span className="min-w-0 max-w-36 truncate font-semibold sm:max-w-40">
                 {message.author.name || "İsimsiz kullanıcı"}
               </span>
             )}
@@ -567,7 +564,7 @@ function SwipeableMessageItem({
               <img
                 src={message.mediaUrl}
                 alt="Çıkartma"
-                className="max-h-40 max-w-40 sm:max-h-48 sm:max-w-48 object-contain filter drop-shadow-xl select-none hover:scale-105 transition-transform cursor-pointer"
+                className="max-h-40 max-w-40 sm:max-h-48 sm:max-w-48 object-contain filter drop-shadow-xl select-none transition-transform cursor-pointer"
                 onClick={() =>
                   onOpenLightbox({
                     url: message.mediaUrl!,
@@ -598,10 +595,10 @@ function SwipeableMessageItem({
                 }}
                 disabled={savingThisSticker || savedThisSticker}
                 title={savedThisSticker ? "Çıkartmalarıma Kaydedildi" : "Çıkartmalarıma Kaydet"}
-                className={`absolute -bottom-2 -right-2 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-lg transition-all ${
+                className={`absolute -bottom-2 -right-2 flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-lg transition-all ${
                   savedThisSticker
                     ? "bg-emerald-500 text-white scale-100 opacity-100 ring-2 ring-white dark:ring-neutral-900"
-                    : "bg-white/95 text-neutral-800 hover:bg-white hover:text-amber-600 dark:bg-neutral-800/95 dark:text-neutral-200 dark:hover:text-amber-400 opacity-0 group-hover/sticker:opacity-100 active:scale-95 border border-black/10 dark:border-white/15"
+                    : "bg-white/95 text-neutral-800 hover:bg-white hover:text-amber-600 dark:bg-neutral-800/95 dark:text-neutral-200 dark:hover:text-amber-400 opacity-0 group-hover/sticker:opacity-100 active:scale-[0.97] border border-black/10 dark:border-white/15"
                 }`}
               >
                 {savingThisSticker ? (
@@ -651,7 +648,7 @@ function SwipeableMessageItem({
                   isMine ? "bg-black/25 text-white shadow-inner" : "bg-black/5 dark:bg-white/10 text-neutral-800 dark:text-neutral-200"
                 }`}
               >
-                <div className="flex items-center gap-1 font-bold text-[11px] sm:text-xs">
+                <div className="flex items-center gap-1 font-semibold text-[11px] sm:text-xs">
                   <span className="truncate max-w-40 sm:max-w-64">
                     {message.replyTo.author.id === currentUser.id
                       ? "Sen"
@@ -700,7 +697,7 @@ function SwipeableMessageItem({
                   className="max-h-72 w-full object-cover rounded-lg transition-transform group-hover/media:scale-[1.02]"
                 />
                 {message.mediaType === "GIF" && (
-                  <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-black uppercase text-white backdrop-blur-sm">
+                  <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white backdrop-blur-sm">
                     GIF
                   </span>
                 )}
@@ -730,7 +727,7 @@ function SwipeableMessageItem({
                     <FileIconComponent size={20} />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-xs sm:text-sm">{message.fileName || "Belge"}</p>
+                    <p className="truncate font-semibold text-xs sm:text-sm">{message.fileName || "Belge"}</p>
                     <p className="text-[11px] opacity-75">{formatBytes(message.fileSize)}</p>
                   </div>
                 </div>
@@ -740,7 +737,7 @@ function SwipeableMessageItem({
                   download={message.fileName || "indir"}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform active:scale-95 ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform active:scale-[0.97] ${
                     isMine
                       ? "bg-white text-blue-600 hover:bg-white/90"
                       : "bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
@@ -758,7 +755,7 @@ function SwipeableMessageItem({
             )}
           </div>
         )}
-      </div>
+      </motion.div>
 
       {/* Quick reply and admin options on PC hover for other users' messages (on right) */}
       {!isMine && (
@@ -812,6 +809,7 @@ export function ClubChatRoom({
   const [onlineMembers, setOnlineMembers] = React.useState<OnlineMember[]>([]);
   const [socketId, setSocketId] = React.useState<string | null>(null);
   const [sidebarHeight, setSidebarHeight] = React.useState<number | null>(null);
+  const chatBoxRef = React.useRef<HTMLDivElement | null>(null);
 
   // Reply states
   const [replyingTo, setReplyingTo] = React.useState<ClubChatMessage | null>(null);
@@ -1456,53 +1454,60 @@ export function ClubChatRoom({
 
   const StagedFileIcon = stagedAttachment ? getFileIcon(stagedAttachment.fileExt) : File;
 
+  // Sohbet kutusu yüksekliği yan panelle eşleşsin (satır içi stil yazmadan)
+  React.useEffect(() => {
+    const el = chatBoxRef.current;
+    if (!el) return;
+    el.style.height = !isFullscreen && sidebarHeight ? `${sidebarHeight}px` : "";
+  }, [isFullscreen, sidebarHeight]);
+
   return (
     <section className="mb-10 flex flex-col gap-4 pb-6 md:mb-0 md:pb-0 lg:flex-row lg:items-start">
       {/* Sidebar */}
-      <aside ref={sidebarRef} className="order-first min-w-0 lg:order-1 lg:w-72 lg:shrink-0 lg:sticky lg:top-6 lg:self-start">
+      <aside ref={sidebarRef} className="order-first min-w-0 lg:order-1 lg:w-72 lg:shrink-0 lg:sticky lg:top-24 lg:self-start">
         <div className="flex flex-col gap-4">
-          <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+          <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
               <MessageSquare size={18} className="text-blue-500" />
               Sohbet Özeti
             </h2>
 
-            <div className="flex items-center gap-3 rounded-2xl bg-black/5 p-3 dark:bg-white/5">
+            <div className="flex items-center gap-3 rounded-2xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
                 {club.logo ? <img src={club.logo} alt={club.name} className="h-full w-full object-cover" /> : <Users size={23} />}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-black">{club.name}</p>
+                <p className="truncate text-sm font-semibold">{club.name}</p>
                 <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Sohbet Odası</p>
               </div>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-xl bg-black/5 p-3 dark:bg-white/5">
+              <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
                 <p className="text-xs text-neutral-500">Üye</p>
-                <p className="font-black">{club.members.length.toLocaleString("tr-TR")}</p>
+                <p className="font-semibold">{club.members.length.toLocaleString("tr-TR")}</p>
               </div>
-              <div className="rounded-xl bg-black/5 p-3 dark:bg-white/5">
+              <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
                 <p className="text-xs text-neutral-500">Online</p>
-                <p className="font-black">{onlineMembers.length.toLocaleString("tr-TR")}</p>
+                <p className="font-semibold">{onlineMembers.length.toLocaleString("tr-TR")}</p>
               </div>
             </div>
 
             {userRole && (
-              <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold ${roleColors[userRole]}`}>
+              <span className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${roleColors[userRole]}`}>
                 {roleLabels[userRole]}
               </span>
             )}
           </div>
 
           {/* Online Members */}
-          <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
+          <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-base font-bold">
+              <h2 className="flex items-center gap-2 text-base font-semibold">
                 <Users size={18} className="text-blue-500" />
                 Online Üyeler
               </h2>
-              <span className="rounded-full bg-black/5 px-2.5 py-1 text-xs font-black dark:bg-white/10">{onlineMembers.length}</span>
+              <span className="rounded-full bg-black/5 px-2.5 py-1 text-xs font-semibold dark:bg-white/10">{onlineMembers.length}</span>
             </div>
 
             <ScrollArea type="always" className="h-56 rounded-2xl">
@@ -1516,17 +1521,17 @@ export function ClubChatRoom({
                     >
                       <div className="relative shrink-0">
                         <Avatar user={member} className="h-10 w-10 rounded-xl" />
-                        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500 dark:border-neutral-950" />
+                        <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border border-white bg-emerald-500 dark:border-neutral-950" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold">{member.name || "İsimsiz kullanıcı"}</p>
+                        <p className="truncate text-sm font-semibold">{member.name || "İsimsiz kullanıcı"}</p>
                         <p className="truncate text-xs text-neutral-500">{member.role ? roleLabels[member.role] : "Üye"}</p>
                       </div>
                     </Link>
                   ))
                 ) : (
-                  <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">
-                    <p className="font-bold">Online üye yok</p>
+                  <div className="rounded-2xl border border-dashed border-black/10 p-4 text-sm dark:border-white/10">
+                    <p className="font-semibold">Online üye yok</p>
                     <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Bağlantı kurulunca aktif üyeler burada görünür.</p>
                   </div>
                 )}
@@ -1535,14 +1540,14 @@ export function ClubChatRoom({
           </div>
 
           {/* Next Event */}
-          <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-            <h2 className="mb-3 flex items-center justify-between gap-2 text-base font-bold">
+          <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+            <h2 className="mb-3 flex items-center justify-between gap-2 text-base font-semibold">
               <span className="flex items-center gap-2">
                 <Calendar size={18} className="text-blue-500" />
                 {nextEvent?.status === "ongoing" ? "Aktif Etkinlik" : "Sıradaki Etkinlik"}
               </span>
               {nextEvent?.status === "ongoing" && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-extrabold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold">
                   <Sparkles size={10} className="text-yellow-500" />
                   Partileniyor
                 </span>
@@ -1550,13 +1555,13 @@ export function ClubChatRoom({
             </h2>
             {nextEvent ? (
               <div className={`rounded-2xl p-4 text-sm ${nextEvent.status === "ongoing" ? "bg-emerald-500/5 dark:bg-emerald-950/15 border border-emerald-500/20 shadow-md shadow-emerald-500/5" : "bg-black/5 dark:bg-white/5"}`}>
-                <p className="line-clamp-2 font-bold">{nextEvent.title}</p>
+                <p className="line-clamp-2 font-semibold">{nextEvent.title}</p>
                 <p className="mt-2 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
                   {formatDate(nextEvent.startsAt, true)}
                   {nextEvent.location ? ` · ${nextEvent.location}` : ""}
                 </p>
                 {nextEvent.status === "ongoing" && (
-                  <div className="mt-2.5 flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  <div className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -1566,20 +1571,20 @@ export function ClubChatRoom({
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl border-2 border-dashed border-black/10 p-4 text-sm dark:border-white/10">
-                <p className="font-bold">Yaklaşan etkinlik yok</p>
+              <div className="rounded-2xl border border-dashed border-black/10 p-4 text-sm dark:border-white/10">
+                <p className="font-semibold">Yaklaşan etkinlik yok</p>
                 <p className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">Yeni etkinlik oluşturulduğunda burada görünür.</p>
               </div>
             )}
           </div>
 
           {/* Connection Status */}
-          <div className="rounded-3xl border-2 border-black/5 bg-black/5 p-4 dark:border-white/5 dark:bg-white/5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+          <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
               <RealtimeIcon size={18} className="text-blue-500" />
               Bağlantı
             </h2>
-            <div className={`rounded-2xl p-4 text-sm font-bold ${realtimeMeta.className}`}>
+            <div className={`rounded-2xl p-4 text-sm font-semibold ${realtimeMeta.className}`}>
               <div className="flex items-center gap-2">
                 <RealtimeIcon size={18} className={realtimeState === "connecting" || realtimeState === "idle" ? "animate-spin" : ""} />
                 {realtimeMeta.label}
@@ -1596,13 +1601,13 @@ export function ClubChatRoom({
             ? "fixed inset-0 z-[90] m-0 h-[100dvh] w-screen bg-black/60 backdrop-blur-xl p-0 sm:p-4 md:p-6 flex flex-col justify-center items-center animate-in fade-in zoom-in-[0.98] duration-300"
             : "lg:min-h-0 lg:flex-1"
         }`}
-        style={!isFullscreen && sidebarHeight ? { height: sidebarHeight } : undefined}
+        ref={chatBoxRef}
       >
         <div
           className={`flex w-full min-w-0 flex-1 flex-col overflow-hidden bg-white/95 dark:bg-neutral-900/95 backdrop-blur-3xl shadow-2xl transition-all duration-300 ${
             isFullscreen
-              ? "h-full max-w-5xl rounded-none sm:rounded-3xl border-0 sm:border-2 border-black/10 dark:border-white/10 ring-1 ring-black/5 dark:ring-white/10"
-              : "rounded-3xl border-2 border-black/10 dark:border-white/10 sm:rounded-3xl lg:min-h-0"
+              ? "h-full max-w-5xl rounded-none sm:rounded-[24px] border-0 sm:border border-black/10 dark:border-white/10 ring-1 ring-black/5 dark:ring-white/10"
+              : "rounded-[24px] border border-black/10 dark:border-white/10 sm:rounded-[24px] lg:min-h-0"
           }`}
         >
           {/* Chat Room Header */}
@@ -1617,7 +1622,7 @@ export function ClubChatRoom({
                   />
                 )}
                 <div className="min-w-0">
-                  <h2 className="flex min-w-0 items-center gap-2 text-sm font-black sm:text-base">
+                  <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold sm:text-base">
                     <span className="truncate">{club.name}</span>
                   </h2>
                   <p className="mt-0.5 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400 sm:text-xs">
@@ -1632,7 +1637,7 @@ export function ClubChatRoom({
                 onClick={() => setIsFullscreen((prev) => !prev)}
                 title={isFullscreen ? "Tam Ekrandan Çık (Esc)" : "Tam Ekran Yap"}
                 aria-label={isFullscreen ? "Tam Ekrandan Çık" : "Tam Ekran Yap"}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all active:scale-95 shrink-0 ${
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all active:scale-[0.97] shrink-0 ${
                   isFullscreen
                     ? "bg-blue-600 text-white shadow-lg"
                     : "bg-black/5 text-neutral-700 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-200 dark:hover:bg-white/15"
@@ -1665,7 +1670,7 @@ export function ClubChatRoom({
               <div className="w-full max-w-full overflow-x-hidden px-2.5 py-4 sm:px-5 sm:py-5">
                 {messagesLoading ? (
                   <div className="flex min-h-[24rem] items-center justify-center sm:min-h-[28rem] lg:min-h-[20rem]">
-                    <div className="flex items-center gap-3 rounded-2xl bg-black/5 px-4 py-3 text-sm font-bold text-neutral-500 dark:bg-white/5">
+                    <div className="flex items-center gap-3 rounded-2xl bg-black/[0.03] px-4 py-3 text-sm font-semibold text-neutral-500 dark:bg-white/[0.04]">
                       <Loader2 size={18} className="animate-spin text-blue-500" />
                       Mesajlar yükleniyor
                     </div>
@@ -1689,7 +1694,7 @@ export function ClubChatRoom({
                         <React.Fragment key={message.id}>
                           {showDateSeparator && (
                             <div className="my-2 flex items-center justify-center">
-                              <span className="rounded-full bg-black/5 px-2 py-0.5 text-[9px] font-bold text-neutral-400 dark:bg-white/5 dark:text-neutral-500">
+                              <span className="rounded-full bg-black/5 px-2 py-0.5 text-[9px] font-semibold text-neutral-400 dark:bg-white/5 dark:text-neutral-500">
                                 {formatMessageDateSeparator(message.createdAt)}
                               </span>
                             </div>
@@ -1717,9 +1722,9 @@ export function ClubChatRoom({
                   </div>
                 ) : (
                   <div className="flex min-h-[24rem] items-center justify-center sm:min-h-[28rem] lg:min-h-[20rem]">
-                    <div className="max-w-sm rounded-3xl border-2 border-dashed border-black/10 p-5 text-center dark:border-white/10 sm:p-7">
+                    <div className="max-w-sm rounded-[24px] border border-dashed border-black/10 p-5 text-center dark:border-white/10 sm:p-7">
                       <MessageSquare size={34} className="mx-auto text-neutral-400" />
-                      <p className="mt-3 font-black">Henüz mesaj yok</p>
+                      <p className="mt-3 font-semibold">Henüz mesaj yok</p>
                       <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">İlk sohbet mesajı veya medyasını paylaşın.</p>
                     </div>
                   </div>
@@ -1742,9 +1747,9 @@ export function ClubChatRoom({
               {mentionOpen && mentionableMembers.length > 0 && (
                 <div
                   ref={mentionListRef}
-                  className="absolute bottom-full left-2.5 right-2.5 mb-2 sm:left-4 sm:right-4 z-50 max-h-56 overflow-y-auto rounded-2xl border-2 border-black/10 bg-white p-1.5 shadow-2xl dark:border-white/15 dark:bg-neutral-900 ring-2 ring-black/5 dark:ring-white/10"
+                  className="absolute bottom-full left-2.5 right-2.5 mb-2 sm:left-4 sm:right-4 z-50 max-h-56 overflow-y-auto rounded-2xl border border-black/10 bg-white p-1.5 shadow-2xl dark:border-white/15 dark:bg-neutral-900 ring-2 ring-black/5 dark:ring-white/10"
                 >
-                  <div className="mb-1 flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-neutral-400">
+                  <div className="mb-1 flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-neutral-400">
                     <AtSign size={12} className="text-blue-500" />
                     <span>Üye Etiketle</span>
                   </div>
@@ -1762,7 +1767,7 @@ export function ClubChatRoom({
                           }}
                           className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-all ${
                             isSelected
-                              ? "bg-blue-600 text-white font-bold"
+                              ? "bg-blue-600 text-white font-semibold"
                               : "hover:bg-black/5 dark:hover:bg-white/10 text-neutral-800 dark:text-neutral-200"
                           }`}
                         >
@@ -1801,7 +1806,7 @@ export function ClubChatRoom({
               {replyingTo && (
                 <div className="mb-2 flex items-center justify-between gap-3 rounded-2xl border-blue-500 bg-blue-500/10 px-3.5 py-2.5 text-xs text-neutral-800 dark:bg-blue-500/15 dark:text-neutral-200 transition-all">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400">
+                    <div className="flex items-center gap-1.5 font-semibold text-blue-600 dark:text-blue-400">
                       <CornerUpLeft size={13} />
                       <span>
                         {replyingTo.author.id === currentUser.id
@@ -1840,7 +1845,7 @@ export function ClubChatRoom({
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-xs">{stagedAttachment.fileName}</p>
+                      <p className="truncate font-semibold text-xs">{stagedAttachment.fileName}</p>
                       <p className="text-[11px] opacity-75">{formatBytes(stagedAttachment.fileSize)}</p>
                     </div>
                   </div>
@@ -1883,13 +1888,13 @@ export function ClubChatRoom({
                         ? "Açıklama ekleyin (isteğe bağlı)..."
                         : "Mesaj yaz... (@ ile etiketle, Ctrl+V ile resim yapıştır)"
                     }
-                    className="max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-xl border-2 border-black/5 bg-black/5 px-3 py-2 text-sm leading-6 outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-white/5 sm:max-h-32 sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3"
+                    className="max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-xl border border-black/5 bg-black/[0.03] px-3 py-2 text-sm leading-6 outline-none transition-colors focus:border-blue-500/50 dark:border-white/10 dark:bg-white/[0.04] sm:max-h-32 sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3"
                   />
                   <button
                     type="submit"
                     disabled={(!messageInput.trim() && !stagedAttachment) || sending}
                     aria-label="Mesaj gönder"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition-all hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:w-12 sm:rounded-2xl shadow-md"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white transition-all hover:bg-blue-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:w-12 sm:rounded-2xl shadow-md"
                   >
                     {sending ? <Loader2 size={19} className="animate-spin" /> : <Send size={19} />}
                   </button>
@@ -1918,11 +1923,11 @@ export function ClubChatRoom({
                     title="GIF Ekle"
                     className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                       mediaPickerOpen && mediaPickerTab === "gifs"
-                        ? "border-purple-500 bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400 font-bold"
+                        ? "border-blue-500 bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 font-semibold"
                         : "border-black/5 bg-black/5 text-neutral-600 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10"
                     }`}
                   >
-                    <Film size={14} className="text-purple-500" />
+                    <Film size={14} className="text-blue-500" />
                     <span>GIF</span>
                   </button>
 
@@ -1936,7 +1941,7 @@ export function ClubChatRoom({
                     title="Çıkartmalarım & Edebi Çıkartmalar"
                     className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                       mediaPickerOpen && mediaPickerTab === "stickers"
-                        ? "border-amber-500 bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 font-bold"
+                        ? "border-amber-500 bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 font-semibold"
                         : "border-black/5 bg-black/5 text-neutral-600 hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10"
                     }`}
                   >

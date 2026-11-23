@@ -253,6 +253,18 @@ model User {
   // Direct Messaging Relations
   conversations             ConversationParticipant[]
   directMessagesSent        DirectMessage[] @relation("DirectMessageSender")
+
+    // Developer API Relations
+  apiPlanId         String?
+  apiPlanAssignedAt DateTime?
+  apiPlan           ApiPlan?        @relation(fields: [apiPlanId], references: [id], onDelete: SetNull)
+  apiKeys           ApiKey[]
+  apiUsage          ApiUsage[]
+  apiRequestLogs    ApiRequestLog[]
+
+  // Okuma hedefleri
+  readingGoals ReadingGoal[]
+  readingLogs  ReadingLog[]
 }
 
 model UserStat {
@@ -356,6 +368,7 @@ model Book {
   bookViews      BookView[]
   communityPosts CommunityPost[]
   commentAttachedPosts CommunityPostComment[] @relation("CommentAttachedBook")
+  readingLogs          ReadingLog[]
 }
 
 model News {
@@ -912,6 +925,37 @@ enum ActivityAction {
   // Admin Aktiviteleri - Kütüphane Bölüm
   ADMIN_LIBRARY_ENTRY_EDIT
   ADMIN_LIBRARY_ENTRY_DELETE
+
+  // Admin Aktiviteleri - Kullanıcı
+  ADMIN_USER_BAN
+  ADMIN_USER_UNBAN
+  ADMIN_USER_GRANT_ADMIN
+  ADMIN_USER_REVOKE_ADMIN
+  ADMIN_USER_VERIFY
+  ADMIN_USER_UNVERIFY
+  ADMIN_USER_BADGE_GRANT
+  ADMIN_USER_BADGE_REVOKE
+
+  // Admin Aktiviteleri - Topluluk
+  ADMIN_POST_EDIT
+  ADMIN_POST_DELETE
+  ADMIN_COMMENT_DELETE
+  ADMIN_REVIEW_DELETE
+  ADMIN_TAG_EDIT
+  ADMIN_TAG_DELETE
+  ADMIN_MEDIA_DELETE
+
+  // Admin Aktiviteleri - Oyunlaştırma
+  ADMIN_ACHIEVEMENT_ADD
+  ADMIN_ACHIEVEMENT_EDIT
+  ADMIN_ACHIEVEMENT_DELETE
+  ADMIN_ACHIEVEMENT_GRANT
+  ADMIN_DAILY_TASK_EDIT
+
+  // Admin Aktiviteleri - Sistem
+  ADMIN_NOTIFICATION_SEND
+  ADMIN_UPLOAD_DELETE
+  ADMIN_RATE_LIMIT_EDIT
 }
 
 enum ActivityEntityType {
@@ -929,6 +973,16 @@ enum ActivityEntityType {
   EVENT
   LIBRARY_WORK
   LIBRARY_ENTRY
+  POST
+  COMMENT
+  REVIEW
+  TAG
+  MEDIA
+  ACHIEVEMENT
+  DAILY_TASK
+  NOTIFICATION
+  UPLOAD
+  SYSTEM
 }
 
 model ActivityLog {
@@ -2171,3 +2225,126 @@ model DirectMessage {
   @@index([isSeen])
 }
 
+// ─────────────────────────────────────────────────────────────
+// Geliştirici API'si: planlar, anahtarlar, kota kullanımı
+// (Mevcut rate-limit sisteminden bağımsızdır.)
+// ─────────────────────────────────────────────────────────────
+
+model ApiPlan {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  description  String?
+  priceMonthly Int      @default(0) // Kuruş cinsinden, yalnızca gösterim için
+  dailyLimit   Int
+  monthlyLimit Int
+  maxKeys      Int      @default(2)
+  perMinuteLimit Int    @default(60) // Anlık istek sınırı (kullanıcı başına, tüm anahtarlar ortak)
+  isDefault    Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  users User[]
+}
+
+model ApiKey {
+  id            String    @id @default(cuid())
+  userId        String
+  name          String
+  prefix        String // Görüntüleme için ilk karakterler (ör. eh_live_ab12cd)
+  last4         String
+  hashedKey     String    @unique // SHA-256; düz anahtar asla saklanmaz
+  scopes        String // Virgülle ayrılmış kapsamlar
+  expiresAt     DateTime?
+  lastUsedAt    DateTime?
+  lastUsedIp    String?
+  totalRequests Int       @default(0)
+  revokedAt     DateTime?
+  revokedReason String?
+  createdAt     DateTime  @default(now())
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usage    ApiUsage[]
+  requests ApiRequestLog[]
+
+  @@index([userId])
+}
+
+model ApiUsage {
+  id       String @id @default(cuid())
+  userId   String
+  apiKeyId String
+  day      String // YYYY-MM-DD (UTC)
+  count    Int    @default(0)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKey ApiKey @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@unique([apiKeyId, day])
+  @@index([userId, day])
+}
+
+model ApiRequestLog {
+  id         String   @id @default(cuid())
+  requestId  String
+  userId     String?
+  apiKeyId   String?
+  method     String
+  path       String
+  status     Int
+  errorCode  String?
+  ip         String?
+  durationMs Int?
+  createdAt  DateTime @default(now())
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKey ApiKey? @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([apiKeyId, createdAt])
+  @@index([createdAt])
+}
+
+// Kullanıcının bir yıl için koyduğu okuma hedefi (kitap sayısı)
+model ReadingGoal {
+  id        String   @id @default(cuid())
+  userId    String
+  year      Int
+  target    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year])
+}
+
+// Okunup bitirilen kitap. Sitedeki bir eser (bookId) veya sitede olmayan bir kitap (title/author) olabilir.
+model ReadingLog {
+  id         String   @id @default(cuid())
+  userId     String
+  bookId     String?
+  title      String
+  author     String?
+  pages      Int?
+  rating     Int? // 1-5
+  note       String?
+  finishedAt DateTime
+  createdAt  DateTime @default(now())
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book? @relation(fields: [bookId], references: [id], onDelete: SetNull)
+
+  @@index([userId, finishedAt])
+  @@index([bookId])
+}
+
+// Admin panelinden değiştirilen genel site ayarları (anahtar → değer)
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}

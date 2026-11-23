@@ -1,5 +1,6 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -55,6 +56,23 @@ import {
   Loader2,
 } from "lucide-react";
 import { usePersistedState, useSkipFirstEffect } from "@/hooks/useAdminPersistedState";
+import { Radio, CalendarDays, UserCheck, Pencil } from "lucide-react";
+import {
+  ListHeader,
+  StatStrip,
+  Toolbar,
+  SearchField,
+  FilterMenu,
+  Segmented,
+  ListPanel,
+  ListRow,
+  Pill,
+  Checkbox as ListCheckbox,
+  EmptyState,
+  BulkBar,
+  bulkBtn,
+  btn,
+} from "@/components/admin/list-kit";
 
 export type ClientEventItem = {
   id: string;
@@ -120,13 +138,11 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
 
   // Multi-Selection
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [showBatchDeleteDialog, setShowBatchDeleteDialog] = useState(false);
   const [isBatchDeleteLoading, setIsBatchDeleteLoading] = useState(false);
 
   // Modals state
   const [selectedEvent, setSelectedEvent] = useState<ClientEventItem | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [isSingleDeleteLoading, setIsSingleDeleteLoading] = useState(false);
 
@@ -186,7 +202,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
         );
       case "ongoing":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold dark:bg-emerald-500/15 bg-emerald-50 dark:text-emerald-400 text-emerald-700 border dark:border-emerald-500/20 border-emerald-200 animate-pulse">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold dark:bg-emerald-500/15 bg-emerald-50 dark:text-emerald-400 text-emerald-700 border dark:border-emerald-500/20 border-emerald-200 animate-pulse">
             <Globe className="w-2.5 h-2.5" /> Yayında
           </span>
         );
@@ -282,9 +298,14 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
   };
 
   // Modal Triggers
-  const handleDeleteClick = (event: ClientEventItem) => {
-    setSelectedEvent(event);
-    setDeleteOpen(true);
+  const handleDeleteClick = async (event: ClientEventItem) => {
+    const ok = await islandConfirm({
+      title: "Etkinlik iptal edilsin mi?",
+      description: `"${event.title}" silinecek ve ${event._count?.participants || 0} katılımcıya bildirim gidecek. Bu işlem geri alınamaz.`,
+      confirmLabel: "İptal et",
+      destructive: true,
+    });
+    if (ok) await handleDeleteConfirm(event);
   };
 
   const handleEditClick = (event: ClientEventItem) => {
@@ -360,12 +381,11 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
   };
 
   // Single Delete
-  const handleDeleteConfirm = async () => {
-    if (!selectedEvent) return;
+  const handleDeleteConfirm = async (target: ClientEventItem) => {
 
     setIsSingleDeleteLoading(true);
     try {
-      const response = await fetch(`/api/admin/events/${selectedEvent.id}`, {
+      const response = await fetch(`/api/admin/events/${target.id}`, {
         method: "DELETE",
       });
 
@@ -377,9 +397,8 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
         description: "Etkinlik başarıyla silindi ve katılımcılar bilgilendirildi.",
       });
 
-      setEvents((prev) => prev.filter((ev) => ev.id !== selectedEvent.id));
-      setSelectedIds((prev) => prev.filter((id) => id !== selectedEvent.id));
-      setDeleteOpen(false);
+      setEvents((prev) => prev.filter((ev) => ev.id !== target.id));
+      setSelectedIds((prev) => prev.filter((id) => id !== target.id));
       if (viewOpen) setViewOpen(false);
     } catch (err: any) {
       toast({
@@ -429,7 +448,6 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
         });
       }
 
-      setShowBatchDeleteDialog(false);
     } catch (err: any) {
       toast({
         title: "Hata",
@@ -471,541 +489,174 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
   const isAllOnPageSelected =
     paginatedEvents.length > 0 && paginatedEvents.every((e) => selectedIds.includes(e.id));
 
+  const setFilterNow = <K extends keyof FilterState>(key: K, value: FilterState[K]) => {
+    setFilters((p) => ({ ...p, [key]: value }));
+    setTempFilters((p) => ({ ...p, [key]: value }));
+    setSelectedIds([]);
+  };
+  const statusPill = (e: ClientEventItem) => {
+    const st = getStatus(e.startsAt, e.endsAt);
+    if (st === "upcoming") return <Pill tone="accent" icon={Clock}>Yaklaşan</Pill>;
+    if (st === "ongoing") return <Pill tone="good" icon={Radio}>Şu an</Pill>;
+    return <Pill icon={CheckCircle}>Tamamlandı</Pill>;
+  };
+  const filtersActive = activeFilterCount > 0 || !!search;
+
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-              Etkinlik Yönetimi
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-0.5">
-              Kulüp ve Genel Topluluk etkinliklerini inceleyin, filtreleyin ve yönetin
-            </p>
-          </div>
-        </div>
+    <div>
+      <ListHeader title="Etkinlikler" description="Kulüp ve topluluk etkinliklerini görüntüleyin, düzenleyin veya iptal edin." count={totalCount} onRefresh={handleRefresh} refreshing={refreshing}>
+        <Link href="/topluluk/etkinlikler" target="_blank" className={btn.secondary}><ExternalLink className="size-4" /> Sitede gör</Link>
+      </ListHeader>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-neutral-200 text-neutral-800 hover:dark:bg-white/10 hover:bg-neutral-100 hover:scale-105 active:scale-95 transition-all rounded-xl text-xs h-8 px-3"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${refreshing ? "animate-spin" : ""}`} />
-            Yenile
-          </Button>
+      <StatStrip
+        items={[
+          { label: "Toplam", value: totalCount, icon: CalendarDays },
+          { label: "Kulüp", value: clubCount, icon: Users },
+          { label: "Topluluk", value: communityCount, icon: Globe },
+          { label: "Yaklaşan", value: upcomingCount, icon: Clock, tone: upcomingCount > 0 ? "good" : "default" },
+        ]}
+      />
 
-          {selectedCount > 0 && (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => setShowBatchDeleteDialog(true)}
-              disabled={isBatchDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs h-8 px-3 font-semibold shadow-sm hover:scale-105 active:scale-95 transition-all"
-            >
-              <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-              {isBatchDeleteLoading ? "Siliniyor..." : `Sil (${selectedCount})`}
-            </Button>
-          )}
-
-          <Link href="/topluluk/etkinlikler" target="_blank">
-            <Button
-              size="sm"
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-3.5 font-semibold gap-1.5 shadow-sm hover:scale-105 active:scale-95 transition-all"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Toplulukta Gör
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Stats 4-Grid (Restored Gradient Design) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Toplam Etkinlik (Mavi) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <ListFilter className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Etkinlik</div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">{totalCount}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Kulüp Etkinlikleri (Yeşil) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Users className="w-6 h-6 dark:text-green-200 text-green-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Kulüp Etkinlikleri</div>
-              <div className="text-2xl font-semibold dark:text-white text-neutral-900">{clubCount}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Topluluk Etkinlikleri (Mor) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Globe className="w-6 h-6 dark:text-violet-200 text-violet-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Topluluk Etkinlikleri</div>
-              <div className="text-2xl font-semibold dark:text-white text-neutral-900">{communityCount}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Yaklaşan / Seçili (Turuncu) */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
-          <div className="relative flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-                <Clock className="w-6 h-6 dark:text-amber-200 text-amber-700" />
-              </div>
-              <div>
-                <div className="text-sm dark:text-neutral-400 text-neutral-500">
-                  {selectedCount > 0 ? "Seçili Etkinlik" : "Yaklaşan Etkinlikler"}
-                </div>
-                <div className="text-2xl font-semibold dark:text-white text-neutral-900">
-                  {selectedCount > 0 ? selectedCount : upcomingCount}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filters Bar */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border dark:border-white/10 border-black/10 rounded-2xl p-3">
-        <div className="flex flex-col md:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-            <Input
-              placeholder="Etkinlik başlığı, açıklama, kulüp veya oluşturan ara..."
-              value={tempSearch}
-              onChange={(e) => setTempSearch(e.target.value)}
-              className="pl-9 h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 rounded-xl"
-            />
-            {tempSearch && (
-              <button
-                type="button"
-                onClick={() => setTempSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:dark:text-white hover:text-black"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            {/* Select All Button */}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleToggleSelectAll}
-              className="rounded-xl text-xs h-8.5 px-3 gap-1.5 border dark:border-white/10 border-neutral-200 dark:text-neutral-300 text-neutral-700"
-            >
-              {isAllOnPageSelected ? (
-                <CheckSquare className="w-3.5 h-3.5 text-blue-500" />
-              ) : (
-                <Square className="w-3.5 h-3.5 text-neutral-400" />
-              )}
-              <span>{isAllOnPageSelected ? "Tümünü Bırak" : "Tümünü Seç"}</span>
-            </Button>
-
-            {/* Filter Popover */}
-            <Popover open={showFilters} onOpenChange={setShowFilters}>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl text-xs h-8.5 px-3 gap-1.5 border dark:border-white/10 border-neutral-200 dark:text-neutral-300 text-neutral-700"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-blue-500" />
-                  <span>Filtreler</span>
-                  {activeFilterCount > 0 && (
-                    <span className="h-4 px-1 text-[10px] rounded-full bg-blue-600 text-white font-bold flex items-center justify-center">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                  <ChevronDown className="w-3 h-3 text-neutral-400" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-3.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100 space-y-3 shadow-2xl"
-                align="end"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold text-xs dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="text-xs dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                    Sıfırla
-                  </button>
-                </div>
-
-                {/* Source Filter */}
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-semibold dark:text-neutral-300 text-neutral-700 flex items-center gap-1.5">
-                    <Layers className="w-3.5 h-3.5 text-blue-500" /> Kaynak
-                  </Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: "all", label: "Tümü" },
-                      { id: "club", label: "Kulüp" },
-                      { id: "community", label: "Topluluk" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setTempFilters((prev) => ({ ...prev, source: opt.id as any }))}
-                        className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all ${
-                          tempFilters.source === opt.id
-                            ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                            : "border-transparent dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Location Filter */}
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-semibold dark:text-neutral-300 text-neutral-700 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-blue-500" /> Konum Türü
-                  </Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: "all", label: "Tümü" },
-                      { id: "online", label: "Çevrimiçi" },
-                      { id: "physical", label: "Fiziksel" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setTempFilters((prev) => ({ ...prev, location: opt.id as any }))}
-                        className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all ${
-                          tempFilters.location === opt.id
-                            ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                            : "border-transparent dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Status Filter */}
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-semibold dark:text-neutral-300 text-neutral-700 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-blue-500" /> Durum
-                  </Label>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {[
-                      { id: "all", label: "Tümü" },
-                      { id: "upcoming", label: "Gelecek" },
-                      { id: "ongoing", label: "Yayında" },
-                      { id: "completed", label: "Tamamlandı" },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setTempFilters((prev) => ({ ...prev, status: opt.id as any }))}
-                        className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition-all ${
-                          tempFilters.status === opt.id
-                            ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                            : "border-transparent dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 hover:dark:bg-white/10 hover:bg-black/10"
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Event Type Filter */}
-                {uniqueTypes.length > 0 && (
-                  <div className="space-y-1.5">
-                    <Label className="text-[11px] font-semibold dark:text-neutral-300 text-neutral-700 flex items-center gap-1.5">
-                      <Tag className="w-3.5 h-3.5 text-blue-500" /> Etkinlik Türü
-                    </Label>
-                    <select
-                      value={tempFilters.type}
-                      onChange={(e) => setTempFilters((prev) => ({ ...prev, type: e.target.value }))}
-                      className="w-full h-8 px-2.5 rounded-xl text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-200 border dark:text-white text-neutral-900 focus:outline-none"
-                    >
-                      <option value="">Tüm Türler</option>
-                      {uniqueTypes.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                <div className="pt-2 flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={resetFilters}
-                    className="flex-1 rounded-xl text-xs h-8"
-                  >
-                    Sıfırla
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={applyFilters}
-                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 font-semibold shadow-sm"
-                  >
-                    Uygula
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        {/* Active Filter Pills */}
-        {activeFilterCount > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap pt-2 mt-2 border-t dark:border-white/5 border-black/5 text-[11px]">
-            <span className="text-neutral-400 font-medium">Aktif Filtreler:</span>
-            {filters.source !== "all" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-600/10 text-blue-500 border border-blue-500/20 font-semibold">
-                Kaynak: {filters.source === "club" ? "Kulüp" : "Topluluk"}
-                <button type="button" onClick={() => setFilters((prev) => ({ ...prev, source: "all" }))}>
-                  <X className="w-3 h-3 ml-0.5 hover:text-blue-700" />
-                </button>
-              </span>
-            )}
-            {filters.location !== "all" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-600/10 text-blue-500 border border-blue-500/20 font-semibold">
-                Konum: {filters.location === "online" ? "Çevrimiçi" : "Fiziksel"}
-                <button type="button" onClick={() => setFilters((prev) => ({ ...prev, location: "all" }))}>
-                  <X className="w-3 h-3 ml-0.5 hover:text-blue-700" />
-                </button>
-              </span>
-            )}
-            {filters.status !== "all" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-600/10 text-blue-500 border border-blue-500/20 font-semibold">
-                Durum: {filters.status === "upcoming" ? "Gelecek" : filters.status === "ongoing" ? "Yayında" : "Tamamlandı"}
-                <button type="button" onClick={() => setFilters((prev) => ({ ...prev, status: "all" }))}>
-                  <X className="w-3 h-3 ml-0.5 hover:text-blue-700" />
-                </button>
-              </span>
-            )}
-            {filters.type && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-600/10 text-blue-500 border border-blue-500/20 font-semibold">
-                Tür: {filters.type}
-                <button type="button" onClick={() => setFilters((prev) => ({ ...prev, type: "" }))}>
-                  <X className="w-3 h-3 ml-0.5 hover:text-blue-700" />
-                </button>
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Unified List View (Transparent Background & No Border, Hover Effect) */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border dark:border-white/10 border-black/10 rounded-3xl overflow-hidden">
-        {filteredEvents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className="w-14 h-14 dark:bg-white/5 bg-black/5 rounded-2xl flex items-center justify-center">
-              <AlertCircle className="w-7 h-7 text-neutral-400" />
-            </div>
-            <div className="text-center">
-              <p className="dark:text-neutral-200 text-neutral-800 text-sm font-semibold">
-                Etkinlik bulunamadı
-              </p>
-              <p className="dark:text-neutral-400 text-neutral-500 text-xs mt-0.5">
-                Filtrelerinizi değiştirerek tekrar deneyin.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <ScrollArea className="h-[650px] w-full">
-            <div className="p-3 space-y-1.5 min-w-[700px]">
-              {paginatedEvents.map((event) => {
-                const isSelected = selectedIds.includes(event.id);
-
-                return (
-                  <div
-                    key={event.id}
-                    className={`flex items-center gap-3 p-3 rounded-2xl transition-all ${
-                      isSelected
-                        ? "dark:bg-blue-500/15 bg-blue-100/70"
-                        : "bg-transparent dark:hover:bg-white/5 hover:bg-black/5"
-                    }`}
-                  >
-                    {/* Checkbox */}
-                    <button
-                      type="button"
-                      onClick={() => handleSelectEvent(event.id)}
-                      className={`flex-shrink-0 w-4.5 h-4.5 rounded-md border-2 flex items-center justify-center transition-all ${
-                        isSelected
-                          ? "bg-blue-600 border-blue-600 text-white"
-                          : "dark:border-neutral-600 border-neutral-300 hover:border-blue-500"
-                      }`}
-                    >
-                      {isSelected && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                    </button>
-
-                    {/* Calendar / Type Icon Box */}
-                    <div className="flex-shrink-0 w-10 h-10 rounded-xl dark:bg-white/10 bg-black/10 flex items-center justify-center border dark:border-white/10 border-black/10">
-                      <Calendar className="w-5 h-5 text-blue-500" />
-                    </div>
-
-                    {/* Event Info */}
-                    <div className="flex-1 min-w-0">
-                      {/* Top row: Title + Badges */}
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-semibold dark:text-white text-neutral-900 text-xs truncate max-w-[280px]">
-                          {event.title}
-                        </span>
-
-                        {/* Status Badge */}
-                        {getStatusBadge(event.startsAt, event.endsAt)}
-
-                        {/* Source Badge */}
-                        <span
-                          className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-semibold border ${
-                            event.source === "club"
-                              ? "dark:bg-violet-500/15 dark:text-violet-400 dark:border-violet-500/20 bg-violet-50 text-violet-700 border-violet-200"
-                              : "dark:bg-emerald-500/15 dark:text-emerald-400 dark:border-emerald-500/20 bg-emerald-50 text-emerald-700 border-emerald-200"
-                          }`}
-                        >
-                          {event.source === "club" ? "Kulüp" : "Topluluk"}
-                        </span>
-
-                        {/* Location Type Badge */}
-                        <span
-                          className={`inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-semibold border ${
-                            event.locationType === "online"
-                              ? "dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/20 bg-blue-50 text-blue-700 border-blue-200"
-                              : "dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/20 bg-amber-50 text-amber-700 border-amber-200"
-                          }`}
-                        >
-                          {event.locationType === "online" ? "Çevrimiçi" : "Fiziksel"}
-                        </span>
-
-                        {/* Type badge */}
-                        <span className="inline-flex items-center px-1.5 py-0.2 rounded-md text-[10px] font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700 border dark:border-white/10 border-black/10">
-                          {event.type}
-                        </span>
-                      </div>
-
-                      {/* Meta info row */}
-                      <div className="flex items-center gap-3 mt-1 flex-wrap text-[11px] dark:text-neutral-400 text-neutral-500">
-                        {/* Timing */}
-                        <span className="flex items-center gap-1 font-medium dark:text-neutral-300 text-neutral-700">
-                          <Clock className="w-3 h-3 text-blue-500" />
-                          {formatDate(event.startsAt)}
-                        </span>
-
-                        {/* Location */}
-                        <span className="flex items-center gap-1 truncate max-w-[160px]">
-                          <MapPin className="w-3 h-3 text-amber-500" />
-                          {event.location || (event.locationType === "online" ? "Online Link" : "Konum Yok")}
-                        </span>
-
-                        {/* Organizer / Club */}
-                        <span className="flex items-center gap-1 truncate max-w-[140px]">
-                          {event.source === "club" ? (
-                            <>
-                              <Shield className="w-3 h-3 text-violet-500" />
-                              {event.club.name}
-                            </>
-                          ) : (
-                            <>
-                              <User className="w-3 h-3 text-emerald-500" />
-                              {event.creator?.name || "Bilinmeyen"}
-                            </>
-                          )}
-                        </span>
-
-                        {/* Participants */}
-                        <span className="flex items-center gap-1 font-semibold dark:text-neutral-200 text-neutral-800">
-                          <Users className="w-3 h-3 text-neutral-400" />
-                          {event._count?.participants || 0} / {event.capacity || "∞"} Katılımcı
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Actions (Blue, White, Black, Red) */}
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleViewClick(event)}
-                        className="dark:bg-white bg-black dark:text-black text-white hover:opacity-90 active:scale-95 text-xs h-7.5 px-3 rounded-xl font-semibold shadow-xs flex items-center gap-1.5 transition-all"
-                      >
-                        <Eye className="w-3 h-3" /> İncele
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEditClick(event)}
-                        className="dark:bg-white/10 bg-black/5 dark:border-white/10 border-neutral-200 dark:text-white text-neutral-800 hover:dark:bg-white/15 hover:bg-black/10 active:scale-95 text-xs h-7.5 px-3 rounded-xl font-medium flex items-center gap-1.5 transition-all"
-                      >
-                        <Edit className="w-3 h-3" /> Düzenle
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleDeleteClick(event)}
-                        className="dark:bg-red-500/15 bg-red-50 dark:text-red-400 text-red-700 hover:bg-red-600 hover:text-white active:scale-95 text-xs h-7.5 px-3 rounded-xl font-semibold transition-all flex items-center gap-1.5 shadow-none"
-                      >
-                        <Trash2 className="w-3 h-3" /> Sil
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </ScrollArea>
-        )}
-
-        <AdminPagination
-          page={page}
-          setPage={setPage}
-          totalCount={filteredEvents.length}
-          itemsPerPage={ITEMS_PER_PAGE}
-          unitName="etkinlik"
+      <div className="no-scrollbar -mx-4 mb-3 overflow-x-auto px-4">
+        <Segmented
+          layoutId="events-status"
+          value={filters.status}
+          onChange={(v) => setFilterNow("status", v as FilterState["status"])}
+          options={[
+            { value: "all", label: "Tümü" },
+            { value: "upcoming", label: "Yaklaşan" },
+            { value: "ongoing", label: "Şu an" },
+            { value: "completed", label: "Tamamlanan" },
+          ]}
         />
       </div>
 
+      <Toolbar>
+        <SearchField value={tempSearch} onChange={setTempSearch} placeholder="Etkinlik, kulüp, düzenleyen veya konum ara…" />
+        <div className="flex flex-wrap gap-2">
+          <FilterMenu
+            label="Kaynak"
+            icon={Users}
+            value={filters.source}
+            defaultValue="all"
+            onChange={(v) => setFilterNow("source", v as FilterState["source"])}
+            options={[
+              { value: "all", label: "Tümü" },
+              { value: "club", label: "Kulüp etkinlikleri" },
+              { value: "community", label: "Topluluk etkinlikleri" },
+            ]}
+          />
+          <FilterMenu
+            label="Konum"
+            icon={MapPin}
+            value={filters.location}
+            defaultValue="all"
+            onChange={(v) => setFilterNow("location", v as FilterState["location"])}
+            options={[
+              { value: "all", label: "Tümü" },
+              { value: "online", label: "Çevrim içi" },
+              { value: "physical", label: "Yüz yüze" },
+            ]}
+          />
+          {uniqueTypes.length > 0 && (
+            <FilterMenu
+              label="Tür"
+              icon={Tag}
+              value={filters.type}
+              onChange={(v) => setFilterNow("type", v)}
+              options={[{ value: "", label: "Tüm türler" }, ...uniqueTypes.map((t) => ({ value: t, label: t }))]}
+            />
+          )}
+          {filtersActive && (
+            <button
+              onClick={() => {
+                resetFilters();
+                resetSearch();
+                setTempSearch("");
+                resetPage();
+              }}
+              className={btn.ghost}
+            >
+              Sıfırla
+            </button>
+          )}
+        </div>
+      </Toolbar>
+
+      <ListPanel
+        header={
+          paginatedEvents.length > 0 && (
+            <>
+              <ListCheckbox checked={isAllOnPageSelected} onChange={handleToggleSelectAll} label="Bu sayfadakilerin tümünü seç" />
+              <span>{filteredEvents.length} sonuç</span>
+            </>
+          )
+        }
+        footer={<AdminPagination page={page} setPage={setPage} totalCount={filteredEvents.length} itemsPerPage={ITEMS_PER_PAGE} unitName="etkinlik" />}
+      >
+        {paginatedEvents.length === 0 ? (
+          <EmptyState icon={CalendarDays} title="Etkinlik bulunamadı" text={filtersActive ? "Filtreleri değiştirerek tekrar deneyin." : "Henüz etkinlik yok."} />
+        ) : (
+          paginatedEvents.map((ev) => {
+            const d = new Date(ev.startsAt);
+            const full = ev.capacity !== null && ev._count.participants >= ev.capacity;
+            return (
+              <ListRow
+                key={ev.id}
+                selected={selectedIds.includes(ev.id)}
+                onSelect={() => handleSelectEvent(ev.id)}
+                leading={
+                  <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-[11px] bg-black/[0.04] leading-none dark:bg-white/[0.06]">
+                    <span className="text-[10px] font-semibold uppercase text-red-500">{d.toLocaleDateString("tr-TR", { month: "short" })}</span>
+                    <span className="mt-0.5 text-[17px] font-semibold tabular-nums">{d.getDate()}</span>
+                  </span>
+                }
+                title={<button onClick={() => handleViewClick(ev)} className="truncate text-left hover:underline">{ev.title}</button>}
+                badges={
+                  <>
+                    {statusPill(ev)}
+                    <Pill icon={ev.locationType === "online" ? Globe : MapPin}>{ev.locationType === "online" ? "Çevrim içi" : "Yüz yüze"}</Pill>
+                    {ev.type && <Pill>{ev.type}</Pill>}
+                  </>
+                }
+                meta={
+                  <>
+                    <span className="flex items-center gap-1"><Clock className="size-3" /> {formatDate(ev.startsAt)}</span>
+                    <span className="flex items-center gap-1">
+                      {ev.source === "club" ? <Users className="size-3" /> : <Globe className="size-3" />}
+                      {ev.source === "club" ? ev.club?.name ?? "Kulüp" : "Topluluk"}
+                    </span>
+                    <span>{ev.creator?.name ?? ev.creator?.email ?? "—"}</span>
+                    <span className={`flex items-center gap-1 ${full ? "text-[#b86e00] dark:text-[#ffb340]" : ""}`}>
+                      <UserCheck className="size-3" /> {ev._count.participants}{ev.capacity !== null ? ` / ${ev.capacity}` : ""}
+                    </span>
+                    {ev.location && <span className="truncate">{ev.location}</span>}
+                  </>
+                }
+                actions={
+                  <>
+                    <button onClick={() => handleViewClick(ev)} className={btn.icon} title="Ayrıntılar"><Eye className="size-4" /></button>
+                    <button onClick={() => handleEditClick(ev)} className={btn.ghost}><Pencil className="size-3.5" /> Düzenle</button>
+                    <button onClick={() => handleDeleteClick(ev)} className={btn.icon} title="İptal et / sil"><Trash2 className="size-4" /></button>
+                  </>
+                }
+              />
+            );
+          })
+        )}
+      </ListPanel>
+
+      <BulkBar count={selectedCount} onClear={() => setSelectedIds([])}>
+        <button onClick={async () => {
+          if (await islandConfirm({ title: `${selectedCount} etkinlik silinsin mi?`, description: "Seçilen etkinlikler kalıcı olarak iptal edilip silinecek.", confirmLabel: "Tümünü sil", destructive: true })) await handleBatchDelete();
+        }} disabled={isBatchDeleteLoading} className={`${bulkBtn} text-red-300`}>
+          <Trash2 className="size-4" /> Sil
+        </button>
+      </BulkBar>
+
       {/* VIEW / INSPECT EVENT MODAL */}
       <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-5 shadow-2xl flex flex-col gap-0 overflow-hidden">
+        <DialogContent className="max-w-2xl max-h-[85vh] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] p-5 shadow-2xl flex flex-col gap-0 overflow-hidden">
           {selectedEvent && (
             <>
               {/* Modal Header */}
@@ -1013,7 +664,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <DialogTitle className="text-base font-bold dark:text-white text-neutral-900">
+                      <DialogTitle className="text-base font-semibold dark:text-white text-neutral-900">
                         {selectedEvent.title}
                       </DialogTitle>
                       {getStatusBadge(selectedEvent.startsAt, selectedEvent.endsAt)}
@@ -1038,7 +689,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                     >
                       <Button
                         size="sm"
-                        className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs h-7 px-2.5 gap-1 font-semibold shadow-xs"
+                        className="rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs h-7 px-2.5 gap-1 font-semibold shadow-xs"
                       >
                         <ExternalLink className="w-3 h-3" /> Toplulukta Aç
                       </Button>
@@ -1052,8 +703,8 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                 {/* 2-Col Info Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {/* Timing Card */}
-                  <div className="p-3 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-blue-500">
+                  <div className="p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] space-y-1">
+                    <div className="flex items-center gap-1.5 font-medium text-neutral-500">
                       <Clock className="w-3.5 h-3.5" /> Zamanlama
                     </div>
                     <div className="dark:text-neutral-200 text-neutral-800">
@@ -1065,8 +716,8 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   </div>
 
                   {/* Location Card */}
-                  <div className="p-3 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-amber-500">
+                  <div className="p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] space-y-1">
+                    <div className="flex items-center gap-1.5 font-medium text-neutral-500">
                       <MapPin className="w-3.5 h-3.5" /> Konum ({selectedEvent.locationType === "online" ? "Çevrimiçi" : "Fiziksel"})
                     </div>
                     <div className="dark:text-neutral-200 text-neutral-800 break-words font-medium">
@@ -1075,8 +726,8 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   </div>
 
                   {/* Organizer / Club Card */}
-                  <div className="p-3 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-violet-500">
+                  <div className="p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] space-y-1">
+                    <div className="flex items-center gap-1.5 font-medium text-neutral-500">
                       <Shield className="w-3.5 h-3.5" /> Organizatör / Kaynak
                     </div>
                     <div className="dark:text-neutral-200 text-neutral-800">
@@ -1086,19 +737,19 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   </div>
 
                   {/* Capacity & Participants Card */}
-                  <div className="p-3 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-emerald-500">
+                  <div className="p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] space-y-1">
+                    <div className="flex items-center gap-1.5 font-medium text-neutral-500">
                       <Users className="w-3.5 h-3.5" /> Katılım Durumu
                     </div>
                     <div className="dark:text-neutral-200 text-neutral-800">
-                      <div>Kayıtlı Katılımcı: <span className="font-bold text-emerald-500">{selectedEvent._count?.participants || 0}</span></div>
+                      <div>Kayıtlı Katılımcı: <span className="font-semibold text-emerald-500">{selectedEvent._count?.participants || 0}</span></div>
                       <div>Kontenjan: <span className="font-semibold">{selectedEvent.capacity ? selectedEvent.capacity : "Sınırsız"}</span></div>
                     </div>
                   </div>
                 </div>
 
                 {/* Description Box */}
-                <div className="p-3.5 rounded-2xl dark:bg-white/5 bg-black/5 border dark:border-white/5 border-black/5 space-y-1">
+                <div className="p-3.5 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] space-y-1">
                   <div className="font-semibold text-neutral-400">Açıklama</div>
                   <p className="dark:text-neutral-200 text-neutral-800 leading-relaxed whitespace-pre-wrap">
                     {selectedEvent.description || "Açıklama girilmemiş."}
@@ -1158,9 +809,9 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
 
       {/* EDIT EVENT MODAL */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-w-lg dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-5 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <DialogContent className="max-w-lg dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border rounded-[24px] p-5 shadow-2xl overflow-y-auto max-h-[90vh]">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold dark:text-white flex items-center gap-2">
+            <DialogTitle className="text-base font-semibold dark:text-white flex items-center gap-2">
               <Edit className="w-4 h-4 text-blue-500" />
               Etkinliği Düzenle
             </DialogTitle>
@@ -1177,7 +828,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                 value={editForm.title}
                 onChange={(e) => setEditForm((prev) => ({ ...prev, title: e.target.value }))}
                 required
-                className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
               />
             </div>
 
@@ -1189,7 +840,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   value={editForm.type}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, type: e.target.value }))}
                   required
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
 
@@ -1201,7 +852,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   placeholder="Sınırsız"
                   value={editForm.capacity}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, capacity: e.target.value }))}
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
             </div>
@@ -1215,7 +866,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   value={editForm.startsAt}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, startsAt: e.target.value }))}
                   required
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
 
@@ -1226,7 +877,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   type="datetime-local"
                   value={editForm.endsAt}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, endsAt: e.target.value }))}
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
             </div>
@@ -1252,7 +903,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                   placeholder={editForm.locationType === "online" ? "Zoom linki, Discord..." : "Kütüphane salon 3, Kafe..."}
                   value={editForm.location}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, location: e.target.value }))}
-                  className="rounded-xl h-8.5 text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                  className="rounded-xl h-8.5 text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
                 />
               </div>
             </div>
@@ -1264,7 +915,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
                 value={editForm.description}
                 onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
                 rows={3}
-                className="rounded-xl text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-neutral-300 dark:text-white"
+                className="rounded-xl text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-neutral-300 dark:text-white"
               />
             </div>
 
@@ -1280,7 +931,7 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
               <Button
                 type="submit"
                 disabled={isEditLoading}
-                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
+                className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs h-8 px-4 font-semibold shadow-sm"
               >
                 {isEditLoading ? "Kaydediliyor..." : "Kaydet"}
               </Button>
@@ -1289,95 +940,6 @@ export default function EventsListClient({ initialEvents }: { initialEvents: Cli
         </DialogContent>
       </Dialog>
 
-      {/* SINGLE DELETE CONFIRMATION MODAL */}
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              Etkinliği İptal Etmek İstiyor Musunuz?
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              Bu işlem geri alınamaz. Etkinlik kaydı silinecek ve kayıtlı katılımcılar bilgilendirilecektir.
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedEvent && (
-            <div className="dark:bg-white/5 bg-black/5 p-3.5 rounded-2xl border dark:border-white/5 border-black/5 text-xs space-y-1.5 my-1">
-              <div>
-                <span className="font-semibold text-neutral-400">Etkinlik:</span>{" "}
-                <span className="font-bold dark:text-white text-neutral-900">{selectedEvent.title}</span>
-              </div>
-              <div>
-                <span className="font-semibold text-neutral-400">Kaynak:</span>{" "}
-                <span className="font-medium dark:text-neutral-300 text-neutral-800">
-                  {selectedEvent.source === "club" ? selectedEvent.club.name : "Genel Topluluk"}
-                </span>
-              </div>
-              <div className="text-[11px] text-red-400 font-medium pt-1.5 border-t dark:border-white/5 border-black/5">
-                Katılımcılara ({selectedEvent._count?.participants || 0} kişi) bildirim gönderilecektir.
-              </div>
-            </div>
-          )}
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl flex-1 text-xs"
-              onClick={() => setDeleteOpen(false)}
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isSingleDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1 text-xs font-semibold shadow-sm"
-              onClick={handleDeleteConfirm}
-            >
-              {isSingleDeleteLoading ? "Siliniyor..." : "Evet, İptal Et"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* BULK DELETE CONFIRMATION MODAL */}
-      <Dialog open={showBatchDeleteDialog} onOpenChange={setShowBatchDeleteDialog}>
-        <DialogContent className="max-w-md dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-3xl p-6 shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-500 flex items-center justify-center mb-2 mx-auto">
-              <Trash2 className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-center font-bold text-lg dark:text-white">
-              Seçilen {selectedCount} Etkinliği Sil
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs dark:text-neutral-400">
-              Seçtiğiniz {selectedCount} adet etkinlik kalıcı olarak iptal edilecek ve silinecektir.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="gap-2 sm:justify-center pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-xl flex-1 text-xs"
-              onClick={() => setShowBatchDeleteDialog(false)}
-            >
-              Vazgeç
-            </Button>
-            <Button
-              type="button"
-              disabled={isBatchDeleteLoading}
-              className="bg-red-600 hover:bg-red-700 text-white rounded-xl flex-1 text-xs font-semibold shadow-sm"
-              onClick={handleBatchDelete}
-            >
-              {isBatchDeleteLoading ? "Siliniyor..." : `Tümünü Sil (${selectedCount})`}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

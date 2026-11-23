@@ -148,16 +148,16 @@ export default function GoogleBookDetail({
   if (loading) {
     return (
       <div className="min-h-screen pb-24 pt-4">
-        <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
-          <div className="h-10 w-48 rounded-2xl bg-black/5 dark:bg-white/5 animate-pulse" />
+        <div className="mx-auto max-w-[83rem] px-5 sm:px-6 space-y-6">
+          <div className="h-10 w-48 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] animate-pulse" />
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-4 space-y-6">
-              <div className="h-96 rounded-3xl bg-black/5 dark:bg-white/5 animate-pulse" />
-              <div className="h-48 rounded-3xl bg-black/5 dark:bg-white/5 animate-pulse" />
+              <div className="h-96 rounded-[24px] animate-pulse border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]" />
+              <div className="h-48 rounded-[24px] animate-pulse border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]" />
             </div>
             <div className="lg:col-span-8 space-y-6">
-              <div className="h-64 rounded-3xl bg-black/5 dark:bg-white/5 animate-pulse" />
-              <div className="h-48 rounded-3xl bg-black/5 dark:bg-white/5 animate-pulse" />
+              <div className="h-64 rounded-[24px] animate-pulse border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]" />
+              <div className="h-48 rounded-[24px] animate-pulse border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]" />
             </div>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default function GoogleBookDetail({
   if (error || !book) {
     return (
       <div className="min-h-screen pb-24 pt-4">
-        <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
+        <div className="mx-auto max-w-[83rem] px-5 sm:px-6 space-y-6">
           <PageBreadcrumb
             backHref="/eserler"
             backTitle="Eserlere Dön"
@@ -177,7 +177,7 @@ export default function GoogleBookDetail({
               { label: 'Hata', isCurrent: true },
             ]}
           />
-          <div className="rounded-3xl border-2 border-red-500/20 bg-red-500/10 p-8 text-center text-red-600 dark:text-red-400 font-bold text-sm">
+          <div className="rounded-[24px] border border-red-500/20 bg-red-500/10 p-8 text-center text-red-600 dark:text-red-400 font-semibold text-sm">
             <CircleAlert size={28} className="mx-auto mb-2" />
             <span>{error || 'Kitap bulunamadı.'}</span>
           </div>
@@ -187,253 +187,137 @@ export default function GoogleBookDetail({
   }
 
   const coverUrl = getBookImage(book);
+  const v = book.volumeInfo;
+  const tr = showTurkish;
+  const year = v.publishedDate?.slice(0, 4);
+  const facts = [
+    v.pageCount ? { k: tr ? "Sayfa" : "Pages", val: String(v.pageCount) } : null,
+    year ? { k: tr ? "Yıl" : "Year", val: year } : null,
+    v.language ? { k: tr ? "Dil" : "Language", val: v.language.toUpperCase() } : null,
+    v.averageRating ? { k: tr ? "Puan" : "Rating", val: `${v.averageRating}${v.ratingsCount ? ` · ${v.ratingsCount}` : ""}` } : null,
+  ].filter(Boolean) as { k: string; val: string }[];
+  const kunye = [
+    v.authors?.length ? { k: tr ? "Yazar" : "Author", val: v.authors.join(", ") } : null,
+    v.publisher ? { k: tr ? "Yayınevi" : "Publisher", val: v.publisher } : null,
+    v.publishedDate ? { k: tr ? "Yayın tarihi" : "Published", val: v.publishedDate } : null,
+    v.printType ? { k: tr ? "Tür" : "Type", val: v.printType === "BOOK" ? (tr ? "Kitap" : "Book") : v.printType } : null,
+    ...(v.industryIdentifiers || []).map((i) => ({ k: i.type.replace("_", "-"), val: i.identifier, mono: true })),
+  ].filter(Boolean) as { k: string; val: string; mono?: boolean }[];
+  const CARD = "border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]";
 
   return (
-    <div className="min-h-screen pb-24 pt-4">
-      <div className="mx-auto max-w-[98.6rem] px-5 sm:px-10 space-y-6">
-        
-        {/* Navigation Breadcrumb Bar with Google Books Actions */}
+    <div className="min-h-screen pb-28">
+      <div className="mx-auto max-w-[83rem] px-5 lg:px-6">
         <PageBreadcrumb
           backHref="/eserler"
           backTitle="Eserlere Dön"
           className="w-full"
           items={[
-            { label: 'Eserler', href: '/eserler' },
-            { label: book.volumeInfo.title, isCurrent: true },
+            { label: "Eserler", href: "/eserler" },
+            { label: v.title, isCurrent: true },
           ]}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => {
-                  const googleBooksUrl = `https://www.google.com.tr/books/edition/_/${book.id}?hl=tr&gbpv=0`;
-                  window.open(googleBooksUrl, '_blank');
-                }}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl border-2 border-black/5 bg-white/60 dark:border-white/5 dark:bg-black/30 text-xs font-bold text-neutral-700 dark:text-neutral-300 hover:bg-white dark:hover:bg-black/50 active:scale-95 transition-all shadow-sm"
-              >
-                <Eye size={14} className="text-blue-500" />
-                <span>{showTurkish ? 'Google Kitaplar Önizlemesi' : 'Google Books Preview'}</span>
-                <ExternalLink size={11} className="text-neutral-400" />
-              </button>
-            </div>
-          }
         />
 
-        {/* 2-COLUMN STUDIO LAYOUT */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* LEFT SIDEBAR (4 cols on lg) */}
-          <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
-            
-            {/* BOOK COVER & IDENTITY CARD */}
-            <div className="rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 overflow-hidden shadow-sm">
-              <div className="relative h-80 sm:h-96 w-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
-                {coverUrl ? (
-                  <Image
-                    src={coverUrl}
-                    alt={book.volumeInfo.title}
-                    fill
-                    className="object-cover object-top"
-                    priority={true}
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-neutral-400">
-                    <BookIcon size={48} />
-                  </div>
-                )}
-
-                {/* Gradient bottom overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-
-                <div className="absolute bottom-0 left-0 right-0 p-5 space-y-1">
-                  <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight drop-shadow-md">
-                    {book.volumeInfo.title}
-                  </h1>
-                  {book.volumeInfo.subtitle && (
-                    <p className="text-xs text-neutral-300 line-clamp-1">{book.volumeInfo.subtitle}</p>
-                  )}
+        {/* Üst bölüm */}
+        <section className="mt-8 flex flex-col gap-8 md:flex-row lg:gap-12">
+          <div className="mx-auto w-44 shrink-0 md:mx-0 md:w-56">
+            <div className="relative aspect-[2/3] overflow-hidden rounded-[14px] bg-black/[0.04] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.45)] ring-1 ring-black/[0.06] dark:bg-white/[0.06] dark:ring-white/[0.08]">
+              {coverUrl ? (
+                <Image src={coverUrl} alt={v.title} fill sizes="224px" className="object-cover" priority />
+              ) : (
+                <div className="flex size-full items-center justify-center text-neutral-400">
+                  <BookIcon className="size-10" strokeWidth={1.5} />
                 </div>
+              )}
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">
+              <Globe className="size-3.5" /> Google Kitaplar
+            </p>
+            <h1 className="mt-2 text-balance text-[34px] font-semibold leading-[1.08] tracking-[-0.04em] sm:text-[44px]">{v.title}</h1>
+            {v.subtitle && <p className="mt-2 text-[18px] text-neutral-500 dark:text-neutral-400">{v.subtitle}</p>}
+            {v.authors?.length ? <p className="mt-3 text-[17px] font-medium">{v.authors.join(", ")}</p> : null}
+
+            {facts.length > 0 && (
+              <div className={`mt-6 grid grid-cols-2 divide-black/[0.06] rounded-[20px] py-3 dark:divide-white/[0.07] sm:grid-cols-4 sm:divide-x ${CARD}`}>
+                {facts.map((f) => (
+                  <div key={f.k} className="px-4 py-1">
+                    <p className="text-[12px] text-neutral-500">{f.k}</p>
+                    <p className="flex items-center gap-1 text-[18px] font-semibold tabular-nums tracking-[-0.02em]">
+                      {f.k === (tr ? "Puan" : "Rating") && <Star className="size-4 fill-amber-400 text-amber-400" />}
+                      {f.val}
+                    </p>
+                  </div>
+                ))}
               </div>
+            )}
 
-              {/* METADATA BAR */}
-              <div className="p-4 sm:p-5 flex items-center justify-between border-t border-black/5 dark:border-white/5 text-xs text-neutral-500 font-bold">
-                {book.volumeInfo.pageCount ? (
-                  <div className="flex items-center gap-1.5">
-                    <Layers size={14} className="text-neutral-400 dark:text-neutral-400" />
-                    <span className="text-neutral-900 dark:text-white">{book.volumeInfo.pageCount}</span>
-                    <span>sayfa</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5">
-                    <BookOpen size={14} className="text-neutral-400 dark:text-neutral-400" />
-                    <span>Web Eseri</span>
-                  </div>
-                )}
-
-                {book.volumeInfo.averageRating ? (
-                  <div className="flex items-center gap-1 bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 text-amber-600 dark:text-amber-400 font-bold text-xs">
-                    <Star size={12} className="fill-amber-400 text-amber-400" />
-                    <span>{book.volumeInfo.averageRating}</span>
-                    {book.volumeInfo.ratingsCount && (
-                      <span className="text-[10px] opacity-75">({book.volumeInfo.ratingsCount})</span>
-                    )}
-                  </div>
-                ) : (
-                  book.volumeInfo.language && (
-                    <span className="text-neutral-400 dark:text-neutral-500 font-bold uppercase">{book.volumeInfo.language}</span>
-                  )
-                )}
-              </div>
-
-              {/* BOOK DETAILS LIST */}
-              <div className="px-4 pb-4 pt-2 border-t border-black/5 dark:border-white/5 space-y-2 text-xs">
-                {book.volumeInfo.authors && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-neutral-400 font-bold">{showTurkish ? 'Yazar(lar)' : 'Author(s)'}:</span>
-                    <span className="font-bold text-neutral-900 dark:text-white text-right">
-                      {book.volumeInfo.authors.join(', ')}
-                    </span>
-                  </div>
-                )}
-
-                {book.volumeInfo.publisher && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-neutral-400 font-bold">{showTurkish ? 'Yayınevi' : 'Publisher'}:</span>
-                    <span className="font-bold text-neutral-700 dark:text-neutral-300">{book.volumeInfo.publisher}</span>
-                  </div>
-                )}
-
-                {book.volumeInfo.publishedDate && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-neutral-400 font-bold">{showTurkish ? 'Yayın Tarihi' : 'Published'}:</span>
-                    <span className="font-bold text-neutral-700 dark:text-neutral-300">{book.volumeInfo.publishedDate}</span>
-                  </div>
-                )}
-
-                {book.volumeInfo.language && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-neutral-400 font-bold">{showTurkish ? 'Dil' : 'Language'}:</span>
-                    <span className="font-bold uppercase text-neutral-700 dark:text-neutral-300">{book.volumeInfo.language}</span>
-                  </div>
-                )}
-              </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <a
+                href={`https://www.google.com.tr/books/edition/_/${book.id}?hl=tr&gbpv=0`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press inline-flex h-11 items-center gap-2 rounded-full bg-neutral-900 px-5 text-[15px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900"
+              >
+                <Eye className="size-4" /> {tr ? "Önizle" : "Preview"}
+                <ExternalLink className="size-3.5 opacity-60" />
+              </a>
+              {book.saleInfo?.buyLink && book.saleInfo.saleability !== "NOT_FOR_SALE" && (
+                <a
+                  href={book.saleInfo.buyLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="press inline-flex h-11 items-center gap-2 rounded-full bg-black/[0.05] px-5 text-[15px] font-medium hover:bg-black/[0.08] dark:bg-white/[0.08]"
+                >
+                  <ShoppingCart className="size-4" />
+                  {book.saleInfo.retailPrice ? formatPrice(book.saleInfo.retailPrice) : tr ? "Satın al" : "Buy"}
+                  {book.saleInfo.listPrice && book.saleInfo.retailPrice && book.saleInfo.listPrice.amount > book.saleInfo.retailPrice.amount && (
+                    <span className="text-[13px] text-neutral-400 line-through">{formatPrice(book.saleInfo.listPrice)}</span>
+                  )}
+                </a>
+              )}
             </div>
 
-            {/* PURCHASE / SALE CARD (If available) */}
-            {book.saleInfo && book.saleInfo.saleability !== 'NOT_FOR_SALE' && (
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 p-5 space-y-3 shadow-sm">
-                <h3 className="font-bold text-sm text-neutral-900 dark:text-white flex items-center gap-2">
-                  <ShoppingCart size={16} className="text-blue-500" />
-                  <span>{showTurkish ? 'Satın Alma Seçenekleri' : 'Purchase Options'}</span>
-                </h3>
-
-                <div className="space-y-2 text-xs">
-                  {book.saleInfo.listPrice && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-neutral-400 font-bold">{showTurkish ? 'Liste Fiyatı' : 'List Price'}:</span>
-                      <span className="line-through text-neutral-400 font-medium">{formatPrice(book.saleInfo.listPrice)}</span>
-                    </div>
-                  )}
-
-                  {book.saleInfo.retailPrice && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-neutral-400 font-bold">{showTurkish ? 'Satış Fiyatı' : 'Retail Price'}:</span>
-                      <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                        {formatPrice(book.saleInfo.retailPrice)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {book.saleInfo.buyLink && (
-                  <button
-                    onClick={() => window.open(book.saleInfo!.buyLink, '_blank')}
-                    className="w-full mt-2 py-2.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <ShoppingCart size={14} />
-                    <span>{showTurkish ? "Google Play'den Satın Al" : 'Buy on Google Play'}</span>
-                    <ExternalLink size={11} className="opacity-75" />
-                  </button>
-                )}
+            {v.categories?.length ? (
+              <div className="mt-5 flex flex-wrap gap-1.5">
+                {v.categories.map((c) => (
+                  <span key={c} className="rounded-full bg-black/[0.04] px-3 py-1 text-[13px] text-neutral-600 dark:bg-white/[0.06] dark:text-neutral-300">{c}</span>
+                ))}
               </div>
+            ) : null}
+          </div>
+        </section>
+
+        {/* Açıklama + künye */}
+        <section className="mt-14 grid gap-10 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <h2 className="mb-4 text-[24px] font-semibold tracking-[-0.03em]">{tr ? "Kitap hakkında" : "About this book"}</h2>
+            {v.description ? (
+              <div
+                className="max-w-none text-pretty text-[17px] leading-[1.75] text-neutral-700 dark:text-neutral-300 [&_p]:mb-4 [&_b]:font-semibold [&_i]:italic"
+                dangerouslySetInnerHTML={{ __html: v.description }}
+              />
+            ) : (
+              <p className="text-[15px] text-neutral-500">{tr ? "Bu kitap için açıklama yok." : "No description available."}</p>
             )}
           </div>
 
-          {/* RIGHT MAIN CONTENT (8 cols on lg) */}
-          <div className="lg:col-span-8 space-y-6">
-            
-            {/* BOOK DESCRIPTION CARD */}
-            {book.volumeInfo.description && (
-              <div className="rounded-3xl border-2 border-black/5 bg-black/5 dark:border-white/5 dark:bg-white/5 p-6 sm:p-8 space-y-4 shadow-sm">
-                <div className="border-b border-black/5 dark:border-white/5 pb-4">
-                  <h2 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white flex items-center gap-2">
-                    <BookOpen size={18} className="text-blue-500" />
-                    <span>{showTurkish ? 'Kitap Hakkında' : 'About This Book'}</span>
-                  </h2>
-                </div>
-
-                <div
-                  className="text-justify text-neutral-700 dark:text-neutral-300 text-xs sm:text-sm leading-relaxed tracking-wide space-y-3 prose dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{
-                    __html: book.volumeInfo.description,
-                  }}
-                />
-              </div>
-            )}
-
-            {/* CATEGORIES SECTION */}
-            {book.volumeInfo.categories && book.volumeInfo.categories.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5 px-1">
-                  <div className="p-2 rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-500/20">
-                    <Layers size={16} />
+          {kunye.length > 0 && (
+            <aside className="lg:sticky lg:top-24 lg:self-start">
+              <h2 className="mb-4 text-[24px] font-semibold tracking-[-0.03em]">{tr ? "Künye" : "Details"}</h2>
+              <dl className={`divide-y divide-black/[0.06] rounded-[20px] text-[14.5px] dark:divide-white/[0.07] ${CARD}`}>
+                {kunye.map((r) => (
+                  <div key={r.k + r.val} className="flex items-baseline justify-between gap-4 px-4 py-3">
+                    <dt className="shrink-0 text-neutral-500">{r.k}</dt>
+                    <dd className={`text-right font-medium ${r.mono ? "font-mono text-[13.5px]" : ""}`}>{r.val}</dd>
                   </div>
-                  <h3 className="font-bold text-sm text-neutral-900 dark:text-white">
-                    {showTurkish ? 'Kategoriler & Türler' : 'Categories & Genres'}
-                  </h3>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {book.volumeInfo.categories.map((category, index) => (
-                    <span
-                      key={index}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl border-2 border-black/5 bg-white/60 dark:border-white/5 dark:bg-black/30 text-xs font-bold text-neutral-700 dark:text-neutral-300 shadow-sm"
-                    >
-                      <span>{category}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* IDENTIFIERS (ISBN) SECTION */}
-            {book.volumeInfo.industryIdentifiers && book.volumeInfo.industryIdentifiers.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5 px-1">
-                  <div className="p-2 rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-500/20">
-                    <Hash size={16} />
-                  </div>
-                  <h3 className="font-bold text-sm text-neutral-900 dark:text-white">
-                    {showTurkish ? 'Tanımlayıcılar (ISBN)' : 'Identifiers'}
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {book.volumeInfo.industryIdentifiers.map((identifier, index) => (
-                    <div
-                      key={index}
-                      className="rounded-2xl border-2 border-black/5 bg-white/60 dark:border-white/5 dark:bg-black/30 p-3.5 flex items-center justify-between shadow-sm"
-                    >
-                      <span className="text-xs font-bold text-neutral-400">{identifier.type}</span>
-                      <span className="font-mono text-xs font-bold text-neutral-900 dark:text-white">
-                        {identifier.identifier}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+                ))}
+              </dl>
+            </aside>
+          )}
+        </section>
       </div>
     </div>
   );

@@ -1,21 +1,20 @@
 "use client";
 
+import { islandConfirm } from "@/lib/island";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { MoreHorizontal, Ban, ShieldCheck, ShieldOff, BadgeCheck, BadgeX, Award, UserCheck, UserRound, Check, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
-import { 
-  Settings, 
-  Award, 
-  Ban, 
-  Shield, 
-  X,
-  Plus,
-  Trash2,
-  UserCheck,
-  UserX,
-  BadgeCheck
-} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SidePanel, btn } from "@/components/admin/list-kit";
+import { cn } from "@/lib/utils";
 
 interface User {
   id: string;
@@ -45,370 +44,162 @@ interface UserManageActionsProps {
   user: User;
   allBadges: BadgeData[];
   userBadges: UserBadge[];
+  /** İşlemden sonra çağrılır; verilmezse sayfa verisi yenilenir. */
+  onChanged?: () => void;
+  /** Profil bağlantısını menüde göster */
+  showProfileLink?: boolean;
 }
 
-export default function UserManageActions({ user, allBadges, userBadges }: UserManageActionsProps) {
+/** Kullanıcı işlemleri: tek bir menü + rozet paneli. */
+export default function UserManageActions({ user, allBadges, userBadges, onChanged, showProfileLink }: UserManageActionsProps) {
   const { toast } = useToast();
-  const [showBadgeModal, setShowBadgeModal] = useState(false);
-  const [loading, setLoading] = useState(false);
- 
-  const userBadgeIds = userBadges.map(ub => ub.badgeId);
- 
-  const handleToggleBan = async () => {
-    if (!confirm(`Bu kullanıcıyı ${user.isBanned ? 'yasağını kaldır' : 'yasakla'}?`)) {
-      return;
-    }
- 
-    setLoading(true);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [badgeOpen, setBadgeOpen] = useState(false);
+  const [badgeBusy, setBadgeBusy] = useState<string | null>(null);
+  const [owned, setOwned] = useState<Set<string>>(new Set(userBadges.map((b) => b.badgeId)));
+
+  const done = () => (onChanged ? onChanged() : router.refresh());
+
+  const act = async (action: "ban" | "admin" | "verify", okText: string, confirmText?: string) => {
+    if (confirmText && !(await islandConfirm(confirmText))) return;
+    setBusy(true);
     try {
-      const response = await fetch('/api/admin/users/toggle-ban', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ userId: user.id }),
+      const res = await fetch(`/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
       });
- 
-      const data = await response.json();
- 
-      if (response.ok) {
-        toast({
-          title: "Başarılı",
-          description: `Kullanıcı ${user.isBanned ? 'yasağı kaldırıldı' : 'yasaklandı'}.`,
-        });
-        window.location.reload();
-      } else {
-        toast({
-          title: "İşlem Başarısız",
-          description: data.error || "Bir hata oluştu.",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      toast({
-        title: "Hata",
-        description: "Sunucuyla bağlantı kurulamadı.",
-        variant: "destructive",
-      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "İşlem başarısız");
+      toast({ title: okText, description: user.name ?? user.email ?? undefined });
+      done();
+    } catch (e) {
+      toast({ variant: "destructive", title: "İşlem başarısız", description: e instanceof Error ? e.message : undefined });
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
- 
-  const handleToggleAdmin = async () => {
-    if (!confirm(`Bu kullanıcının admin yetkisini ${user.isAdmin ? 'kaldır' : 'ver'}?`)) {
-      return;
-    }
- 
-    setLoading(true);
+
+  const toggleBadge = async (badgeId: string) => {
+    const has = owned.has(badgeId);
+    setBadgeBusy(badgeId);
     try {
-      const response = await fetch('/api/admin/users/toggle-admin', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ userId: user.id }),
-      });
- 
-      const data = await response.json();
- 
-      if (response.ok) {
-        toast({
-          title: "Başarılı",
-          description: `Admin yetkisi ${user.isAdmin ? 'kaldırıldı' : 'verildi'}.`,
-        });
-        window.location.reload();
-      } else {
-        toast({
-          title: "İşlem Başarısız",
-          description: data.error || "Bir hata oluştu.",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      toast({
-        title: "Hata",
-        description: "Sunucuyla bağlantı kurulamadı.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
- 
-  const handleToggleVerified = async () => {
-    if (!confirm(`Bu kullanıcının doğrulanmış durumunu ${user.verified ? 'kaldır' : 'ver'}?`)) {
-      return;
-    }
- 
-    setLoading(true);
-    try {
-      const response = await fetch('/api/admin/users/toggle-verified', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ userId: user.id }),
-      });
- 
-      const data = await response.json();
- 
-      if (response.ok) {
-        toast({
-          title: "Başarılı",
-          description: `Kullanıcı onay durumu ${user.verified ? 'kaldırıldı' : 'onaylandı'}.`,
-        });
-        window.location.reload();
-      } else {
-        toast({
-          title: "İşlem Başarısız",
-          description: data.error || "Bir hata oluştu.",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      toast({
-        title: "Hata",
-        description: "Sunucuyla bağlantı kurulamadı.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
- 
-  const handleAddBadge = async (badgeId: string) => {
-    setLoading(true);
-    try {
-      const response = await fetch('/api/admin/user-badges', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const res = await fetch("/api/admin/user-badges", {
+        method: has ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ userId: user.id, badgeId }),
       });
- 
-      const data = await response.json();
- 
-      if (response.ok) {
-        toast({
-          title: "Başarılı",
-          description: "Rozet başarıyla eklendi.",
-        });
-        window.location.reload();
-      } else {
-        toast({
-          title: "İşlem Başarısız",
-          description: data.error || "Rozet eklenemedi.",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      toast({
-        title: "Hata",
-        description: "Sunucuyla bağlantı kurulamadı.",
-        variant: "destructive",
+      if (!res.ok) throw new Error();
+      setOwned((prev) => {
+        const next = new Set(prev);
+        has ? next.delete(badgeId) : next.add(badgeId);
+        return next;
       });
+      toast({ title: has ? "Rozet geri alındı" : "Rozet verildi" });
+    } catch {
+      toast({ variant: "destructive", title: "Rozet güncellenemedi" });
     } finally {
-      setLoading(false);
+      setBadgeBusy(null);
     }
   };
- 
-  const handleRemoveBadge = async (badgeId: string) => {
-    if (!confirm('Bu badge\'i kaldırmak istediğinizden emin misiniz?')) {
-      return;
-    }
- 
-    setLoading(true);
-    try {
-      const response = await fetch('/api/admin/user-badges', {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ userId: user.id, badgeId }),
-      });
- 
-      const data = await response.json();
- 
-      if (response.ok) {
-        toast({
-          title: "Başarılı",
-          description: "Rozet başarıyla kaldırıldı.",
-        });
-        window.location.reload();
-      } else {
-        toast({
-          title: "İşlem Başarısız",
-          description: data.error || "Rozet kaldırılamadı.",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      toast({
-        title: "Hata",
-        description: "Sunucuyla bağlantı kurulamadı.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+
+  const item = "gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px]";
 
   return (
     <>
-      <div className="flex gap-1.5">
-        <Button
-          onClick={() => setShowBadgeModal(true)}
-          size="sm"
-          variant="outline"
-          className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 transition-all gap-1"
-        >
-          <Award className="w-3.5 h-3.5" />
-          Badge
-        </Button>
-
-        <Button
-          onClick={handleToggleVerified}
-          size="sm"
-          variant="outline"
-          className={`rounded-xl hover:scale-105 active:scale-95 transition-all gap-1 ${
-            user.verified
-              ? 'dark:bg-blue-500/10 bg-blue-50 dark:border-blue-500/30 border-blue-300 dark:text-blue-400 text-blue-600'
-              : 'dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'
-          }`}
-          disabled={loading}
-        >
-          <BadgeCheck className="w-3.5 h-3.5" />
-          {user.verified ? 'Onayı Kaldır' : 'Onayla'}
-        </Button>
-        
-        <Button
-          onClick={handleToggleAdmin}
-          size="sm"
-          variant="outline"
-          className={`rounded-xl hover:scale-105 active:scale-95 transition-all gap-1 ${
-            user.isAdmin
-              ? 'dark:bg-violet-500/10 bg-violet-50 dark:border-violet-500/30 border-violet-300 dark:text-violet-400 text-violet-600'
-              : 'dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10'
-          }`}
-          disabled={loading}
-        >
-          <Shield className="w-3.5 h-3.5" />
-          {user.isAdmin ? 'Admin Kaldır' : 'Admin Yap'}
-        </Button>
-        
-        <Button
-          onClick={handleToggleBan}
-          size="sm"
-          variant="outline"
-          className={`rounded-xl hover:scale-105 active:scale-95 transition-all gap-1 ${
-            user.isBanned
-              ? 'dark:bg-green-500/10 bg-green-50 dark:border-green-500/30 border-green-300 dark:text-green-400 text-green-600'
-              : 'dark:bg-red-500/10 bg-red-50 dark:border-red-500/30 border-red-300 dark:text-red-400 text-red-600'
-          }`}
-          disabled={loading}
-        >
-          {user.isBanned ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className={btn.icon} disabled={busy} aria-label="Kullanıcı işlemleri">
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <MoreHorizontal className="size-[18px]" />}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" sideOffset={6} className="w-60 rounded-2xl p-1.5">
+          {showProfileLink && (
             <>
-              <UserCheck className="w-3.5 h-3.5" />
-              Yasağı Kaldır
-            </>
-          ) : (
-            <>
-              <UserX className="w-3.5 h-3.5" />
-              Yasakla
+              <DropdownMenuItem asChild className={item}>
+                <Link href={`/admin/manage/users/${user.id}`}>
+                  <UserRound className="size-4 text-neutral-500" /> Kullanıcı detayı
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
             </>
           )}
-        </Button>
-      </div>
+          <DropdownMenuItem className={item} onClick={() => act("verify", user.verified ? "Doğrulama kaldırıldı" : "Kullanıcı doğrulandı")}>
+            {user.verified ? <BadgeX className="size-4 text-neutral-500" /> : <BadgeCheck className="size-4 text-blue-600 dark:text-blue-400" />}
+            {user.verified ? "Doğrulamayı kaldır" : "Doğrula"}
+          </DropdownMenuItem>
+          <DropdownMenuItem className={item} onClick={() => setBadgeOpen(true)}>
+            <Award className="size-4 text-neutral-500" /> Rozetleri yönet
+            {owned.size > 0 && <span className="ml-auto text-[12px] text-neutral-400">{owned.size}</span>}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={item}
+            onClick={() =>
+              act(
+                "admin",
+                user.isAdmin ? "Yönetici yetkisi alındı" : "Yönetici yapıldı",
+                user.isAdmin ? "Bu kullanıcının yönetici yetkisi kaldırılsın mı?" : "Bu kullanıcıya yönetici yetkisi verilsin mi? Tüm paneli yönetebilir."
+              )
+            }
+          >
+            {user.isAdmin ? <ShieldOff className="size-4 text-neutral-500" /> : <ShieldCheck className="size-4 text-neutral-500" />}
+            {user.isAdmin ? "Yönetici yetkisini al" : "Yönetici yap"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            disabled={user.isAdmin}
+            className={cn(item, !user.isBanned && "text-red-600 focus:bg-red-500/10 focus:text-red-600 dark:text-red-400")}
+            onClick={() =>
+              act(
+                "ban",
+                user.isBanned ? "Yasak kaldırıldı" : "Kullanıcı yasaklandı",
+                user.isBanned ? "Bu kullanıcının yasağı kaldırılsın mı?" : "Bu kullanıcı yasaklansın mı? Siteye giriş yapamaz."
+              )
+            }
+          >
+            {user.isBanned ? <UserCheck className="size-4" /> : <Ban className="size-4" />}
+            {user.isBanned ? "Yasağı kaldır" : user.isAdmin ? "Yöneticiler yasaklanamaz" : "Yasakla"}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-      {/* Badge Modal */}
-      {showBadgeModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={() => setShowBadgeModal(false)}>
-          <div className="dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-6 max-w-md w-full mx-auto shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold dark:text-white text-neutral-900">Badge Yönetimi</h3>
-              <button
-                onClick={() => setShowBadgeModal(false)}
-                className="w-8 h-8 rounded-xl dark:bg-white/5 bg-black/5 dark:hover:bg-white/10 hover:bg-black/10 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
-              >
-                <X className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-sm font-medium mb-2 dark:text-neutral-300 text-neutral-700">
-                  Mevcut Badge&apos;ler
-                </h4>
-                <div className="space-y-1.5">
-                  {userBadges.length > 0 ? (
-                    userBadges.map((userBadge) => (
-                      <div
-                        key={userBadge.id}
-                        className="flex items-center justify-between p-2.5 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border"
-                      >
-                        <Badge className={`${userBadge.badge.color} ${userBadge.badge.textColor}`}>
-                          {userBadge.badge.name}
-                        </Badge>
-                        <button
-                          onClick={() => handleRemoveBadge(userBadge.badgeId)}
-                          className="w-7 h-7 rounded-lg dark:bg-red-500/10 bg-red-50 dark:text-red-400 text-red-500 dark:hover:bg-red-500/20 hover:bg-red-100 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
-                          disabled={loading}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="dark:text-neutral-500 text-neutral-400 text-sm py-2">Henüz badge yok</p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-sm font-medium mb-2 dark:text-neutral-300 text-neutral-700">
-                  Badge Ekle
-                </h4>
-                <div className="space-y-1.5 max-h-[240px] overflow-y-auto">
-                  {allBadges
-                    .filter(badge => !userBadgeIds.includes(badge.id))
-                    .map((badge) => (
-                      <div
-                        key={badge.id}
-                        className="flex items-center justify-between p-2.5 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border"
-                      >
-                        <div>
-                          <Badge className={`${badge.color} ${badge.textColor}`}>
-                            {badge.name}
-                          </Badge>
-                          {badge.description && (
-                            <p className="text-xs dark:text-neutral-500 text-neutral-400 mt-1">
-                              {badge.description}
-                            </p>
-                          )}
-                        </div>
-                        <button
-                          onClick={() => handleAddBadge(badge.id)}
-                          className="w-7 h-7 rounded-lg dark:bg-green-500/10 bg-green-50 dark:text-green-400 text-green-500 dark:hover:bg-green-500/20 hover:bg-green-100 flex items-center justify-center transition-all hover:scale-105 active:scale-95"
-                          disabled={loading}
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <SidePanel
+        open={badgeOpen}
+        onClose={() => {
+          setBadgeOpen(false);
+          done();
+        }}
+        title="Rozetler"
+        description={`${user.name ?? user.email ?? "Kullanıcı"} · ${owned.size} rozet`}
+      >
+        {allBadges.length === 0 ? (
+          <p className="text-[13.5px] text-neutral-500">Henüz tanımlı rozet yok. Rozetler sayfasından ekleyebilirsiniz.</p>
+        ) : (
+          <ul className="overflow-hidden rounded-2xl bg-black/[0.03] dark:bg-white/[0.04]">
+            {allBadges.map((b, i) => {
+              const has = owned.has(b.id);
+              return (
+                <li key={b.id} className={i > 0 ? "border-t border-black/[0.05] dark:border-white/[0.06]" : ""}>
+                  <button onClick={() => toggleBadge(b.id)} disabled={badgeBusy === b.id} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+                    <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-medium ${b.color} ${b.textColor}`}>
+                      {b.name}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[12.5px] text-neutral-500">{b.description}</span>
+                    {badgeBusy === b.id ? (
+                      <Loader2 className="size-4 animate-spin text-neutral-400" />
+                    ) : (
+                      <span className={cn("flex size-[22px] items-center justify-center rounded-full border-[1.5px]", has ? "border-blue-600 bg-blue-600" : "border-neutral-300 dark:border-neutral-600")}>
+                        {has && <Check className="size-3.5 text-white" strokeWidth={3} />}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </SidePanel>
     </>
   );
 }

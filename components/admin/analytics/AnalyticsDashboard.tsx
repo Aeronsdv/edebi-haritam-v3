@@ -80,16 +80,16 @@ export default function AnalyticsDashboard() {
   }
 
   return (
-    <div className="space-y-6 ">
+    <div className="space-y-6">
       {/* Time Range Selector */}
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold dark:text-white">İstatistikler</h2>
+        <h2 className="text-2xl font-semibold dark:text-white">İstatistikler</h2>
         <div className="flex gap-2">
           {[7, 30, 90].map((days) => (
             <button
               key={days}
               onClick={() => setTimeRange(days)}
-              className={`px-4 py-2 rounded-xl text-sm font-medium transition-all hover:scale-105 active:scale-95 active:rounded-3xl ${
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all active:scale-[0.97] ${
                 timeRange === days
                   ? 'bg-blue-500 text-white'
                   : 'dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500 hover:dark:bg-white/10 hover:bg-black/10'
@@ -103,39 +103,39 @@ export default function AnalyticsDashboard() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+        <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Toplam Sayfa Görüntüleme</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold dark:text-white">{data.summary.totalPageViews.toLocaleString()}</div>
+            <div className="text-2xl font-semibold dark:text-white">{data.summary.totalPageViews.toLocaleString()}</div>
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+        <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Benzersiz Ziyaretçi</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold dark:text-white">{data.summary.uniqueVisitors.toLocaleString()}</div>
+            <div className="text-2xl font-semibold dark:text-white">{data.summary.uniqueVisitors.toLocaleString()}</div>
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+        <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Toplam Oturum</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold dark:text-white">{data.summary.totalSessions.toLocaleString()}</div>
+            <div className="text-2xl font-semibold dark:text-white">{data.summary.totalSessions.toLocaleString()}</div>
           </CardContent>
         </Card>
 
-        <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+        <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium dark:text-neutral-400 text-neutral-500">Ortalama Oturum Süresi</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold dark:text-white">
+            <div className="text-2xl font-semibold dark:text-white">
               {formatDuration(data.summary.avgSessionDuration || 0)}
             </div>
           </CardContent>
@@ -145,14 +145,14 @@ export default function AnalyticsDashboard() {
       {/* Charts */}
       <Tabs defaultValue="overview" className="space-y-4 -mb-4">
         <TabsList className="bg-transparent border-b-0 gap-2 flex flex-wrap">
-          <TabsTrigger value="overview" className="hover:scale-105 active:scale-95 dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Genel Bakış</TabsTrigger>
-          <TabsTrigger value="pages" className="hover:scale-105 active:scale-95 dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Sayfalar</TabsTrigger>
-          <TabsTrigger value="events" className="hover:scale-105 active:scale-95 dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Etkinlikler</TabsTrigger>
-          <TabsTrigger value="devices" className="hover:scale-105 active:scale-95 dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Cihazlar</TabsTrigger>
+          <TabsTrigger value="overview" className="active:scale-[0.97] dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Genel Bakış</TabsTrigger>
+          <TabsTrigger value="pages" className="active:scale-[0.97] dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Sayfalar</TabsTrigger>
+          <TabsTrigger value="events" className="active:scale-[0.97] dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Etkinlikler</TabsTrigger>
+          <TabsTrigger value="devices" className="active:scale-[0.97] dark:bg-white/5 bg-black/5 transition-all dark:text-neutral-400 text-neutral-500 data-[state=active]:!text-white">Cihazlar</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
-          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+          <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">Günlük Trafik</CardTitle>
               <CardDescription className="dark:text-neutral-400 text-neutral-500">Sayfa görüntüleme ve oturum sayıları</CardDescription>
@@ -181,7 +181,7 @@ export default function AnalyticsDashboard() {
         </TabsContent>
 
         <TabsContent value="pages" className="space-y-4">
-          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+          <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">En Popüler Sayfalar</CardTitle>
               <CardDescription className="dark:text-neutral-400 text-neutral-500">En çok ziyaret edilen sayfalar</CardDescription>
@@ -206,7 +206,7 @@ export default function AnalyticsDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+          <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">Sayfa Listesi</CardTitle>
             </CardHeader>
@@ -229,7 +229,7 @@ export default function AnalyticsDashboard() {
         </TabsContent>
 
         <TabsContent value="events" className="space-y-4">
-          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+          <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
             <CardHeader>
               <CardTitle className="dark:text-white">En Sık Gerçekleşen Etkinlikler</CardTitle>
               <CardDescription className="dark:text-neutral-400 text-neutral-500">Kullanıcı etkileşimleri</CardDescription>
@@ -254,7 +254,7 @@ export default function AnalyticsDashboard() {
 
         <TabsContent value="devices" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+            <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
               <CardHeader>
                 <CardTitle className="dark:text-white">Cihaz Türleri</CardTitle>
               </CardHeader>
@@ -290,7 +290,7 @@ export default function AnalyticsDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-xl">
+            <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-xl">
               <CardHeader>
                 <CardTitle className="dark:text-white">Tarayıcılar</CardTitle>
               </CardHeader>

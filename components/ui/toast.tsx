@@ -30,6 +30,8 @@ const toastVariants = cva(
         default: "border bg-background text-foreground",
         destructive:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
+        // Yalnızca ada görünümünde kullanılır (yıllık okuma özeti duyurusu)
+        wrapped: "border bg-background text-foreground",
       },
     },
     defaultVariants: {

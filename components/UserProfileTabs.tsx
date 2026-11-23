@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Trophy, MessageSquare, MapPin, BookOpen, ChevronDown, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { SlidingTabs, SlidingTabsList, SlidingTabsTrigger } from '@/components/ui/sliding-tabs';
+
 
 interface UserProfileTabsProps {
   achievementsTab: React.ReactNode;
@@ -149,135 +149,60 @@ export function UserProfileTabs({
     }),
   } as React.CSSProperties;
 
-  const gridColsClass =
-    tabs.length === 6 ? 'grid-cols-6' :
-    tabs.length === 5 ? 'grid-cols-5' :
-    'grid-cols-4';
+  const userAccent = buttonColor || null;
 
   return (
-    <div ref={containerRef} className="space-y-8" style={customStyles}>
-      {/* MOBILE VIEW: Dropdown Selector */}
-      <div className="md:hidden relative" ref={dropdownRef}>
-        <button
-          type="button"
-          onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between px-5 py-4 rounded-3xl dark:bg-white/5 bg-white border-2 dark:border-white/5 border-neutral-200/80 shadow-sm backdrop-blur-md transition-all active:scale-[0.98] text-neutral-800 dark:text-white font-semibold text-base hover:bg-neutral-50 dark:hover:bg-white/10"
-          style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
+    <div ref={containerRef} className="scroll-mt-24" style={customStyles}>
+      {/* Sekmeler: tüm ekranlarda yatay kaydırılır, üstte sabit kalır */}
+      <div className="sticky top-[4.75rem] z-30 mb-8 lg:top-[5rem]">
+        <div
+          className="no-scrollbar inline-flex max-w-full gap-1 overflow-x-auto rounded-[18px] border border-black/[0.06] bg-white/80 p-1 shadow-[0_8px_30px_rgba(0,0,0,0.05)] backdrop-blur-xl backdrop-saturate-[1.8] dark:border-white/[0.07] dark:bg-neutral-900/75"
+          role="tablist"
+          // Kullanıcının profilinde seçtiği kart rengi (serbest renk)
+          style={themeColor ? { backgroundColor: isWhiteOrNearWhite(themeColor) ? undefined : hexToRgba(themeColor, 0.18), borderColor: 'var(--user-theme-border)' } : undefined}
         >
-          <div className="flex items-center gap-3">
-            <ActiveIcon 
-              className="w-5 h-5" 
-              style={{ color: isWhiteOrNearWhite(activeIndicatorColor) ? undefined : activeIndicatorColor }}
-            />
-            <span>
-              {activeTabInfo.label}
-              {activeTabInfo.count !== null && ` (${activeTabInfo.count})`}
-            </span>
-          </div>
-          <ChevronDown className={`w-5 h-5 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-        </button>
-
-        <AnimatePresence>
-          {isOpen && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="absolute z-50 w-full mt-2 rounded-3xl dark:bg-neutral-950 bg-white border-2 dark:border-neutral-800 border-neutral-200 shadow-2xl overflow-hidden backdrop-blur-lg"
-            >
-              <ul className="p-3 space-y-1">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const isSelected = tab.id === activeTab;
-                  return (
-                    <li key={tab.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveTab(tab.id);
-                          setIsOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl text-sm font-medium transition-all ${
-                          isSelected
-                            ? 'text-white'
-                            : 'dark:text-neutral-300 text-neutral-600 hover:bg-black/5 dark:hover:bg-white/5'
-                        }`}
-                        style={isSelected ? {
-                          backgroundColor: activeIndicatorColor,
-                          color: getContrastTextColor(activeIndicatorColor)
-                        } : undefined}
-                      >
-                        <div className="flex items-center gap-3">
-                          <Icon 
-                            className="w-4 h-4" 
-                            style={isSelected ? {
-                              color: getContrastTextColor(activeIndicatorColor)
-                            } : (isWhiteOrNearWhite(activeIndicatorColor) ? undefined : {
-                              color: activeIndicatorColor
-                            })}
-                          />
-                          <span>
-                            {tab.label}
-                            {tab.count !== null && ` (${tab.count})`}
-                          </span>
-                        </div>
-                        {isSelected && (
-                          <Check 
-                            className="w-4 h-4" 
-                            style={{ color: getContrastTextColor(activeIndicatorColor) }}
-                          />
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative flex h-10 shrink-0 items-center gap-2 rounded-[14px] px-4 text-[14px] font-medium transition-colors ${active ? 'text-white dark:text-neutral-900' : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'}`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="profile-tab"
+                    transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                    className="absolute inset-0 rounded-[14px] bg-neutral-900 dark:bg-white"
+                    // Kullanıcının profilinde seçtiği düğme rengi (serbest renk)
+                    style={userAccent ? { backgroundColor: userAccent } : undefined}
+                  />
+                )}
+                <span className="relative flex items-center gap-2" style={active && userAccent ? { color: getContrastTextColor(userAccent) } : undefined}>
+                  <Icon className="size-4" />
+                  {tab.label}
+                  {tab.count !== null && <span className={active ? 'opacity-70' : 'text-neutral-400'}>{tab.count}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* DESKTOP VIEW: Sliding Tabs */}
-      <div className="hidden md:block">
-        <SlidingTabs defaultValue={activeTab} className="space-y-8" onValueChange={setActiveTab}>
-          <SlidingTabsList
-            className={`grid w-full ${gridColsClass} dark:bg-white/5 bg-white backdrop-blur-sm border-2 dark:border-white/5 border-neutral-200/80 rounded-3xl p-2 gap-2 overflow-hidden shadow-sm`}
-            style={themeColor ? { backgroundColor: 'var(--user-theme-bg)', borderColor: 'var(--user-theme-border)' } : undefined}
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <SlidingTabsTrigger
-                  key={tab.id}
-                  value={tab.id}
-                  className="dark:text-neutral-300 text-neutral-600 transition-all duration-300 ease-out rounded-xl font-medium dark:hover:text-white hover:text-neutral-900 dark:hover:bg-white/5 hover:bg-black/5"
-                  onClick={() => setActiveTab(tab.id)}
-                  style={activeTab === tab.id ? {
-                    color: getContrastTextColor(activeIndicatorColor)
-                  } : undefined}
-                >
-                  <Icon className="w-4 h-4 mr-2 transition-transform duration-300 data-[state=active]:scale-110" />
-                  <span className="transition-all duration-300">
-                    {tab.label}
-                    {tab.count !== null && ` (${tab.count})`}
-                  </span>
-                </SlidingTabsTrigger>
-              );
-            })}
-          </SlidingTabsList>
-        </SlidingTabs>
-      </div>
-
-      {/* Active Tab Content */}
-      <div className="mt-6">
-        {activeTab === 'achievements' && achievementsTab}
-        {activeTab === 'literaryIdentity' && literaryIdentityTab}
-        {activeTab === 'posts' && postsTab}
-        {activeTab === 'routes' && routesTab}
-        {activeTab === 'collections' && collectionsTab}
-        {activeTab === 'recommendations' && recommendationsTab}
-      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
+          {activeTab === 'achievements' && achievementsTab}
+          {activeTab === 'literaryIdentity' && literaryIdentityTab}
+          {activeTab === 'posts' && postsTab}
+          {activeTab === 'routes' && routesTab}
+          {activeTab === 'collections' && collectionsTab}
+          {activeTab === 'recommendations' && recommendationsTab}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

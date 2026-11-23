@@ -1,4 +1,5 @@
-import { NextAuthOptions, DefaultSession, getServerSession } from "next-auth";
+import { NextAuthOptions, DefaultSession, getServerSession, type Session } from "next-auth";
+import { getGatewayIdentity } from "@/lib/api-gateway/identity";
 import GoogleProvider from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
@@ -16,7 +17,8 @@ declare module "next-auth" {
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
-  secret: process.env.NEXTAUTH_SECRET || "edebi-haritam-auth-secret-key-2026",
+  // Canlı ortamda NEXTAUTH_SECRET zorunlu: tanımlı değilse NextAuth hata verir (koda gömülü anahtar kullanılmaz).
+  secret: process.env.NEXTAUTH_SECRET || (process.env.NODE_ENV === "production" ? undefined : "edebi-haritam-dev-only-auth-secret"),
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
@@ -48,7 +50,31 @@ export const authOptions: NextAuthOptions = {
   },
 };
 
+/**
+ * Oturumu doğrular. İstek API Gateway'den bir API token'ı ile geldiyse
+ * (bkz. lib/api-gateway) token sahibinin kimliği oturum gibi döndürülür;
+ * token kimliği hiçbir zaman admin yetkisi taşımaz.
+ */
 export async function verifyUserSession() {
+  const identity = await getGatewayIdentity();
+  if (identity) {
+    const user = await prisma.user.findUnique({
+      where: { id: identity.userId },
+      select: { id: true, name: true, email: true, image: true, isBanned: true },
+    });
+    if (!user) {
+      return { error: "Oturum açmanız gerekiyor.", status: 401, session: null };
+    }
+    if (user.isBanned) {
+      return { error: "Hesabınız kısıtlanmıştır. Bu işlemi gerçekleştiremezsiniz.", status: 403, session: null };
+    }
+    const session: Session = {
+      user: { ...user, isAdmin: false, isBanned: false },
+      expires: new Date(Date.now() + 60_000).toISOString(),
+    };
+    return { session, error: null, status: 200 };
+  }
+
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return { error: "Oturum açmanız gerekiyor.", status: 401, session: null };

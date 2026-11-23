@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { User, Book as BookIcon, MapPin, Compass, FolderHeart, BookOpen, X } from "lucide-react";
+import { User, Book as BookIcon, MapPin, Compass, FolderHeart, BookOpen, X, ImageOff } from "lucide-react";
 
 export const LIBRARY_CATEGORY_LABELS: Record<string, string> = {
   POETRY: "Şiir",
@@ -71,30 +71,30 @@ export function AttachedContentCards({
       {(attachedWork || attachedEntry) && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`rounded-2xl border border-violet-500/20 bg-violet-500/5 ${
+          className={`rounded-2xl border border-blue-500/20 bg-blue-500/5 ${
             compact ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"
           } flex flex-col gap-1.5 hover:scale-[1.005] active:scale-[0.995] transition-all`}
         >
-          <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
             <BookOpen size={12} />
             <span>Kütüphane {attachedEntry ? "Bölüm Önerisi" : "Eser Önerisi"}</span>
           </div>
 
           <div className="flex items-center justify-between gap-3">
             <div className="overflow-hidden">
-              <h4 className={`${compact ? "text-xs font-bold" : "text-sm sm:text-base font-bold"} text-neutral-900 dark:text-white truncate`}>
+              <h4 className={`${compact ? "text-xs font-semibold" : "text-sm sm:text-base font-semibold"} text-neutral-900 dark:text-white truncate`}>
                 {attachedEntry ? attachedEntry.title : attachedWork?.title}
               </h4>
               {attachedEntry ? (
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
                     Bölüm {attachedEntry.episode || 1} (Sezon {attachedEntry.season || 1})
                   </span>
                 </div>
               ) : (
                 attachedWork?.category && (
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] sm:text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
                       Kategori: {getTurkishCategoryLabel(attachedWork.category)}
                     </span>
                   </div>
@@ -116,7 +116,7 @@ export function AttachedContentCards({
                   : "/topluluk/kutuphane"
               }
               onClick={(e) => e.stopPropagation()}
-              className="shrink-0 text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-xl bg-violet-600 hover:bg-violet-700 text-white transition-all shadow-sm flex items-center gap-1"
+              className="shrink-0 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1"
             >
               <span>Kütüphanede Oku</span>
               <span>→</span>
@@ -146,11 +146,11 @@ export function AttachedContentCards({
               )}
             </div>
             <div className="overflow-hidden min-w-0">
-              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
                 <User size={11} />
                 <span>Yazar Önerisi</span>
               </div>
-              <h4 className={`${compact ? "text-xs font-bold" : "text-sm sm:text-base font-bold"} text-neutral-900 dark:text-white truncate`}>
+              <h4 className={`${compact ? "text-xs font-semibold" : "text-sm sm:text-base font-semibold"} text-neutral-900 dark:text-white truncate`}>
                 {attachedArtist.name}
               </h4>
               {attachedArtist.content_tr && (
@@ -163,7 +163,7 @@ export function AttachedContentCards({
           <Link
             href={`/sanatci/${attachedArtist.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="shrink-0 text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1"
+            className="shrink-0 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-sm flex items-center gap-1"
           >
             <span>İncele</span>
             <span>→</span>
@@ -175,7 +175,7 @@ export function AttachedContentCards({
       {attachedBook && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`rounded-2xl border border-orange-500/20 bg-orange-500/5 ${
+          className={`rounded-2xl border border-black/[0.08] bg-black/[0.04] ${
             compact ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"
           } flex items-center justify-between gap-3 hover:scale-[1.005] active:scale-[0.995] transition-all`}
         >
@@ -183,20 +183,20 @@ export function AttachedContentCards({
             <div
               className={`${
                 compact ? "w-8 h-11" : "w-10 h-14"
-              } rounded-lg overflow-hidden bg-orange-500/10 border border-orange-500/20 shrink-0 flex items-center justify-center shadow-sm`}
+              } rounded-lg overflow-hidden bg-black/[0.04] border border-black/[0.08] shrink-0 flex items-center justify-center shadow-sm`}
             >
               {attachedBook.image ? (
                 <img src={attachedBook.image} alt={attachedBook.name} className="w-full h-full object-cover" />
               ) : (
-                <BookIcon size={compact ? 16 : 18} className="text-orange-500" />
+                <BookIcon size={compact ? 16 : 18} className="text-neutral-500" />
               )}
             </div>
             <div className="overflow-hidden min-w-0">
-              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-500 dark:text-neutral-500">
                 <BookIcon size={11} />
                 <span>Kitap Önerisi</span>
               </div>
-              <h4 className={`${compact ? "text-xs font-bold" : "text-sm sm:text-base font-bold"} text-neutral-900 dark:text-white truncate`}>
+              <h4 className={`${compact ? "text-xs font-semibold" : "text-sm sm:text-base font-semibold"} text-neutral-900 dark:text-white truncate`}>
                 {attachedBook.name}
               </h4>
               <p className="text-[10px] sm:text-xs text-neutral-600 dark:text-neutral-300 truncate mt-0.5">
@@ -207,7 +207,7 @@ export function AttachedContentCards({
           <Link
             href={`/eser/${attachedBook.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="shrink-0 text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-xl bg-orange-600 hover:bg-orange-700 text-white transition-all shadow-sm flex items-center gap-1"
+            className="shrink-0 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-xl bg-neutral-900 hover:bg-neutral-900 text-white transition-all shadow-sm flex items-center gap-1"
           >
             <span>İncele</span>
             <span>→</span>
@@ -232,11 +232,11 @@ export function AttachedContentCards({
               <Compass size={compact ? 18 : 22} />
             </div>
             <div className="overflow-hidden min-w-0">
-              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-emerald-600 dark:text-emerald-400">
                 <MapPin size={11} />
                 <span>Edebi Rota</span>
               </div>
-              <h4 className={`${compact ? "text-xs font-bold" : "text-sm sm:text-base font-bold"} text-neutral-900 dark:text-white truncate`}>
+              <h4 className={`${compact ? "text-xs font-semibold" : "text-sm sm:text-base font-semibold"} text-neutral-900 dark:text-white truncate`}>
                 {attachedRoute.title}
               </h4>
               <p className="text-[10px] sm:text-xs text-neutral-600 dark:text-neutral-300 truncate mt-0.5">
@@ -248,7 +248,7 @@ export function AttachedContentCards({
           <Link
             href={`/harita/rotalar/${attachedRoute.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="shrink-0 text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm flex items-center gap-1"
+            className="shrink-0 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-sm flex items-center gap-1"
           >
             <span>Rotayı Gör</span>
             <span>→</span>
@@ -277,11 +277,11 @@ export function AttachedContentCards({
               )}
             </div>
             <div className="overflow-hidden min-w-0">
-              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-700 dark:text-neutral-300">
                 <FolderHeart size={11} />
                 <span>Koleksiyon</span>
               </div>
-              <h4 className={`${compact ? "text-xs font-bold" : "text-sm sm:text-base font-bold"} text-neutral-900 dark:text-white truncate`}>
+              <h4 className={`${compact ? "text-xs font-semibold" : "text-sm sm:text-base font-semibold"} text-neutral-900 dark:text-white truncate`}>
                 {attachedCollection.title}
               </h4>
               <p className="text-[10px] sm:text-xs text-neutral-600 dark:text-neutral-300 truncate mt-0.5">
@@ -293,7 +293,7 @@ export function AttachedContentCards({
           <Link
             href={`/koleksiyonlar/${attachedCollection.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="shrink-0 text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-900 text-white dark:bg-neutral-200 dark:hover:bg-white dark:text-neutral-900 transition-all shadow-sm flex items-center gap-1"
+            className="shrink-0 text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-xl bg-neutral-800 hover:bg-neutral-900 text-white dark:bg-neutral-200 dark:hover:bg-white dark:text-neutral-900 transition-all shadow-sm flex items-center gap-1"
           >
             <span>Koleksiyonu Gör</span>
             <span>→</span>
@@ -350,8 +350,8 @@ export function AttachedComposerBadges({
     <div className={`flex flex-wrap items-center gap-2 my-1.5 ${className}`}>
       {/* 1. Kütüphane eseri rozeti -> VIOLET */}
       {(attachedWork || attachedEntry) && (
-        <div className="flex items-center gap-1.5 bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20 rounded-xl px-2.5 py-1 text-xs font-semibold max-w-full">
-          <BookOpen size={13} className="shrink-0 text-violet-600 dark:text-violet-400" />
+        <div className="flex items-center gap-1.5 bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20 rounded-xl px-2.5 py-1 text-xs font-semibold max-w-full">
+          <BookOpen size={13} className="shrink-0 text-blue-600 dark:text-blue-400" />
           <span className="truncate max-w-[200px] sm:max-w-xs">
             Ekli: {attachedEntry ? `"${attachedEntry.title}" (Bölüm)` : `"${attachedWork?.title}" (${getTurkishCategoryLabel(attachedWork?.category)})`}
           </span>
@@ -359,7 +359,7 @@ export function AttachedComposerBadges({
             <button
               type="button"
               onClick={onRemoveWork}
-              className="hover:bg-violet-500/20 rounded-full p-0.5 transition-colors ml-1 text-violet-600 dark:text-violet-400"
+              className="hover:bg-blue-500/20 rounded-full p-0.5 transition-colors ml-1 text-blue-600 dark:text-blue-400"
               title="Kaldır"
             >
               <X size={12} />
@@ -390,7 +390,7 @@ export function AttachedComposerBadges({
 
       {/* 3. Kitap rozeti -> ORANGE */}
       {attachedBook && (
-        <div className="flex items-center gap-1.5 bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 rounded-xl px-2.5 py-1 text-xs font-semibold max-w-full">
+        <div className="flex items-center gap-1.5 bg-black/[0.04] text-neutral-500 dark:text-neutral-500 border border-black/[0.08] rounded-xl px-2.5 py-1 text-xs font-semibold max-w-full">
           <BookIcon size={13} className="shrink-0" />
           <span className="truncate max-w-[200px] sm:max-w-xs">
             Ekli Kitap: "{attachedBook.name}" {attachedBook.artist?.name ? `(${attachedBook.artist.name})` : ""}
@@ -399,7 +399,7 @@ export function AttachedComposerBadges({
             <button
               type="button"
               onClick={onRemoveBook}
-              className="hover:bg-orange-500/20 rounded-full p-0.5 transition-colors ml-1"
+              className="hover:bg-black/[0.04] rounded-full p-0.5 transition-colors ml-1"
               title="Kaldır"
             >
               <X size={12} />
@@ -496,19 +496,19 @@ export function ComposerImagesPreview({
             <img
               src={imgUrl}
               alt={`Eklenen Görsel ${idx + 1}`}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
             {/* Karartma overlay & Silme butonu */}
             <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none" />
             <button
               type="button"
               onClick={() => onRemoveImage(idx)}
-              className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 hover:bg-red-600 text-white shadow-lg backdrop-blur-md transition-all hover:scale-110 active:scale-95"
+              className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 hover:bg-red-600 text-white shadow-lg backdrop-blur-md transition-all hover:scale-[1.02] active:scale-95"
               title="Görseli Kaldır"
             >
               <X size={14} />
             </button>
-            <div className="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] font-bold text-white">
+            <div className="absolute bottom-1.5 left-2 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] font-semibold text-white">
               {idx + 1}
             </div>
           </div>
@@ -526,6 +526,20 @@ interface PostImagesGridProps {
   singleImage?: string | null;
   onImageClick?: (imageUrl: string, index: number) => void;
   className?: string;
+}
+
+/** Gönderi görseli: yüklenemezse sade bir yer tutucu gösterir. */
+function SafePostImg({ src, alt, className }: { src: string; alt?: string; className?: string }) {
+  const [broken, setBroken] = React.useState(false);
+  if (broken) {
+    return (
+      <span className="flex size-full min-h-[140px] items-center justify-center bg-black/[0.04] text-neutral-400 dark:bg-white/[0.05]">
+        <ImageOff className="size-6" strokeWidth={1.5} />
+      </span>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt ?? ""} className={className} loading="lazy" onError={() => setBroken(true)} />;
 }
 
 export function PostImagesGrid({
@@ -569,7 +583,7 @@ export function PostImagesGrid({
           }}
           className="relative max-h-[260px] sm:max-h-[300px] cursor-zoom-in group flex items-center justify-center overflow-hidden bg-black/5 dark:bg-white/5"
         >
-          <img
+          <SafePostImg
             src={finalImages[0]}
             alt="Gönderi görseli"
             className="w-full h-full max-h-[260px] sm:max-h-[300px] object-cover transition-transform duration-300 group-hover:scale-[1.01]"
@@ -596,10 +610,10 @@ export function PostImagesGrid({
             }}
             className="relative h-full w-full overflow-hidden cursor-zoom-in group"
           >
-            <img
+            <SafePostImg
               src={img}
               alt={`Görsel ${idx + 1}`}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
           </div>
@@ -623,10 +637,10 @@ export function PostImagesGrid({
           }}
           className="relative h-full w-full overflow-hidden cursor-zoom-in group"
         >
-          <img
+          <SafePostImg
             src={finalImages[0]}
             alt="Görsel 1"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
         </div>
@@ -642,10 +656,10 @@ export function PostImagesGrid({
               }}
               className="relative h-full w-full overflow-hidden cursor-zoom-in group"
             >
-              <img
+              <SafePostImg
                 src={img}
                 alt={`Görsel ${idx + 2}`}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
               />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
             </div>
@@ -670,15 +684,15 @@ export function PostImagesGrid({
           }}
           className="relative h-full w-full overflow-hidden cursor-zoom-in group bg-black/5 dark:bg-white/5"
         >
-          <img
+          <SafePostImg
             src={img}
             alt={`Görsel ${idx + 1}`}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors duration-200" />
           {idx === 3 && count > 4 && (
             <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center">
-              <span className="text-white font-black text-xl">+{count - 4}</span>
+              <span className="text-white font-semibold text-xl">+{count - 4}</span>
             </div>
           )}
         </div>

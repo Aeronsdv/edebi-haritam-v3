@@ -61,7 +61,7 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-  "group inline-flex w-max items-center text-neutral-900 justify-center rounded-3xl bg-black/5 hover:bg-neutral-900 hover:text-white dark:bg-white/5 dark:text-white dark:hover:bg-white dark:hover:text-neutral-900 backdrop-blur-md px-4 py-2 text-base font-medium disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-neutral-900 data-[state=open]:text-white dark:data-[state=open]:bg-white dark:data-[state=open]:text-neutral-900 ring-ring/10 dark:ring-ring/20 dark:outline-ring/40 outline-ring/50 transition-all focus-visible:ring-4 focus-visible:outline-1"
+  "group inline-flex h-9 w-max items-center justify-center gap-1 rounded-full px-3.5 text-[14px] font-medium tracking-[-0.01em] text-neutral-600 hover:text-neutral-900 hover:bg-black/[0.04] dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/[0.06] disabled:pointer-events-none disabled:opacity-50 data-[state=open]:text-neutral-900 data-[state=open]:bg-black/[0.05] dark:data-[state=open]:text-white dark:data-[state=open]:bg-white/[0.08] transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 )
 
 function NavigationMenuTrigger({
@@ -108,13 +108,13 @@ function NavigationMenuViewport({
   return (
     <div
       className={cn(
-        "absolute top-full left-0 isolate z-50 flex justify-center"
+        "absolute top-full left-1/2 -translate-x-1/2 isolate z-50 flex justify-center"
       )}
     >
       <NavigationMenuPrimitive.Viewport
         data-slot="navigation-menu-viewport"
         className={cn(
-          "origin-top-center mt-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-md left-[55.6%] transform-[0%_-50%] text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 relative h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-2xl border shadow md:w-[var(--radix-navigation-menu-viewport-width)]",
+          "origin-top-center mt-3 bg-white/85 dark:bg-neutral-900/80 border-black/[0.06] dark:border-white/10 backdrop-blur-2xl backdrop-saturate-150 text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-300 relative h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-3xl border shadow-[0_30px_70px_-20px_rgb(0_0_0/0.3)] transition-[width,height] ease-[cubic-bezier(0.16,1,0.3,1)] md:w-[var(--radix-navigation-menu-viewport-width)]",
           className
         )}
         {...props}

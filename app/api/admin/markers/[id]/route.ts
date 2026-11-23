@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity-logger';
+import { invalidatePublicData } from '@/lib/public-data';
 
 // Tek marker getir
 export async function GET(
@@ -104,6 +105,7 @@ export async function DELETE(
       });
     }
 
+    invalidatePublicData('artists', 'books', 'markers');
     return NextResponse.json({
       success: true,
       message: 'Marker başarıyla silindi.'
@@ -164,6 +166,7 @@ export async function PUT(
       });
     }
 
+    invalidatePublicData('artists', 'books', 'markers');
     return NextResponse.json(updatedMarker);
   } catch (error) {
     console.error('Marker güncellenirken hata oluştu:', error);

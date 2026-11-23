@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { logAdminAction } from "@/lib/admin-log";
 import { getServerSession } from 'next-auth';
 import { prisma } from '@/lib/prisma';
 import { authOptions } from '@/lib/auth';
@@ -146,6 +147,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    await logAdminAction(req, { action: 'ADMIN_NOTIFICATION_SEND', entityType: 'NOTIFICATION', entityName: title, metadata: { message, url, target: userIds?.length ? `${userIds.length} kullanıcı` : 'Herkes' } });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error sending notifications:', error);
@@ -192,6 +194,7 @@ export async function DELETE(req: NextRequest) {
       }
     });
 
+    await logAdminAction(req, { action: 'ADMIN_NOTIFICATION_SEND', entityType: 'NOTIFICATION', entityId: id, entityName: `Bildirim geri çekildi: ${target.title}` });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting notification:', error);

@@ -1,6 +1,9 @@
 'use client';
 
+import { islandConfirm } from "@/lib/island";
 import { useState, useEffect, useCallback } from 'react';
+import * as kit from '@/components/admin/list-kit';
+import { Plus as PlusIcon, Pin as PinIcon, Shuffle as ShuffleIcon, Pencil as PencilIcon, Trash2 as TrashIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -611,7 +614,7 @@ export default function DailyTasksManagePage() {
     const selectedIds = tasks.filter(t => t.selected).map(t => t.id);
     if (selectedIds.length === 0) return;
 
-    if (!confirm(`${selectedIds.length} görevi silmek istediğinize emin misiniz?`)) {
+    if (!(await islandConfirm(`${selectedIds.length} görevi silmek istediğinize emin misiniz?`))) {
       return;
     }
 
@@ -867,645 +870,153 @@ export default function DailyTasksManagePage() {
     'date-asc': 'Eski Önce',
   };
 
+  const setFilterNow = (patch: Partial<FilterState>) => {
+    setFilters((p) => ({ ...p, ...patch }));
+    setTempFilters((p) => ({ ...p, ...patch }));
+    setPage(1);
+  };
+  const filtersActive = !!(filters.category || filters.isActive || filters.isPinned || filters.search) || filters.sort !== 'order-asc';
+  const pageAllSelected = paginatedTasks.length > 0 && paginatedTasks.every((t) => t.selected);
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2 dark:text-white text-neutral-900">
-              Günlük Görev Havuzu
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
-              Görevleri yönetin, düzenleyin ve takip edin
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => fetchTasks(true)}
-            disabled={refreshing}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-          >
-            <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-            Yenile
-          </Button>
-
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleSeedDefaults}
-            disabled={seeding}
-            className="dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-white dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-          >
-            {seeding ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Layers className="w-4 h-4 mr-2" />
-            )}
-            Varsayılanları Yükle
-          </Button>
-
-          {selectedCount > 0 && (
-            <Button
-              variant="default"
-              size="sm"
-              onClick={handleDeleteSelected}
-              disabled={isDeleteLoading}
-              className="dark:bg-red-500/20 border-2 dark:hover:bg-red-500/20 bg-red-200 dark:border-red-500/20 border-red-300 dark:text-red-400 text-red-700 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-            >
-              <Trash2 className="w-4 h-4 mr-2" />
-              {isDeleteLoading ? 'Siliniyor...' : `Sil (${selectedCount})`}
-            </Button>
-          )}
-
-          <Button
-            size="sm"
-            onClick={openAddModal}
-            className="bg-blue-600 hover:bg-blue-700 text-white hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Yeni Görev
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Toplam Görev */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-blue-500/20 dark:via-indigo-500/10 dark:to-transparent from-blue-200 to-indigo-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Target className="w-6 h-6 dark:text-blue-200 text-blue-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Toplam Görev</div>
-              <div className="text-2xl font-semibold dark:text-white">{totalCount}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Sabit Görevler */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-green-500/20 dark:via-emerald-500/10 dark:to-transparent from-green-200 to-emerald-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-green-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Pin className="w-6 h-6 dark:text-green-200 text-green-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Sabit Görevler (Maks 2)</div>
-              <div className="text-2xl font-semibold dark:text-white">{pinnedCount} / 2</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Rastgele Havuz */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-amber-500/20 dark:via-orange-500/10 dark:to-transparent from-amber-200 to-orange-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <Compass className="w-6 h-6 dark:text-amber-200 text-amber-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Rastgele Havuz (Günde 3)</div>
-              <div className="text-2xl font-semibold dark:text-white">{poolCount}</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Aktif Görevler */}
-        <div className="relative overflow-hidden rounded-3xl border-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 backdrop-blur-2xl p-6">
-          <div className="absolute inset-0 bg-gradient-to-br dark:from-violet-500/20 dark:via-purple-500/10 dark:to-transparent from-violet-200 to-purple-100" aria-hidden />
-          <div className="relative flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-violet-500/20 backdrop-blur flex items-center justify-center shadow-inner">
-              <CheckCircle className="w-6 h-6 dark:text-violet-200 text-violet-700" />
-            </div>
-            <div>
-              <div className="text-sm dark:text-neutral-400 text-neutral-500">Aktif Görevler</div>
-              <div className="text-2xl font-semibold dark:text-white">{activeCount}</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Search & Filters */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-4">
-        <div className="flex flex-col md:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-            <Input
-              placeholder="Görev ara..."
-              value={tempFilters.search}
-              onChange={(e) => setTempFilters(prev => ({ ...prev, search: e.target.value }))}
-              className="pl-10 dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 dark:text-white text-neutral-900 dark:placeholder:text-neutral-500 placeholder:text-neutral-400 rounded-xl"
-            />
-            {tempFilters.search && (
-              <button
-                className="absolute right-2 top-1/2 -translate-y-1/2 dark:text-neutral-400 text-neutral-500 dark:hover:text-white hover:text-neutral-900 transition-colors"
-                onClick={() => setTempFilters(prev => ({ ...prev, search: '' }))}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Select All Toggle */}
-            <Button
-              variant="default"
-              size="default"
-              onClick={handleSelectAll}
-              className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${selectAll ? 'dark:!border-blue-500/20 dark:!bg-blue-500/20 !bg-blue-200 border-blue-300' : ''
-                }`}
-            >
-              <CheckSquare className="w-4 h-4" />
-              {selectAll ? 'Seçimi Kaldır' : 'Tümünü Seç'}
-            </Button>
-
-            {/* Filter Popover Button */}
-            <Popover open={showFilters} onOpenChange={setShowFilters}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="default"
-                  className={`gap-2 dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 dark:text-neutral-300 text-neutral-700 dark:hover:bg-white/10 hover:bg-black/10 hover:scale-105 active:scale-95 active:rounded-3xl transition-all rounded-xl ${activeFilterCount > 0 ? '!border-blue-500/50 dark:!bg-blue-500/10 !bg-blue-500/10' : ''
-                    }`}
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                  Filtreler
-                  {activeFilterCount > 0 && (
-                    <span className="ml-1 h-5 px-1.5 text-xs rounded-full dark:bg-blue-500/20 bg-blue-100 dark:text-blue-400 text-blue-600 flex items-center justify-center">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                  <ChevronDown className="w-4 h-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-80 dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-2xl p-4 backdrop-blur-xl" align="end">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold dark:text-white text-neutral-900">Gelişmiş Filtreler</h3>
-                    <button
-                      onClick={resetFilters}
-                      className="text-sm dark:text-neutral-400 text-neutral-500 hover:dark:text-white hover:text-neutral-900 flex items-center gap-1 transition-colors"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      Sıfırla
-                    </button>
-                  </div>
-
-                  {/* Kategori Filtresi */}
-                  <div className="space-y-2">
-                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                      <Layers className="w-4 h-4" />
-                      Kategori
-                    </Label>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setShowCategoryDropdown(!showCategoryDropdown)}
-                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center justify-between"
-                      >
-                        <span>{categoryLabels[tempFilters.category] || 'Tüm Kategoriler'}</span>
-                        <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                      </button>
-                      {showCategoryDropdown && (
-                        <>
-                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowCategoryDropdown(false)} />
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto max-h-48 p-1">
-                            <button
-                              onClick={() => {
-                                setTempFilters(prev => ({ ...prev, category: '' }));
-                                setShowCategoryDropdown(false);
-                              }}
-                              className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.category === '' ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                                }`}
-                            >
-                              Tüm Kategoriler
-                            </button>
-                            {CATEGORIES.map(c => (
-                              <button
-                                key={c.value}
-                                onClick={() => {
-                                  setTempFilters(prev => ({ ...prev, category: c.value }));
-                                  setShowCategoryDropdown(false);
-                                }}
-                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.category === c.value ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                                  }`}
-                              >
-                                {c.label}
-                              </button>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Sabit / Havuz Filtresi */}
-                  <div className="space-y-2">
-                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                      <Pin className="w-4 h-4" />
-                      Görev Türü
-                    </Label>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setShowTypeDropdown(!showTypeDropdown)}
-                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center justify-between"
-                      >
-                        <span>
-                          {tempFilters.isPinned === ''
-                            ? 'Hepsi'
-                            : tempFilters.isPinned === 'true'
-                              ? 'Sadece Sabit Görevler'
-                              : 'Sadece Rastgele Havuz'}
-                        </span>
-                        <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                      </button>
-                      {showTypeDropdown && (
-                        <>
-                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowTypeDropdown(false)} />
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto p-1">
-                            {[
-                              { value: '', label: 'Hepsi' },
-                              { value: 'true', label: '📌 Sadece Sabit Görevler' },
-                              { value: 'false', label: '🎲 Sadece Rastgele Havuz' },
-                            ].map(opt => (
-                              <button
-                                key={opt.value}
-                                onClick={() => {
-                                  setTempFilters(prev => ({ ...prev, isPinned: opt.value }));
-                                  setShowTypeDropdown(false);
-                                }}
-                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.isPinned === opt.value ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                                  }`}
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Durum Filtresi */}
-                  <div className="space-y-2">
-                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                      <Eye className="w-4 h-4" />
-                      Durum
-                    </Label>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center justify-between"
-                      >
-                        <span>
-                          {tempFilters.isActive === ''
-                            ? 'Hepsi'
-                            : tempFilters.isActive === 'true'
-                              ? 'Sadece Aktif'
-                              : 'Sadece Pasif'}
-                        </span>
-                        <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                      </button>
-                      {showStatusDropdown && (
-                        <>
-                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowStatusDropdown(false)} />
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto p-1">
-                            {[
-                              { value: '', label: 'Hepsi', icon: <Eye className="w-3.5 h-3.5 dark:text-neutral-400 text-neutral-500" /> },
-                              { value: 'true', label: 'Sadece Aktif', icon: <ShieldCheck className="w-3.5 h-3.5 dark:text-green-400 text-green-600" /> },
-                              { value: 'false', label: 'Sadece Pasif', icon: <ShieldOff className="w-3.5 h-3.5 dark:text-amber-400 text-amber-600" /> },
-                            ].map(option => (
-                              <button
-                                key={option.value}
-                                onClick={() => {
-                                  setTempFilters(prev => ({ ...prev, isActive: option.value }));
-                                  setShowStatusDropdown(false);
-                                }}
-                                className={`w-full px-4 py-2.5 text-left dark:hover:bg-white/5 hover:bg-black/5 flex items-center gap-3 transition-all text-sm ${tempFilters.isActive === option.value ? 'dark:bg-white/10 bg-black/10' : ''
-                                  }`}
-                              >
-                                <div className="w-7 h-7 rounded-full dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                                  {option.icon}
-                                </div>
-                                <span className="dark:text-white text-neutral-900">{option.label}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Sıralama */}
-                  <div className="space-y-2">
-                    <Label className="dark:text-neutral-300 text-neutral-700 text-sm flex items-center gap-2">
-                      <ArrowUpDown className="w-4 h-4" />
-                      Sıralama
-                    </Label>
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setShowSortDropdown(!showSortDropdown)}
-                        className="w-full h-10 rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10 border dark:text-white text-neutral-900 px-3 text-sm text-left transition-all focus:ring-2 focus:ring-blue-500/40 outline-none flex items-center justify-between"
-                      >
-                        <span>{sortLabels[tempFilters.sort] || 'Sıralama'}</span>
-                        <ChevronDown className="w-4 h-4 dark:text-neutral-400 text-neutral-500" />
-                      </button>
-                      {showSortDropdown && (
-                        <>
-                          <div className="fixed inset-0 z-[9998]" onClick={() => setShowSortDropdown(false)} />
-                          <div className="absolute left-0 right-0 top-full mt-1 z-[9999] dark:bg-neutral-900 bg-white dark:border-white/10 border-black/10 border-2 rounded-xl shadow-2xl overflow-y-auto p-1 max-h-48">
-                            {Object.entries(sortLabels).map(([key, label]) => (
-                              <button
-                                key={key}
-                                onClick={() => {
-                                  setTempFilters(prev => ({ ...prev, sort: key }));
-                                  setShowSortDropdown(false);
-                                }}
-                                className={`w-full px-3 py-2 text-left rounded-lg transition-all text-sm ${tempFilters.sort === key ? 'dark:bg-white/10 bg-black/10 font-bold' : 'hover:bg-black/5 dark:hover:bg-white/5'
-                                  }`}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <Button onClick={applyFilters} className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl hover:scale-[1.02] active:scale-[0.98] transition-all">
-                    Filtreleri Uygula
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
-
-        {/* Active Filters & Sort indicator */}
-        {(activeFilterCount > 0 || filters.sort !== 'order-asc') && (
-          <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t dark:border-white/5 border-black/5">
-            {filters.category && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <Layers className="w-3 h-3" />
-                {categoryLabels[filters.category] || filters.category}
-                <button
-                  onClick={() => {
-                    setFilters(prev => ({ ...prev, category: '' }));
-                    setTempFilters(prev => ({ ...prev, category: '' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-            {filters.isPinned && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <Pin className="w-3 h-3" />
-                {filters.isPinned === 'true' ? 'Sabit Görevler' : 'Rastgele Havuz'}
-                <button
-                  onClick={() => {
-                    setFilters(prev => ({ ...prev, isPinned: '' }));
-                    setTempFilters(prev => ({ ...prev, isPinned: '' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-            {filters.isActive && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <Eye className="w-3 h-3" />
-                {filters.isActive === 'true' ? 'Aktif' : 'Pasif'}
-                <button
-                  onClick={() => {
-                    setFilters(prev => ({ ...prev, isActive: '' }));
-                    setTempFilters(prev => ({ ...prev, isActive: '' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-            {filters.sort !== 'order-asc' && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-300 text-neutral-700">
-                <ArrowUpDown className="w-3 h-3" />
-                {sortLabels[filters.sort]}
-                <button
-                  onClick={() => {
-                    setFilters(prev => ({ ...prev, sort: 'order-asc' }));
-                    setTempFilters(prev => ({ ...prev, sort: 'order-asc' }));
-                  }}
-                  className="ml-0.5 dark:hover:text-white hover:text-neutral-900 transition-colors"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            )}
-          </div>
+    <div>
+      <kit.ListHeader
+        title="Günlük Görevler"
+        description="Sabit görevler her gün herkese verilir; havuzdaki görevlerden her kullanıcıya rastgele seçilir."
+        count={totalCount}
+        onRefresh={() => fetchTasks(true)}
+        refreshing={refreshing}
+      >
+        {tasks.length === 0 && (
+          <button onClick={handleSeedDefaults} disabled={seeding} className={kit.btn.secondary}>
+            <Sparkles className="size-4" /> {seeding ? 'Yükleniyor…' : 'Varsayılanları yükle'}
+          </button>
         )}
+        <button onClick={openAddModal} className={kit.btn.primary}><PlusIcon className="size-4" /> Yeni görev</button>
+      </kit.ListHeader>
+
+      <kit.StatStrip
+        items={[
+          { label: 'Toplam', value: totalCount, icon: Trophy },
+          { label: 'Sabit', value: pinnedCount, icon: PinIcon },
+          { label: 'Rastgele havuz', value: poolCount, icon: ShuffleIcon },
+          { label: 'Aktif', value: activeCount, icon: Zap, tone: 'good' },
+        ]}
+      />
+
+      <div className="no-scrollbar -mx-4 mb-3 overflow-x-auto px-4">
+        <kit.Segmented
+          layoutId="tasks-pinned"
+          value={filters.isPinned}
+          onChange={(v) => setFilterNow({ isPinned: v })}
+          options={[
+            { value: '', label: `Tümü (${totalCount})` },
+            { value: 'true', label: `Sabit (${pinnedCount})` },
+            { value: 'false', label: `Havuz (${poolCount})` },
+          ]}
+        />
       </div>
 
-      {/* Task List Container */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl overflow-hidden">
+      <kit.Toolbar>
+        <kit.SearchField value={tempFilters.search} onChange={(v) => setTempFilters((p) => ({ ...p, search: v }))} placeholder="Görev, açıklama veya anahtar ara…" />
+        <div className="flex flex-wrap gap-2">
+          <kit.FilterMenu label="Kategori" value={filters.category} onChange={(v) => setFilterNow({ category: v })} options={[{ value: '', label: 'Tüm kategoriler' }, ...CATEGORIES]} />
+          <kit.FilterMenu
+            label="Durum"
+            value={filters.isActive}
+            onChange={(v) => setFilterNow({ isActive: v })}
+            options={[
+              { value: '', label: 'Tümü' },
+              { value: 'true', label: 'Aktif' },
+              { value: 'false', label: 'Pasif' },
+            ]}
+          />
+          <kit.FilterMenu label="Sıralama" value={filters.sort} defaultValue="order-asc" onChange={(v) => setFilterNow({ sort: v })} options={Object.entries(sortLabels).map(([value, label]) => ({ value, label }))} />
+          {filtersActive && <button onClick={resetFilters} className={kit.btn.ghost}>Sıfırla</button>}
+        </div>
+      </kit.Toolbar>
+
+      <kit.ListPanel
+        header={
+          paginatedTasks.length > 0 && (
+            <>
+              <kit.Checkbox checked={pageAllSelected} onChange={handleSelectAll} />
+              <span>{filteredTasks.length} sonuç</span>
+            </>
+          )
+        }
+        footer={<AdminPagination page={page} setPage={setPage} totalCount={filteredTasks.length} itemsPerPage={ITEMS_PER_PAGE} unitName="görev" />}
+      >
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-              <Loader2 className="w-8 h-8 animate-spin dark:text-blue-400 text-blue-600" />
-            </div>
-            <p className="dark:text-neutral-400 text-neutral-500 text-sm">Görevler yükleniyor...</p>
-          </div>
-        ) : filteredTasks.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <div className="w-16 h-16 dark:bg-white/5 bg-black/5 rounded-full flex items-center justify-center">
-              <AlertCircle className="w-8 h-8 dark:text-neutral-500 text-neutral-400" />
-            </div>
-            <div className="text-center">
-              <p className="dark:text-neutral-300 text-neutral-600 text-lg font-medium">
-                Görev bulunamadı
-              </p>
-              <p className="dark:text-neutral-500 text-neutral-400 text-sm mt-1">
-                Filtrelerinizi değiştirerek tekrar deneyin
-              </p>
-            </div>
-          </div>
+          <kit.LoadingState text="Görevler yükleniyor…" />
+        ) : paginatedTasks.length === 0 ? (
+          <kit.EmptyState icon={Trophy} title="Görev bulunamadı" text={tasks.length === 0 ? 'Varsayılan görevleri yükleyebilir veya yenisini oluşturabilirsiniz.' : 'Filtreleri değiştirin.'} />
         ) : (
-          <>
-            <ScrollArea className="h-[600px] w-full">
-              <div className="p-2 space-y-1 min-w-[700px]">
-                {paginatedTasks.map((task) => (
-                  <div
-                    key={task.id}
-                    className={`flex items-center gap-4 p-3.5 rounded-2xl transition-all dark:hover:bg-white/5 hover:bg-black/5 ${task.selected ? 'dark:bg-blue-500/10 bg-blue-50' : ''
-                      }`}
-                  >
-                    {/* Checkbox */}
-                    <button
-                      onClick={() => handleSelectTask(task.id)}
-                      className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${task.selected
-                          ? 'bg-blue-600 border-blue-600'
-                          : 'dark:border-neutral-600 border-neutral-300 hover:dark:border-neutral-400 hover:border-neutral-400'
-                        }`}
-                    >
-                      {task.selected && (
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
-                    </button>
-
-                    {/* Task Icon */}
-                    <div
-                      className={`flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center ${task.isPinned
-                          ? 'dark:bg-blue-500/15 bg-blue-100 text-blue-600 dark:text-blue-400'
-                          : 'dark:bg-purple-500/15 bg-purple-100 text-purple-600 dark:text-purple-400'
-                        }`}
-                    >
-                      <DynamicTaskIcon name={task.icon} size={20} />
-                    </div>
-
-                    {/* Task Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium dark:text-white text-neutral-900 text-sm">
-                          {task.title}
-                        </span>
-                        <Badge className="bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xs font-bold">
-                          +{task.points} XP
-                        </Badge>
-                        <span className="font-mono text-[10px] px-2 py-0.5 rounded-full dark:bg-white/10 bg-black/5 dark:text-neutral-400 text-neutral-600 font-bold">
-                          {task.taskKey}
-                        </span>
-                        {task.isPinned ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-blue-500/15 bg-blue-100 dark:text-blue-400 text-blue-700">
-                            <Pin className="w-3 h-3" /> Sabit
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-purple-500/15 bg-purple-100 dark:text-purple-400 text-purple-700">
-                            <Compass className="w-3 h-3" /> Havuz
-                          </span>
-                        )}
-                        {!task.isActive && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium dark:bg-amber-500/15 bg-amber-100 dark:text-amber-400 text-amber-700">
-                            <XCircle className="w-3 h-3" /> Pasif
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-3 mt-1 text-xs dark:text-neutral-400 text-neutral-500 flex-wrap">
-                        {task.description && (
-                          <span className="truncate max-w-[280px]">
-                            {task.description}
-                          </span>
-                        )}
-                        <span className="flex items-center gap-1">
-                          <Target className="w-3 h-3" /> Hedef: {task.target} kez
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <ExternalLink className="w-3 h-3" /> {task.actionUrl}
-                        </span>
-                        <span className="text-xs dark:text-neutral-500 text-neutral-400 flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(task.createdAt).toLocaleDateString('tr-TR')}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Actions Group */}
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {/* Toggle Pinned */}
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleTogglePinned(task)}
-                        className={`h-8 px-2.5 rounded-xl border-2 text-xs font-semibold transition-all ${task.isPinned
-                            ? 'dark:bg-blue-500/15 dark:text-blue-400 bg-blue-100 text-blue-700 border-blue-500/30'
-                            : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-400 text-neutral-600'
-                          }`}
-                        title={task.isPinned ? 'Sabit görevden çıkar' : 'Sabit görev yap'}
-                      >
-                        <Pin className="w-3 h-3 mr-1" />
-                        {task.isPinned ? 'Sabit' : 'Havuzda'}
-                      </Button>
-
-                      {/* Toggle Active */}
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => handleToggleActive(task)}
-                        className={`h-8 px-2.5 rounded-xl border-2 text-xs font-semibold transition-all ${task.isActive
-                            ? 'dark:bg-emerald-500/15 dark:text-emerald-400 bg-emerald-100 text-emerald-700 border-emerald-500/30'
-                            : 'dark:bg-red-500/15 dark:text-red-400 bg-red-100 text-red-700 border-red-500/30'
-                          }`}
-                        title={task.isActive ? 'Pasife al' : 'Aktif et'}
-                      >
-                        {task.isActive ? (
-                          <CheckCircle className="w-3 h-3 mr-1" />
-                        ) : (
-                          <XCircle className="w-3 h-3 mr-1" />
-                        )}
-                        {task.isActive ? 'Aktif' : 'Pasif'}
-                      </Button>
-
-                      {/* Edit Button */}
-                      <Button
-                        variant="default"
-                        size="sm"
-                        onClick={() => openEditModal(task)}
-                        className="rounded-xl dark:bg-white bg-black dark:text-black text-white hover:scale-105 active:scale-95 transition-all active:rounded-3xl dark:hover:bg-white/90 hover:bg-black/90 gap-1.5 flex-shrink-0"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        Düzenle
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
-            <AdminPagination
-              page={page}
-              setPage={setPage}
-              totalCount={filteredTasks.length}
-              itemsPerPage={ITEMS_PER_PAGE}
-              unitName="görev"
+          paginatedTasks.map((task) => (
+            <kit.ListRow
+              key={task.id}
+              selected={!!task.selected}
+              onSelect={() => handleSelectTask(task.id)}
+              leading={
+                <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${task.isActive ? 'bg-blue-600/10 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300' : 'bg-black/[0.05] text-neutral-400 dark:bg-white/[0.07]'}`}>
+                  <DynamicTaskIcon name={task.icon} size={18} />
+                </span>
+              }
+              title={<button onClick={() => openEditModal(task)} className={`truncate text-left hover:underline ${task.isActive ? '' : 'text-neutral-400'}`}>{task.title}</button>}
+              badges={
+                <>
+                  <kit.Pill tone="accent">+{task.points} XP</kit.Pill>
+                  {task.isPinned ? <kit.Pill icon={PinIcon}>Sabit</kit.Pill> : <kit.Pill icon={ShuffleIcon}>Havuz</kit.Pill>}
+                  <kit.Pill>{categoryLabels[task.category] ?? task.category}</kit.Pill>
+                  {!task.isActive && <kit.Pill tone="warn">Pasif</kit.Pill>}
+                </>
+              }
+              meta={
+                <>
+                  {task.description && <span className="max-w-[360px] truncate">{task.description}</span>}
+                  <span className="flex items-center gap-1"><Target className="size-3" /> {task.target} kez</span>
+                  <span className="font-mono text-[11.5px]">{task.taskKey}</span>
+                  {task.actionUrl && <span className="font-mono text-[11.5px]">{task.actionUrl}</span>}
+                </>
+              }
+              actions={
+                <>
+                  <button onClick={() => handleTogglePinned(task)} className={kit.btn.icon} title={task.isPinned ? 'Havuza taşı' : 'Sabitle'}>
+                    {task.isPinned ? <ShuffleIcon className="size-4" /> : <PinIcon className="size-4" />}
+                  </button>
+                  <button onClick={() => handleToggleActive(task)} className={kit.btn.ghost}>{task.isActive ? 'Durdur' : 'Etkinleştir'}</button>
+                  <button onClick={() => openEditModal(task)} className={kit.btn.icon} title="Düzenle"><PencilIcon className="size-4" /></button>
+                </>
+              }
             />
-          </>
+          ))
         )}
-      </div>
+      </kit.ListPanel>
+
+      <kit.BulkBar count={selectedCount} onClear={() => { setSelectAll(false); setTasks((p) => p.map((t) => ({ ...t, selected: false }))); }}>
+        <button onClick={handleDeleteSelected} disabled={isDeleteLoading} className={`${kit.bulkBtn} text-red-300`}><TrashIcon className="size-4" /> Sil</button>
+      </kit.BulkBar>
 
       {/* Add / Edit Task Modal matching Badges Modal Pattern */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto" onClick={closeModal}>
           <div
-            className="dark:bg-neutral-900 bg-white border-2 dark:border-white/10 border-black/10 rounded-3xl max-w-lg w-full mx-auto shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="dark:bg-neutral-900 bg-white border dark:border-white/10 border-black/10 rounded-[24px] max-w-lg w-full mx-auto shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header with Gradient */}
-            <div className={`relative p-6 pb-5 flex-shrink-0 ${editingTask ? 'bg-gradient-to-br from-amber-500/10 via-orange-500/5 to-transparent' : 'bg-gradient-to-br from-blue-500/10 via-indigo-500/5 to-transparent'}`}>
+            <div className={`relative p-6 pb-5 flex-shrink-0 border-b border-black/[0.06] dark:border-white/[0.07]`}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className={`w-11 h-11 rounded-2xl ${editingTask ? 'bg-amber-500/20' : 'bg-blue-500/20'} backdrop-blur flex items-center justify-center shadow-inner`}>
                     {editingTask ? (
-                      <Pencil className="w-5 h-5 dark:text-amber-300 text-amber-600" />
+                      <Pencil className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
                     ) : (
-                      <Plus className="w-5 h-5 dark:text-blue-300 text-blue-600" />
+                      <Plus className="w-5 h-5 text-neutral-500 dark:text-neutral-400" />
                     )}
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold dark:text-white text-neutral-900">
+                    <h3 className="text-lg font-semibold dark:text-white text-neutral-900">
                       {editingTask ? 'Görevi Düzenle' : 'Yeni Görev'}
                     </h3>
                     <p className="text-xs dark:text-neutral-400 text-neutral-500 mt-0.5">
@@ -1525,9 +1036,9 @@ export default function DailyTasksManagePage() {
             {/* Modal Body */}
             <form onSubmit={handleModalSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
               {/* Action Trigger Selector */}
-              <div className="space-y-1.5 p-3 rounded-2xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+              <div className="space-y-1.5 p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold dark:text-white text-neutral-900 flex items-center gap-1.5">
+                  <Label className="text-xs font-semibold dark:text-white text-neutral-900 flex items-center gap-1.5">
                     <Target className="w-3.5 h-3.5 text-blue-500" />
                     Tetikleyici Aksiyon (Ne yapılınca tamamlansın?)
                   </Label>
@@ -1537,13 +1048,13 @@ export default function DailyTasksManagePage() {
                   value={formData.taskKey}
                   onChange={(e) => handleActionTriggerChange(e.target.value)}
                   disabled={!!editingTask}
-                  className="w-full h-10 px-3 rounded-xl dark:bg-neutral-800 bg-white border-2 dark:border-white/10 border-black/10 text-xs font-bold dark:text-white text-neutral-900 outline-none"
+                  className="w-full h-10 px-3 rounded-xl dark:bg-neutral-800 bg-white border dark:border-white/10 border-black/10 text-xs font-semibold dark:text-white text-neutral-900 outline-none"
                 >
                   {TRIGGER_GROUPS.map((group) => (
                     <optgroup
                       key={group.title}
                       label={group.title}
-                      className="font-bold text-blue-600 dark:text-blue-400 bg-neutral-100 dark:bg-neutral-800 py-1"
+                      className="font-semibold text-blue-600 dark:text-blue-400 bg-neutral-100 dark:bg-neutral-800 py-1"
                     >
                       {group.options.map((opt) => (
                         <option
@@ -1571,7 +1082,7 @@ export default function DailyTasksManagePage() {
                   <Input
                     value={formData.taskKey}
                     readOnly
-                    className="h-10 rounded-xl font-mono uppercase text-xs dark:bg-white/5 bg-black/5 border-2 dark:border-white/10 border-black/10 opacity-80 cursor-not-allowed font-bold"
+                    className="h-10 rounded-xl font-mono uppercase text-xs dark:bg-white/[0.04] bg-black/[0.03] border dark:border-white/10 border-black/10 opacity-80 cursor-not-allowed font-semibold"
                   />
                 </div>
 
@@ -1583,7 +1094,7 @@ export default function DailyTasksManagePage() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                    className="w-full h-10 px-3 rounded-xl dark:bg-neutral-800 bg-neutral-100 border-2 dark:border-white/5 border-black/5 text-xs font-medium dark:text-white text-neutral-900"
+                    className="w-full h-10 px-3 rounded-xl dark:bg-neutral-800 bg-neutral-100 border dark:border-white/5 border-black/5 text-xs font-medium dark:text-white text-neutral-900"
                   >
                     {CATEGORIES.map(c => (
                       <option key={c.value} value={c.value}>
@@ -1604,7 +1115,7 @@ export default function DailyTasksManagePage() {
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                   required
-                  className="h-10 rounded-xl text-sm dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                  className="h-10 rounded-xl text-sm dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                 />
               </div>
 
@@ -1619,7 +1130,7 @@ export default function DailyTasksManagePage() {
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   rows={2}
                   required
-                  className="w-full p-3 rounded-xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 text-xs resize-none dark:text-white text-neutral-900"
+                  className="w-full p-3 rounded-xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] text-xs resize-none dark:text-white text-neutral-900"
                 />
               </div>
 
@@ -1636,7 +1147,7 @@ export default function DailyTasksManagePage() {
                     value={formData.points}
                     onChange={(e) => setFormData(prev => ({ ...prev, points: parseInt(e.target.value, 10) || 10 }))}
                     required
-                    className="h-10 rounded-xl text-sm font-bold dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                    className="h-10 rounded-xl text-sm font-semibold dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                   />
                 </div>
 
@@ -1651,7 +1162,7 @@ export default function DailyTasksManagePage() {
                     value={formData.target}
                     onChange={(e) => setFormData(prev => ({ ...prev, target: parseInt(e.target.value, 10) || 1 }))}
                     required
-                    className="h-10 rounded-xl text-sm font-bold dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                    className="h-10 rounded-xl text-sm font-semibold dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                   />
                 </div>
               </div>
@@ -1666,7 +1177,7 @@ export default function DailyTasksManagePage() {
                     placeholder="/topluluk, /quiz, /harita"
                     value={formData.actionUrl}
                     onChange={(e) => setFormData(prev => ({ ...prev, actionUrl: e.target.value }))}
-                    className="h-10 rounded-xl text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                    className="h-10 rounded-xl text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                   />
                 </div>
 
@@ -1678,7 +1189,7 @@ export default function DailyTasksManagePage() {
                     placeholder="Quize Başla, Gönderi Yaz"
                     value={formData.actionLabel}
                     onChange={(e) => setFormData(prev => ({ ...prev, actionLabel: e.target.value }))}
-                    className="h-10 rounded-xl text-xs dark:bg-white/5 bg-black/5 dark:border-white/10 border-black/10"
+                    className="h-10 rounded-xl text-xs dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/10 border-black/10"
                   />
                 </div>
               </div>
@@ -1697,8 +1208,8 @@ export default function DailyTasksManagePage() {
                         type="button"
                         key={item.name}
                         onClick={() => setFormData(prev => ({ ...prev, icon: item.name }))}
-                        className={`p-2 rounded-xl border-2 flex items-center gap-1.5 transition-all text-xs ${isSelected
-                            ? 'dark:bg-blue-500/20 bg-blue-100 text-blue-600 dark:text-blue-400 border-blue-500/40 font-bold'
+                        className={`p-2 rounded-xl border flex items-center gap-1.5 transition-all text-xs ${isSelected
+                            ? 'dark:bg-blue-500/20 bg-blue-100 text-blue-600 dark:text-blue-400 border-blue-500/40 font-semibold'
                             : 'dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 dark:text-neutral-400 text-neutral-600 hover:border-black/10 dark:hover:border-white/10'
                           }`}
                       >
@@ -1712,7 +1223,7 @@ export default function DailyTasksManagePage() {
 
               {/* Toggles: isPinned & isActive */}
               <div className="grid grid-cols-2 gap-4 pt-2 border-t dark:border-white/5 border-black/5">
-                <label className="flex items-center gap-3 cursor-pointer p-3 rounded-2xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                <label className="flex items-center gap-3 cursor-pointer p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                   <input
                     type="checkbox"
                     checked={formData.isPinned}
@@ -1720,7 +1231,7 @@ export default function DailyTasksManagePage() {
                     className="h-4 w-4 rounded text-blue-600"
                   />
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold flex items-center gap-1 dark:text-white text-neutral-900">
+                    <span className="text-xs font-semibold flex items-center gap-1 dark:text-white text-neutral-900">
                       <Pin className="w-3 h-3 text-blue-500" />
                       Sabit Görev (Ana Görev)
                     </span>
@@ -1730,7 +1241,7 @@ export default function DailyTasksManagePage() {
                   </div>
                 </label>
 
-                <label className="flex items-center gap-3 cursor-pointer p-3 rounded-2xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5">
+                <label className="flex items-center gap-3 cursor-pointer p-3 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07]">
                   <input
                     type="checkbox"
                     checked={formData.isActive}
@@ -1738,7 +1249,7 @@ export default function DailyTasksManagePage() {
                     className="h-4 w-4 rounded text-blue-600"
                   />
                   <div className="flex flex-col">
-                    <span className="text-xs font-bold flex items-center gap-1 dark:text-white text-neutral-900">
+                    <span className="text-xs font-semibold flex items-center gap-1 dark:text-white text-neutral-900">
                       <CheckCircle className="w-3 h-3 text-emerald-500" />
                       Aktif Durum
                     </span>
@@ -1755,14 +1266,14 @@ export default function DailyTasksManagePage() {
                   type="button"
                   variant="default"
                   onClick={closeModal}
-                  className="rounded-xl dark:bg-white/5 bg-black/5 dark:border-white/5 border-black/5 border-2 text-xs"
+                  className="rounded-xl dark:bg-white/[0.04] bg-black/[0.03] dark:border-white/5 border-black/5 border text-xs"
                 >
                   İptal
                 </Button>
                 <Button
                   type="submit"
                   disabled={modalLoading}
-                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-medium hover:scale-[1.02] active:scale-[0.98] transition-all"
+                  className="bg-blue-600 hover:bg-blue-500 text-white rounded-full text-xs font-medium active:scale-[0.98] transition-all"
                 >
                   {modalLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
                   {editingTask ? 'Kaydet' : 'Oluştur'}

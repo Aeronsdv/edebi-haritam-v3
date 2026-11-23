@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { checkApiRateLimit } from '@/lib/rate-limiter';
+import { handleApiRequest, gatewayError } from '@/lib/api-gateway/gateway';
 
 // Analytics tracking için gözardı edilecek yollar
 const IGNORED_PATHS = [
@@ -31,60 +31,16 @@ function shouldTrack(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. API Rotaları için Merkezi Hız Sınırlama (Rate Limiting) Kontrolü
+  // 1. API Gateway: tüm /api istekleri tek giriş katmanından geçer
+  //    (güvenlik başlıkları, CORS, boyut/metot denetimi, mevcut hız sınırı,
+  //    API token doğrulama + plan kotası, admin koruması). Bkz. lib/api-gateway/gateway.ts
   if (pathname.startsWith('/api')) {
-    // NextAuth, Rate Limit yönetim ve Analitik API'lerini doğrudan geçir
-    // Böylece arka plandaki analitik sayaçları kullanıcının gerçek işlem kotasını doldurmaz
-    if (
-      pathname.startsWith('/api/admin/rate-limits') ||
-      pathname.startsWith('/api/analytics')
-    ) {
-      return NextResponse.next();
+    try {
+      return await handleApiRequest(request);
+    } catch (error) {
+      console.error('[api-gateway] beklenmeyen hata:', error);
+      return gatewayError(500, 'GATEWAY_ERROR', 'İstek işlenirken beklenmeyen bir hata oluştu.', crypto.randomUUID());
     }
-
-    const rateLimit = checkApiRateLimit(request);
-
-    // İstek engellendiyse (429 Too Many Requests veya bot yazma engeli 403 Forbidden) hemen döndür
-    if (!rateLimit.allowed && rateLimit.response) {
-      return rateLimit.response;
-    }
-
-    // Rate limiter devre dışıysa veya bu rota/IP baypas edildiyse hiçbir müdahale olmadan doğrudan geçir
-    if (rateLimit.bypassed || !rateLimit.rule) {
-      return NextResponse.next();
-    }
-
-    // İstek izinliyse hız sınırı başlıklarını (RateLimit Headers) ekleyerek devam et
-    const response = NextResponse.next();
-    response.headers.set('X-RateLimit-Limit', String(rateLimit.limit));
-    response.headers.set('X-RateLimit-Remaining', String(rateLimit.remaining));
-    response.headers.set('X-RateLimit-Reset', String(rateLimit.resetSeconds));
-    if (rateLimit.clientType) {
-      response.headers.set('X-RateLimit-ClientType', rateLimit.clientType);
-    }
-
-    // Gerçek tarayıcı ziyaretçilerinde henüz çerez yoksa _edebi_guest_id çerezi oluşturarak
-    // sonraki isteklerin aynı kullanıcıya ait kalmasını garanti et (botlar hariç)
-    const hasSessionCookie =
-      request.cookies.get('next-auth.session-token') ||
-      request.cookies.get('__Secure-next-auth.session-token');
-    const hasGuestCookie =
-      request.cookies.get('analytics-session') ||
-      request.cookies.get('_edebi_guest_id');
-
-    if (!hasSessionCookie && !hasGuestCookie && !rateLimit.isAutomated) {
-      try {
-        const guestId = crypto.randomUUID();
-        response.cookies.set('_edebi_guest_id', guestId, {
-          maxAge: 30 * 24 * 60 * 60, // 30 gün
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-        });
-      } catch {}
-    }
-
-    return response;
   }
   
   // 2. Sayfa İstekleri için Analytics Tracking

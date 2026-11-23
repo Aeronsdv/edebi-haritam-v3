@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import BackButton from "@/components/BackButton";
+import Link from "next/link";
+import { ShieldCheck, MessageSquareText, CheckCircle2, ExternalLink, CalendarDays, Users } from "lucide-react";
+import { Pill } from "@/components/admin/list-kit";
 import ClubRequestReviewForm from "./ClubRequestReviewForm";
 import { logActivity } from "@/lib/activity-logger";
 
@@ -184,12 +186,6 @@ async function ClubRequestReviewPage({
   }
 
   const statusLabel = request.status === "PENDING" ? "Beklemede" : request.status === "APPROVED" ? "Onaylandı" : "Reddedildi";
-  const statusColor = request.status === "PENDING"
-    ? "dark:bg-yellow-500/15 bg-yellow-100 dark:text-yellow-400 text-yellow-700"
-    : request.status === "APPROVED"
-    ? "dark:bg-green-500/15 bg-green-100 dark:text-green-400 text-green-700"
-    : "dark:bg-red-500/15 bg-red-100 dark:text-red-400 text-red-700";
-
   const privacyLabels: Record<string, string> = {
     acik: "Açık",
     kapali: "Kapalı",
@@ -207,188 +203,101 @@ async function ClubRequestReviewPage({
     diger: "Diğer",
   };
 
+  const fmtDate = (d: Date) => new Date(d).toLocaleDateString("tr-TR", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const tone = request.status === "PENDING" ? "warn" : request.status === "APPROVED" ? "good" : "bad";
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <BackButton />
-          <div>
-            <h1 className="text-2xl font-bold dark:text-white text-neutral-900">
-              Kulüp Talebi İncelemesi
-            </h1>
-            <p className="dark:text-neutral-400 text-neutral-500 mt-1 text-sm">
-              Kulüp oluşturma talebini inceleyin ve onaylayın/reddedin
+      {/* Başlık */}
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-[22px] bg-black/[0.04] dark:bg-white/[0.06]">
+          {request.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={request.logo} alt={request.name} className="size-full object-cover" />
+          ) : (
+            <ShieldCheck className="size-9 text-neutral-400" strokeWidth={1.5} />
+          )}
+        </div>
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-neutral-500">Kulüp başvurusu</p>
+          <h1 className="text-3xl font-semibold tracking-[-0.035em] sm:text-[34px]">{request.name}</h1>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Pill tone={tone}>{statusLabel}</Pill>
+            {request.category && <Pill>{categoryLabels[request.category] || request.category}</Pill>}
+            <Pill>{privacyLabels[request.privacy] || request.privacy}</Pill>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-6">
+          <section className="rounded-[22px] border border-black/[0.06] bg-white p-6 dark:border-white/[0.07] dark:bg-white/[0.03]">
+            <h2 className="mb-2 text-[15px] font-semibold">Açıklama</h2>
+            <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-neutral-700 dark:text-neutral-300">{request.description}</p>
+            <h2 className="mb-2 mt-6 text-[15px] font-semibold">Kurallar</h2>
+            <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-neutral-700 dark:text-neutral-300">
+              {request.rules || <span className="text-neutral-400">Kural belirtilmemiş.</span>}
             </p>
-          </div>
-        </div>
-      </div>
+          </section>
 
-      {/* Club Request Details */}
-      <div className="dark:bg-white/5 bg-black/5 backdrop-blur-sm border-2 dark:border-white/5 border-black/5 rounded-3xl p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Left Column - Club Info */}
-          <div className="space-y-6">
-            <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-              <svg className="w-5 h-5 dark:text-blue-400 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              Kulüp Bilgileri
-            </h2>
-            
-            {/* Club name & logo */}
-            <div className="flex items-start gap-4">
-              <div className="w-16 h-16 rounded-2xl dark:bg-white/5 bg-black/5 flex items-center justify-center overflow-hidden flex-shrink-0 border-2 dark:border-white/10 border-black/10">
-                {request.logo ? (
-                  <img
-                    src={request.logo}
-                    alt={request.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <svg className="w-8 h-8 dark:text-neutral-500 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>
-                )}
-              </div>
+          {request.status === 'PENDING' && (
+            <ClubRequestReviewForm requestId={request.id} clubName={request.name} reviewAction={reviewClubRequest} />
+          )}
+
+          {request.reviewNotes && (
+            <section className="rounded-[22px] bg-black/[0.03] p-5 dark:bg-white/[0.04]">
+              <h2 className="mb-1 flex items-center gap-2 text-[13px] font-medium text-neutral-500"><MessageSquareText className="size-4" /> Yönetici notu</h2>
+              <p className="whitespace-pre-wrap text-[14.5px]">{request.reviewNotes}</p>
+            </section>
+          )}
+
+          {request.status === 'APPROVED' && request.club && (
+            <Link href={`/topluluk/kulupler/${request.club.id}`} target="_blank" className="flex items-center gap-3 rounded-[22px] bg-[#30d158]/10 p-5 transition-colors hover:bg-[#30d158]/15">
+              <CheckCircle2 className="size-6 text-[#1f8f47] dark:text-[#4cc98f]" />
               <div className="flex-1">
-                <div className="text-xl font-bold dark:text-white text-neutral-900">{request.name}</div>
-                <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium ${statusColor}`}>
-                    {statusLabel}
-                  </span>
-                  {request.category && (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium dark:bg-violet-500/15 bg-violet-100 dark:text-violet-400 text-violet-700">
-                      {categoryLabels[request.category] || request.category}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium dark:bg-white/5 bg-black/5 dark:text-neutral-400 text-neutral-500">
-                    {privacyLabels[request.privacy] || request.privacy}
-                  </span>
-                </div>
+                <p className="font-semibold">Kulüp oluşturuldu</p>
+                <p className="text-[13px] text-neutral-500">&quot;{request.club.name}&quot; aktif. Kulüp sayfasını açmak için dokunun.</p>
               </div>
-            </div>
-
-            {/* Info Grid */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-5 h-5 dark:text-neutral-400 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                </div>
-                <div>
-                  <div className="text-xs dark:text-neutral-500 text-neutral-400">Talep Eden</div>
-                  <div className="font-medium dark:text-white text-neutral-900">{request.user.name || 'Bilinmeyen'}</div>
-                  <div className="text-xs dark:text-neutral-500 text-neutral-400">{request.user.email}</div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-5 h-5 dark:text-neutral-400 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                </div>
-                <div>
-                  <div className="text-xs dark:text-neutral-500 text-neutral-400">Talep Tarihi</div>
-                  <div className="font-medium dark:text-white text-neutral-900">
-                    {new Date(request.createdAt).toLocaleDateString("tr-TR", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                  </div>
-                </div>
-              </div>
-
-              {request.capacity && (
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                    <svg className="w-5 h-5 dark:text-neutral-400 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
-                  </div>
-                  <div>
-                    <div className="text-xs dark:text-neutral-500 text-neutral-400">Kapasite</div>
-                    <div className="font-medium dark:text-white text-neutral-900">{request.capacity} kişi</div>
-                  </div>
-                </div>
-              )}
-
-              {request.reviewedAt && (
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl dark:bg-white/5 bg-black/5 flex items-center justify-center flex-shrink-0">
-                    <svg className="w-5 h-5 dark:text-neutral-400 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  </div>
-                  <div>
-                    <div className="text-xs dark:text-neutral-500 text-neutral-400">İnceleme Tarihi</div>
-                    <div className="font-medium dark:text-white text-neutral-900">
-                      {new Date(request.reviewedAt).toLocaleDateString("tr-TR", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column - Description & Rules */}
-          <div className="space-y-6">
-            {/* Description */}
-            <div className="space-y-3">
-              <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-                <svg className="w-5 h-5 dark:text-amber-400 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h7" /></svg>
-                Açıklama
-              </h2>
-              <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-4 min-h-[100px]">
-                <p className="whitespace-pre-wrap dark:text-neutral-300 text-neutral-600 text-sm leading-relaxed">
-                  {request.description}
-                </p>
-              </div>
-            </div>
-
-            {/* Rules */}
-            <div className="space-y-3">
-              <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-                <svg className="w-5 h-5 dark:text-orange-400 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
-                Kurallar
-              </h2>
-              <div className="dark:bg-white/5 bg-black/5 rounded-2xl p-4 min-h-[100px]">
-                <p className="whitespace-pre-wrap dark:text-neutral-300 text-neutral-600 text-sm leading-relaxed">
-                  {request.rules || "Kural belirtilmemiş"}
-                </p>
-              </div>
-            </div>
-
-            {/* Review Notes (if already reviewed) */}
-            {request.reviewNotes && (
-              <div className="space-y-3">
-                <h2 className="text-lg font-semibold dark:text-white text-neutral-900 flex items-center gap-2">
-                  <svg className="w-5 h-5 dark:text-purple-400 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" /></svg>
-                  Admin Notu
-                </h2>
-                <div className="dark:bg-purple-500/10 bg-purple-50 border dark:border-purple-500/20 border-purple-200 rounded-2xl p-4">
-                  <p className="whitespace-pre-wrap dark:text-purple-300 text-purple-700 text-sm leading-relaxed">
-                    {request.reviewNotes}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+              <ExternalLink className="size-4 text-neutral-400" />
+            </Link>
+          )}
         </div>
+
+        <aside className="h-fit divide-y divide-black/[0.05] rounded-[22px] border border-black/[0.06] bg-white dark:divide-white/[0.06] dark:border-white/[0.07] dark:bg-white/[0.03]">
+          <Link href={`/admin/manage/users/${request.user.id}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]">
+            <span className="flex size-10 items-center justify-center overflow-hidden rounded-full bg-black/[0.05] text-[15px] font-semibold dark:bg-white/[0.08]">
+              {request.user.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={request.user.image} alt="" className="size-full object-cover" />
+              ) : (
+                (request.user.name || "?").charAt(0)
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] text-neutral-500">Talep eden</p>
+              <p className="truncate text-[14.5px] font-medium">{request.user.name || "Bilinmeyen"}</p>
+            </div>
+          </Link>
+          {[
+            { icon: CalendarDays, label: "Talep tarihi", value: fmtDate(request.createdAt) },
+            request.capacity ? { icon: Users, label: "Kapasite", value: `${request.capacity} kişi` } : null,
+            request.reviewedAt ? { icon: CheckCircle2, label: "İnceleme tarihi", value: fmtDate(request.reviewedAt) } : null,
+          ]
+            .filter(Boolean)
+            .map((row) => {
+              const r = row as { icon: typeof Users; label: string; value: string };
+              return (
+                <div key={r.label} className="flex items-center gap-3 p-4">
+                  <r.icon className="size-[18px] text-neutral-400" />
+                  <div>
+                    <p className="text-[12px] text-neutral-500">{r.label}</p>
+                    <p className="text-[14px]">{r.value}</p>
+                  </div>
+                </div>
+              );
+            })}
+        </aside>
       </div>
-
-      {/* Review Form - Only show for pending requests */}
-      {request.status === 'PENDING' && (
-        <ClubRequestReviewForm
-          requestId={request.id}
-          clubName={request.name}
-          reviewAction={reviewClubRequest}
-        />
-      )}
-
-      {/* Approved Club Link */}
-      {request.status === 'APPROVED' && request.club && (
-        <div className="dark:bg-green-500/10 bg-green-50 border-2 dark:border-green-500/20 border-green-200 rounded-3xl p-6">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl dark:bg-green-500/20 bg-green-200 flex items-center justify-center">
-              <svg className="w-6 h-6 dark:text-green-400 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            </div>
-            <div>
-              <div className="font-semibold dark:text-green-300 text-green-800">Kulüp Oluşturuldu</div>
-              <div className="text-sm dark:text-green-400 text-green-600">
-                &quot;{request.club.name}&quot; kulübü başarıyla oluşturuldu ve aktif.
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

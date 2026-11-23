@@ -1,5 +1,6 @@
 "use client";
 
+import { islandAlert } from "@/lib/island";
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 
@@ -32,7 +33,7 @@ export default function MarkerDeleteButton({
       setShowConfirm(false);
     } catch (error) {
       console.error('Silme hatası:', error);
-      alert('Marker silinirken bir hata oluştu.');
+      islandAlert('Marker silinirken bir hata oluştu.');
     } finally {
       setIsDeleting(false);
     }

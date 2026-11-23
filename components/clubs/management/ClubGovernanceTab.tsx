@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { widthPct } from "@/lib/tw";
 import {
   ShieldAlert,
   Vote,
@@ -161,7 +162,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
   };
 
   if (loading || !data) {
-    return <div className="py-16 text-center text-xs font-bold text-neutral-400">Yönetim durumu yükleniyor...</div>;
+    return <div className="py-16 text-center text-xs font-semibold text-neutral-400">Yönetim durumu yükleniyor...</div>;
   }
 
   const { club, settings, activeCase, presidentTerms, petitionThreshold, hasSignedPetition, isMember } = data;
@@ -178,7 +179,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
               <Activity size={20} />
             </div>
             <div>
-              <h3 className="text-base font-black text-neutral-900 dark:text-white">Kulüp Yönetim Sağlığı</h3>
+              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Kulüp Yönetim Sağlığı</h3>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Kulüp aktivite göstergeleri ve otomatik denetim mekanizması.
               </p>
@@ -189,7 +190,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
             <div className="text-left sm:text-right">
               <div className="flex items-center gap-1.5 sm:justify-end">
                 <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                   Otomatik Devir Sistemi: Aktif
                 </span>
               </div>
@@ -202,22 +203,22 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-black/5 pt-3 dark:border-white/5">
           <div className="rounded-xl bg-black/[0.02] p-3 dark:bg-white/[0.02] space-y-0.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Kulüp Yaşı</span>
-            <div className="text-base font-black text-neutral-900 dark:text-white">{clubAgeDays} Gün</div>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400">Kulüp Yaşı</span>
+            <div className="text-base font-semibold text-neutral-900 dark:text-white">{clubAgeDays} Gün</div>
             <span className="text-[10px] text-neutral-500 block truncate">
               {clubAgeDays >= settings.minClubAgeDays ? "Denetim kriteri için yeterli" : `Denetime ${settings.minClubAgeDays - clubAgeDays} gün`}
             </span>
           </div>
 
           <div className="rounded-xl bg-black/[0.02] p-3 dark:bg-white/[0.02] space-y-0.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Mevcut Başkan</span>
-            <div className="text-base font-black text-neutral-900 dark:text-white truncate">{club.owner.name}</div>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400">Mevcut Başkan</span>
+            <div className="text-base font-semibold text-neutral-900 dark:text-white truncate">{club.owner.name}</div>
             <span className="text-[10px] text-neutral-500 truncate block">{club.owner.email}</span>
           </div>
 
           <div className="rounded-xl bg-black/[0.02] p-3 dark:bg-white/[0.02] space-y-0.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Başkan Yardımcısı</span>
-            <div className="text-base font-black text-neutral-900 dark:text-white truncate">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-400">Başkan Yardımcısı</span>
+            <div className="text-base font-semibold text-neutral-900 dark:text-white truncate">
               {club.vicePresident ? club.vicePresident.name : "Atanmadı"}
             </div>
             <span className="text-[10px] text-neutral-500 block truncate">
@@ -236,12 +237,12 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                 <AlertTriangle size={18} />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-600">Aktivite Uyarısı Devrede</span>
-                <h4 className="text-sm font-black text-neutral-900 dark:text-white">{activeCase.reason}</h4>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-amber-600">Aktivite Uyarısı Devrede</span>
+                <h4 className="text-sm font-semibold text-neutral-900 dark:text-white">{activeCase.reason}</h4>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
               <Clock size={13} />
               <span>Son Süre: {new Date(activeCase.deadlineAt).toLocaleDateString("tr-TR")}</span>
             </div>
@@ -252,7 +253,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
             <div className="rounded-xl border border-black/5 bg-white p-3.5 sm:p-4 dark:border-white/5 dark:bg-neutral-900 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h5 className="text-xs font-black text-neutral-900 dark:text-white">Üye Destek Süreci Açık</h5>
+                  <h5 className="text-xs font-semibold text-neutral-900 dark:text-white">Üye Destek Süreci Açık</h5>
                   <p className="text-[11px] text-neutral-500">
                     Gerekli imza sayısı: {activeCase.petitions.length} / {petitionThreshold}
                   </p>
@@ -261,7 +262,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                 {isMember && !hasSignedPetition && (
                   <button
                     onClick={() => setIsPetitionModalOpen(true)}
-                    className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600 transition-all shadow-sm shrink-0"
+                    className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600 transition-all shadow-sm shrink-0"
                   >
                     <FileSignature size={13} /> Destek Ver
                   </button>
@@ -271,15 +272,14 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
               {/* Progress bar */}
               <div className="h-1.5 w-full rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
                 <div
-                  className="h-full bg-amber-500 transition-all duration-500 rounded-full"
-                  style={{ width: `${Math.min(100, Math.round((activeCase.petitions.length / petitionThreshold) * 100))}%` }}
+                  className={`h-full rounded-full bg-amber-500 transition-all duration-500 ${widthPct(Math.min(100, Math.round((activeCase.petitions.length / petitionThreshold) * 100)))}`}
                 />
               </div>
             </div>
           )}
         </div>
       ) : (
-        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
           <CheckCircle2 size={16} />
           <span>Kulüpte aktif bir yönetim uyarısı bulunmamaktadır. Tüm aktivite koşulları sağlıklıdır.</span>
         </div>
@@ -294,16 +294,16 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                 <Vote size={18} />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-wider text-blue-600">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-blue-600">
                   {election.isConfidenceVote ? "Güven Oylaması" : "Başkanlık Seçimi"}
                 </span>
-                <h4 className="text-sm font-black text-neutral-900 dark:text-white">
+                <h4 className="text-sm font-semibold text-neutral-900 dark:text-white">
                   Aşama: {election.stage === "NOMINATION" ? "Adaylık Süreci" : "Oylama Süreci"}
                 </h4>
               </div>
             </div>
 
-            <div className="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
               <Clock size={13} />
               <span>
                 {election.stage === "NOMINATION"
@@ -317,13 +317,13 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
           {election.stage === "NOMINATION" && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                   Mevcut Adaylar ({election.candidates.length})
                 </span>
                 {isMember && !electionData.isCandidate && (
                   <button
                     onClick={() => setIsNominateModalOpen(true)}
-                    className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700 transition-all shadow-sm shrink-0"
+                    className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition-all shadow-sm shrink-0"
                   >
                     <Crown size={13} /> Aday Ol
                   </button>
@@ -340,12 +340,12 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                         {cand.image ? (
                           <img src={cand.image} alt="" className="h-8 w-8 rounded-full object-cover" />
                         ) : (
-                          <div className="h-8 w-8 rounded-full bg-blue-500/20 text-xs font-black flex items-center justify-center text-blue-600">
+                          <div className="h-8 w-8 rounded-full bg-blue-500/20 text-xs font-semibold flex items-center justify-center text-blue-600">
                             {cand.name?.[0] || "U"}
                           </div>
                         )}
                         <div>
-                          <h6 className="text-xs font-black text-neutral-900 dark:text-white">{cand.name}</h6>
+                          <h6 className="text-xs font-semibold text-neutral-900 dark:text-white">{cand.name}</h6>
                           <span className="text-[10px] text-neutral-400 line-clamp-1">{cand.bio || "Kulüp Üyesi"}</span>
                         </div>
                       </div>
@@ -367,7 +367,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                 <div className="rounded-xl border border-black/5 bg-white p-4 dark:border-white/5 dark:bg-neutral-900 space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <h5 className="text-xs font-black text-neutral-900 dark:text-white">
+                      <h5 className="text-xs font-semibold text-neutral-900 dark:text-white">
                         Başkan Yardımcısının Göreve Gelmesine Onay Veriyor Musunuz?
                       </h5>
                       <span className="text-[11px] text-neutral-400">
@@ -380,14 +380,14 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                         <button
                           onClick={() => handleVote(true)}
                           disabled={voting}
-                          className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                          className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                         >
                           Evet
                         </button>
                         <button
                           onClick={() => handleVote(false)}
                           disabled={voting}
-                          className="rounded-lg border border-red-500/20 bg-red-500/10 px-3.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-500/20 disabled:opacity-50"
+                          className="rounded-lg border border-red-500/20 bg-red-500/10 px-3.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-500/20 disabled:opacity-50"
                         >
                           Hayır
                         </button>
@@ -396,7 +396,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                   </div>
 
                   {/* Tally */}
-                  <div className="flex items-center gap-3 text-xs font-bold pt-2 border-t border-black/5 dark:border-white/5">
+                  <div className="flex items-center gap-3 text-xs font-semibold pt-2 border-t border-black/5 dark:border-white/5">
                     <span className="text-emerald-500">Evet: {election.yesVotes}</span>
                     <span className="text-red-500">Hayır: {election.noVotes}</span>
                     <span className="text-neutral-400">Toplam Oy: {election.totalVotes}</span>
@@ -405,7 +405,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
               ) : (
                 /* General Election */
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                  <div className="flex items-center justify-between text-xs font-semibold text-neutral-700 dark:text-neutral-300">
                     <span>Adayınızı Seçin ve Oyunuzu Kullanın</span>
                     <span className="text-[10px] text-neutral-400 font-normal">
                       Eşitlikte kıdemli üye kazanır.
@@ -430,12 +430,12 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                               {cand.image ? (
                                 <img src={cand.image} alt="" className="h-8 w-8 rounded-full object-cover" />
                               ) : (
-                                <div className="h-8 w-8 rounded-full bg-blue-500/20 text-xs font-black flex items-center justify-center text-blue-600">
+                                <div className="h-8 w-8 rounded-full bg-blue-500/20 text-xs font-semibold flex items-center justify-center text-blue-600">
                                   {cand.name?.[0] || "U"}
                                 </div>
                               )}
                               <div>
-                                <h6 className="text-xs font-black text-neutral-900 dark:text-white">{cand.name}</h6>
+                                <h6 className="text-xs font-semibold text-neutral-900 dark:text-white">{cand.name}</h6>
                                 <span className="text-[10px] text-neutral-400">Oy: {cand.voteCount}</span>
                               </div>
                             </div>
@@ -456,7 +456,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                       <button
                         onClick={() => handleVote(undefined, selectedCandidate)}
                         disabled={voting}
-                        className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 shadow-sm"
+                        className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 shadow-sm"
                       >
                         {voting ? "Gönderiliyor..." : "Oyu Onayla"}
                       </button>
@@ -471,7 +471,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
 
       {/* 4. Past President Terms Timeline */}
       <div className="rounded-2xl border border-black/5 bg-white p-4 sm:p-5 shadow-sm dark:border-white/5 dark:bg-neutral-900/60 space-y-3">
-        <h4 className="text-xs font-black uppercase tracking-wider text-neutral-400">Kulüp Başkanlık Geçmişi</h4>
+        <h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-neutral-400">Kulüp Başkanlık Geçmişi</h4>
         {presidentTerms.length === 0 ? (
           <div className="py-4 text-center text-xs text-neutral-400">Dönem kaydı bulunmuyor.</div>
         ) : (
@@ -489,9 +489,9 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-black text-neutral-900 dark:text-white">{term.user.name}</span>
+                        <span className="text-xs font-semibold text-neutral-900 dark:text-white">{term.user.name}</span>
                         {isCurrent && (
-                          <span className="rounded-full bg-amber-500/10 px-1.5 py-0.2 text-[9px] font-bold text-amber-600">
+                          <span className="rounded-full bg-amber-500/10 px-1.5 py-0.2 text-[9px] font-semibold text-amber-600">
                             Aktif Başkan
                           </span>
                         )}
@@ -524,7 +524,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-neutral-900 space-y-3.5">
             <div className="flex items-center justify-between border-b border-black/5 pb-3 dark:border-white/5">
-              <h3 className="text-sm font-black text-neutral-900 dark:text-white">Yönetim Devri Destek İmzası</h3>
+              <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">Yönetim Devri Destek İmzası</h3>
               <button onClick={() => setIsPetitionModalOpen(false)} className="rounded-lg p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5">
                 <X size={16} />
               </button>
@@ -536,7 +536,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
 
             <form onSubmit={handleSignPetition} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Gerekçe / Talep Açıklaması (İsteğe bağlı)</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Gerekçe / Talep Açıklaması (İsteğe bağlı)</label>
                 <textarea
                   placeholder="Neden yönetim devrini destekliyorsunuz?..."
                   value={petitionReason}
@@ -550,14 +550,14 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                 <button
                   type="button"
                   onClick={() => setIsPetitionModalOpen(false)}
-                  className="rounded-xl px-3.5 py-1.5 text-xs font-bold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
+                  className="rounded-xl px-3.5 py-1.5 text-xs font-semibold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   Vazgeç
                 </button>
                 <button
                   type="submit"
                   disabled={signingPetition}
-                  className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-50 shadow-sm"
+                  className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50 shadow-sm"
                 >
                   {signingPetition ? "İmzalanıyor..." : "İmzayı Onayla"}
                 </button>
@@ -572,7 +572,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-black/10 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-neutral-900 space-y-3.5">
             <div className="flex items-center justify-between border-b border-black/5 pb-3 dark:border-white/5">
-              <h3 className="text-sm font-black text-neutral-900 dark:text-white">Kulüp Başkanlığına Aday Ol</h3>
+              <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">Kulüp Başkanlığına Aday Ol</h3>
               <button onClick={() => setIsNominateModalOpen(false)} className="rounded-lg p-1 text-neutral-400 hover:bg-black/5 dark:hover:bg-white/5">
                 <X size={16} />
               </button>
@@ -580,7 +580,7 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
 
             <form onSubmit={handleNominate} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">Adaylık Vizyonu / Mesajınız</label>
+                <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Adaylık Vizyonu / Mesajınız</label>
                 <textarea
                   placeholder="Kulüp için hedefleriniz, planladığınız etkinlikler ve üyelere mesajınız..."
                   value={statement}
@@ -595,14 +595,14 @@ export function ClubGovernanceTab({ clubId, isManager }: ClubGovernanceTabProps)
                 <button
                   type="button"
                   onClick={() => setIsNominateModalOpen(false)}
-                  className="rounded-xl px-3.5 py-1.5 text-xs font-bold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
+                  className="rounded-xl px-3.5 py-1.5 text-xs font-semibold text-neutral-500 hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   Vazgeç
                 </button>
                 <button
                   type="submit"
                   disabled={nominating}
-                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 shadow-sm"
+                  className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 shadow-sm"
                 >
                   {nominating ? "Kaydediliyor..." : "Adaylığı Kesinleştir"}
                 </button>

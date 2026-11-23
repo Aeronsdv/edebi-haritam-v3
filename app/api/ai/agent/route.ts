@@ -10,6 +10,7 @@ const openRouter = new OpenRouter({
 });
 
 import { AI_MODELS } from '@/lib/ai-config';
+import { requireBrowserSession } from "@/lib/api-gateway/session";
 
 interface ConversationMessage {
   role: 'user' | 'assistant';
@@ -88,6 +89,9 @@ Eser Sayfası: https://www.edebiharitam.com.tr/eser/${b.id}`;
 }
 
 export async function POST(request: NextRequest) {
+  const authCheck = await requireBrowserSession();
+  if (authCheck.error) return authCheck.error;
+
   try {
     const { message, conversationHistory, entityId } = await request.json();
 

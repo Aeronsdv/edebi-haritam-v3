@@ -90,24 +90,24 @@ export const PostMarkdownContent: React.FC<PostMarkdownContentProps> = memo(({
             </p>
           ),
           h1: ({ children }) => (
-            <h1 className="mt-3 mb-2 text-base sm:text-lg font-black tracking-tight text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+            <h1 className="mt-3 mb-2 text-base sm:text-lg font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
               <span className="inline-block w-1.5 h-4 bg-blue-500 rounded-full shrink-0" />
               <span>{recursivelyTransformChildren(children)}</span>
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="mt-2.5 mb-1.5 text-sm sm:text-base font-bold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+            <h2 className="mt-2.5 mb-1.5 text-sm sm:text-base font-semibold text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
               <span className="inline-block w-1.5 h-3.5 bg-blue-500/70 rounded-full shrink-0" />
               <span>{recursivelyTransformChildren(children)}</span>
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mt-2 mb-1 text-sm font-bold text-neutral-850 dark:text-neutral-200">
+            <h3 className="mt-2 mb-1 text-sm font-semibold text-neutral-850 dark:text-neutral-200">
               {recursivelyTransformChildren(children)}
             </h3>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="my-2.5 relative overflow-hidden rounded-2xl border-l-4 border-blue-500 bg-gradient-to-r from-blue-500/10 via-blue-500/5 to-transparent dark:from-blue-400/15 dark:via-blue-400/5 dark:to-transparent px-4 py-2.5 text-sm text-neutral-800 dark:text-neutral-200 shadow-sm">
+            <blockquote className="my-2.5 relative overflow-hidden rounded-r-xl border-l-2 border-neutral-900 bg-black/[0.03] px-4 py-2.5 text-[15px] text-neutral-800 dark:border-white dark:bg-white/[0.04] dark:text-neutral-200">
               <div className="flex items-start gap-2.5">
                 <Quote size={16} className="text-blue-500 shrink-0 mt-1 opacity-75" />
                 <div className="flex-1 font-serif italic text-xs sm:text-[13.5px] leading-relaxed">
@@ -117,7 +117,7 @@ export const PostMarkdownContent: React.FC<PostMarkdownContentProps> = memo(({
             </blockquote>
           ),
           strong: ({ children }) => (
-            <strong className="font-bold text-neutral-950 dark:text-white">
+            <strong className="font-semibold text-neutral-950 dark:text-white">
               {recursivelyTransformChildren(children)}
             </strong>
           ),
@@ -191,7 +191,7 @@ export const PostMarkdownContent: React.FC<PostMarkdownContentProps> = memo(({
             </div>
           ),
           th: ({ children }) => (
-            <th className="bg-black/5 dark:bg-white/5 px-3.5 py-2 font-bold border-b border-black/10 dark:border-white/10 text-neutral-900 dark:text-neutral-100">
+            <th className="bg-black/5 dark:bg-white/5 px-3.5 py-2 font-semibold border-b border-black/10 dark:border-white/10 text-neutral-900 dark:text-neutral-100">
               {recursivelyTransformChildren(children)}
             </th>
           ),

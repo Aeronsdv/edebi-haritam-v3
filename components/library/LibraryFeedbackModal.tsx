@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { widthPct } from "@/lib/tw";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { LibraryFeedbackResponse } from "@/app/api/ai/library-feedback/route";
 import { useToast } from "@/components/ui/use-toast";
+import { promptSignInIfNeeded } from "@/lib/sign-in-prompt";
 
 interface LibraryFeedbackModalProps {
   isOpen: boolean;
@@ -68,6 +70,11 @@ export function LibraryFeedbackModal({
           category: categoryLabel,
         }),
       });
+      if (response.status === 401) {
+        setError("Yapay zekâ geri bildirimi için giriş yapmanız gerekiyor.");
+        void promptSignInIfNeeded(response);
+        return;
+      }
 
       const data = await response.json();
 
@@ -130,7 +137,7 @@ ${feedback.inspiration.note}`;
           onClick={() => !loading && onClose()}
         >
           <motion.div
-            className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-neutral-950 border dark:border-white/10 border-black/5"
+            className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl dark:bg-neutral-950 border dark:border-white/10 border-black/5"
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -144,7 +151,7 @@ ${feedback.inspiration.note}`;
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold tracking-tight text-neutral-900 dark:text-white">
+                    <h2 className="text-lg font-semibold tracking-tight text-neutral-900 dark:text-white">
                       AI Eser Geri Bildirimi
                     </h2>
 
@@ -172,7 +179,7 @@ ${feedback.inspiration.note}`;
                   <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                     <Loader2 size={28} className="animate-spin" />
                   </div>
-                  <h3 className="text-lg font-bold text-neutral-900 dark:text-white">
+                  <h3 className="text-lg font-semibold text-neutral-900 dark:text-white">
                     Eseriniz Yapay Zeka Tarafından İnceleniyor...
                   </h3>
                   <p className="mt-2 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
@@ -184,7 +191,7 @@ ${feedback.inspiration.note}`;
                   <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">
                     <AlertCircle size={28} />
                   </div>
-                  <h3 className="text-base font-bold text-neutral-900 dark:text-white">
+                  <h3 className="text-base font-semibold text-neutral-900 dark:text-white">
                     Analiz Oluşturulamadı
                   </h3>
                   <p className="mt-1 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
@@ -193,7 +200,7 @@ ${feedback.inspiration.note}`;
                   <button
                     type="button"
                     onClick={fetchFeedback}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-all hover:bg-blue-700"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-blue-700"
                   >
                     <RotateCcw size={15} />
                     Tekrar Dene
@@ -202,12 +209,12 @@ ${feedback.inspiration.note}`;
               ) : feedback ? (
                 <div className="space-y-5">
                   {/* 1. Genel Değerlendirme Card - VIOLET */}
-                  <div className="relative overflow-hidden rounded-3xl bg-violet-50/80 p-5 dark:bg-violet-950/30">
+                  <div className="relative overflow-hidden rounded-[24px] bg-blue-50/80 p-5 dark:bg-blue-950/30">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2">
-                          <Award size={18} className="text-violet-600 dark:text-violet-400" />
-                          <span className="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+                          <Award size={18} className="text-blue-600 dark:text-blue-400" />
+                          <span className="text-xs font-semibold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
                             Genel Değerlendirme
                           </span>
                         </div>
@@ -218,14 +225,13 @@ ${feedback.inspiration.note}`;
 
                       <div className="flex shrink-0 items-center justify-center rounded-2xl bg-white p-4 shadow-sm dark:bg-neutral-900">
                         <div className="text-center">
-                          <span className="text-3xl font-bold text-violet-600 dark:text-violet-400">
+                          <span className="text-3xl font-semibold text-blue-600 dark:text-blue-400">
                             {feedback.rating}
                           </span>
-                          <span className="text-xs font-bold text-neutral-400">/10</span>
+                          <span className="text-xs font-semibold text-neutral-400">/10</span>
                           <div className="mt-1.5 h-1.5 w-16 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-violet-500 to-purple-500"
-                              style={{ width: `${(feedback.rating / 10) * 100}%` }}
+                              className={`h-full rounded-full bg-blue-600 ${widthPct((feedback.rating / 10) * 100)}`}
                             />
                           </div>
                         </div>
@@ -234,10 +240,10 @@ ${feedback.inspiration.note}`;
                   </div>
 
                   {/* 2. Güçlü Yönler Card - BLUE */}
-                  <div className="rounded-3xl bg-blue-50/80 p-5 dark:bg-blue-950/30">
+                  <div className="rounded-[24px] bg-blue-50/80 p-5 dark:bg-blue-950/30">
                     <div className="mb-3 flex items-center gap-2 text-blue-600 dark:text-blue-400">
                       <CheckCircle2 size={18} />
-                      <h4 className="text-xs font-bold uppercase tracking-wider">
+                      <h4 className="text-xs font-semibold uppercase tracking-[0.06em]">
                         Güçlü Yönler
                       </h4>
                     </div>
@@ -255,10 +261,10 @@ ${feedback.inspiration.note}`;
                   </div>
 
                   {/* 3. Gelişim Önerileri Card - ORANGE */}
-                  <div className="rounded-3xl bg-orange-50/80 p-5 dark:bg-orange-950/30">
-                    <div className="mb-3 flex items-center gap-2 text-orange-600 dark:text-orange-400">
+                  <div className="rounded-[24px] bg-black/[0.03] p-5 dark:bg-white/[0.04]">
+                    <div className="mb-3 flex items-center gap-2 text-neutral-500 dark:text-neutral-500">
                       <Lightbulb size={18} />
-                      <h4 className="text-xs font-bold uppercase tracking-wider">
+                      <h4 className="text-xs font-semibold uppercase tracking-[0.06em]">
                         Gelişim Önerileri
                       </h4>
                     </div>
@@ -268,7 +274,7 @@ ${feedback.inspiration.note}`;
                           key={index}
                           className="flex items-start gap-2.5 text-sm leading-relaxed text-neutral-800 dark:text-neutral-200"
                         >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-900" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -277,15 +283,15 @@ ${feedback.inspiration.note}`;
 
                   {/* 4. İlham Kaynağı Card - NEUTRAL */}
                   {feedback.inspiration && (
-                    <div className="rounded-3xl bg-neutral-100/80 p-5 dark:bg-neutral-900/60">
+                    <div className="rounded-[24px] bg-neutral-100/80 p-5 dark:bg-neutral-900/60">
                       <div className="mb-3 flex items-center gap-2 text-neutral-700 dark:text-neutral-300">
                         <BookOpen size={18} />
-                        <h4 className="text-xs font-bold uppercase tracking-wider">
+                        <h4 className="text-xs font-semibold uppercase tracking-[0.06em]">
                           İlham Kaynağı
                         </h4>
                       </div>
                       <div className="rounded-2xl bg-white/90 p-4 shadow-sm dark:bg-black/30">
-                        <div className="flex items-center gap-2 font-bold text-neutral-900 dark:text-white text-sm">
+                        <div className="flex items-center gap-2 font-semibold text-neutral-900 dark:text-white text-sm">
                           <Quote size={14} className="shrink-0 text-blue-500" />
                           <span>
                             {feedback.inspiration.author} — &ldquo;{feedback.inspiration.work}&rdquo;
@@ -313,7 +319,7 @@ ${feedback.inspiration.note}`;
                 type="button"
                 onClick={fetchFeedback}
                 disabled={loading}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-black/5 px-4 text-xs font-bold text-neutral-700 hover:bg-black/10 disabled:opacity-50 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15 transition-colors"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-black/5 px-4 text-xs font-semibold text-neutral-700 hover:bg-black/10 disabled:opacity-50 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15 transition-colors"
               >
                 <RotateCcw size={14} />
                 Yeniden Analiz Et
@@ -324,7 +330,7 @@ ${feedback.inspiration.note}`;
                   type="button"
                   onClick={handleCopy}
                   disabled={loading || !feedback}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-100 px-4 text-xs font-bold text-blue-700 hover:bg-blue-200 disabled:opacity-50 dark:bg-blue-500/20 dark:text-blue-300 dark:hover:bg-blue-500/30 transition-colors"
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-100 px-4 text-xs font-semibold text-blue-700 hover:bg-blue-200 disabled:opacity-50 dark:bg-blue-500/20 dark:text-blue-300 dark:hover:bg-blue-500/30 transition-colors"
                 >
                   {copied ? <Check size={14} /> : <Copy size={14} />}
                   {copied ? "Kopyalandı!" : "Kopyala"}
@@ -333,7 +339,7 @@ ${feedback.inspiration.note}`;
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex h-10 items-center justify-center rounded-xl bg-neutral-900 px-4 text-xs font-bold text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 transition-colors"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-neutral-900 px-4 text-xs font-semibold text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 transition-colors"
                 >
                   Kapat
                 </button>

@@ -28,6 +28,7 @@ import {
   Building,
 } from 'lucide-react';
 import { SmartRouteResponse, SmartRouteItineraryItem } from '@/app/api/ai/smart-route/route';
+import { promptSignInIfNeeded } from "@/lib/sign-in-prompt";
 
 interface SmartRouteModalProps {
   isOpen: boolean;
@@ -81,6 +82,7 @@ export default function SmartRouteModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: query }),
       });
+      if (await promptSignInIfNeeded(response)) return;
 
       const data = await response.json();
 
@@ -189,10 +191,10 @@ export default function SmartRouteModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl dark:bg-neutral-900/95 bg-white/95 backdrop-blur-2xl border dark:border-white/10 border-black/10 p-6 shadow-2xl">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-[24px] dark:bg-neutral-900/95 bg-white/95 backdrop-blur-2xl border dark:border-white/10 border-black/10 p-6 shadow-2xl">
         <DialogHeader className="space-y-2">
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold text-neutral-900 dark:text-white">
-            <div className="p-2 rounded-2xl bg-gradient-to-tr from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-500/20">
+          <DialogTitle className="flex items-center gap-2 text-xl font-semibold text-neutral-900 dark:text-white">
+            <div className="p-2 rounded-full bg-blue-600 text-white">
               <Sparkles size={22} />
             </div>
             Akıllı Edebi Rota Planlayıcı
@@ -209,7 +211,7 @@ export default function SmartRouteModal({
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
               placeholder="Örn: İstanbul'da bir günlük edebi gezi planla..."
-              className="rounded-2xl dark:bg-white/5 bg-black/5 border-0 focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="rounded-2xl dark:bg-white/[0.04] bg-black/[0.03] border-0 focus-visible:ring-2 focus-visible:ring-blue-500"
               disabled={loading}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleGenerateRoute();
@@ -218,7 +220,7 @@ export default function SmartRouteModal({
             <Button
               onClick={() => handleGenerateRoute()}
               disabled={loading || !promptInput.trim()}
-              className="rounded-2xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-700 hover:to-blue-700 text-white px-6 shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+              className="press rounded-full bg-blue-600 px-6 text-white transition-colors hover:bg-blue-500"
             >
               {loading ? (
                 <>
@@ -253,7 +255,7 @@ export default function SmartRouteModal({
 
         {/* Loading State Skeleton */}
         {loading && (
-          <Card className="dark:bg-white/5 bg-black/5 border-0 rounded-2xl p-6 text-center space-y-4 my-4 animate-pulse">
+          <Card className="dark:bg-white/[0.04] bg-black/[0.03] border-0 rounded-2xl p-6 text-center space-y-4 my-4 animate-pulse">
             <div className="w-12 h-12 rounded-full bg-blue-500/20 text-blue-500 mx-auto flex items-center justify-center">
               <Compass size={28} className="animate-spin" />
             </div>
@@ -272,10 +274,10 @@ export default function SmartRouteModal({
         {routeResult && !loading && (
           <div className="space-y-5 my-2">
             {/* Route Banner */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-500/10 via-blue-500/10 to-blue-500/10 border-2 dark:border-blue-500/20 border-blue-200">
+            <div className="p-4 rounded-2xl border border-black/[0.06] bg-black/[0.02] dark:border-white/[0.07] dark:bg-white/[0.03]">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="text-lg font-bold text-neutral-900 dark:text-white">
+                  <h3 className="text-lg font-semibold text-neutral-900 dark:text-white">
                     {routeResult.title}
                   </h3>
                   <Badge variant="default" className="shrink-0 rounded-xl px-2 py-1 text-xs">
@@ -291,19 +293,19 @@ export default function SmartRouteModal({
 
             {/* Timeline Itinerary */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              <h4 className="text-xs font-semibold uppercase tracking-[0.06em] text-neutral-500 dark:text-neutral-400">
                 Zaman Çizelgeli Gezi Akışı
               </h4>
-              <div className="relative border-l-2 border-blue-500/30 dark:border-blue-500/40 ml-4 space-y-4">
+              <div className="relative border-l border-blue-500/30 dark:border-blue-500/40 ml-4 space-y-4">
                 {routeResult.itinerary.map((item: SmartRouteItineraryItem, index: number) => (
                   <div key={item.markerId || index} className="relative pl-6">
                     {/* Circle Node */}
-                    <div className="absolute -left-[17px] top-1.5 w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shadow-md shadow-blue-500/30 border-2 border-white dark:border-neutral-900">
+                    <div className="absolute -left-[17px] top-1.5 w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold shadow-md border border-white dark:border-neutral-900">
                       {index + 1}
                     </div>
 
                     {/* Content Card */}
-                    <div className="p-3.5 rounded-2xl dark:bg-white/5 bg-black/5 border-2 dark:border-white/5 border-black/5 space-y-1.5 transition-all hover:bg-blue-500/5">
+                    <div className="p-3.5 rounded-2xl bg-white border border-black/[0.06] dark:bg-white/[0.03] dark:border-white/[0.07] space-y-1.5 transition-all hover:bg-blue-500/5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 font-semibold text-neutral-900 dark:text-white text-sm">
                           <span>{item.icon || '📍'}</span>
@@ -328,7 +330,7 @@ export default function SmartRouteModal({
               <Button
                 variant="outline"
                 onClick={() => setRouteResult(null)}
-                className="rounded-xl text-xs gap-1.5 border-neutral-300 dark:border-neutral-700 hover:scale-105 active:scale-95 active:rounded-full transition-all bg-transparent"
+                className="rounded-xl text-xs gap-1.5 border-neutral-300 dark:border-neutral-700 active:scale-[0.97] active:rounded-full transition-all bg-transparent"
               >
                 <RotateCcw size={14} />
                 Yeniden Sorgula
@@ -338,7 +340,7 @@ export default function SmartRouteModal({
                 <Button
                   variant="secondary"
                   onClick={handleTransferToCreatePage}
-                  className="rounded-xl text-xs gap-1.5 dark:bg-white/10 bg-black/10 hover:bg-black/20 hover:scale-105 active:scale-95 active:rounded-full transition-all"
+                  className="rounded-xl text-xs gap-1.5 dark:bg-white/10 bg-black/10 hover:bg-black/20 active:scale-[0.97] active:rounded-full transition-all"
                 >
                   <Building size={14} />
                   Düzenleyiciye Aktar
@@ -348,7 +350,7 @@ export default function SmartRouteModal({
                   <Button
                     onClick={handlePreviewOnMap}
                     variant="outline"
-                  className="rounded-xl text-xs gap-1.5 dark:bg-white/10 bg-black/10 hover:bg-black/20 dark:border-white/10 border-black/10 hover:scale-105 active:scale-95 active:rounded-full transition-all" 
+                  className="rounded-xl text-xs gap-1.5 dark:bg-white/10 bg-black/10 hover:bg-black/20 dark:border-white/10 border-black/10 active:scale-[0.97] active:rounded-full transition-all" 
                   >
                     <Compass size={14} />
                     Haritada Önizle
@@ -358,7 +360,7 @@ export default function SmartRouteModal({
                 <Button
                   onClick={handleSaveRoute}
                   disabled={isSaving}
-                  className="rounded-xl text-xs gap-1.5 !bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:scale-105 active:scale-95 active:rounded-full transition-all"
+                  className="rounded-xl text-xs gap-1.5 !bg-blue-600 hover:bg-blue-700 text-white shadow-md active:scale-[0.97] active:rounded-full transition-all"
                 >
                   {isSaving ? (
                     <Loader2 size={14} className="animate-spin" />

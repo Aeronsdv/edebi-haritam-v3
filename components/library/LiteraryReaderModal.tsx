@@ -226,7 +226,7 @@ export function LiteraryReaderModal({
           onClick={onClose}
         >
           <motion.div
-            className="flex flex-col w-full max-w-4xl h-[92vh] sm:h-[88vh] rounded-3xl border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-900 shadow-2xl overflow-hidden"
+            className="flex flex-col w-full max-w-4xl h-[92vh] sm:h-[88vh] rounded-[24px] border border-black/10 dark:border-white/10 bg-white dark:bg-neutral-900 shadow-2xl overflow-hidden"
             initial={{ opacity: 0, scale: 0.97, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 16 }}
@@ -235,11 +235,11 @@ export function LiteraryReaderModal({
             {/* 1. Header Bar: Compact & Clean */}
             <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-black/5 dark:border-white/5 bg-neutral-50/80 dark:bg-neutral-900/80 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="shrink-0 rounded-lg bg-blue-100 dark:bg-blue-500/15 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300">
+                <span className="shrink-0 rounded-lg bg-blue-100 dark:bg-blue-500/15 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:text-blue-300">
                   {READER_CATEGORY_LABELS[work.category]}
                 </span>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-neutral-900 dark:text-white truncate">
+                  <h2 className="text-sm sm:text-base font-semibold text-neutral-900 dark:text-white truncate">
                     {work.title}
                   </h2>
                   <p className="text-xs text-neutral-500 truncate">
@@ -255,7 +255,7 @@ export function LiteraryReaderModal({
                     type="button"
                     onClick={() => onToggleFollow(work)}
                     disabled={isFollowingLoading}
-                    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-bold transition-all ${
+                    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold transition-all ${
                       work.isFollowing
                         ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/15 dark:text-yellow-300"
                         : "bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
@@ -282,7 +282,7 @@ export function LiteraryReaderModal({
                         categoryLabel: READER_CATEGORY_LABELS[work.category],
                       })
                     }
-                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-xs hover:from-blue-700 hover:to-indigo-700 transition-all active:scale-95"
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-blue-600 text-white text-xs font-semibold shadow-xs hover:from-blue-700 hover:to-blue-700 transition-all active:scale-[0.97]"
                     title="Yapay Zeka Değerlendirmesi Al"
                   >
                     <Bot size={15} />
@@ -392,7 +392,7 @@ export function LiteraryReaderModal({
                       )}
                     </div>
 
-                    <h1 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white leading-tight">
+                    <h1 className="text-xl sm:text-2xl font-semibold text-neutral-900 dark:text-white leading-tight tracking-[-0.03em]">
                       {currentEntry.title}
                     </h1>
 
@@ -414,13 +414,7 @@ export function LiteraryReaderModal({
                   >
                     <MarkdownPreview
                       source={isPoetry ? formatPoetryMarkdown(currentEntry.content) : currentEntry.content}
-                      style={{
-                        background: "transparent",
-                        color: "inherit",
-                        padding: 0,
-                        fontSize: "inherit",
-                        lineHeight: "inherit",
-                      }}
+                      className="md-inherit"
                     />
                   </div>
 
