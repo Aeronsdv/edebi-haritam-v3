@@ -1111,7 +1111,7 @@ export default function AchievementsManagePage() {
                                 </div>
 
                                 {/* Step Navigation Tabs */}
-                                <div className="flex items-center gap-1 mt-3 overflow-x-auto scrollbar-none pb-0.5">
+                                <div className="flex items-center gap-1 mt-3 overflow-x-auto no-scrollbar pb-0.5">
                                     <button
                                         type="button"
                                         onClick={() => setGrantStep('achievements')}
@@ -1237,7 +1237,7 @@ export default function AchievementsManagePage() {
                                             </div>
 
                                             {/* Categories quick filter pills */}
-                                            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5">
+                                            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
                                                 <button
                                                     type="button"
                                                     onClick={() => setGrantAchievementCategory('')}
@@ -1432,7 +1432,7 @@ export default function AchievementsManagePage() {
                                             </div>
 
                                             {/* Role Filter Pills */}
-                                            <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5">
+                                            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
                                                 <button
                                                     type="button"
                                                     onClick={() => setGrantUserRoleFilter('ALL')}

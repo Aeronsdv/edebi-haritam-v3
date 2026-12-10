@@ -4,10 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  Search,
   Map,
   Feather,
   BookOpen,
@@ -29,8 +29,11 @@ import {
   Trophy,
 } from "lucide-react";
 import { SizinIcinSection } from "@/components/SizinIcinSection";
-import { openCommandPalette } from "@/components/CommandPalette";
+import { GlassBadge } from "@/components/liquid-glass/glass-badge";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassSearch, type GlassSearchLayer } from "@/components/liquid-glass/glass-search";
 import { Reveal, Stagger, StaggerItem, CountUp } from "@/components/ui/motion";
+import { allNavItems } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const ClientMap = dynamic(() => import("@/app/(araştırmaya başla)/harita/ClientMap"), {
@@ -48,6 +51,17 @@ const StaticPreviewMap = dynamic(() => import("@/components/maps/StaticPreviewMa
 });
 
 const ease = [0.16, 1, 0.3, 1] as const;
+
+const HERO_GRID_COLS = 15;
+const HERO_GRID_ROWS = 9;
+
+const heroGridFade = (col: number, row: number) => {
+  const distance = Math.hypot(
+    (col - (HERO_GRID_COLS - 1) / 2) / (HERO_GRID_COLS / 2),
+    (row - (HERO_GRID_ROWS - 1) / 2) / (HERO_GRID_ROWS / 2),
+  );
+  return Math.min(1, Math.max(0, (1 - distance) / 0.45));
+};
 
 const stats = [
   { value: 250, suffix: "+", label: "Edebi lokasyon" },
@@ -109,8 +123,89 @@ export default function Home() {
 /* ───────────────────────────── Hero ───────────────────────────── */
 
 function Hero() {
+  const router = useRouter();
+
+  const searchLayers = React.useMemo<GlassSearchLayer[]>(
+    () => [
+      {
+        value: "artists",
+        label: "Sanatçılar",
+        icon: <Feather />,
+        search: async (query, signal) => {
+          const q = query.trim();
+          if (q.length < 2) return [];
+          try {
+            const res = await fetch(`/api/artists?isPublished=true&limit=5&search=${encodeURIComponent(q)}`, { signal });
+            if (!res.ok) return [];
+            const data = await res.json();
+            return (Array.isArray(data?.artists) ? data.artists : []).slice(0, 5).map((a: { id: string; name: string }) => ({
+              value: `/sanatci/${a.id}`,
+              label: a.name,
+              description: "Sanatçı",
+            }));
+          } catch {
+            return [];
+          }
+        },
+      },
+      {
+        value: "books",
+        label: "Eserler",
+        icon: <BookOpen />,
+        search: async (query, signal) => {
+          const q = query.trim();
+          if (q.length < 2) return [];
+          try {
+            const res = await fetch(`/api/book?isPublished=true&limit=5&search=${encodeURIComponent(q)}`, { signal });
+            if (!res.ok) return [];
+            const data = await res.json();
+            return (Array.isArray(data?.books) ? data.books : [])
+              .slice(0, 5)
+              .map((b: { id: string; name: string; artist?: { name?: string } }) => ({
+                value: `/eser/${b.id}`,
+                label: b.name,
+                description: b.artist?.name ?? "Eser",
+              }));
+          } catch {
+            return [];
+          }
+        },
+      },
+      {
+        value: "pages",
+        label: "Sayfalar",
+        icon: <Map />,
+        items: allNavItems.map((n) => ({
+          value: n.href,
+          label: n.title,
+          description: n.description,
+          keywords: n.keywords,
+        })),
+      },
+    ],
+    [],
+  );
+
   return (
-    <section className="relative mx-auto flex max-w-[83rem] flex-col items-center px-5 pb-10 pt-10 text-center lg:px-6 lg:pt-16">
+    <section className="relative isolate mx-auto flex max-w-[83rem] flex-col items-center overflow-x-clip px-5 pb-10 pt-10 text-center lg:px-6 lg:pt-16">
+      {/* Saydam cam kontrollerin kıracağı düz-DOM kartografik ızgara */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-[54%] left-1/2 -z-10 grid -translate-x-1/2 -translate-y-1/2 grid-cols-[repeat(15,44px)]"
+      >
+        <div className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(closest-side,rgb(91_108_249/0.12),transparent)]" />
+        {Array.from({ length: HERO_GRID_COLS * HERO_GRID_ROWS }, (_, i) => (
+          <span
+            key={i}
+            className="relative size-[44px]"
+            style={{ opacity: heroGridFade(i % HERO_GRID_COLS, Math.floor(i / HERO_GRID_COLS)) }}
+          >
+            <span className="absolute inset-x-0 top-0 h-px bg-black/[0.06] dark:bg-white/[0.07]" />
+            <span className="absolute inset-y-0 left-0 w-px bg-black/[0.06] dark:bg-white/[0.07]" />
+          </span>
+        ))}
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: -8, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -118,9 +213,11 @@ function Hero() {
       >
         <Link
           href="/guncellemeler"
-          className="press group mb-7 inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/70 py-1 pl-1 pr-3 text-[13px] text-neutral-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-300"
+          className="press group relative mb-7 inline-flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/70 py-1 pl-1 pr-3 text-[13px] text-neutral-600 shadow-sm backdrop-blur dark:border-white/10 dark:bg-white/[0.05] dark:text-neutral-300"
         >
-          <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] font-semibold text-white">Yeni</span>
+          <GlassBadge className="bg-blue-600 text-white" dotColor="#bfdbfe">
+            Yeni
+          </GlassBadge>
           Edebî Haritam V3 yayında
           <ChevronRight className="size-3.5 text-neutral-400 transition-transform group-hover:translate-x-0.5" />
         </Link>
@@ -150,34 +247,38 @@ function Hero() {
         transition={{ duration: 0.9, delay: 0.3, ease }}
         className="mt-9 flex flex-wrap items-center justify-center gap-3"
       >
-        <Link
-          href="/harita"
-          className="press group inline-flex h-12 items-center gap-2 rounded-full bg-blue-600 px-6 text-[15px] font-medium text-white shadow-[0_10px_30px_-10px_rgb(69_82_230/0.7)] hover:bg-blue-500"
+        <GlassButton
+          asChild
+          material="tinted"
+          size="lg"
+          icon={<ArrowRight />}
+          className="bg-blue-600 text-white"
         >
-          Haritayı keşfet
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-        </Link>
-        <Link
-          href="/edebi-asistan"
-          className="press inline-flex h-12 items-center gap-2 rounded-full bg-black/[0.05] px-6 text-[15px] font-medium text-neutral-900 hover:bg-black/[0.08] dark:bg-white/[0.08] dark:text-white dark:hover:bg-white/[0.12]"
+          <Link href="/harita">Haritayı keşfet</Link>
+        </GlassButton>
+        <GlassButton
+          asChild
+          size="lg"
+          tint={0.35}
+          icon={<Sparkles />}
+          iconPosition="start"
         >
-          <Sparkles className="size-4 text-blue-600 dark:text-blue-400" />
-          Edebi Asistan
-        </Link>
+          <Link href="/edebi-asistan">Edebi Asistan</Link>
+        </GlassButton>
       </motion.div>
 
-      {/* Arama çubuğu */}
-      <motion.button
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, delay: 0.4, ease }}
-        onClick={openCommandPalette}
-        className="press group mt-10 flex h-14 w-full max-w-xl items-center gap-3 rounded-2xl border border-black/[0.07] bg-white/80 px-5 text-left text-neutral-400 shadow-[0_20px_50px_-24px_rgb(0_0_0/0.25)] backdrop-blur-xl hover:border-black/[0.12] dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-white/20"
-      >
-        <Search className="size-5 text-neutral-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400" />
-        <span className="flex-1 text-[15px]">Tanpınar, Huzur, Beyoğlu…</span>
-        <span className="kbd max-sm:hidden">⌘K</span>
-      </motion.button>
+      {/* Çok katmanlı cam arama çubuğu */}
+      <div className="relative z-20 mt-10 flex w-full justify-center">
+        <GlassSearch
+          label="Edebî Haritam içinde ara"
+          placeholder="Tanpınar, Huzur, Beyoğlu…"
+          empty="Sonuç bulunamadı"
+          layers={searchLayers}
+          limit={6}
+          className="w-full max-w-xl"
+          onAction={(item) => router.push(item.value)}
+        />
+      </div>
 
       {/* İstatistikler */}
       <motion.dl
@@ -321,12 +422,17 @@ function FeaturedBooks() {
             Farklı dönem ve türlerden eserler akademik araştırmalara geniş bir perspektif sunar. Temalar etrafında
             derinlemesine incelemeler yapın, notlar alın, koleksiyonlara ekleyin.
           </p>
-          <Link
-            href="/eserler"
-            className="press group mt-8 inline-flex h-11 items-center gap-2 rounded-full bg-neutral-900 px-5 text-[14px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
-          >
-            Eserleri incele <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+          <div className="mt-8">
+            <GlassButton
+              asChild
+              material="tinted"
+              size="lg"
+              icon={<ArrowRight />}
+              className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+            >
+              <Link href="/eserler">Eserleri incele</Link>
+            </GlassButton>
+          </div>
         </Reveal>
 
         <Stagger className="grid grid-cols-3 gap-4 sm:gap-6" gap={0.1}>
@@ -385,12 +491,15 @@ function AIFeatures() {
               Okumanın yeni yolu: <span className="text-gradient">akıllı</span> ve sizin için.
             </h2>
           </div>
-          <Link
-            href="/edebi-asistan"
-            className="press group inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-blue-600 px-5 text-[14px] font-medium text-white hover:bg-blue-500 md:self-auto"
+          <GlassButton
+            asChild
+            material="tinted"
+            size="lg"
+            icon={<ArrowRight />}
+            className="shrink-0 self-start bg-blue-600 text-white md:self-auto"
           >
-            Asistanı dene <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+            <Link href="/edebi-asistan">Asistanı dene</Link>
+          </GlassButton>
         </div>
 
         <Stagger className="relative mt-10 grid gap-4 md:grid-cols-3">
@@ -463,7 +572,10 @@ function CollectionsCTA() {
   return (
     <section className="mx-auto mt-28 max-w-[83rem] px-5 lg:px-6">
       <Reveal className="relative overflow-hidden rounded-[32px] bg-neutral-900 px-8 py-14 text-center text-white dark:bg-white/[0.05] dark:ring-1 dark:ring-white/[0.08] sm:px-16 sm:py-20">
-        <div aria-hidden className="absolute left-1/2 top-0 h-64 w-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-500/40 blur-[90px]" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-28 left-1/2 h-80 w-[44rem] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(59_130_246/0.45),transparent)]"
+        />
         <span className="relative mx-auto mb-6 flex size-14 items-center justify-center rounded-[16px] bg-white/10 ring-1 ring-white/15">
           <Library className="size-7" strokeWidth={1.6} />
         </span>
@@ -475,18 +587,19 @@ function CollectionsCTA() {
           koleksiyonlarından ilham alın.
         </p>
         <div className="relative mt-9 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/koleksiyonlar/yeni"
-            className="press inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium text-neutral-900 hover:bg-neutral-200"
+          <GlassButton
+            asChild
+            material="tinted"
+            size="lg"
+            icon={<Plus />}
+            iconPosition="start"
+            className="bg-white text-neutral-900"
           >
-            <Plus className="size-4" /> Koleksiyon oluştur
-          </Link>
-          <Link
-            href="/koleksiyonlar/kesfet"
-            className="press inline-flex h-12 items-center gap-2 rounded-full bg-white/10 px-6 text-[15px] font-medium text-white ring-1 ring-white/15 hover:bg-white/15"
-          >
-            Koleksiyonları keşfet
-          </Link>
+            <Link href="/koleksiyonlar/yeni">Koleksiyon oluştur</Link>
+          </GlassButton>
+          <GlassButton asChild size="lg" tint={0.22}>
+            <Link href="/koleksiyonlar/kesfet">Koleksiyonları keşfet</Link>
+          </GlassButton>
         </div>
       </Reveal>
     </section>

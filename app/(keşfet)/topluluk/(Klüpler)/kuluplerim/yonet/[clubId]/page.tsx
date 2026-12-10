@@ -644,7 +644,7 @@ export default function ClubManagePage() {
         {/* Tab Navigation - Categorized & Compact 2-Tier */}
         <div className="mb-5 flex flex-col gap-2.5">
           {/* Tier 1: Category Groups */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {[
               {
                 id: "settings",
@@ -719,7 +719,7 @@ export default function ClubManagePage() {
           </div>
 
           {/* Tier 2: Sub-tabs of Active Group */}
-          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-black/5 bg-black/[0.03] p-1.5 dark:border-white/5 dark:bg-white/[0.03] scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-black/5 bg-black/[0.03] p-1.5 dark:border-white/5 dark:bg-white/[0.03] no-scrollbar">
             {[
               {
                 id: "settings",

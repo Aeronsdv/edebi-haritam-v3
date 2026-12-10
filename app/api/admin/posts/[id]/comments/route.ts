@@ -36,7 +36,7 @@ export async function DELETE(
       );
     }
 
-    await prisma.$transaction(async (tx) => {
+    const deletedComments = await prisma.$transaction(async (tx) => {
       // Find all child replies under any of these comments
       const childReplies = await tx.communityPostComment.findMany({
         where: { parentId: { in: commentIds } },
@@ -101,18 +101,20 @@ export async function DELETE(
         where: { id: { in: commentIds } },
       });
 
-      // Daily task rollback
-      try {
-        const { decrementDailyTask } = await import("@/lib/daily-tasks");
-        for (const c of commentsToDelete) {
-          if (c.authorId) {
-            await decrementDailyTask(c.authorId, "COMMENT");
-          }
+      return commentsToDelete;
+    }, { timeout: 20000 });
+
+    // Günlük görev geri alma işlemi SQLite yazma kilidi çakışmasını önlemek için transaction dışında yapılır.
+    try {
+      const { decrementDailyTask } = await import("@/lib/daily-tasks");
+      for (const c of deletedComments) {
+        if (c.authorId) {
+          await decrementDailyTask(c.authorId, "COMMENT");
         }
-      } catch (taskErr) {
-        console.error("Daily task decrement error on bulk comments delete:", taskErr);
       }
-    });
+    } catch (taskErr) {
+      console.error("Daily task decrement error on bulk comments delete:", taskErr);
+    }
 
     return NextResponse.json({
       success: true,

@@ -5,8 +5,18 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-// Helper function to safely delete a single post and its relations
-async function deleteSinglePostWithRelations(tx: any, postId: string) {
+interface DeletedPostTaskInfo {
+  authorId: string;
+  repostOfId: string | null;
+  content: string;
+  attachedArtistId: string | null;
+  attachedBookId: string | null;
+  attachedWorkCategory: string | null;
+  tagNames: string[];
+}
+
+// Helper function to safely delete a single post and its relations inside tx
+async function deleteSinglePostWithRelations(tx: any, postId: string): Promise<DeletedPostTaskInfo | null> {
   const post = await tx.communityPost.findUnique({
     where: { id: postId },
     include: {
@@ -15,10 +25,18 @@ async function deleteSinglePostWithRelations(tx: any, postId: string) {
           tag: true,
         },
       },
+      attachedWork: {
+        select: { category: true },
+      },
+      attachedEntry: {
+        select: {
+          work: { select: { category: true } },
+        },
+      },
     },
   });
 
-  if (!post) return;
+  if (!post) return null;
 
   // 1. Etiket kullanım sayılarını azalt/sil
   for (const postTag of post.tags) {
@@ -133,53 +151,15 @@ async function deleteSinglePostWithRelations(tx: any, postId: string) {
     where: { id: postId },
   });
 
-  // Daily task rollback
-  try {
-    const { decrementDailyTask, detectPostTaskTypes } = await import("@/lib/daily-tasks");
-    if (post.repostOfId) {
-      await decrementDailyTask(post.authorId, "REPOST");
-    } else {
-      await decrementDailyTask(post.authorId, "POST");
-
-      let attachedWorkCategory: string | null = null;
-      if (post.attachedWorkId) {
-        try {
-          const w = await (prisma as any).communityLibraryWork.findUnique({
-            where: { id: post.attachedWorkId },
-            select: { category: true }
-          });
-          if (w) attachedWorkCategory = w.category;
-        } catch {}
-      } else if (post.attachedEntryId) {
-        try {
-          const e = await (prisma as any).communityLibraryEntry.findUnique({
-            where: { id: post.attachedEntryId },
-            include: { work: { select: { category: true } } }
-          });
-          if (e?.work) attachedWorkCategory = e.work.category;
-        } catch {}
-      }
-
-      const postTagNames = (post.tags || []).map((t: any) => t.tag?.name || "").filter(Boolean);
-      const { isPoem, isQuote, isReview } = detectPostTaskTypes(post.content || "", postTagNames, {
-        workCategory: attachedWorkCategory,
-        hasArtist: Boolean(post.attachedArtistId),
-        hasBook: Boolean(post.attachedBookId),
-      });
-
-      if (isPoem) {
-        await decrementDailyTask(post.authorId, "POST_POEM");
-      }
-      if (isQuote) {
-        await decrementDailyTask(post.authorId, "POST_QUOTE");
-      }
-      if (isReview) {
-        await decrementDailyTask(post.authorId, "POST_REVIEW");
-      }
-    }
-  } catch (taskErr) {
-    console.error("Daily task decrement error on admin bulk post delete:", taskErr);
-  }
+  return {
+    authorId: post.authorId,
+    repostOfId: post.repostOfId ?? null,
+    content: post.content || "",
+    attachedArtistId: post.attachedArtistId ?? null,
+    attachedBookId: post.attachedBookId ?? null,
+    attachedWorkCategory: post.attachedWork?.category ?? post.attachedEntry?.work?.category ?? null,
+    tagNames: (post.tags || []).map((t: any) => t.tag?.name || "").filter(Boolean),
+  };
 }
 
 // GET /api/admin/posts - Fetch all posts for admin management with rich user interactions
@@ -407,11 +387,36 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Silinecek gönderi ID listesi gereklidir." }, { status: 400 });
     }
 
-    await prisma.$transaction(async (tx) => {
+    const deletedPosts = await prisma.$transaction(async (tx) => {
+      const removed: DeletedPostTaskInfo[] = [];
       for (const postId of postIds) {
-        await deleteSinglePostWithRelations(tx, postId);
+        const info = await deleteSinglePostWithRelations(tx, postId);
+        if (info) removed.push(info);
       }
-    });
+      return removed;
+    }, { timeout: 20000 });
+
+    // Günlük görev geri alma işlemi SQLite yazma kilidi çakışmasını önlemek için transaction dışında yapılır.
+    try {
+      const { decrementDailyTask, detectPostTaskTypes } = await import("@/lib/daily-tasks");
+      for (const post of deletedPosts) {
+        if (post.repostOfId) {
+          await decrementDailyTask(post.authorId, "REPOST");
+          continue;
+        }
+        await decrementDailyTask(post.authorId, "POST");
+        const { isPoem, isQuote, isReview } = detectPostTaskTypes(post.content, post.tagNames, {
+          workCategory: post.attachedWorkCategory,
+          hasArtist: Boolean(post.attachedArtistId),
+          hasBook: Boolean(post.attachedBookId),
+        });
+        if (isPoem) await decrementDailyTask(post.authorId, "POST_POEM");
+        if (isQuote) await decrementDailyTask(post.authorId, "POST_QUOTE");
+        if (isReview) await decrementDailyTask(post.authorId, "POST_REVIEW");
+      }
+    } catch (taskErr) {
+      console.error("Daily task decrement error on admin bulk post delete:", taskErr);
+    }
 
     return NextResponse.json({
       success: true,

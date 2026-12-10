@@ -46,6 +46,29 @@ const admissionModes = [
   }
 ];
 
+
+/** Erişilebilir aç/kapa anahtarı (onay kutusunun yerine). */
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 ${
+        checked ? "bg-blue-600" : "bg-black/[0.12] dark:bg-white/[0.16]"
+      }`}
+    >
+      <span className={`inline-block size-5 rounded-full bg-white shadow-sm transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+    </button>
+  );
+}
+
+/** Sayı alanlarında tarayıcının artır/azalt oklarını gizler. */
+const numberInput =
+  "mt-1 w-full rounded-xl border border-black/10 bg-black/[0.02] px-3 py-2.5 text-sm font-medium text-neutral-900 outline-none transition [appearance:textfield] focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-white/10 dark:bg-white/[0.03] dark:text-white [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
 export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
@@ -214,43 +237,47 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
   return (
     <div className="space-y-6">
       {/* 1. Admission Mode */}
-      <section className="space-y-3">
-        <div>
-          <h3 className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
-            <Settings2 size={16} className="text-amber-500" /> Üye Alım Modu
-          </h3>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-            Kulübünüze yeni üyelerin nasıl dahil olacağını belirleyin.
-          </p>
+      <section className="space-y-4 rounded-2xl border border-black/5 bg-white p-4 shadow-sm dark:border-white/5 dark:bg-neutral-900/60 sm:p-5">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+            <Settings2 size={18} />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Üye Alım Modu</h3>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">Kulübünüze yeni üyelerin nasıl dahil olacağını belirleyin.</p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div role="radiogroup" aria-label="Üye alım modu" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {admissionModes.map((mode) => {
             const isSelected = admissionMode === mode.key;
             return (
-              <div
+              <button
+                type="button"
                 key={mode.key}
+                role="radio"
+                aria-checked={isSelected}
                 onClick={() => setAdmissionMode(mode.key)}
-                className={`cursor-pointer rounded-2xl border p-3.5 sm:p-4 transition-all ${
+                className={`rounded-2xl border p-3.5 text-left transition-all sm:p-4 ${
                   isSelected
-                    ? "border-amber-500 bg-amber-500/10 shadow-sm dark:bg-amber-500/5 ring-1 ring-amber-500/20"
-                    : "border-black/5 bg-white hover:border-black/10 dark:border-white/5 dark:bg-neutral-900/60 dark:hover:border-white/10"
+                    ? "border-blue-500 bg-blue-500/[0.06] ring-4 ring-blue-500/10"
+                    : "border-black/5 bg-black/[0.01] hover:border-black/10 dark:border-white/5 dark:bg-white/[0.02] dark:hover:border-white/10"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold ${isSelected ? "text-amber-600 dark:text-amber-400" : "text-neutral-900 dark:text-white"}`}>
+                  <span className={`text-[13px] font-semibold ${isSelected ? "text-blue-600 dark:text-blue-400" : "text-neutral-900 dark:text-white"}`}>
                     {mode.title}
                   </span>
                   <div
                     className={`h-4 w-4 rounded-full border flex items-center justify-center ${
-                      isSelected ? "border-amber-500 bg-amber-500" : "border-neutral-300 dark:border-neutral-700"
+                      isSelected ? "border-blue-500 bg-blue-500" : "border-neutral-300 dark:border-neutral-700"
                     }`}
                   >
                     {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-white" />}
                   </div>
                 </div>
                 <p className="mt-1.5 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">{mode.desc}</p>
-              </div>
+              </button>
             );
           })}
         </div>
@@ -258,13 +285,14 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
 
       {/* 2. Automated Criteria */}
       <section className="rounded-2xl border border-black/5 bg-white p-4 sm:p-5 shadow-sm dark:border-white/5 dark:bg-neutral-900/60 space-y-4">
-        <div>
-          <h3 className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
-            <ShieldCheck size={16} className="text-emerald-500" /> Otomatik Ön Kriterler
-          </h3>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-            Kullanıcıların başvuru yapabilmesi için sistem tarafından otomatik denetlenen koşullar.
-          </p>
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
+            <ShieldCheck size={18} />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Otomatik Ön Kriterler</h3>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">Kullanıcıların başvuru yapabilmesi için sistem tarafından otomatik denetlenen koşullar.</p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -275,7 +303,7 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
               min="0"
               value={criteria.minAccountAgeDays}
               onChange={(e) => setCriteria({ ...criteria, minAccountAgeDays: Number(e.target.value) })}
-              className="mt-1 w-full rounded-xl border border-black/10 bg-black/[0.02] p-2.5 text-xs font-semibold text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-amber-500"
+              className={numberInput}
             />
             <p className="mt-1 text-[10px] text-neutral-400">0 ise hesap yaşı şartı aranmaz.</p>
           </div>
@@ -287,7 +315,7 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
               min="0"
               value={criteria.minUserPoints}
               onChange={(e) => setCriteria({ ...criteria, minUserPoints: Number(e.target.value) })}
-              className="mt-1 w-full rounded-xl border border-black/10 bg-black/[0.02] p-2.5 text-xs font-semibold text-neutral-900 dark:border-white/10 dark:bg-white/[0.02] dark:text-white focus:outline-none focus:border-amber-500"
+              className={numberInput}
             />
             <p className="mt-1 text-[10px] text-neutral-400">Kullanıcının platformdaki genel katkı skoru.</p>
           </div>
@@ -297,11 +325,10 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
               <span className="text-xs font-semibold text-neutral-900 dark:text-white block">Doğrulanmış Profil Şartı</span>
               <span className="text-[10px] text-neutral-400">Yalnızca mavi rozetli doğrulanmış kullanıcılar katılabilir.</span>
             </div>
-            <input
-              type="checkbox"
+            <Toggle
+              label="Doğrulanmış profil şartı"
               checked={criteria.requireVerifiedProfile}
-              onChange={(e) => setCriteria({ ...criteria, requireVerifiedProfile: e.target.checked })}
-              className="h-4 w-4 rounded text-amber-500 focus:ring-amber-500"
+              onChange={(v) => setCriteria({ ...criteria, requireVerifiedProfile: v })}
             />
           </div>
 
@@ -310,11 +337,10 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
               <span className="text-xs font-semibold text-neutral-900 dark:text-white block">Eksiksiz Profil Şartı</span>
               <span className="text-[10px] text-neutral-400">Profil resmi, ismi ve biyografisi dolu olmalıdır.</span>
             </div>
-            <input
-              type="checkbox"
+            <Toggle
+              label="Eksiksiz profil şartı"
               checked={criteria.requireCompleteProfile}
-              onChange={(e) => setCriteria({ ...criteria, requireCompleteProfile: e.target.checked })}
-              className="h-4 w-4 rounded text-amber-500 focus:ring-amber-500"
+              onChange={(v) => setCriteria({ ...criteria, requireCompleteProfile: v })}
             />
           </div>
         </div>
@@ -323,7 +349,7 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
           <button
             onClick={handleSaveSettings}
             disabled={submitting}
-            className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-50 transition-all shadow-sm"
+            className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 disabled:opacity-50"
           >
             <Save size={14} />
             <span>{submitting ? "Kaydediliyor..." : "Ayarları Kaydet"}</span>
@@ -334,13 +360,14 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
       {/* 3. Question Builder (Active if mode === APPLICATION) */}
       <section className="rounded-2xl border border-black/5 bg-white p-4 sm:p-5 shadow-sm dark:border-white/5 dark:bg-neutral-900/60 space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
-              <FileQuestion size={16} className="text-blue-500" /> Başvuru Formu Soruları
-            </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-              Başvuru yapan adaylara yöneltilecek özel sorular (Metin, Tekli/Çoklu Seçim vb.).
-            </p>
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+              <FileQuestion size={18} />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Başvuru Formu Soruları</h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Başvuru yapan adaylara yöneltilecek özel sorular (metin, tekli/çoklu seçim vb.).</p>
+            </div>
           </div>
           <button
             onClick={handleAddQuestion}
@@ -379,14 +406,14 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
                       placeholder="Soru metnini yazın..."
                       value={q.prompt}
                       onChange={(e) => handleQuestionChange(idx, "prompt", e.target.value)}
-                      className="w-full rounded-lg border border-black/10 bg-white p-2 text-xs font-medium text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-medium text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-blue-500"
                     />
                   </div>
                   <div>
                     <select
                       value={q.type}
                       onChange={(e) => handleQuestionChange(idx, "type", e.target.value)}
-                      className="w-full rounded-lg border border-black/10 bg-white p-2 text-xs font-medium text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-xs font-medium text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-blue-500"
                     >
                       <option value="SHORT_TEXT">Kısa Metin</option>
                       <option value="LONG_TEXT">Uzun Yanıt (Paragraf)</option>
@@ -404,22 +431,14 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
                       placeholder="Seçenekleri virgülle ayırarak yazın (Örn: Roman, Şiir, Felsefe)"
                       value={typeof q.options === "string" ? q.options : Array.isArray(q.options) ? q.options.join(", ") : ""}
                       onChange={(e) => handleQuestionChange(idx, "options", e.target.value)}
-                      className="w-full rounded-lg border border-black/10 bg-white p-2 text-xs text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-xs text-neutral-900 dark:border-white/10 dark:bg-neutral-900 dark:text-white focus:outline-none focus:border-blue-500"
                     />
                   </div>
                 )}
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id={`req_${idx}`}
-                    checked={q.isRequired}
-                    onChange={(e) => handleQuestionChange(idx, "isRequired", e.target.checked)}
-                    className="h-3.5 w-3.5 rounded text-blue-500"
-                  />
-                  <label htmlFor={`req_${idx}`} className="text-xs text-neutral-600 dark:text-neutral-400 font-medium">
-                    Zorunlu Soru
-                  </label>
+                <div className="flex items-center gap-2.5">
+                  <Toggle label={`Soru ${idx + 1} zorunlu`} checked={!!q.isRequired} onChange={(v) => handleQuestionChange(idx, "isRequired", v)} />
+                  <span className="text-xs font-medium text-neutral-600 dark:text-neutral-400">Zorunlu soru</span>
                 </div>
               </div>
             ))}
@@ -441,13 +460,14 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
       {/* 4. Application Evaluation List */}
       <section className="rounded-2xl border border-black/5 bg-white p-4 sm:p-5 shadow-sm dark:border-white/5 dark:bg-neutral-900/60 space-y-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
-              <UserCheck size={16} className="text-blue-500" /> Başvuru İncelemeleri
-            </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-              Adayların doldurduğu form yanıtları ve ön kriter değerlendirmesi.
-            </p>
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500">
+              <UserCheck size={18} />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-neutral-900 dark:text-white">Başvuru İncelemeleri</h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">Adayların doldurduğu form yanıtları ve ön kriter değerlendirmesi.</p>
+            </div>
           </div>
 
           <div className="flex items-center gap-1 rounded-xl bg-black/[0.03] p-1 dark:bg-white/[0.04] shrink-0">
@@ -494,7 +514,7 @@ export function ClubAdmissionTab({ clubId, isManager }: ClubAdmissionTabProps) {
                       {app.user.image ? (
                         <img src={app.user.image} alt="" className="h-9 w-9 rounded-full object-cover" />
                       ) : (
-                        <div className="h-9 w-9 rounded-full bg-amber-500/20 text-xs font-semibold flex items-center justify-center text-amber-600">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-black/[0.06] text-xs font-semibold text-neutral-600 dark:bg-white/[0.08] dark:text-neutral-300">
                           {app.user.name?.[0] || "U"}
                         </div>
                       )}

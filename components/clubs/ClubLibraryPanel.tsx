@@ -103,6 +103,7 @@ export interface ClubLibraryWork {
 
 interface ClubLibraryPanelProps {
   clubId: string;
+  clubName?: string;
   works: ClubLibraryWork[];
   loading: boolean;
   error: string | null;
@@ -340,7 +341,7 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
 
   return (
     <>
-      <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+      <div className="rounded-[24px] p-5 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
         <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
           <Library size={18} className="text-blue-500" />
           Kütüphane Özeti
@@ -357,7 +358,7 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
         </div>
       </div>
 
-      <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+      <div className="rounded-[24px] p-5 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
         <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
           <Sparkles size={18} className="text-blue-500" />
           Son Yayınlar
@@ -377,7 +378,7 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
               );
 
               return onOpenWork ? (
-                <button key={entry.id} type="button" onClick={() => onOpenWork(work)} className="rounded-2xl bg-black/5 p-3 text-left transition-colors hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10">
+                <button key={entry.id} type="button" onClick={() => onOpenWork(work)} className="rounded-2xl bg-black/[0.03] p-3 text-left transition-colors hover:bg-black/[0.06] dark:bg-white/[0.04] dark:hover:bg-white/[0.08]">
                   {content}
                 </button>
               ) : (
@@ -395,7 +396,7 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
         )}
       </div>
 
-      <div className="rounded-[24px] p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+      <div className="rounded-[24px] p-5 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
         <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
           <BookOpen size={18} className="text-blue-500" />
           Kategoriler
@@ -413,7 +414,7 @@ export function ClubLibrarySidebar({ works, loading, onOpenWork }: { works: Club
   );
 }
 
-export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId, isManager, onRefresh }: ClubLibraryPanelProps) {
+export function ClubLibraryPanel({ clubId, clubName, works, loading, error, currentUserId, isManager, onRefresh }: ClubLibraryPanelProps) {
   const { toast } = useToast();
   const { showAchievementToast } = useAchievementToast();
   const [categoryFilter, setCategoryFilter] = React.useState<LibraryCategory | "all">("all");
@@ -826,37 +827,31 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
     return (
       <article
         key={work.id}
-        className={`group flex min-h-[17rem] flex-col justify-between rounded-[24px] p-4 sm:p-5 shadow-xs transition-all hover:border-blue-500/30 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03] ${
+        className={`group flex min-h-[17rem] flex-col justify-between rounded-[24px] border bg-white p-5 transition-shadow hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:bg-white/[0.03] ${
           work.isAnthology
-            ? "border-black/[0.08] ring-2 ring-orange-500/15 bg-neutral-900/[0.04] dark:border-black/[0.08] dark:bg-black/[0.04] hover:border-black/[0.08]"
+            ? "border-violet-400/40 dark:border-violet-400/30"
             : work.isFollowing
-            ? "border-yellow-400/60 ring-2 ring-yellow-500/10 dark:border-yellow-400/40"
+            ? "border-amber-400/50 dark:border-amber-400/30"
             : hasNewEpisode
-            ? "border-emerald-400/60 ring-2 ring-emerald-500/10 dark:border-emerald-400/40"
-            : "border-black/5 dark:border-white/5"
+            ? "border-[#30d158]/40"
+            : "border-black/[0.06] dark:border-white/[0.07]"
         }`}
       >
         <div>
           {/* Card Top: Category, Badges, Entry Count */}
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
-                  work.isAnthology
-                    ? "bg-neutral-900 text-white shadow-md"
-                    : "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
-                }`}
-              >
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-black/[0.04] text-neutral-700 dark:bg-white/[0.07] dark:text-neutral-200">
                 <CategoryIcon category={work.category} size={19} />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex rounded-full bg-black/5 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                  <span className="text-[12px] font-medium text-neutral-500">
                     {libraryCategoryLabels[work.category]}
                   </span>
                   {work.isAnthology && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 text-white px-2.5 py-0.5 text-[11px] font-semibold shadow-xs">
-                      <Sparkles size={11} className="text-white" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-600 dark:text-violet-300">
+                      <Sparkles size={11} />
                       Kulüp Antolojisi
                     </span>
                   )}
@@ -870,19 +865,13 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </div>
               </div>
             </div>
-            <span className="shrink-0 rounded-xl bg-black/5 px-2.5 py-1 text-xs font-semibold text-neutral-500 dark:bg-white/10 dark:text-neutral-400">
+            <span className="shrink-0 text-[12px] tabular-nums text-neutral-400">
               {work.entryCount} {work.category === "POETRY" ? "sayfa" : "bölüm"}
             </span>
           </div>
 
           {/* Work Title */}
-          <h3
-            className={`line-clamp-2 break-words text-base sm:text-lg font-semibold leading-snug text-neutral-900 transition-colors ${
-              work.isAnthology
-                ? "group-hover:text-neutral-500 dark:text-white dark:group-hover:text-neutral-500"
-                : "group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400"
-            }`}
-          >
+          <h3 className="line-clamp-2 break-words text-[18px] font-semibold leading-snug tracking-[-0.02em] text-neutral-900 dark:text-white">
             {work.title}
           </h3>
 
@@ -895,14 +884,14 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
           )}
 
           {/* Description Preview */}
-          <p className="mt-2 line-clamp-2 text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+          <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-neutral-500 dark:text-neutral-400">
             {work.category === "POETRY"
               ? getVisiblePreview(firstEntry) || "Bu defter henüz ilk şiirini bekliyor."
               : work.description || firstEntry?.description || getVisiblePreview(firstEntry) || categoryHints[work.category]}
           </p>
 
           {work.category === "REVIEW" && work.reviewedSubject && (
-            <div className="mt-2.5 rounded-xl bg-black/[0.03] p-2 text-xs dark:bg-white/[0.04]">
+            <div className="mt-2.5 rounded-xl bg-black/[0.03] p-2.5 text-[12.5px] dark:bg-white/[0.04]">
               <span className="font-semibold text-neutral-500">İncelenen: </span>
               <span className="font-semibold">{work.reviewedSubject}</span>
             </div>
@@ -910,10 +899,10 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         </div>
 
         {/* Card Bottom: Author & Action Buttons */}
-        <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/5">
+        <div className="mt-4 border-t border-black/[0.06] pt-3 dark:border-white/[0.07]">
           <div className="mb-3 flex items-center justify-between gap-2 text-xs text-neutral-500">
             <div className="flex min-w-0 items-center gap-2">
-              <Avatar user={work.author} className="h-7 w-7 rounded-lg text-[10px]" />
+              <Avatar user={work.author} className="size-7 rounded-full text-[10px]" />
               <span className="truncate font-medium">{work.author.name || "İsimsiz yazar"}</span>
             </div>
             <span className="shrink-0">{publishedCount} yayında</span>
@@ -926,14 +915,10 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 setSelectedWork(work);
                 setSelectedEntry(sortedEntries[0] || null);
               }}
-              className={`flex-1 inline-flex min-h-[42px] h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-semibold text-white transition-all active:scale-[0.97] shadow-xs ${
-                work.isAnthology
-                  ? "bg-neutral-900 hover:bg-neutral-900 shadow-md"
-                  : "bg-blue-600 hover:bg-blue-700"
-              }`}
+              className="press inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-neutral-900 px-4 text-[14px] font-medium text-white transition-colors hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
             >
               <BookOpen size={16} />
-              <span>Aç</span>
+              <span>Oku</span>
             </button>
 
             {canFollowWork(work) && (
@@ -942,10 +927,10 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 onClick={() => toggleFollowWork(work)}
                 disabled={followingWorkId === work.id}
                 aria-label={work.isFollowing ? "Takibi Bırak" : "Takip Et"}
-                className={`inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl transition-all active:scale-[0.97] disabled:opacity-50 ${
+                className={`press inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50 ${
                   work.isFollowing
-                    ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300"
-                    : "bg-black/5 hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15 text-neutral-600 dark:text-neutral-300"
+                    ? "bg-amber-400/15 text-amber-600 dark:text-amber-300"
+                    : "bg-black/[0.04] text-neutral-600 hover:bg-black/[0.08] dark:bg-white/[0.07] dark:text-neutral-300 dark:hover:bg-white/[0.12]"
                 }`}
                 title={work.isFollowing ? "Takibi Bırak" : "Takip Et"}
               >
@@ -963,7 +948,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 onClick={() => deleteWork(work)}
                 disabled={deletingWorkId === work.id}
                 aria-label="Sil"
-                className="inline-flex min-h-[42px] h-10 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-500/15 dark:text-red-300 transition-all active:scale-[0.97] disabled:opacity-50"
+                className="press inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-50 dark:bg-white/[0.07] dark:hover:text-red-400"
                 title="Sil"
               >
                 {deletingWorkId === work.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
@@ -977,83 +962,60 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
 
   return (
     <div className="flex flex-col gap-5 w-full">
-      {/* 1. Header: Balanced Title & Add Content Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-1">
+      {/* Başlık */}
+      <div className="flex items-end justify-between gap-4 px-1">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
-            Kulüp Kütüphanesi
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-            Kulüp üyelerinin paylaştığı şiir defterleri, hikayeler, romanlar ve yazılar.
-          </p>
+          <p className="truncate text-[13px] font-semibold uppercase tracking-[0.08em] text-blue-600 dark:text-blue-400">{clubName || "Kulüp"}</p>
+          <h1 className="mt-1 text-4xl font-semibold tracking-[-0.04em] sm:text-[44px]">Kütüphane</h1>
+          <p className="mt-1 text-[15px] text-neutral-500 dark:text-neutral-400">Kulüp üyelerinin şiir defterleri, sezonlu hikâyeleri, romanları ve denemeleri.</p>
         </div>
-        <div>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 text-sm font-semibold text-white transition-all hover:bg-blue-700 shadow-sm"
-          >
-            <Plus size={18} />
-            <span>İçerik Ekle</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Category Navigation Pill Bar (Horizontal Scrollable) */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         <button
           type="button"
-          onClick={() => setCategoryFilter("all")}
-          className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-            categoryFilter === "all"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
-          }`}
+          onClick={openCreateModal}
+          className="press inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-neutral-900 px-5 text-[14px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900"
         >
-          <Library size={15} />
-          <span>Tümü</span>
-          <span className={`ml-1 text-[11px] px-1.5 py-0.2 rounded-md ${categoryFilter === "all" ? "bg-white/20 text-white" : "bg-black/5 dark:bg-white/10"}`}>
-            {works.length}
-          </span>
+          <Plus className="size-4" /> Ekle
         </button>
-
-        {categories.map((catKey) => {
-          const count = works.filter((w) => w.category === catKey).length;
-          const isSelected = categoryFilter === catKey;
-
-          return (
-            <button
-              key={catKey}
-              type="button"
-              onClick={() => setCategoryFilter(isSelected ? "all" : catKey)}
-              className={`shrink-0 inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                isSelected
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-black/5 hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/10 text-neutral-700 dark:text-neutral-300"
-              }`}
-            >
-              <CategoryIcon category={catKey} size={15} />
-              <span>{libraryCategoryLabels[catKey]}</span>
-              {count > 0 && (
-                <span className={`ml-1 text-[11px] px-1.5 py-0.2 rounded-md ${isSelected ? "bg-white/20 text-white" : "bg-black/5 dark:bg-white/10"}`}>
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
       </div>
 
-      {/* 3. Search & Filter Bar */}
-      <div className="rounded-[24px] p-3 sm:p-4 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
-        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
-          {/* Instant Search Bar */}
-          <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+      {/* Kategoriler */}
+      <div className="no-scrollbar -mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+        <div className="inline-flex rounded-[14px] bg-black/[0.04] p-1 dark:bg-white/[0.06]">
+          {(["all", ...categories] as const).map((catKey) => {
+            const isSelected = categoryFilter === catKey;
+            const count = catKey === "all" ? works.length : works.filter((w) => w.category === catKey).length;
+            return (
+              <button
+                key={catKey}
+                type="button"
+                onClick={() => setCategoryFilter(catKey === "all" || isSelected ? "all" : catKey)}
+                className={`relative flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] px-3.5 text-[13.5px] font-medium transition-colors ${
+                  isSelected ? "text-neutral-900 dark:text-white" : "text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200"
+                }`}
+              >
+                {isSelected && (
+                  <motion.span layoutId="libraryCategory" transition={{ type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-[10px] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] dark:bg-white/[0.14]" />
+                )}
+                <span className="relative flex items-center gap-1.5">
+                  {catKey === "all" ? <Library size={15} /> : <CategoryIcon category={catKey} size={15} />}
+                  {catKey === "all" ? "Tümü" : libraryCategoryLabels[catKey]}
+                  {count > 0 && <span className="text-[12px] tabular-nums text-neutral-400">{count}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Arama ve filtreler */}
+      <div>
+        <div className="flex gap-2">
+          <label className="flex h-11 min-w-0 flex-1 items-center rounded-[16px] bg-black/[0.04] px-3.5 dark:bg-white/[0.06]">
+            <Search className="size-[17px] shrink-0 text-neutral-400" />
             <input
               type="text"
-              placeholder="Eser adı, yazar veya içerikte ara..."
-              className="w-full min-h-[44px] h-11 bg-white/80 dark:bg-black/20 rounded-2xl pl-10 pr-10 text-xs sm:text-sm outline-none border border-black/5 dark:border-white/10 focus:border-blue-500/60 dark:text-white text-neutral-900 transition-all placeholder:text-neutral-400"
+              placeholder="Eser, yazar veya içerik ara"
+              className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[15px] outline-none placeholder:text-neutral-400"
               value={searchTerm}
               onChange={(event) => {
                 setSearchTerm(event.target.value);
@@ -1062,34 +1024,24 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
               disabled={loading}
             />
             {searchTerm && (
-              <button
-                type="button"
-                onClick={clearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 text-neutral-400"
-                aria-label="Aramayı Temizle"
-              >
-                <X size={15} />
+              <button type="button" onClick={clearSearch} className="flex size-6 items-center justify-center rounded-full bg-black/[0.08] text-neutral-500 dark:bg-white/[0.12]" aria-label="Aramayı temizle">
+                <X className="size-3.5" />
               </button>
             )}
-          </div>
-
-          {/* Filter Toggle Button */}
+          </label>
           <button
             type="button"
             onClick={() => setFiltersOpen((current) => !current)}
-            className={`w-full sm:w-auto inline-flex min-h-[44px] h-11 items-center justify-center gap-2 rounded-2xl px-4 text-xs sm:text-sm font-semibold transition-all ${
+            aria-label="Filtreler"
+            className={`press relative inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[16px] px-3.5 text-[14px] font-medium transition-colors sm:px-4 ${
               filtersOpen || activeFilterCount > 0
-                ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-xs"
-                : "bg-white/80 hover:bg-white dark:bg-black/20 dark:hover:bg-black/30 border border-black/5 dark:border-white/10 text-neutral-700 dark:text-neutral-300"
+                ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                : "bg-black/[0.04] text-neutral-700 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-300"
             }`}
           >
-            <SlidersHorizontal size={16} />
-            <span>Filtreler</span>
-            {activeFilterCount > 0 && (
-              <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[11px] text-white">
-                {activeFilterCount}
-              </span>
-            )}
+            <SlidersHorizontal size={17} />
+            <span className="hidden sm:inline">Filtreler</span>
+            {activeFilterCount > 0 && <span className="rounded-full bg-blue-600 px-1.5 text-[11px] text-white">{activeFilterCount}</span>}
           </button>
         </div>
 
@@ -1102,13 +1054,13 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="mt-3 pt-3 border-t border-black/5 dark:border-white/5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-2 grid gap-3 rounded-[20px] p-4 sm:grid-cols-2 lg:grid-cols-3 border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
                 <label>
-                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-neutral-500">Yayın Durumu</span>
+                  <span className="mb-1.5 block text-[12px] font-medium text-neutral-500">Yayın Durumu</span>
                   <select
                     value={statusFilter}
                     onChange={(event) => setStatusFilter(event.target.value as LibraryStatusFilter)}
-                    className="min-h-[44px] h-11 w-full rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-black/30 px-3 text-xs sm:text-sm font-semibold outline-none focus:border-blue-500"
+                    className="h-11 w-full rounded-xl bg-black/[0.04] px-3 text-[14px] outline-none focus:ring-2 focus:ring-blue-500/30 dark:bg-white/[0.06]"
                   >
                     {(Object.keys(statusFilterLabels) as LibraryStatusFilter[]).map((status) => (
                       <option key={status} value={status}>
@@ -1119,11 +1071,11 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </label>
 
                 <label>
-                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-neutral-500">Kapsam</span>
+                  <span className="mb-1.5 block text-[12px] font-medium text-neutral-500">Kapsam</span>
                   <select
                     value={ownershipFilter}
                     onChange={(event) => setOwnershipFilter(event.target.value as LibraryOwnershipFilter)}
-                    className="min-h-[44px] h-11 w-full rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-black/30 px-3 text-xs sm:text-sm font-semibold outline-none focus:border-blue-500"
+                    className="h-11 w-full rounded-xl bg-black/[0.04] px-3 text-[14px] outline-none focus:ring-2 focus:ring-blue-500/30 dark:bg-white/[0.06]"
                   >
                     {(Object.keys(ownershipFilterLabels) as LibraryOwnershipFilter[]).map((filter) => (
                       <option key={filter} value={filter}>
@@ -1134,11 +1086,11 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 </label>
 
                 <label>
-                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.06em] text-neutral-500">Sıralama</span>
+                  <span className="mb-1.5 block text-[12px] font-medium text-neutral-500">Sıralama</span>
                   <select
                     value={sortFilter}
                     onChange={(event) => setSortFilter(event.target.value as LibrarySortFilter)}
-                    className="min-h-[44px] h-11 w-full rounded-xl border border-black/5 dark:border-white/10 bg-white dark:bg-black/30 px-3 text-xs sm:text-sm font-semibold outline-none focus:border-blue-500"
+                    className="h-11 w-full rounded-xl bg-black/[0.04] px-3 text-[14px] outline-none focus:ring-2 focus:ring-blue-500/30 dark:bg-white/[0.06]"
                   >
                     {(Object.keys(sortFilterLabels) as LibrarySortFilter[]).map((filter) => (
                       <option key={filter} value={filter}>
@@ -1154,8 +1106,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
 
         {/* Active Filter Badges */}
         {(activeSearch || activeFilterCount > 0) && (
-          <div className="mt-3 pt-3 border-t border-black/5 dark:border-white/5 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-neutral-500">Aktif filtreler:</span>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {activeSearch && <FilterChip label={`Arama: ${activeSearch}`} onClear={clearSearch} />}
             {categoryFilter !== "all" && <FilterChip label={libraryCategoryLabels[categoryFilter]} onClear={() => setCategoryFilter("all")} />}
             {statusFilter !== "all" && <FilterChip label={statusFilterLabels[statusFilter]} onClear={() => setStatusFilter("all")} />}
@@ -1164,16 +1115,16 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
             <button
               type="button"
               onClick={resetLibraryFilters}
-              className="rounded-full bg-black/5 px-3 py-1 text-xs font-semibold text-neutral-600 hover:bg-black/10 dark:bg-white/10 dark:text-neutral-300 dark:hover:bg-white/15"
+              className="px-2 py-1 text-[13px] font-medium text-blue-600 hover:underline dark:text-blue-400"
             >
-              Hepsini Temizle
+              Temizle
             </button>
           </div>
         )}
       </div>
 
       {/* 4. Eserlerin Listelendiği Alan */}
-      <div className="w-full px-1">
+      <div className="w-full">
         {error && (
           <div className="mb-4 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200">
             <AlertTriangle size={18} className="mt-0.5 shrink-0" />
@@ -1182,16 +1133,16 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
         )}
 
         {loading ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div key={item} className="h-64 animate-pulse rounded-[24px] border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]" />
+              <div key={item} className="h-64 animate-pulse rounded-[24px] bg-black/[0.04] dark:bg-white/[0.05]" />
             ))}
           </div>
         ) : filteredWorks.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{filteredWorks.map(renderWorkCard)}</div>
+          <div className="grid gap-4 sm:grid-cols-2">{filteredWorks.map(renderWorkCard)}</div>
         ) : (
-          <div className="flex min-h-72 flex-col items-center justify-center rounded-[24px] border border-dashed border-black/10 text-center dark:border-white/10 p-8">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] text-neutral-400 mb-3">
+          <div className="flex min-h-72 flex-col items-center justify-center rounded-[24px] p-8 text-center border border-black/[0.06] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]">
+            <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-black/[0.04] text-neutral-400 dark:bg-white/[0.06]">
               <Library size={30} />
             </div>
             <p className="font-semibold text-base text-neutral-800 dark:text-neutral-200">Kütüphane henüz boş</p>
@@ -1201,7 +1152,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
             <button
               type="button"
               onClick={openCreateModal}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-blue-700 transition-all"
+              className="press mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-neutral-900 px-5 text-[14px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900"
             >
               <Plus size={16} />
               <span>İlk İçeriği Ekle</span>
@@ -1287,13 +1238,13 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label>
                     <span className="mb-2 block text-sm font-semibold">Kategori</span>
-                    <select disabled={!!editingEntry} value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as LibraryCategory, workId: "new" }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 disabled:opacity-60 dark:border-white/10 dark:bg-black/20">
+                    <select disabled={!!editingEntry} value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as LibraryCategory, workId: "new" }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 disabled:opacity-60 dark:bg-white/[0.06]">
                       {categories.map((category) => <option key={category} value={category}>{libraryCategoryLabels[category]}</option>)}
                     </select>
                   </label>
 
                   {form.category === "POETRY" && !editingEntry && selectedPoetryWork && (
-                    <div className="sm:col-span-2 rounded-2xl border border-black/5 bg-black/5 p-4 dark:border-white/10 dark:bg-black/20">
+                    <div className="sm:col-span-2 rounded-2xl border border-black/[0.06] p-4 dark:bg-white/[0.06]">
                       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="text-sm font-semibold">Şiir defterindeki sayfalar</p>
@@ -1347,7 +1298,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                             episode: workId === "new" ? "1" : nextEpisode.episode,
                           }));
                         }}
-                        className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20"
+                        className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]"
                       >
                         <option value="new">Yeni seri oluştur</option>
                         {ownWorksForCategory.map((work) => <option key={work.id} value={work.id}>{work.title}</option>)}
@@ -1356,7 +1307,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                   )}
 
                   {(form.category === "STORY" || form.category === "NOVEL") && !editingEntry && selectedFormWork && (
-                    <div className="sm:col-span-2 rounded-2xl border border-black/5 bg-black/5 p-4 dark:border-white/10 dark:bg-black/20">
+                    <div className="sm:col-span-2 rounded-2xl border border-black/[0.06] p-4 dark:bg-white/[0.06]">
                       <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <p className="text-sm font-semibold">Bu serinin bölümleri</p>
@@ -1397,14 +1348,14 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                   {!editingEntry && form.category !== "POETRY" && form.workId === "new" && (
                     <label className={form.category === "STORY" || form.category === "NOVEL" ? "" : "sm:col-span-2"}>
                       <span className="mb-2 block text-sm font-semibold">{form.category === "REVIEW" ? "İnceleme başlığı" : form.category === "ESSAY" ? "Deneme başlığı" : "Seri adı"}</span>
-                      <input value={form.workTitle} onChange={(event) => setForm((current) => ({ ...current, workTitle: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                      <input value={form.workTitle} onChange={(event) => setForm((current) => ({ ...current, workTitle: event.target.value }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]" />
                     </label>
                   )}
 
                   {form.category === "REVIEW" && !editingEntry && (
                     <label className="sm:col-span-2">
                       <span className="mb-2 block text-sm font-semibold">İncelenen eser / yazar</span>
-                      <input value={form.reviewedSubject} onChange={(event) => setForm((current) => ({ ...current, reviewedSubject: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                      <input value={form.reviewedSubject} onChange={(event) => setForm((current) => ({ ...current, reviewedSubject: event.target.value }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]" />
                     </label>
                   )}
 
@@ -1412,28 +1363,28 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                     <>
                       <label>
                         <span className="mb-2 block text-sm font-semibold">Sezon</span>
-                        <input type="number" min={1} max={999} value={form.season} onChange={(event) => setForm((current) => ({ ...current, season: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                        <input type="number" min={1} max={999} value={form.season} onChange={(event) => setForm((current) => ({ ...current, season: event.target.value }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]" />
                       </label>
                       <label>
                         <span className="mb-2 block text-sm font-semibold">Bölüm</span>
-                        <input type="number" min={1} max={999} value={form.episode} onChange={(event) => setForm((current) => ({ ...current, episode: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                        <input type="number" min={1} max={999} value={form.episode} onChange={(event) => setForm((current) => ({ ...current, episode: event.target.value }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]" />
                       </label>
                     </>
                   )}
 
                   <label className="sm:col-span-2">
                     <span className="mb-2 block text-sm font-semibold">{form.category === "POETRY" ? "Şiir başlığı" : form.category === "STORY" || form.category === "NOVEL" ? "Bölüm başlığı" : "Yazı başlığı"}</span>
-                    <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                    <input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]" />
                   </label>
 
                   <label className="sm:col-span-2">
                     <span className="mb-2 block text-sm font-semibold">Kısa açıklama</span>
-                    <input value={form.description} maxLength={280} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                    <input value={form.description} maxLength={280} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]" />
                   </label>
 
                   <label className="sm:col-span-2">
                     <span className="mb-2 block text-sm font-semibold">İçerik</span>
-                    <div data-color-mode="auto" className="overflow-hidden rounded-xl border border-black/5 bg-white dark:border-white/10 dark:bg-black/20">
+                    <div data-color-mode="auto" className="overflow-hidden rounded-xl border border-black/5 bg-white dark:bg-white/[0.06]">
                       <MDEditor
                         value={form.content}
                         onChange={(value) => setForm((current) => ({ ...current, content: value || "" }))}
@@ -1451,7 +1402,7 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
 
                   <label>
                     <span className="mb-2 block text-sm font-semibold">Yayın durumu</span>
-                    <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as LibraryStatus }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20">
+                    <select value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value as LibraryStatus }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]">
                       <option value="PUBLISHED">Hemen yayınla</option>
                       <option value="DRAFT">Taslak</option>
                       <option value="SCHEDULED">İleri tarihli</option>
@@ -1461,13 +1412,13 @@ export function ClubLibraryPanel({ clubId, works, loading, error, currentUserId,
                   {form.status === "SCHEDULED" && (
                     <label>
                       <span className="mb-2 block text-sm font-semibold">Yayın tarihi</span>
-                      <input type="datetime-local" value={form.publishedAt} onChange={(event) => setForm((current) => ({ ...current, publishedAt: event.target.value }))} className="h-11 w-full rounded-xl border border-black/5 bg-black/5 px-3 text-sm outline-none focus:border-blue-500/50 dark:border-white/10 dark:bg-black/20" />
+                      <input type="datetime-local" value={form.publishedAt} onChange={(event) => setForm((current) => ({ ...current, publishedAt: event.target.value }))} className="h-11 w-full rounded-xl border border-transparent bg-black/[0.04] px-3 text-[15px] outline-none focus:border-blue-500/50 dark:bg-white/[0.06]" />
                     </label>
                   )}
 
                   <label className={form.status === "SCHEDULED" ? "sm:col-span-2" : ""}>
                     <span className="mb-2 block text-sm font-semibold">Dosya eki</span>
-                    <span className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-black/10 bg-black/5 px-3 text-sm text-neutral-500 dark:border-white/10 dark:bg-black/20">
+                    <span className="flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-black/10 bg-black/5 px-3 text-sm text-neutral-500 dark:bg-white/[0.06]">
                       <Upload size={16} />
                       <span className="truncate">{form.file?.name || "PDF, DOC, TXT veya görsel"}</span>
                     </span>

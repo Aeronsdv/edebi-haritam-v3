@@ -41,7 +41,8 @@ export function ThemeToggle() {
           <Moon className="absolute size-[18px] rotate-90 scale-0 transition-all duration-500 dark:rotate-0 dark:scale-100" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="w-44 rounded-2xl p-1.5">
+      {/* z-[70]: mobilde tam ekran menünün (z-[55]) üstünde açılsın; yoksa seçenekler menünün arkasında kalıyordu */}
+      <DropdownMenuContent align="end" sideOffset={10} className="z-[70] w-44 rounded-2xl p-1.5">
         {options.map(({ value, label, icon: Icon }) => (
           <DropdownMenuItem
             key={value}

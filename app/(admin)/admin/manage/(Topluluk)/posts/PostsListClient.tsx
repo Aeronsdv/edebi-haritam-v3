@@ -1336,7 +1336,7 @@ export default function PostsListClient({ initialPosts }: { initialPosts: AdminP
                 </div>
 
                 {/* Compact Navigation Tabs (High Contrast Unified Blue Theme) */}
-                <div className="flex items-center gap-1 mt-3 overflow-x-auto scrollbar-none pb-0.5">
+                <div className="flex items-center gap-1 mt-3 overflow-x-auto no-scrollbar pb-0.5">
                   <button
                     type="button"
                     onClick={() => {

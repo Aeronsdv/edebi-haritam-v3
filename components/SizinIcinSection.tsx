@@ -3,9 +3,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { motion, AnimatePresence } from 'framer-motion';
-import * as Dialog from '@radix-ui/react-dialog';
 import {
   Sparkles,
   BookOpen,
@@ -15,11 +15,21 @@ import {
   ChevronRight,
   ChevronDown,
   RefreshCw,
-  X,
   Eye,
   Lightbulb,
   type LucideIcon,
 } from 'lucide-react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogIcon,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog';
 import { cn } from '@/lib/utils';
 
 interface RecommendedItem {
@@ -43,12 +53,12 @@ interface RecommendedItem {
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-const tabs: { id: string; label: string; icon: LucideIcon }[] = [
-  { id: 'all', label: 'Tümü', icon: Sparkles },
-  { id: 'books', label: 'Eserler', icon: BookOpen },
-  { id: 'artists', label: 'Sanatçılar', icon: UserPen },
-  { id: 'collections', label: 'Koleksiyonlar', icon: Layers },
-  { id: 'routes', label: 'Rotalar', icon: MapPin },
+const tabs: { id: string; label: string }[] = [
+  { id: 'all', label: 'Tümü' },
+  { id: 'books', label: 'Eserler' },
+  { id: 'artists', label: 'Sanatçılar' },
+  { id: 'collections', label: 'Koleksiyonlar' },
+  { id: 'routes', label: 'Rotalar' },
 ];
 
 const typeMeta: Record<RecommendedItem['type'], { label: string; icon: LucideIcon }> = {
@@ -120,47 +130,29 @@ export function SizinIcinSection() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Segment kontrolü */}
+        <div className="flex flex-wrap items-center gap-2">
           <div className="no-scrollbar -mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
-            <div className="inline-flex items-center rounded-full bg-black/[0.04] p-1 dark:bg-white/[0.06]">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={cn(
-                      'relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-300',
-                      isActive
-                        ? 'text-neutral-900 dark:text-white'
-                        : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
-                    )}
-                    aria-pressed={isActive}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="recs-tab"
-                        className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_0.5px_rgb(0_0_0/0.04)] dark:bg-white/[0.14] dark:shadow-none"
-                        transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-                      />
-                    )}
-                    <Icon className="relative size-3.5" />
-                    <span className="relative">{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <GlassTabs
+              aria-label="Öneri kategorileri"
+              size="md"
+              value={activeTab}
+              onValueChange={setActiveTab}
+              options={tabs.map((tab) => ({
+                value: tab.id,
+                label: tab.label,
+              }))}
+            />
           </div>
-          <button
-            onClick={() => setRefreshKey((k) => k + 1)}
-            className="press flex size-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-neutral-500 hover:text-neutral-900 dark:bg-white/[0.06] dark:text-neutral-400 dark:hover:text-white"
+          <GlassButton
+            size="md"
+            material="tinted"
             aria-label="Önerileri yenile"
             title="Yenile"
+            className="w-10 shrink-0 border border-black/10 bg-white !px-0 text-neutral-700 dark:border-white/15 dark:bg-neutral-800 dark:text-neutral-200"
+            onClick={() => setRefreshKey((k) => k + 1)}
           >
-            <RefreshCw className={cn('size-4', loading && 'animate-spin')} />
-          </button>
+            <RefreshCw className={cn(loading && 'animate-spin')} />
+          </GlassButton>
         </div>
       </motion.div>
 
@@ -171,12 +163,15 @@ export function SizinIcinSection() {
             <Lightbulb className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
             Giriş yaparsanız öneriler okuma zevkinize göre kişiselleşir.
           </p>
-          <button
+          <GlassButton
+            size="sm"
+            material="tinted"
+            icon={<ChevronRight />}
+            className="shrink-0 bg-blue-600 text-white"
             onClick={() => signIn('google')}
-            className="press inline-flex shrink-0 items-center gap-1 text-[13.5px] font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400"
           >
-            Giriş yap <ChevronRight className="size-4" />
-          </button>
+            Giriş yap
+          </GlassButton>
         </div>
       )}
 
@@ -219,13 +214,15 @@ export function SizinIcinSection() {
 
           {recommendations.length > INITIAL_COUNT && (
             <div className="mt-8 flex justify-center">
-              <button
+              <GlassButton
+                size="md"
+                material="tinted"
+                icon={<ChevronDown className={cn('transition-transform duration-300', expanded && 'rotate-180')} />}
+                className="border border-black/10 bg-white text-neutral-900 dark:border-white/15 dark:bg-neutral-800 dark:text-white"
                 onClick={() => setExpanded((e) => !e)}
-                className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-black/[0.04] px-5 text-[14px] font-medium text-neutral-800 hover:bg-black/[0.07] dark:bg-white/[0.06] dark:text-neutral-200 dark:hover:bg-white/[0.1]"
               >
                 {expanded ? 'Daha az göster' : `${recommendations.length - INITIAL_COUNT} öneri daha`}
-                <ChevronDown className={cn('size-4 transition-transform duration-300', expanded && 'rotate-180')} />
-              </button>
+              </GlassButton>
             </div>
           )}
         </>
@@ -332,66 +329,49 @@ function RecommendationCard({ item, index, onExplain }: { item: RecommendedItem;
 /* ------------------------------------------------------------------ */
 
 function ExplanationDialog({ item, onClose }: { item: RecommendedItem | null; onClose: () => void }) {
-  const meta = item ? typeMeta[item.type] ?? typeMeta.book : null;
+  const router = useRouter();
+  const [displayed, setDisplayed] = useState<RecommendedItem | null>(item);
+
+  useEffect(() => {
+    if (item) setDisplayed(item);
+  }, [item]);
+
+  const meta = displayed ? typeMeta[displayed.type] ?? typeMeta.book : null;
   const TypeIcon = meta?.icon ?? Sparkles;
+
   return (
-    <Dialog.Root open={!!item} onOpenChange={(o) => !o && onClose()}>
-      <AnimatePresence>
-        {item && (
-          <Dialog.Portal forceMount>
-            <Dialog.Overlay asChild forceMount>
-              <motion.div
-                className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              />
-            </Dialog.Overlay>
-            <Dialog.Content asChild forceMount aria-describedby={undefined}>
-              <motion.div
-                className="fixed left-1/2 top-1/2 z-[101] w-[calc(100%-2rem)] max-w-md overflow-hidden rounded-[28px] border border-black/[0.08] bg-white/90 p-6 shadow-[0_40px_100px_-20px_rgb(0_0_0/0.35)] backdrop-blur-2xl dark:border-white/10 dark:bg-neutral-900/90"
-                initial={{ opacity: 0, scale: 0.95, x: '-50%', y: '-46%' }}
-                animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%' }}
-                exit={{ opacity: 0, scale: 0.97, x: '-50%', y: '-48%' }}
-                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              >
-                <div className="flex items-start gap-3.5">
-                  <span className="app-icon size-12 shrink-0 bg-gradient-to-b from-blue-500 to-blue-700">
-                    <TypeIcon className="size-6" strokeWidth={1.8} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-medium text-neutral-500">{meta?.label} · Neden önerildi?</p>
-                    <Dialog.Title className="truncate text-[19px] font-semibold tracking-[-0.02em]">{item.title}</Dialog.Title>
-                  </div>
-                  <Dialog.Close className="press -mr-1 -mt-1 flex size-8 items-center justify-center rounded-full bg-black/[0.05] text-neutral-500 hover:text-neutral-900 dark:bg-white/[0.08] dark:hover:text-white" aria-label="Kapat">
-                    <X className="size-4" />
-                  </Dialog.Close>
-                </div>
-
-                {item.badgeReason && (
-                  <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-blue-600/[0.08] px-3 py-1 text-[12.5px] font-medium text-blue-700 dark:bg-blue-400/[0.12] dark:text-blue-300">
-                    <Sparkles className="size-3.5" /> {item.badgeReason}
-                  </span>
-                )}
-
-                {item.aiExplanation && (
-                  <blockquote className="mt-4 rounded-2xl bg-black/[0.03] p-4 font-serif text-[15px] italic leading-relaxed text-neutral-700 dark:bg-white/[0.04] dark:text-neutral-300">
-                    “{item.aiExplanation}”
-                  </blockquote>
-                )}
-
-                <Link
-                  href={item.url}
-                  onClick={onClose}
-                  className="press mt-6 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-neutral-900 text-[14.5px] font-medium text-white hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
-                >
-                  İçeriğe git <ChevronRight className="size-4" />
-                </Link>
-              </motion.div>
-            </Dialog.Content>
-          </Dialog.Portal>
+    <GlassDialog
+      open={!!item}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <GlassDialogContent>
+        <GlassDialogIcon>
+          <TypeIcon />
+        </GlassDialogIcon>
+        <GlassDialogTitle>{displayed?.title ?? 'Öneri Detayı'}</GlassDialogTitle>
+        <GlassDialogDescription>
+          {displayed?.aiExplanation || displayed?.badgeReason || `${meta?.label ?? 'İçerik'} için kişiselleştirilmiş öneri.`}
+        </GlassDialogDescription>
+        {displayed?.badgeReason && displayed?.aiExplanation && (
+          <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-600/10 px-3 py-1 text-[12px] font-medium text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
+            <Sparkles className="size-3.5" />
+            {displayed.badgeReason}
+          </p>
         )}
-      </AnimatePresence>
-    </Dialog.Root>
+        <GlassDialogFooter>
+          <GlassDialogClose>Kapat</GlassDialogClose>
+          <GlassDialogClose
+            variant="solid"
+            onClick={() => {
+              if (displayed?.url) router.push(displayed.url);
+            }}
+          >
+            İçeriğe git
+          </GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 }

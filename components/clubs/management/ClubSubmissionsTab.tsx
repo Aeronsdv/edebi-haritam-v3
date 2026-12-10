@@ -217,7 +217,7 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
       });
       const d = await res.json();
       if (res.ok) {
-        toast({ title: "✨ Eser Başarıyla Onaylandı!" });
+        toast({ title: "Eser başarıyla onaylandı" });
         fetchData();
       } else {
         toast({ title: d.error || "İşlem başarısız", variant: "destructive" });
@@ -554,10 +554,10 @@ export function ClubSubmissionsTab({ clubId, isManager }: ClubSubmissionsTabProp
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {[
               { key: "ALL", label: "Tümü", count: callSubmissions.length },
-              { key: "PENDING", label: "⏳ Onay Bekleyen", count: pendingCount },
-              { key: "APPROVED", label: "✓ Onaylananlar", count: approvedCount },
-              { key: "REVISION", label: "✍ Revizyon İstenen", count: revisionCount },
-              { key: "REJECTED", label: "✕ Reddedilen", count: rejectedCount }
+              { key: "PENDING", label: "Onay Bekleyen", count: pendingCount },
+              { key: "APPROVED", label: "Onaylananlar", count: approvedCount },
+              { key: "REVISION", label: "Revizyon İstenen", count: revisionCount },
+              { key: "REJECTED", label: "Reddedilen", count: rejectedCount }
             ].map((tab) => (
               <button
                 key={tab.key}

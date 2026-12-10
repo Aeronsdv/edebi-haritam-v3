@@ -330,7 +330,7 @@ export function LiteraryReaderModal({
 
             {/* 2. Chapter / Page Selector Pills (If multiple entries) */}
             {entries.length > 1 && (
-              <div className="flex items-center gap-1.5 px-4 sm:px-6 py-2.5 border-b border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02] overflow-x-auto scrollbar-none shrink-0">
+              <div className="flex items-center gap-1.5 px-4 sm:px-6 py-2.5 border-b border-black/5 dark:border-white/5 bg-black/[0.02] dark:bg-white/[0.02] overflow-x-auto no-scrollbar shrink-0">
                 {entries.map((entry, idx) => {
                   const isSelected = entry.id === currentEntry?.id;
                   return (

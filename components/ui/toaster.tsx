@@ -14,11 +14,11 @@ import {
   ToastTitle,
   ToastViewport,
 } from '@/components/ui/toast'
+import { GlassLayer } from '@/components/liquid-glass/glass-layer'
 import { useToast } from '@/components/ui/use-toast'
 import { MarqueeText } from '@/components/ui/MarqueeText'
 import { cn } from '@/lib/utils'
 
-/* Dynamic Island hareketi: hızlı, hafif sekmeli yay */
 const islandSpring: Transition = { type: 'spring', stiffness: 400, damping: 30, mass: 0.9 }
 const contentSpring: Transition = { type: 'spring', stiffness: 500, damping: 34 }
 
@@ -101,7 +101,32 @@ export function Toaster() {
 
   const request = React.useSyncExternalStore(subscribeIsland, getIslandRequest, () => null)
   const mode: 'confirm' | 'toast' | 'idle' = request ? 'confirm' : active ? 'toast' : 'idle'
+  const isWrapped = mode === 'toast' && tone === 'wrapped'
   const SectionIcon = section.icon
+  const islandRef = React.useRef<HTMLDivElement>(null)
+  const contentRef = React.useRef<HTMLDivElement>(null)
+  const [size, setSize] = React.useState<{ width: number; height: number } | null>(null)
+
+  // İçeriğin hedef boyutunu ölç; dıştaki data-glass-host'u scale yerine gerçek px ile yaylandır
+  React.useLayoutEffect(() => {
+    const content = contentRef.current
+    if (!content) return
+    const measure = () => {
+      const width = Math.ceil(content.offsetWidth)
+      const height = Math.ceil(content.offsetHeight)
+      if (width > 0 && height > 0) {
+        setSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }))
+      }
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(content)
+    return () => ro.disconnect()
+  }, [mode, active?.id, request?.id, section.label, notif, dm])
+
+  const syncGlass = React.useCallback(() => {
+    islandRef.current?.dispatchEvent(new Event('glass-measure'))
+  }, [])
 
   return (
     <ToastProvider>
@@ -128,10 +153,13 @@ export function Toaster() {
         )}
       >
         <motion.div
-          layout
+          ref={islandRef}
+          data-glass-host=""
           initial={false}
-          animate={{ borderRadius: mode === 'confirm' ? 30 : 28 }}
+          animate={size ? { width: size.width, height: size.height } : undefined}
           transition={islandSpring}
+          onUpdate={syncGlass}
+          onAnimationComplete={syncGlass}
           onClick={(e) => {
             if (mode === 'idle') window.dispatchEvent(new Event('open-command-palette'))
             // Tıklanabilir bildirim (ör. yıllık özet duyurusu): eylemi çalıştır ve bildirimi kapat
@@ -145,144 +173,164 @@ export function Toaster() {
           aria-live={mode === 'confirm' ? 'assertive' : 'polite'}
           aria-modal={mode === 'confirm' ? true : undefined}
           className={cn(
-            'pointer-events-auto relative flex items-center overflow-hidden bg-neutral-950 text-white',
-            'shadow-[0_18px_50px_-12px_rgb(0_0_0/0.55),inset_0_0_0_1px_rgb(255_255_255/0.08)]',
-            mode === 'confirm' && 'w-[min(400px,calc(100vw-1.5rem))] p-3.5',
-            mode === 'toast' && 'w-[min(380px,calc(100vw-1.5rem))] py-2.5 pl-2.5 pr-2.5',
-            // Yıllık okuma özeti duyurusu: renkli ada
-            mode === 'toast' && tone === 'wrapped' && 'bg-gradient-to-r from-fuchsia-600 via-violet-600 to-blue-600',
-            mode === 'toast' && active?.onClick && 'cursor-pointer active:scale-[0.98]',
-            mode === 'idle' && 'cursor-pointer py-2 pl-2 pr-3 active:scale-95'
+            'pointer-events-auto relative overflow-visible rounded-[28px]',
+            isWrapped
+              ? 'bg-violet-600 text-white shadow-lg'
+              : [
+                  'border border-black/10 bg-white/75 text-neutral-900 shadow-lg backdrop-blur-xl',
+                  'dark:border-white/15 dark:bg-neutral-900/75 dark:text-white',
+                  'data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+                ],
+            mode === 'idle' && 'cursor-pointer select-none',
+            mode === 'toast' && active?.onClick && 'cursor-pointer'
           )}
         >
-          <AnimatePresence mode="popLayout" initial={false}>
-            {mode === 'confirm' && request ? (
-              <motion.div
-                key={`confirm-${request.id}`}
-                layout="position"
-                className="w-full"
-                initial={{ opacity: 0, filter: 'blur(8px)', scale: 0.92 }}
-                animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
-                exit={{ opacity: 0, filter: 'blur(8px)', scale: 0.92 }}
-                transition={contentSpring}
-              >
-                <IslandConfirm req={request} />
-              </motion.div>
-            ) : mode === 'toast' && active ? (
-              <motion.div
-                key={`toast-${active.id}`}
-                layout="position"
-                className="flex w-full items-center gap-3"
-                initial={{ opacity: 0, filter: 'blur(8px)', scale: 0.9 }}
-                animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
-                exit={{ opacity: 0, filter: 'blur(8px)', scale: 0.9 }}
-                transition={contentSpring}
-              >
-                {/* Ton ikonu */}
-                <motion.span
-                  className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-full', T.bg, T.fg)}
-                  initial={{ scale: 0.3, rotate: -30 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: 'spring', stiffness: 520, damping: 16, delay: 0.08 }}
-                >
-                  <motion.span
-                    className={cn('absolute inset-0 rounded-full', T.bg)}
-                    initial={{ scale: 1, opacity: 0.55 }}
-                    animate={{ scale: 1.9, opacity: 0 }}
-                    transition={{ duration: 0.9, ease: 'easeOut', delay: 0.15 }}
-                  />
-                  <T.icon className="relative size-[19px]" strokeWidth={2.6} />
-                </motion.span>
+          <GlassLayer
+            material={isWrapped ? 'tinted' : 'clear'}
+            tint={0.45}
+            blur={8}
+            pull={mode === 'idle'}
+            swell={mode === 'idle'}
+          />
 
-                {/* Metin */}
-                <div className="min-w-0 flex-1">
-                  {active.title && (
-                    <motion.div initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...contentSpring, delay: 0.1 }}>
-                      <MarqueeText as="div" className="text-[14px] font-semibold tracking-[-0.01em]">
-                        {active.title}
-                      </MarqueeText>
-                    </motion.div>
-                  )}
-                  {active.description && (
-                    <motion.div initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...contentSpring, delay: 0.16 }}>
-                      <MarqueeText as="div" className={cn('text-[12.5px]', tone === 'wrapped' ? 'text-white/85' : 'text-white/60')}>
-                        {active.description}
-                      </MarqueeText>
-                    </motion.div>
-                  )}
-                </div>
-
-                {active.action && (
+          {/* İçerik katmanı: cam kenarını kesmeden yay geçişi boyunca taşmayı kendi içinde kırpar */}
+          <div className="relative z-10 h-full w-full overflow-hidden rounded-[inherit]">
+            <div
+              ref={contentRef}
+              className={cn(
+                'flex items-center',
+                mode === 'idle' && 'w-max py-2 pl-2 pr-3',
+                mode === 'toast' && 'w-[min(380px,calc(100vw-1.5rem))] py-2.5 pl-2.5 pr-2.5',
+                mode === 'confirm' && 'w-[min(400px,calc(100vw-1.5rem))] p-3.5'
+              )}
+            >
+              <AnimatePresence mode="popLayout" initial={false}>
+                {mode === 'confirm' && request ? (
                   <motion.div
-                    className="shrink-0 [&_button]:h-7 [&_button]:rounded-full [&_button]:bg-white/15 [&_button]:px-3 [&_button]:text-[12.5px] [&_button]:font-medium [&_button]:text-white"
-                    initial={{ scale: 0.6, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 18, delay: 0.2 }}
+                    key={`confirm-${request.id}`}
+                    className="w-full"
+                    initial={{ opacity: 0, filter: 'blur(8px)', scale: 0.94 }}
+                    animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+                    exit={{ opacity: 0, filter: 'blur(8px)', scale: 0.94 }}
+                    transition={contentSpring}
                   >
-                    {active.action}
+                    <IslandConfirm req={request} />
+                  </motion.div>
+                ) : mode === 'toast' && active ? (
+                  <motion.div
+                    key={`toast-${active.id}`}
+                    className="flex w-full items-center gap-3"
+                    initial={{ opacity: 0, filter: 'blur(8px)', scale: 0.94 }}
+                    animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
+                    exit={{ opacity: 0, filter: 'blur(8px)', scale: 0.94 }}
+                    transition={contentSpring}
+                  >
+                    {/* Ton ikonu */}
+                    <motion.span
+                      className={cn('relative flex size-10 shrink-0 items-center justify-center rounded-full', T.bg, T.fg)}
+                      initial={{ scale: 0.3, rotate: -30 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', stiffness: 520, damping: 16, delay: 0.06 }}
+                    >
+                      <motion.span
+                        className={cn('absolute inset-0 rounded-full', T.bg)}
+                        initial={{ scale: 1, opacity: 0.55 }}
+                        animate={{ scale: 1.9, opacity: 0 }}
+                        transition={{ duration: 0.9, ease: 'easeOut', delay: 0.12 }}
+                      />
+                      <T.icon className="relative size-[19px]" strokeWidth={2.6} />
+                    </motion.span>
+
+                    {/* Metin */}
+                    <div className="min-w-0 flex-1">
+                      {active.title && (
+                        <motion.div initial={{ y: 5, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...contentSpring, delay: 0.08 }}>
+                          <MarqueeText as="div" className="text-[14px] font-semibold tracking-[-0.01em]">
+                            {active.title}
+                          </MarqueeText>
+                        </motion.div>
+                      )}
+                      {active.description && (
+                        <motion.div initial={{ y: 5, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...contentSpring, delay: 0.13 }}>
+                          <MarqueeText as="div" className={cn('text-[12.5px]', isWrapped ? 'text-white/85' : 'opacity-65')}>
+                            {active.description}
+                          </MarqueeText>
+                        </motion.div>
+                      )}
+                    </div>
+
+                    {active.action && (
+                      <motion.div
+                        className="shrink-0 [&_button]:h-7 [&_button]:rounded-full [&_button]:bg-current/15 [&_button]:px-3 [&_button]:text-[12.5px] [&_button]:font-medium [&_button]:text-current"
+                        initial={{ scale: 0.65, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        transition={{ type: 'spring', stiffness: 500, damping: 18, delay: 0.16 }}
+                      >
+                        {active.action}
+                      </motion.div>
+                    )}
+
+                    <motion.button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        dismiss(active.id)
+                      }}
+                      aria-label="Bildirimi kapat"
+                      className="flex size-7 shrink-0 items-center justify-center rounded-full bg-current/10 text-current/70 transition-colors hover:bg-current/20 hover:text-current"
+                      initial={{ opacity: 0, scale: 0.5 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ ...contentSpring, delay: 0.18 }}
+                      whileTap={{ scale: 0.85 }}
+                    >
+                      <X className="size-3.5" strokeWidth={2.5} />
+                    </motion.button>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`idle-${section.label}`}
+                    className="flex items-center gap-2 whitespace-nowrap"
+                    initial={{ opacity: 0, filter: 'blur(6px)', y: 4 }}
+                    animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+                    exit={{ opacity: 0, filter: 'blur(6px)', y: -4 }}
+                    transition={contentSpring}
+                  >
+                    <span className="flex size-7 items-center justify-center rounded-full bg-current/10">
+                      <SectionIcon className="size-[15px]" strokeWidth={2} />
+                    </span>
+                    <span className="max-w-[46vw] truncate text-[13.5px] font-semibold tracking-[-0.01em] lg:max-w-[180px]">{section.label}</span>
+                    {(notif > 0 || dm > 0) ? (
+                      <span className="ml-0.5 flex items-center gap-1.5 border-l border-current/15 pl-2.5">
+                        {notif > 0 && (
+                          <span className="flex items-center gap-1 text-[12.5px] font-semibold tabular-nums text-[#ff9f0a]">
+                            <Bell className="size-3.5" /> {notif > 99 ? '99+' : notif}
+                          </span>
+                        )}
+                        {dm > 0 && (
+                          <span className="flex items-center gap-1 text-[12.5px] font-semibold tabular-nums text-[#30d158]">
+                            <MessageCircle className="size-3.5" /> {dm > 99 ? '99+' : dm}
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <Search className="ml-0.5 size-3.5 opacity-55" />
+                    )}
                   </motion.div>
                 )}
+              </AnimatePresence>
+            </div>
 
-                <motion.button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    dismiss(active.id)
-                  }}
-                  aria-label="Bildirimi kapat"
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/70 transition-colors hover:bg-white/20 hover:text-white"
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ ...contentSpring, delay: 0.24 }}
-                  whileTap={{ scale: 0.85 }}
-                >
-                  <X className="size-3.5" strokeWidth={2.5} />
-                </motion.button>
-
-                {/* Kalan süre çubuğu (süresiz bildirimlerde yok) */}
-                {Number.isFinite(duration) && (
-                  <motion.span
-                    key={`bar-${active.id}`}
-                    aria-hidden
-                    className={cn('absolute -bottom-2.5 left-8 right-8 h-[2px] origin-left rounded-full opacity-80', T.bar)}
-                    initial={{ scaleX: 1 }}
-                    animate={{ scaleX: 0 }}
-                    transition={{ duration: duration / 1000, ease: 'linear' }}
-                  />
-                )}
-              </motion.div>
-            ) : (
-              <motion.div
-                key={`idle-${section.label}`}
-                layout="position"
-                className="flex items-center gap-2 whitespace-nowrap"
-                initial={{ opacity: 0, filter: 'blur(6px)', y: 4 }}
-                animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-                exit={{ opacity: 0, filter: 'blur(6px)', y: -4 }}
-                transition={contentSpring}
-              >
-                <span className="flex size-7 items-center justify-center rounded-full bg-white/10">
-                  <SectionIcon className="size-[15px]" strokeWidth={2} />
-                </span>
-                <span className="max-w-[46vw] truncate text-[13.5px] font-semibold tracking-[-0.01em] lg:max-w-[180px]">{section.label}</span>
-                {(notif > 0 || dm > 0) ? (
-                  <span className="ml-0.5 flex items-center gap-1.5 border-l border-white/15 pl-2.5">
-                    {notif > 0 && (
-                      <span className="flex items-center gap-1 text-[12.5px] font-semibold tabular-nums text-[#ff9f0a]">
-                        <Bell className="size-3.5" /> {notif > 99 ? '99+' : notif}
-                      </span>
-                    )}
-                    {dm > 0 && (
-                      <span className="flex items-center gap-1 text-[12.5px] font-semibold tabular-nums text-[#30d158]">
-                        <MessageCircle className="size-3.5" /> {dm > 99 ? '99+' : dm}
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <Search className="ml-0.5 size-3.5 text-white/50" />
-                )}
-              </motion.div>
+            {/* Kalan süre çubuğu */}
+            {mode === 'toast' && active && Number.isFinite(duration) && (
+              <motion.span
+                key={`bar-${active.id}`}
+                aria-hidden
+                className={cn('pointer-events-none absolute bottom-0 left-7 right-7 h-[2px] origin-left rounded-full opacity-80', T.bar)}
+                initial={{ scaleX: 1 }}
+                animate={{ scaleX: 0 }}
+                transition={{ duration: duration / 1000, ease: 'linear' }}
+              />
             )}
-          </AnimatePresence>
+          </div>
         </motion.div>
       </div>
 
@@ -350,7 +398,7 @@ function IslandConfirm({ req }: { req: IslandRequest }) {
         <motion.span
           className={cn(
             'flex size-10 shrink-0 items-center justify-center rounded-full',
-            req.destructive ? 'bg-[#ff453a] text-white' : 'bg-white/15 text-white'
+            req.destructive ? 'bg-[#ff383c] text-white' : 'bg-current/12 text-current'
           )}
           initial={{ scale: 0.3, rotate: -30 }}
           animate={{ scale: 1, rotate: 0 }}
@@ -360,7 +408,7 @@ function IslandConfirm({ req }: { req: IslandRequest }) {
         </motion.span>
         <div className="min-w-0 flex-1 pt-0.5">
           <p className="text-pretty text-[14.5px] font-semibold leading-snug tracking-[-0.01em]">{req.title}</p>
-          {req.description && <p className="mt-0.5 text-pretty text-[12.5px] leading-snug text-white/60">{req.description}</p>}
+          {req.description && <p className="mt-0.5 text-pretty text-[12.5px] leading-snug opacity-65">{req.description}</p>}
         </div>
       </div>
 
@@ -370,7 +418,7 @@ function IslandConfirm({ req }: { req: IslandRequest }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder={req.placeholder}
-          className="h-10 w-full rounded-[12px] bg-white/10 px-3 text-[16px] text-white outline-none ring-white/30 placeholder:text-white/40 focus:ring-2 sm:text-[14px]"
+          className="h-10 w-full rounded-[12px] bg-current/10 px-3 text-[16px] text-current outline-none ring-current/30 placeholder:opacity-45 focus:ring-2 sm:text-[14px]"
         />
       )}
 
@@ -379,7 +427,7 @@ function IslandConfirm({ req }: { req: IslandRequest }) {
           type="button"
           onClick={cancel}
           whileTap={{ scale: 0.95 }}
-          className="h-10 flex-1 rounded-full bg-white/12 text-[14px] font-medium text-white transition-colors hover:bg-white/20"
+          className="h-10 flex-1 rounded-full bg-current/10 text-[14px] font-medium text-current transition-colors hover:bg-current/15"
         >
           {req.cancelLabel}
         </motion.button>
@@ -390,8 +438,8 @@ function IslandConfirm({ req }: { req: IslandRequest }) {
           disabled={req.kind === 'prompt' && !value.trim()}
           whileTap={{ scale: 0.95 }}
           className={cn(
-            'h-10 flex-1 rounded-full text-[14px] font-semibold outline-none ring-white/40 transition-colors focus-visible:ring-2 disabled:opacity-40',
-            req.destructive ? 'bg-[#ff453a] text-white hover:bg-[#ff5e55]' : 'bg-white text-neutral-950 hover:bg-white/90'
+            'h-10 flex-1 rounded-full text-[14px] font-semibold outline-none ring-[#3291FF]/50 transition-colors focus-visible:ring-2 disabled:opacity-40',
+            req.destructive ? 'bg-[#ff383c] text-white hover:brightness-95' : 'bg-[#0088ff] text-white hover:brightness-95'
           )}
         >
           {req.confirmLabel}
